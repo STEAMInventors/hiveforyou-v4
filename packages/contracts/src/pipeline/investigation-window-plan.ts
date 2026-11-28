@@ -3,7 +3,13 @@
  * Obligations come from the investigation plan. A missing record stays on the window.
  * This module does not call a model, accept a fact, or publish a Study.
  */
-import { STUDY_AGENT_BUDGET } from "../analysis/study-agent";
+import {
+  readStudyResourceAuthorizations,
+  readStudyResourceGrants,
+  STUDY_AGENT_BUDGET,
+  type StudyResourceAuthorizationRecord,
+  type StudyResourceGrant,
+} from "../analysis/study-agent";
 import { packDigest } from "./domain-pack-compiler";
 import type { PackPredicate } from "./domain-pack-source";
 import {
@@ -27,7 +33,7 @@ export type WindowProgressStatus = (typeof WINDOW_PROGRESS_STATUSES)[number];
 
 const QUESTION_CAP = 8;
 const DEFINITION_CAP = 24;
-const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:~-]{0,127}$/;
 
 /** Whether the objective's own condition is met. Document absence here is not a missing-evidence demand. */
 type Applicability = "APPLICABLE" | "REVIEW" | "NOT_APPLICABLE" | "UNRESOLVED";
@@ -82,6 +88,10 @@ export type InvestigationWindowState = {
   budgetToolCalls: number;
   budgetInvalidCalls: number;
   budgetUsdCents: number;
+  noProgressTurns: number;
+  retryTurns: number;
+  /** Call ids from the latest turn. The checkpoint stores ids, not page text. */
+  lastCallIds: readonly string[];
   acceptedFactIds: readonly string[];
   answeredQuestionIds: readonly string[];
   unresolvedObligationIds: readonly string[];
@@ -89,10 +99,28 @@ export type InvestigationWindowState = {
   replay: readonly WindowToolReplay[];
 };
 
+export type InvestigationLedgerMark = {
+  evidenceKeys: readonly string[];
+  factIds: readonly string[];
+  relationshipIds: readonly string[];
+  conflictCount: number;
+  resolvedObligationIds: readonly string[];
+};
+
 export type InvestigationWindowProgress = {
   schema: typeof INVESTIGATION_WINDOW_PROGRESS_SCHEMA;
   planDigest: string;
   intentDigest: string;
+  /** Resource pauses already handed back for this Study. Older checkpoints omit it. */
+  resourcePauses?: number;
+  /** Consecutive resource pauses that recorded no model round. */
+  zeroTurnPauses?: number;
+  /** Explicit finite continuations. Automatic handoff does not add one. */
+  resourceGrants?: readonly StudyResourceGrant[];
+  /** Server-recorded grants. A repeated request id is the same grant, not a second one. */
+  resourceAuthorizations?: readonly StudyResourceAuthorizationRecord[];
+  /** The authorized cumulative allowance is exhausted. The windows stay on this checkpoint. */
+  awaitingResourceAuthorization?: boolean;
   windows: readonly InvestigationWindowState[];
 };
 
@@ -200,19 +228,10 @@ function executableDisposition(disposition: WindowObjectiveDisposition): boolean
   return disposition === "INVESTIGATION_REQUIRED" || disposition === "REVIEW_REQUIRED";
 }
 
-/** Equal shares of the investigation ceilings. One window's share is always below the ceiling. */
+/** @deprecated Study-wide completion shares are not applied. Kept so older imports still resolve. */
 export function allocateWindowBudgets(count: number): { rounds: number; toolCalls: number; invalidCalls: number; estimatedUsdCents: number } {
   const windows = Math.max(1, Math.floor(count));
-  const roundsPool = STUDY_AGENT_BUDGET.maxRounds - 1;
-  const callsPool = STUDY_AGENT_BUDGET.maxToolCalls - 1;
-  const invalidPool = Math.max(1, STUDY_AGENT_BUDGET.maxInvalidCalls - 1);
-  const usdPool = Math.max(1, Math.round(STUDY_AGENT_BUDGET.maxEstimatedUsd * 100) - 1);
-  return {
-    rounds: Math.max(1, Math.floor(roundsPool / windows)),
-    toolCalls: Math.max(1, Math.floor(callsPool / windows)),
-    invalidCalls: Math.max(1, Math.floor(invalidPool / windows)),
-    estimatedUsdCents: Math.max(1, Math.floor(usdPool / windows)),
-  };
+  return { rounds: 0, toolCalls: 0, invalidCalls: 0, estimatedUsdCents: Math.max(1, Math.floor((STUDY_AGENT_BUDGET.maxEstimatedUsd * 100) / windows)) };
 }
 
 function sliceObligations(items: readonly Classified[]): Classified[][] {
@@ -373,9 +392,8 @@ export function planInvestigationWindows(input: {
       budget: null,
     };
   });
-  const grant = allocateWindowBudgets(windows.filter((window) => window.executable).length);
   const opened = breakSchedulingCycles(windows);
-  const budgeted = opened.map((window) => window.executable ? { ...window, budget: grant } : window);
+  const budgeted = opened.map((window) => ({ ...window, budget: null }));
   return {
     schema: INVESTIGATION_WINDOW_PLAN_SCHEMA,
     planDigest: input.plan.digest,
@@ -430,6 +448,9 @@ function stateFor(window: PlannedInvestigationWindow, status: WindowProgressStat
     budgetToolCalls: window.budget?.toolCalls ?? 0,
     budgetInvalidCalls: window.budget?.invalidCalls ?? 0,
     budgetUsdCents: window.budget?.estimatedUsdCents ?? 0,
+    noProgressTurns: 0,
+    retryTurns: 0,
+    lastCallIds: [],
     acceptedFactIds: [],
     answeredQuestionIds: [],
     unresolvedObligationIds: unresolved,
@@ -447,11 +468,26 @@ export function startWindowProgress(plan: InvestigationWindowPlan): Investigatio
   };
 }
 
+function storedGrants(value: unknown): StudyResourceGrant[] {
+  return readStudyResourceGrants(value);
+}
+
+function storedAuthorizations(value: unknown): StudyResourceAuthorizationRecord[] {
+  return readStudyResourceAuthorizations(value);
+}
+
 function cloneProgress(progress: InvestigationWindowProgress): InvestigationWindowProgress {
+  const resourceGrants = storedGrants(progress.resourceGrants);
+  const resourceAuthorizations = storedAuthorizations(progress.resourceAuthorizations);
   return {
     schema: progress.schema,
     planDigest: progress.planDigest,
     intentDigest: progress.intentDigest,
+    resourcePauses: numberField(progress.resourcePauses),
+    zeroTurnPauses: numberField(progress.zeroTurnPauses),
+    ...(resourceGrants.length > 0 ? { resourceGrants } : {}),
+    ...(resourceAuthorizations.length > 0 ? { resourceAuthorizations } : {}),
+    ...(progress.awaitingResourceAuthorization === true ? { awaitingResourceAuthorization: true } : {}),
     windows: progress.windows.map((window) => ({
       ...window,
       acceptedFactIds: [...window.acceptedFactIds],
@@ -459,29 +495,28 @@ function cloneProgress(progress: InvestigationWindowProgress): InvestigationWind
       unresolvedObligationIds: [...window.unresolvedObligationIds],
       missingDocumentIds: [...window.missingDocumentIds],
       replay: window.replay.map((call) => ({ ...call })),
+      lastCallIds: [...window.lastCallIds],
     })),
   };
 }
 
+/** A paused window from an earlier invocation is ready again. Completion ceilings are not reapplied. */
 export function reopenInvestigationWindows(progress: InvestigationWindowProgress): InvestigationWindowProgress {
   const next = cloneProgress(progress);
-  const open = next.windows.filter((window) => window.executable && window.status !== "complete" && window.status !== "blocked");
-  const usedRounds = next.windows.reduce((sum, window) => sum + window.roundsUsed, 0);
-  const usedCalls = next.windows.reduce((sum, window) => sum + window.toolCallsUsed, 0);
-  const remainingRounds = STUDY_AGENT_BUDGET.maxRounds - 1 - usedRounds;
-  const remainingCalls = STUDY_AGENT_BUDGET.maxToolCalls - 1 - usedCalls;
-  if (open.length === 0 || remainingRounds <= 0 || remainingCalls <= 0) return next;
-  const grant = allocateWindowBudgets(open.length);
-  const addRounds = Math.max(1, Math.min(grant.rounds, Math.floor(remainingRounds / open.length)));
-  const addCalls = Math.max(1, Math.min(grant.toolCalls, Math.floor(remainingCalls / open.length)));
-  for (const window of open) {
-    window.budgetRounds = window.roundsUsed + addRounds;
-    window.budgetToolCalls = window.toolCallsUsed + addCalls;
-    window.budgetInvalidCalls = window.invalidCallsUsed + grant.invalidCalls;
-    window.budgetUsdCents = grant.estimatedUsdCents;
+  for (const window of next.windows) {
+    if (!window.executable) continue;
     if (window.status === "paused" || window.status === "running") window.status = "pending";
   }
   return next;
+}
+
+function numberField(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.trunc(value) : 0;
+}
+
+function callIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((id): id is string => typeof id === "string" && ID_PATTERN.test(id));
 }
 
 export function resumeWindowProgress(
@@ -505,13 +540,26 @@ export function resumeWindowProgress(
       inputTokens: prior.inputTokens,
       outputTokens: prior.outputTokens,
       modelTurns: prior.modelTurns,
+      noProgressTurns: numberField(prior.noProgressTurns),
+      retryTurns: numberField(prior.retryTurns),
+      lastCallIds: callIds(prior.lastCallIds),
       acceptedFactIds: [...prior.acceptedFactIds],
       answeredQuestionIds: [...prior.answeredQuestionIds],
       unresolvedObligationIds: [...new Set([...window.unresolvedObligationIds, ...prior.unresolvedObligationIds])].sort(),
       replay: prior.replay.filter((call) => ID_PATTERN.test(call.id) && call.name.trim() !== "").map((call) => ({ ...call })),
     };
   });
-  return reopenInvestigationWindows({ ...fresh, windows: merged });
+  const resourceGrants = storedGrants(saved.resourceGrants);
+  const resourceAuthorizations = storedAuthorizations(saved.resourceAuthorizations);
+  return reopenInvestigationWindows({
+    ...fresh,
+    resourcePauses: numberField(saved.resourcePauses),
+    zeroTurnPauses: numberField(saved.zeroTurnPauses),
+    ...(resourceGrants.length > 0 ? { resourceGrants } : {}),
+    ...(resourceAuthorizations.length > 0 ? { resourceAuthorizations } : {}),
+    ...(saved.awaitingResourceAuthorization === true ? { awaitingResourceAuthorization: true } : {}),
+    windows: merged,
+  });
 }
 
 function replaceWindow(
@@ -528,27 +576,72 @@ function replaceWindow(
 export function recordWindowTurn(
   progress: InvestigationWindowProgress,
   windowId: string,
-  usage: { inputTokens: number; outputTokens: number; toolCalls: number; invalidCalls: number; calls: readonly WindowToolReplay[] },
+  usage: {
+    inputTokens: number;
+    outputTokens: number;
+    toolCalls: number;
+    invalidCalls: number;
+    calls: readonly WindowToolReplay[];
+    turnCallIds?: readonly string[];
+  },
 ): InvestigationWindowProgress {
   return replaceWindow(progress, windowId, (window) => {
     const replay = [...window.replay];
     for (const call of usage.calls) {
       if (!replay.some((item) => item.id === call.id)) replay.push({ id: call.id, name: call.name, arguments: call.arguments });
     }
-    const roundsUsed = window.roundsUsed + 1;
-    const toolCallsUsed = window.toolCallsUsed + usage.toolCalls;
-    const overBudget = roundsUsed >= window.budgetRounds || toolCallsUsed >= window.budgetToolCalls;
-    const status: WindowProgressStatus = overBudget ? "paused" : "running";
+    const turnCallIds = (usage.turnCallIds ?? usage.calls.map((call) => call.id)).filter((id) => ID_PATTERN.test(id));
     return {
       ...window,
-      status: window.status === "complete" || window.status === "settled" ? window.status : status,
-      roundsUsed,
-      toolCallsUsed,
+      status: window.status === "complete" || window.status === "settled" ? window.status : "running",
+      roundsUsed: window.roundsUsed + 1,
+      toolCallsUsed: window.toolCallsUsed + usage.toolCalls,
       invalidCallsUsed: window.invalidCallsUsed + usage.invalidCalls,
       inputTokens: window.inputTokens + usage.inputTokens,
       outputTokens: window.outputTokens + usage.outputTokens,
       modelTurns: window.modelTurns + 1,
+      lastCallIds: turnCallIds.length > 0 ? turnCallIds : window.lastCallIds,
       replay,
+    };
+  });
+}
+
+/** A turn counts only when the verified ledger gained evidence, an obligation, a fact, a relationship, or a conflict. */
+export function investigationMarkAdvanced(before: InvestigationLedgerMark, after: InvestigationLedgerMark): boolean {
+  const grew = (left: readonly string[], right: readonly string[]) => {
+    const seen = new Set(left);
+    return right.some((id) => !seen.has(id));
+  };
+  return grew(before.evidenceKeys, after.evidenceKeys)
+    || grew(before.factIds, after.factIds)
+    || grew(before.relationshipIds, after.relationshipIds)
+    || after.conflictCount > before.conflictCount
+    || grew(before.resolvedObligationIds, after.resolvedObligationIds);
+}
+
+export function resolvedObligationIds(window: PlannedInvestigationWindow, answered: ReadonlySet<string>): string[] {
+  return window.obligations.filter((item) => {
+    if (item.disposition !== "INVESTIGATION_REQUIRED" && item.disposition !== "REVIEW_REQUIRED") return false;
+    if (item.questionIds.length === 0) return false;
+    return item.questionIds.every((id) => answered.has(id));
+  }).map((item) => item.obligationId).sort();
+}
+
+export function applyWindowTurnOutcome(
+  progress: InvestigationWindowProgress,
+  windowId: string,
+  outcome: { advanced: boolean; retry: boolean },
+): InvestigationWindowProgress {
+  return replaceWindow(progress, windowId, (window) => {
+    if (window.status === "complete" || window.status === "settled") return window;
+    const noProgressTurns = outcome.advanced ? 0 : window.noProgressTurns + 1;
+    const retryTurns = outcome.advanced || !outcome.retry ? 0 : window.retryTurns + 1;
+    const stop = noProgressTurns >= STUDY_AGENT_BUDGET.maxNoProgressTurns || retryTurns >= STUDY_AGENT_BUDGET.maxRetries;
+    return {
+      ...window,
+      noProgressTurns,
+      retryTurns,
+      status: stop ? "blocked" : window.status,
     };
   });
 }
@@ -587,14 +680,10 @@ export function selectNextInvestigationWindow(
   progress: InvestigationWindowProgress,
 ): PlannedInvestigationWindow | null {
   if (plan.dependencyCycle || plan.planDigest !== progress.planDigest) return null;
-  const spentRounds = progress.windows.reduce((sum, window) => sum + window.roundsUsed, 0);
-  const spentCalls = progress.windows.reduce((sum, window) => sum + window.toolCallsUsed, 0);
-  if (spentRounds >= STUDY_AGENT_BUDGET.maxRounds - 1 || spentCalls >= STUDY_AGENT_BUDGET.maxToolCalls - 1) return null;
   const ready = plan.windows.filter((window) => {
     const state = progress.windows.find((item) => item.windowId === window.windowId);
     if (!state || !window.executable) return false;
     if (state.status === "complete" || state.status === "settled" || state.status === "blocked" || state.status === "paused") return false;
-    if (state.roundsUsed >= state.budgetRounds || state.toolCallsUsed >= state.budgetToolCalls) return false;
     return window.dependsOnWindowIds.every((dependency) => settledDependency(progress, dependency));
   });
   ready.sort((left, right) => {
@@ -624,4 +713,139 @@ export function investigationWindowProgressForLog(progress: InvestigationWindowP
 
 export function priorAcceptedFactIds(progress: InvestigationWindowProgress, windowId: string): string[] {
   return [...new Set(progress.windows.filter((window) => window.windowId !== windowId).flatMap((window) => window.acceptedFactIds))].sort();
+}
+
+function childWindowId(windowId: string, taken: ReadonlySet<string>): string {
+  let n = 2;
+  let id = `${windowId}~c${n}`;
+  while (taken.has(id) || id.length > 128) {
+    n += 1;
+    id = `${windowId}~c${n}`;
+    if (n > 50) return `${windowId}~c${taken.size + 2}`.slice(0, 128);
+  }
+  return id;
+}
+
+function windowFromSlice(
+  window: PlannedInvestigationWindow,
+  windowId: string,
+  obligations: readonly PlannedWindowObligation[],
+  dependsOnWindowIds: readonly string[],
+): PlannedInvestigationWindow {
+  return {
+    windowId,
+    sourceWindow: window.sourceWindow,
+    executable: obligations.some((item) => executableDisposition(item.disposition)),
+    obligations,
+    questionIds: [...new Set(obligations.flatMap((item) => item.questionIds))].sort(),
+    definitionIds: [...new Set(obligations.flatMap((item) => item.definitionIds))].sort(),
+    missingDocumentIds: [...new Set(obligations.flatMap((item) => item.missingDocumentIds))].sort(),
+    dependsOnWindowIds: [...dependsOnWindowIds].sort(),
+    evidenceRecordDigests: window.evidenceRecordDigests,
+    budget: null,
+  };
+}
+
+/**
+ * Splits one window that does not fit a model request.
+ * The original id keeps the first half so a checkpoint still matches.
+ * Returns null when the window is already a single clause.
+ */
+export function subdivideInvestigationWindow(
+  window: PlannedInvestigationWindow,
+  taken: ReadonlySet<string>,
+): readonly [PlannedInvestigationWindow, PlannedInvestigationWindow] | null {
+  if (!window.executable) return null;
+  const obligations = window.obligations.map((item) => ({
+    ...item,
+    questionIds: [...item.questionIds],
+    definitionIds: [...item.definitionIds],
+    missingDocumentIds: [...item.missingDocumentIds],
+    documentIds: [...item.documentIds],
+  }));
+  let left: PlannedWindowObligation[];
+  let right: PlannedWindowObligation[];
+  if (obligations.length > 1) {
+    const mid = Math.ceil(obligations.length / 2);
+    left = obligations.slice(0, mid);
+    right = obligations.slice(mid);
+  } else if (obligations.length === 1) {
+    const only = obligations[0]!;
+    const questions = [...only.questionIds];
+    const definitions = [...only.definitionIds];
+    if (questions.length < 2 && definitions.length < 2) return null;
+    const questionMid = questions.length > 1 ? Math.ceil(questions.length / 2) : questions.length;
+    const definitionMid = definitions.length > 1 ? Math.ceil(definitions.length / 2) : definitions.length;
+    const leftQuestions = questions.slice(0, questionMid);
+    const rightQuestions = questions.slice(leftQuestions.length);
+    const leftDefinitions = definitions.slice(0, definitionMid);
+    const rightDefinitions = definitions.slice(leftDefinitions.length);
+    if (rightQuestions.length + rightDefinitions.length === 0) return null;
+    left = [{ ...only, questionIds: leftQuestions, definitionIds: leftDefinitions }];
+    right = [{ ...only, questionIds: rightQuestions, definitionIds: rightDefinitions }];
+  } else {
+    return null;
+  }
+  const secondId = childWindowId(window.windowId, taken);
+  const first = windowFromSlice(window, window.windowId, left, window.dependsOnWindowIds);
+  const second = windowFromSlice(window, secondId, right, [...window.dependsOnWindowIds, window.windowId]);
+  return [first, second];
+}
+
+export function retargetWindowDependents(
+  windows: readonly PlannedInvestigationWindow[],
+  originalId: string,
+  secondId: string,
+): PlannedInvestigationWindow[] {
+  return windows.map((window) => {
+    if (window.windowId === originalId || window.windowId === secondId) return window;
+    if (!window.dependsOnWindowIds.includes(originalId) || window.dependsOnWindowIds.includes(secondId)) return window;
+    return { ...window, dependsOnWindowIds: [...window.dependsOnWindowIds, secondId].sort() };
+  });
+}
+
+const CONTEXT_LIST = 24;
+
+function listIds(ids: readonly string[]): string {
+  const shown = ids.slice(0, CONTEXT_LIST);
+  const extra = ids.length > shown.length ? ` +${ids.length - shown.length}` : "";
+  return `${shown.join(" ")}${extra}`;
+}
+
+/** One user message. Ledger state is always present. Only the latest tool results are attached. */
+export function buildInvestigationWindowContext(input: {
+  windowId: string;
+  questions: readonly string[];
+  missingDocumentIds: readonly string[];
+  unresolvedObligationIds: readonly string[];
+  evidenceDigests: readonly string[];
+  factIds: readonly string[];
+  relationshipIds: readonly string[];
+  conflictCount: number;
+  evidenceKeys: readonly string[];
+  previousResults: readonly { content: string }[];
+  promptText: string;
+  lastOpen: boolean;
+  retryNote: string;
+}): string {
+  const previous = input.previousResults.slice(-STUDY_AGENT_BUDGET.maxCallsPerTurn).map((result) => result.content);
+  return [
+    "WINDOW " + input.windowId,
+    "QUESTIONS " + input.questions.join(" "),
+    "UNRESOLVED " + listIds(input.unresolvedObligationIds),
+    "MISSING " + listIds(input.missingDocumentIds),
+    "EVIDENCE " + listIds(input.evidenceDigests),
+    "FACTS " + listIds(input.factIds),
+    "RELATIONSHIPS " + listIds(input.relationshipIds),
+    "CONFLICTS " + String(Math.max(0, Math.trunc(input.conflictCount))),
+    "EXAMINED " + listIds(input.evidenceKeys),
+    previous.length > 0 ? "PREVIOUS\n" + previous.join("\n") : "PREVIOUS",
+    input.retryNote,
+    "Investigate only this window. A missing record on an applicable objective stays missing. Do not treat it as inapplicable and do not invent it.",
+    "An objective that does not apply is not a request to obtain a document.",
+    "Search and read before quoting. Cite an accepted fact id, or state uncertainty. Quote only words that are already on an authorized page.",
+    "Do not create an accepted fact, a calculation result, a legal conclusion, or a Canonical Study.",
+    input.lastOpen ? "This is the last open window. After its questions are answered, call finish_investigation with ready true. If that call is refused, do the remaining checks it names. Do not invent a role, a finding, or an answer." : "",
+    input.promptText,
+  ].filter((line) => line !== "").join("\n");
 }

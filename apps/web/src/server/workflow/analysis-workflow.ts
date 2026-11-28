@@ -163,7 +163,11 @@ type RunInputs = {
 type StepResult =
   | { readonly next: "continue"; readonly run: ProcessingRun }
   | { readonly next: "handoff"; readonly status: ProcessingRunStatus; readonly delaySeconds: number }
+  | { readonly next: "hold"; readonly status: ProcessingRunStatus }
   | { readonly next: "stop"; readonly status: ProcessingRunStatus | null };
+
+/** Keeps a resource-authorization pause claimable later without scheduling it. `release_processing_run` caps the delay at 600s. */
+const RESOURCE_AUTHORIZATION_HOLD_SECONDS = 600;
 
 const STOPPED_MESSAGE = "Analysis stopped before it finished. You can try again.";
 const MODEL_OUTPUT_MESSAGE = "The analysis model returned an answer we couldn't use. You can try again.";
@@ -1308,8 +1312,16 @@ async function canonicalizeStudy(context: Context): Promise<StepResult> {
     if (result.error.diagnosticReason === "planner_job_handoff" && result.error.retryable) {
       return { next: "handoff", status: "CANONICALIZING", delaySeconds: 5 };
     }
-    if (result.error.diagnosticReason === "investigation_window_paused" && result.error.retryable) {
+    if (
+      (result.error.diagnosticReason === "investigation_window_paused" || result.error.diagnosticReason === "investigation_resource_paused")
+      && result.error.retryable
+    ) {
+      // investigation_scheduler_stalled is not handed off.
       return { next: "handoff", status: "CANONICALIZING", delaySeconds: 0 };
+    }
+    if (result.error.diagnosticReason === "investigation_resource_authorization") {
+      // The checkpoint is already stored. Do not fail the run, dispatch it, or record a grant.
+      return { next: "hold", status: "CANONICALIZING" };
     }
     throw new StageFailure(result.error, result.metric);
   }
@@ -1657,6 +1669,16 @@ export async function processAnalysisRun(deps: AnalysisWorkflowDeps, runId: stri
         p_delay_seconds: result.delaySeconds,
       }).catch(() => null);
       await deps.dispatch({ kind: "analysis", id: runId }, context.correlationId, { delaySeconds: result.delaySeconds });
+      return result.status;
+    }
+    if (result.next === "hold") {
+      const inputs = await loadInputs(deps.client, runId).catch(() => null);
+      if (inputs) await refreshRunProgressEstimate(context, run, inputs.sourceSnapshot);
+      await rpc(deps.client, "release_processing_run", {
+        p_run_id: runId,
+        p_status: result.status,
+        p_delay_seconds: RESOURCE_AUTHORIZATION_HOLD_SECONDS,
+      }).catch(() => null);
       return result.status;
     }
     return result.status;

@@ -131,18 +131,8 @@ function corpus(): { pages: PageDocument[]; extractions: DocExtraction[] } {
 type WireCall = { id: string; name: string; arguments: string };
 type WireMessage = { role: string; content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] };
 
-function priorCalls(messages: readonly WireMessage[]): WireCall[] {
-  const calls: WireCall[] = [];
-  for (const message of messages) {
-    for (const call of message.tool_calls ?? []) {
-      calls.push({ id: call.id, name: call.function.name, arguments: call.function.arguments });
-    }
-  }
-  return calls;
-}
-
 function toolText(messages: readonly WireMessage[]): string {
-  return messages.filter((message) => message.role === "tool").map((message) => message.content ?? "").join("\n");
+  return messages.map((message) => message.content ?? "").join("\n");
 }
 
 function seen(calls: readonly WireCall[], name: string, argumentsText: string): boolean {
@@ -216,6 +206,9 @@ describe("synthetic Maya accepted study", () => {
     let rejectedRelationship = false;
     let now = 0;
     let timeoutMs = 50_000;
+    const knownRoles = new Set<string>();
+    const knownFields = new Set<string>();
+    const knownReads = new Map<string, { page: number; text: string }>();
     const callTurn = async (_deps: unknown, turn: { request: { messages: WireMessage[] } }) => {
       now += timeoutMs <= 50_000 ? 30_000 : 1_000;
       const messages = turn.request.messages;
@@ -223,13 +216,16 @@ describe("synthetic Maya accepted study", () => {
       const windowId = content.split("\n")[0]?.replace("WINDOW ", "") ?? "";
       windowsSeen.push(windowId);
       const questions = (content.split("\n").find((line) => line.startsWith("QUESTIONS ")) ?? "").replace("QUESTIONS ", "").split(" ").filter((id) => id !== "");
-      const earlier = priorCalls(messages);
       const tools = toolText(messages);
-      const reads = pageReads(tools);
+      for (const [id, read] of pageReads(tools)) knownReads.set(id, read);
+      for (const id of acceptedIds(tools, "document_role", "documentId")) knownRoles.add(id);
+      for (const id of acceptedIds(tools, "field", "extractionFactId")) knownFields.add(id);
+      const reads = knownReads;
       const calls: WireCall[] = [];
       const push = (name: string, args: Record<string, unknown>) => {
         const argumentsText = JSON.stringify(args);
-        if (seen(earlier, name, argumentsText) || seen(calls, name, argumentsText)) return;
+        const submitted = submissions.some((row) => row === `${windowId}\n${name}\n${argumentsText}`);
+        if (submitted || seen(calls, name, argumentsText)) return;
         if (calls.length >= 24) return;
         calls.push({ id: `${name}-${windowId}-${submissions.length + calls.length}`, name, arguments: argumentsText });
       };
@@ -246,13 +242,13 @@ describe("synthetic Maya accepted study", () => {
       }
       for (const questionId of questions) {
         const answer = JSON.stringify({ questionId, audience: "all", factIds: [], uncertainty: "The saved record does not settle this." });
-        if (seen(earlier, "propose_answer", answer) || tools.includes(`"questionId":"${questionId}"`)) continue;
+        if (submissions.some((row) => row === `${windowId}\npropose_answer\n${answer}`) || tools.includes(`"questionId":"${questionId}"`)) continue;
         push("propose_answer", { questionId, audience: "all", factIds: [], uncertainty: "The saved record does not settle this." });
       }
       const closing = content.includes("last open window");
       if (closing) {
-        const roles = acceptedIds(tools, "document_role", "documentId");
-        const fields = acceptedIds(tools, "field", "extractionFactId");
+        const roles = knownRoles;
+        const fields = knownFields;
         for (const document of pages) {
           if (roles.has(document.documentId)) continue;
           const read = reads.get(document.documentId);
@@ -324,13 +320,13 @@ describe("synthetic Maya accepted study", () => {
       if (invocation === 0) {
         expect(result.ok).toBe(false);
         if (!result.ok) {
-          expect(result.error.diagnosticReason).toBe("investigation_window_paused");
+          expect(result.error.diagnosticReason).toBe("investigation_resource_paused");
           expect(result.error.safeMessage).toContain("0.5.1");
           expect(result.error.safeMessage).toContain("CANONICALIZING");
           expect(result.error.safeMessage).toContain("windows complete");
-          expect(result.error.safeMessage).toContain("investigation_window_paused");
+          expect(result.error.safeMessage).toContain("investigation_resource_paused");
           expect(result.error.diagnosticField).toContain("windows@");
-          expect(result.error.diagnosticField).toContain("code@investigation_window_paused");
+          expect(result.error.diagnosticField).toContain("code@investigation_resource_paused");
         }
         for (const window of saved?.windows ?? []) {
           if (window.status === "complete") completedBeforeResume.add(window.windowId);

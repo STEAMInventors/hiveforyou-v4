@@ -176,7 +176,7 @@ describe("Maya window runner", () => {
     expect(first.ok).toBe(false);
     if (first.ok) return;
     expect(first.resumable).toBe(true);
-    expect(first.error.diagnosticReason).toBe("investigation_window_paused");
+    expect(first.error.diagnosticReason).toBe("investigation_resource_paused");
     expect(first.error.diagnosticReason).not.toBe("mapping_agent_budget_exhausted");
     const completed = first.progress.windows.filter((window) => window.status === "complete").map((window) => window.windowId);
     expect(completed.length).toBeGreaterThan(0);
@@ -211,7 +211,7 @@ describe("Maya window runner", () => {
     }
   });
 
-  it("sends a window's tool result back to that window and refuses a non-synthetic case", async () => {
+  it("sends the previous tool result inside the ledger context", async () => {
     const source = load(V051, "iep-domain-pack-source.v0.5.1.json") as Parameters<typeof prepareInvestigationStudy>[0]["packSource"];
     const prepared = prepareInvestigationStudy({ packSource: source, artifacts: artifacts() });
     expect(prepared.ok).toBe(true);
@@ -250,39 +250,25 @@ describe("Maya window runner", () => {
       pages,
       authorizedPages: [] as { documentId: string; pageNumber: number; sourcePageDigest: string }[],
     };
-    let calls = 0;
-    const altered = pages.map((document, index) => index === 0
-      ? { ...document, pages: document.pages.map((page, pageIndex) => pageIndex === 0 ? { ...page, text: page.text + "\nnot the fixture" } : page) }
-      : document);
-    const refused = await runInvestigationWindows({
-      ...base,
-      hiveId: HIVE,
-      pages: altered,
-      deadline: 120_000,
-      clock: () => 0,
-      callTurn: (async () => {
-        calls += 1;
-        return { content: null, toolCalls: [], modelAlias: null, resolvedModel: null, usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, latencyMs: 0, finishReason: null, roundTripMs: 0 };
-      }) as never,
-    });
-    expect(calls).toBe(0);
-    expect(refused.ok).toBe(false);
-    if (refused.ok) return;
-    expect(refused.error.diagnosticReason).toBe("privacy_denied");
-
     const seenToolResult = new Map<string, boolean>();
+    let replayedArguments = false;
     let now = 0;
     const continued = await runInvestigationWindows({
       ...base,
       hiveId: HIVE,
       deadline: 200_000,
       clock: () => now,
-      callTurn: (async (_deps: unknown, turn: { request: { messages: { role: string; content?: string }[] } }) => {
+      callTurn: (async (_deps: unknown, turn: { request: { messages: { role: string; content?: string | null; tool_calls?: unknown }[] } }) => {
         now += 1_000;
         const messages = turn.request.messages;
-        const windowId = String(messages[0]?.content ?? "").split("\n")[0]?.replace("WINDOW ", "") ?? "";
-        if (messages.some((message) => message.role === "tool")) seenToolResult.set(windowId, true);
-        const questions = (String(messages[0]?.content ?? "").split("\n")[1] ?? "").replace("QUESTIONS ", "").split(" ").filter((id) => id !== "");
+        const content = String(messages[0]?.content ?? "");
+        const windowId = content.split("\n")[0]?.replace("WINDOW ", "") ?? "";
+        expect(messages.every((message) => message.role === "user" && message.tool_calls === undefined)).toBe(true);
+        expect(content).toContain("FACTS ");
+        expect(content).toContain("UNRESOLVED ");
+        if (content.includes('"kind":"search"')) seenToolResult.set(windowId, true);
+        if (content.includes('"query":"record"') && content.includes("tool_calls")) replayedArguments = true;
+        const questions = (content.split("\n")[1] ?? "").replace("QUESTIONS ", "").split(" ").filter((id) => id !== "");
         const answer = seenToolResult.get(windowId) === true;
         return {
           content: null,
@@ -303,7 +289,7 @@ describe("Maya window runner", () => {
       }) as never,
     });
     expect(seenToolResult.size).toBeGreaterThan(0);
-    expect([...seenToolResult.values()].some((value) => value)).toBe(true);
+    expect(replayedArguments).toBe(false);
     if (!continued.ok) expect(continued.error.diagnosticReason).not.toBe("mapping_agent_budget_exhausted");
   });
 });

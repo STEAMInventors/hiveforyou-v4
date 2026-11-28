@@ -38,8 +38,13 @@ import {
   resolveAudienceConfiguration,
   buildV5AcceptanceCounts,
 } from "@hiveforyou/contracts";
-import { normalizeContentDigest } from "@hiveforyou/contracts/document-read";
-import { PACK_GUIDED_CANONICALIZE_PROMPT_ID } from "@hiveforyou/contracts/study-engine";
+import { computeSha256Digest, normalizeContentDigest } from "@hiveforyou/contracts/document-read";
+import {
+  PACK_GUIDED_CANONICALIZE_PROMPT_ID,
+  compileEffectiveDomainPack,
+  specifyCaseInvestigation,
+  verifyExtractionEvidence,
+} from "@hiveforyou/contracts/study-engine";
 import {
   type InvestigationEnginePin,
   acceptCanonicalInvestigation,
@@ -85,9 +90,10 @@ import {
 } from "./report-generation";
 
 import type { AnalysisWorkflowDeps } from "./analysis-workflow";
-import { runDomainMappingInvestigation } from "./domain-mapping-investigation";
+import { runDomainMappingInvestigation, type MappingAgentTotals } from "./domain-mapping-investigation";
 import type { InvestigationWindowProgress } from "@hiveforyou/contracts/investigation";
 import { runPackGuidedStudy } from "./pack-guided-rebuild";
+import { runInvestigationWindows } from "./investigation-window-runner";
 import {
   isPackGuidedRebuild,
   PACK_GUIDED_STUDY_ENGINE_ID,
@@ -261,7 +267,7 @@ export type V5StageOutputs = {
   domainPack?:
     | { readonly id: string; readonly version: number; readonly score: number }
     | { readonly skipped: string }
-    | { readonly engine: typeof PACK_GUIDED_STUDY_ENGINE_ID; readonly investigationWindows?: unknown };
+    | { readonly engine: string; readonly investigationWindows?: unknown };
 };
 
 const TRUNCATION_GAP_DIAGNOSTIC = "model_output_truncated";
@@ -506,16 +512,18 @@ export async function persistPackGuidedEngineMarker(
     expectedStatus?: ProcessingRun["status"];
     investigationWindows?: unknown;
     current?: V5StageOutputs["domainPack"];
+    engine?: string;
   },
 ): Promise<boolean> {
   const investigationWindows = retainedInvestigationWindows(input);
+  const engine = input.engine ?? PACK_GUIDED_STUDY_ENGINE_ID;
   const { data, error } = await client.rpc("patch_processing_run_workflow_state", {
     p_run_id: runId,
     p_expected_status: input.expectedStatus ?? "CANONICALIZING",
     p_patch: {
       domainPack: investigationWindows !== undefined
-        ? { engine: PACK_GUIDED_STUDY_ENGINE_ID, investigationWindows }
-        : { engine: PACK_GUIDED_STUDY_ENGINE_ID },
+        ? { engine, investigationWindows }
+        : { engine },
     },
   });
   if (error) {
@@ -2587,6 +2595,160 @@ function investigationFailure(input: {
   });
 }
 
+function emptyMappingTotals(windowCount = 0): MappingAgentTotals {
+  return {
+    rounds: 0,
+    roundsAllowed: 0,
+    toolCalls: 0,
+    invalidCalls: 0,
+    acceptedFields: 0,
+    windowCount,
+    promptTokens: 0,
+    completionTokens: 0,
+    latencyMs: 0,
+    modelAlias: null,
+    resolvedModel: null,
+    finishReason: null,
+  };
+}
+
+/**
+ * Pinned Rebuild whose plan has persona obligations.
+ * Same scheduler as pack-guided windows. The engine id stays the pinned prompt.
+ * A plan with no obligations stays on `runDomainMappingInvestigation`.
+ */
+async function runPinnedObligationWindows(input: {
+  deps: AnalysisWorkflowDeps;
+  run: ProcessingRun;
+  pin: InvestigationEnginePin;
+  prompt: { readonly id: string; readonly digest: string; readonly systemPrompt: string };
+  prepared: Extract<ReturnType<typeof prepareInvestigationStudy>, { ok: true }>["prepared"];
+  extractions: readonly DocExtraction[];
+  correlationId: string;
+  intentText: string;
+  engineId: string;
+  packVersion: string;
+  savedWindowProgress?: InvestigationWindowProgress | null;
+  clock?: () => number;
+  invocationStartedAt?: number;
+  failed: (code: keyof typeof INVESTIGATION_FAILURE_REASONS, windowsComplete?: number, windowsTotal?: number) => HiveError;
+}): Promise<Awaited<ReturnType<typeof runDomainMappingInvestigation>>> {
+  const totals = emptyMappingTotals();
+  const effective = compileEffectiveDomainPack({ base: input.prepared.pack });
+  if (!effective.ok) return { ok: false, error: input.failed("PACK_COMPILE_FAILED"), totals };
+  const specification = specifyCaseInvestigation({
+    pack: effective.value,
+    hiveId: input.run.hiveId,
+    attributes: [],
+  });
+  if (!specification.ok) return { ok: false, error: input.failed("PLAN_COMPILE_FAILED"), totals };
+  const frozen = input.pin.pages.flatMap((document) => document.pages.map((page) => ({
+    documentId: document.documentId,
+    pageNumber: page.pageNumber,
+    text: page.text,
+    sourcePageDigest: computeSha256Digest(page.text),
+  })));
+  const evidence = verifyExtractionEvidence({ extractions: input.extractions, pages: frozen });
+  if (!evidence.ok) {
+    return {
+      ok: false,
+      totals,
+      error: withStudyEngineDiagnostic(createHiveError({
+        errorCode: "INVALID_REQUEST",
+        category: "VALIDATION",
+        stage: "ANALYZE",
+        retryable: false,
+        safeMessage: "The saved evidence does not match the frozen pages. Your earlier study is unchanged.",
+        correlationId: input.correlationId,
+        operationId: input.run.id,
+        diagnosticReason: "evidence_snapshot_mismatch",
+      }), {
+        engine: input.engineId,
+        packVersion: input.packVersion,
+        stage: "CANONICALIZING",
+        windowsComplete: 0,
+        windowsTotal: 0,
+      }),
+    };
+  }
+  const clock = input.clock ?? (() => Date.now());
+  const started = clock();
+  const timeout = extractPlannerTimeoutMs(clock, input.invocationStartedAt ?? started);
+  let windows: Awaited<ReturnType<typeof runInvestigationWindows>>;
+  try {
+    windows = await runInvestigationWindows({
+      planner: input.deps.planner,
+      prompt: input.prompt,
+      runId: input.run.id,
+      hiveId: input.run.hiveId,
+      correlationId: input.correlationId,
+      intent: input.intentText,
+      pack: input.prepared.pack,
+      effective: effective.value,
+      specification: specification.value,
+      evidence: evidence.value,
+      plan: input.prepared.plan,
+      extractions: input.extractions,
+      pages: input.pin.pages,
+      authorizedPages: frozen.map((page) => ({
+        documentId: page.documentId,
+        pageNumber: page.pageNumber,
+        sourcePageDigest: page.sourcePageDigest,
+      })),
+      saved: input.savedWindowProgress,
+      engineId: input.engineId,
+      deadline: timeout === "expired" ? started : started + timeout,
+      clock,
+      onProgress: async (progress) => {
+        const saved = await persistPackGuidedEngineMarker(input.deps.client, input.run.id, {
+          correlationId: input.correlationId,
+          hiveId: input.run.hiveId,
+          expectedStatus: "CANONICALIZING",
+          engine: input.engineId,
+          investigationWindows: progress,
+        });
+        if (!saved) {
+          throw createHiveError({
+            errorCode: "PERSISTENCE_FAILED",
+            category: "PERSISTENCE",
+            stage: "ANALYZE",
+            retryable: true,
+            safeMessage: "The investigation could not be saved. Your earlier study is unchanged.",
+            correlationId: input.correlationId,
+            operationId: input.run.id,
+            diagnosticReason: "workflow_state_patch_failed",
+          });
+        }
+      },
+    });
+  } catch (error) {
+    if (error && typeof error === "object" && "errorCode" in error) {
+      return { ok: false, error: error as HiveError, totals };
+    }
+    throw error;
+  }
+  const counted = windows.progress.windows.filter((window) => window.executable);
+  const rows = counted.length > 0 ? counted : [...windows.progress.windows];
+  const spent = rows.reduce(
+    (sum, window) => ({
+      rounds: sum.rounds + window.roundsUsed,
+      toolCalls: sum.toolCalls + window.toolCallsUsed,
+      invalidCalls: sum.invalidCalls + window.invalidCallsUsed,
+      promptTokens: sum.promptTokens + window.inputTokens,
+      completionTokens: sum.completionTokens + window.outputTokens,
+    }),
+    { rounds: 0, toolCalls: 0, invalidCalls: 0, promptTokens: 0, completionTokens: 0 },
+  );
+  const reported: MappingAgentTotals = {
+    ...emptyMappingTotals(rows.length),
+    ...spent,
+    latencyMs: Math.max(0, Math.trunc(clock() - started)),
+    finishReason: windows.ok ? "tool_calls" : null,
+  };
+  if (!windows.ok) return { ok: false, error: windows.error, totals: reported };
+  return { ok: true, proposal: windows.proposal, record: windows.record, totals: reported };
+}
+
 async function runPinnedInvestigationEngine(input: {
   deps: AnalysisWorkflowDeps;
   run: ProcessingRun;
@@ -2597,6 +2759,9 @@ async function runPinnedInvestigationEngine(input: {
   stageAttempt: number;
   now: () => Date;
   intentText?: string;
+  savedWindowProgress?: InvestigationWindowProgress | null;
+  clock?: () => number;
+  invocationStartedAt?: number;
 }): Promise<CanonicalizeRunResult> {
   const { deps, run, catalog, correlationId, stageAttempt, now, pin } = input;
   const engineId = pin.investigationPromptId ?? DOMAIN_INVESTIGATION_PROMPT_V2_ID;
@@ -2651,19 +2816,36 @@ async function runPinnedInvestigationEngine(input: {
     return { ok: false, error: failed("PACK_COMPILE_FAILED"), metric: null };
   }
   const startedAt = now().toISOString();
-  const mapped = await runDomainMappingInvestigation({
-    planner: deps.planner,
-    runId: run.id,
-    hiveId: run.hiveId,
-    correlationId,
-    prompt,
-    plan: prepared.prepared.plan,
-    pack: prepared.prepared.pack,
-    extractions: input.extractions,
-    pages: pin.pages,
-    intentText: input.intentText ?? "",
-    clock: () => now().getTime(),
-  });
+  const mapped = prepared.prepared.plan.obligations.length > 0
+    ? await runPinnedObligationWindows({
+        deps,
+        run,
+        pin,
+        prompt,
+        prepared: prepared.prepared,
+        extractions: input.extractions,
+        correlationId,
+        intentText: input.intentText ?? "",
+        engineId,
+        packVersion,
+        savedWindowProgress: input.savedWindowProgress,
+        clock: input.clock ?? (() => now().getTime()),
+        invocationStartedAt: input.invocationStartedAt,
+        failed,
+      })
+    : await runDomainMappingInvestigation({
+        planner: deps.planner,
+        runId: run.id,
+        hiveId: run.hiveId,
+        correlationId,
+        prompt,
+        plan: prepared.prepared.plan,
+        pack: prepared.prepared.pack,
+        extractions: input.extractions,
+        pages: pin.pages,
+        intentText: input.intentText ?? "",
+        clock: () => now().getTime(),
+      });
   if (!mapped.ok) {
     if (mapped.error.diagnosticReason === "investigation_record_text_boundary") {
       return { ok: false, error: failed("RECORD_TEXT_BOUNDARY", 0, mapped.totals.windowCount), metric: null };
@@ -2764,6 +2946,13 @@ async function runPinnedInvestigationEngine(input: {
     },
     metric,
   };
+}
+
+function readSavedWindowProgress(stageOutputs: V5StageOutputs | undefined): InvestigationWindowProgress | null {
+  const bookmarked = stageOutputs?.domainPack;
+  const saved = bookmarked && "investigationWindows" in bookmarked ? bookmarked.investigationWindows : undefined;
+  if (!saved || typeof saved !== "object" || (saved as { schema?: unknown }).schema !== "hive.investigation-window-progress/1") return null;
+  return saved as InvestigationWindowProgress;
 }
 
 function savedWindowFacts(stageOutputs: V5StageOutputs | undefined): { windowsComplete: number; windowsTotal: number } {
@@ -2879,13 +3068,7 @@ export async function runCanonicalizeForRun(input: {
         });
         pages.push({ documentId: document.sourceDocumentId, pages: listed });
       }
-      const bookmarked = input.extractProgress?.domainPack;
-      const savedWindows = bookmarked && "investigationWindows" in bookmarked
-        && bookmarked.investigationWindows
-        && typeof bookmarked.investigationWindows === "object"
-        && (bookmarked.investigationWindows as { schema?: unknown }).schema === "hive.investigation-window-progress/1"
-        ? bookmarked.investigationWindows as InvestigationWindowProgress
-        : null;
+      const savedWindows = readSavedWindowProgress(input.extractProgress);
       const guided = await runPackGuidedStudy({
         planner: deps.planner,
         run,
@@ -2919,6 +3102,8 @@ export async function runCanonicalizeForRun(input: {
     }
   }
   if (input.rebuildMode && input.investigationEngine) {
+    const pinnedClock = input.clock ?? deps.clock ?? (() => Date.now());
+    const pinnedStartedAt = input.invocationStartedAt ?? deps.invocationStartedAt ?? pinnedClock();
     return runPinnedInvestigationEngine({
       deps,
       run,
@@ -2929,6 +3114,9 @@ export async function runCanonicalizeForRun(input: {
       stageAttempt,
       now,
       intentText: input.requestText,
+      savedWindowProgress: readSavedWindowProgress(input.extractProgress),
+      clock: pinnedClock,
+      invocationStartedAt: pinnedStartedAt,
     });
   }
   const pendingJob = input.extractProgress?.plannerJobs?.canonicalize;

@@ -10,7 +10,6 @@ import { compileEffectiveDomainPack } from "../effective-domain-pack";
 import type { SupplementalArtifacts } from "../domain-investigation-plan";
 import { prepareInvestigationStudy } from "../investigation-study-engine";
 import {
-  allocateWindowBudgets,
   completeInvestigationWindow,
   planInvestigationWindows,
   presentDocumentKindIds,
@@ -106,15 +105,28 @@ describe("Maya L001 investigation windows", () => {
     if (unrelated) expect(unrelated.evidenceRecordDigests).not.toContain("a".repeat(64));
   });
 
-  it("gives every executable window a share below the investigation ceiling", () => {
+  it("does not assign a study-wide completion budget to a window", () => {
     const executable = plan.windows.filter((window) => window.executable);
     expect(executable.length).toBeGreaterThan(1);
-    const grant = allocateWindowBudgets(executable.length);
-    expect(grant.rounds).toBeLessThan(STUDY_AGENT_BUDGET.maxRounds);
-    expect(grant.toolCalls).toBeLessThan(STUDY_AGENT_BUDGET.maxToolCalls);
-    expect(grant.rounds * executable.length).toBeLessThanOrEqual(STUDY_AGENT_BUDGET.maxRounds - 1);
-    for (const window of executable) expect(window.budget).toEqual(grant);
+    for (const window of executable) expect(window.budget).toBeNull();
     expect(plan.dependencyCycle).toBe(false);
+    const progress = startWindowProgress(plan);
+    const first = selectNextInvestigationWindow(plan, progress);
+    expect(first?.executable).toBe(true);
+    if (!first) return;
+    let spent = progress;
+    for (let round = 0; round < STUDY_AGENT_BUDGET.maxRounds + 1; round += 1) {
+      spent = recordWindowTurn(spent, first.windowId, {
+        inputTokens: 1,
+        outputTokens: 1,
+        toolCalls: 1,
+        invalidCalls: 0,
+        calls: [],
+      });
+    }
+    expect(spent.windows.find((window) => window.windowId === first.windowId)?.roundsUsed).toBeGreaterThan(STUDY_AGENT_BUDGET.maxRounds);
+    expect(spent.windows.find((window) => window.windowId === first.windowId)?.status).toBe("running");
+    expect(selectNextInvestigationWindow(plan, spent)).not.toBeNull();
     const effective = compileEffectiveDomainPack({ base: prepared.prepared.pack });
     expect(effective.ok).toBe(true);
   });
@@ -131,12 +143,11 @@ describe("Maya L001 investigation windows", () => {
     let paused = recordWindowTurn(completed, second.windowId, {
       inputTokens: 1,
       outputTokens: 1,
-      toolCalls: second.budget?.toolCalls ?? 1,
+      toolCalls: 1,
       invalidCalls: 0,
       calls: [{ id: "call-1", name: "search_case", arguments: "{\"query\":\"record\"}" }],
     });
-    expect(paused.windows.find((window) => window.windowId === second.windowId)?.status).toBe("paused");
-    expect(selectNextInvestigationWindow(plan, paused)?.windowId).not.toBe(second.windowId);
+    expect(paused.windows.find((window) => window.windowId === second.windowId)?.status).toBe("running");
     const resumed = resumeWindowProgress(plan, paused);
     expect(resumed.windows.find((window) => window.windowId === first.windowId)?.status).toBe("complete");
     expect(selectNextInvestigationWindow(plan, resumed)?.windowId).not.toBe(first.windowId);
