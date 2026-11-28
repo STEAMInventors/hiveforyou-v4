@@ -75,7 +75,17 @@ export const STUDY_AGENT_TOOL_NAMES = [
 export type StudyAgentToolName = (typeof STUDY_AGENT_TOOL_NAMES)[number];
 
 /**
- * Execution ceilings for one investigation attempt. Allowances below them scale with the plan.
+ * Hive Core execution policy for one model invocation.
+ * `maxRounds`, `maxToolCalls`, and `maxInvalidCalls` remain the legacy completion ceilings for
+ * `StudyAgentLedger` and for `runDomainMappingInvestigation` when the plan has no persona
+ * obligations. The window scheduler does not stop a Study on those totals. Wall clock, tokens,
+ * request bytes, and estimated cost bound each invocation and pause it so the same run can
+ * continue. Cumulative input tokens, output tokens, and estimated cost are a separate
+ * authorization (`authorizeStudyResources`). Exhausting that allowance pauses the checkpoint.
+ * It does not hand the run off, and it does not open unlimited spend. A resource pause that
+ * records no round stops after `maxNoProgressTurns` as a scheduler stall, which is not a
+ * spend decision. `maxNoProgressTurns` and `maxRetries` also stop a window that is not
+ * advancing the verified ledger.
  * Hard limits stay at or below: Vercel / worker lease 300 s, TLS proxy read 290 s, planner turn 240 s,
  * planner HTTP abort 160 s per turn (`PLANNER_HTTP_TIMEOUT_MS`).
  */
@@ -88,9 +98,16 @@ export const STUDY_AGENT_BUDGET = {
   minTurnMs: 20_000,
   /** The web call aborts this long after the planner's own model timeout. */
   turnAbortMarginMs: 5_000,
+  /** Legacy Study-wide completion ceiling. The window scheduler does not use this as a completion stop. */
   maxRounds: 32,
+  /** Legacy Study-wide completion ceiling. The window scheduler does not use this as a completion stop. */
   maxToolCalls: 320,
+  /** Legacy invalid-turn ceiling for `StudyAgentLedger` and the mapping investigation. */
   maxInvalidCalls: 28,
+  /** Turns with no new evidence, resolved obligation, fact, relationship, or conflict. Answered questions alone do not reset this. */
+  maxNoProgressTurns: 4,
+  /** Consecutive turns whose new submissions were all refused. */
+  maxRetries: 4,
   /** Matches `STUDY_AGENT_MAX_TOOL_CALLS` on `v4-planner` (`study-agent-turn@1`). */
   maxCallsPerTurn: 32,
   maxInputTokens: 900_000,
@@ -240,9 +257,124 @@ export function estimateStudyAgentUsd(inputTokens: number, outputTokens: number)
   );
 }
 
-/** Upper bound on estimated model spend enforced by the investigation loop (same rates as `estimateStudyAgentUsd`). */
+/** Upper bound on estimated model spend enforced by the legacy investigation loops (same rates as `estimateStudyAgentUsd`). */
 export function studyAgentMaxEstimatedUsd(): number {
   return STUDY_AGENT_BUDGET.maxEstimatedUsd;
+}
+
+/**
+ * Authorized cumulative resources for one windowed Study.
+ * These match the provider-sized token ceilings and the estimated-cost ceiling, but they are
+ * not a per-request limit and not an invocation safeguard. Those stay on `STUDY_AGENT_BUDGET`.
+ * There is no billing meter. Spend past this allowance waits for an explicit finite grant.
+ */
+export const STUDY_RESOURCE_ALLOWANCE = {
+  inputTokens: STUDY_AGENT_BUDGET.maxInputTokens,
+  outputTokens: STUDY_AGENT_BUDGET.maxOutputTokens,
+  estimatedUsdCents: Math.round(STUDY_AGENT_BUDGET.maxEstimatedUsd * 100),
+} as const;
+
+/** How many explicit continuations a checkpoint may record. Each one is at most one allowance. */
+export const STUDY_RESOURCE_MAX_GRANTS = 8;
+
+export type StudyResourceGrant = {
+  inputTokens: number;
+  outputTokens: number;
+  estimatedUsdCents: number;
+};
+
+export type StudyResourceAuthorization =
+  | { readonly decision: "authorized"; readonly allowance: StudyResourceGrant }
+  | { readonly decision: "pause" };
+
+function boundedResourceCount(value: unknown, ceiling: number): number | null {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > ceiling) return null;
+  return value;
+}
+
+/** A finite continuation. Amounts above one allowance, and an empty grant, are not authorization. */
+export function studyResourceGrant(value: unknown): StudyResourceGrant | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const inputTokens = boundedResourceCount(record.inputTokens, STUDY_RESOURCE_ALLOWANCE.inputTokens);
+  const outputTokens = boundedResourceCount(record.outputTokens, STUDY_RESOURCE_ALLOWANCE.outputTokens);
+  const estimatedUsdCents = boundedResourceCount(record.estimatedUsdCents, STUDY_RESOURCE_ALLOWANCE.estimatedUsdCents);
+  if (inputTokens === null || outputTokens === null || estimatedUsdCents === null) return null;
+  if (inputTokens === 0 && outputTokens === 0 && estimatedUsdCents === 0) return null;
+  return { inputTokens, outputTokens, estimatedUsdCents };
+}
+
+/** Keeps only finite grants, and only up to `STUDY_RESOURCE_MAX_GRANTS`. */
+export function readStudyResourceGrants(value: unknown): StudyResourceGrant[] {
+  if (!Array.isArray(value)) return [];
+  const grants: StudyResourceGrant[] = [];
+  for (const item of value) {
+    if (grants.length >= STUDY_RESOURCE_MAX_GRANTS) break;
+    const grant = studyResourceGrant(item);
+    if (grant) grants.push(grant);
+  }
+  return grants;
+}
+
+const RESOURCE_REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** One server-recorded continuation. The amounts are a finite grant. The request id makes a replay idempotent. */
+export type StudyResourceAuthorizationRecord = StudyResourceGrant & {
+  requestId: string;
+};
+
+/** Drops records that are not a finite grant with a request id. At most `STUDY_RESOURCE_MAX_GRANTS` are kept. */
+export function readStudyResourceAuthorizations(value: unknown): StudyResourceAuthorizationRecord[] {
+  if (!Array.isArray(value)) return [];
+  const records: StudyResourceAuthorizationRecord[] = [];
+  for (const item of value) {
+    if (records.length >= STUDY_RESOURCE_MAX_GRANTS) break;
+    if (!item || typeof item !== "object") continue;
+    const requestId = (item as { requestId?: unknown }).requestId;
+    if (typeof requestId !== "string" || !RESOURCE_REQUEST_ID.test(requestId)) continue;
+    const grant = studyResourceGrant(item);
+    if (!grant) continue;
+    records.push({ requestId: requestId.toLowerCase(), ...grant });
+  }
+  return records;
+}
+
+export function studyResourceCents(inputTokens: number, outputTokens: number): number {
+  const input = Number.isFinite(inputTokens) && inputTokens > 0 ? inputTokens : 0;
+  const output = Number.isFinite(outputTokens) && outputTokens > 0 ? outputTokens : 0;
+  return Math.ceil(estimateStudyAgentUsd(input, output) * 100);
+}
+
+/**
+ * Hive Core aggregate resource authorization.
+ * Provider request limits and one invocation's ceilings are not decided here.
+ * When the next turn does not fit the authorized allowance plus explicit grants, the caller
+ * pauses and keeps the checkpoint. Automatic handoff is not authorization.
+ */
+export function authorizeStudyResources(input: {
+  spentInputTokens: number;
+  spentOutputTokens: number;
+  nextInputTokens: number;
+  nextOutputTokens: number;
+  grants?: readonly StudyResourceGrant[] | null;
+}): StudyResourceAuthorization {
+  const grants = readStudyResourceGrants(input.grants);
+  const allowance: StudyResourceGrant = {
+    inputTokens: STUDY_RESOURCE_ALLOWANCE.inputTokens + grants.reduce((sum, grant) => sum + grant.inputTokens, 0),
+    outputTokens: STUDY_RESOURCE_ALLOWANCE.outputTokens + grants.reduce((sum, grant) => sum + grant.outputTokens, 0),
+    estimatedUsdCents: STUDY_RESOURCE_ALLOWANCE.estimatedUsdCents + grants.reduce((sum, grant) => sum + grant.estimatedUsdCents, 0),
+  };
+  const spentInput = Number.isFinite(input.spentInputTokens) && input.spentInputTokens > 0 ? input.spentInputTokens : 0;
+  const spentOutput = Number.isFinite(input.spentOutputTokens) && input.spentOutputTokens > 0 ? input.spentOutputTokens : 0;
+  const nextInput = Number.isFinite(input.nextInputTokens) && input.nextInputTokens > 0 ? input.nextInputTokens : 0;
+  const nextOutput = Number.isFinite(input.nextOutputTokens) && input.nextOutputTokens > 0 ? input.nextOutputTokens : 0;
+  const inputTokens = spentInput + nextInput;
+  const outputTokens = spentOutput + nextOutput;
+  const cents = studyResourceCents(inputTokens, outputTokens);
+  if (inputTokens > allowance.inputTokens || outputTokens > allowance.outputTokens || cents > allowance.estimatedUsdCents) {
+    return { decision: "pause" };
+  }
+  return { decision: "authorized", allowance };
 }
 
 export const STUDY_AGENT_LIMITS = {

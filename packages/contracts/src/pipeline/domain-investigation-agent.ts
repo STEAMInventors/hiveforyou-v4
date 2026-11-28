@@ -535,6 +535,7 @@ export class CoordinatedInvestigationLedger {
   private readonly gaps: GapProposal[] = [];
   private readonly answers: AnswerProposal[] = [];
   private readonly pagesRead = new Set<string>();
+  private readonly evidenceKeys = new Set<string>();
   private readonly presentedWindows = new Set<number>();
   private readonly shownQuestionIds = new Set<string>();
   private readonly windowQuestionIds = new Map<number, readonly string[]>();
@@ -688,6 +689,25 @@ export class CoordinatedInvestigationLedger {
 
   acceptedFactIds(): string[] {
     return [...new Set(this.mapping.acceptedMappings().map((row) => row.extractionFactId))].sort();
+  }
+
+  /** Verified ledger progress. Ids and counts only. Page text and quotations are omitted. */
+  verifiedProgress(): { evidenceKeys: string[]; factIds: string[]; relationshipIds: string[]; conflictCount: number } {
+    const draft = this.mapping.draft();
+    const evidence = new Set(this.evidenceKeys);
+    for (const role of this.documentRoles) evidence.add(`role:${role.documentId}`);
+    return {
+      evidenceKeys: [...evidence].sort(),
+      factIds: [...new Set(draft.mappings.map((row) => row.extractionFactId))].sort(),
+      relationshipIds: draft.relationships.map((row) => `${row.relationshipId}:${row.extractionFactId}`).sort(),
+      conflictCount: this.conflicts.length,
+    };
+  }
+
+  resultFor(callId: string): { name: string; ok: boolean; content: string } | null {
+    const row = this.calls.get(callId);
+    if (!row) return null;
+    return { name: row.name, ok: row.result.ok, content: row.result.content };
   }
 
   presentWindow(index: number, shown: { questionIds: readonly string[] }): void {
@@ -851,10 +871,18 @@ export class CoordinatedInvestigationLedger {
           page: page.pageNumber,
           snippet: text.slice(start, start + 180),
         });
-        if (hits.length >= 8) return { kind: "search", hits, evidence: false };
+        if (hits.length >= 8) {
+          this.noteSearchHits(hits);
+          return { kind: "search", hits, evidence: false };
+        }
       }
     }
+    this.noteSearchHits(hits);
     return { kind: "search", hits, evidence: false };
+  }
+
+  private noteSearchHits(hits: readonly { documentId: string; page: number }[]): void {
+    for (const hit of hits) this.evidenceKeys.add(`page:${hit.documentId}:${hit.page}`);
   }
 
   private readPages(args: ObjectMap): Record<string, unknown> {
@@ -874,6 +902,7 @@ export class CoordinatedInvestigationLedger {
       pages.push({ page: pageNumber, text: page.text });
       if (page.text.trim() !== "") {
         this.pagesRead.add(`${documentId}\0${pageNumber}`);
+        this.evidenceKeys.add(`page:${documentId}:${pageNumber}`);
         this.corpusExamined = true;
       }
     }

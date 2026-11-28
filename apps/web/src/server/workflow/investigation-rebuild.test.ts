@@ -674,6 +674,11 @@ function acceptanceHarness(input: {
       leased = false;
       return { data: { applied: true, processingRun: run() }, error: null };
     }
+    if (fn === "patch_processing_run_workflow_state") {
+      const patch = (args.p_patch ?? {}) as { domainPack?: unknown };
+      if (patch.domainPack) stageOutputs.domainPack = patch.domainPack;
+      return { data: { applied: true }, error: null };
+    }
     if (fn === "reserve_processing_run_handoff" || fn === "release_processing_run" || fn === "record_pipeline_model_call") {
       if (fn === "release_processing_run") leased = false;
       return { data: { released: true }, error: null };
@@ -787,31 +792,9 @@ describe("pinned rebuild acceptance", () => {
     expect((harness.bodies[0] as { system_prompt?: string }).system_prompt).toContain("Phase F — Completeness review");
     expect(loadPromptCatalog().investigation.id).toBe(DOMAIN_INVESTIGATION_PROMPT_ID);
     expect(body.tools.map((tool) => tool.function.name)).toEqual([...INVESTIGATION_AGENT_TOOL_NAMES]);
-    const window = JSON.parse(body.messages[0]?.content ?? "{}") as {
-      schema?: string;
-      manifest?: unknown[];
-      questions?: unknown[];
-      checks?: unknown[];
-      documentKinds?: unknown[];
-      facts?: unknown[];
-      fields: unknown[];
-      relationships: unknown[];
-      intent?: string;
-      chains?: unknown[];
-      calculations?: unknown[];
-    };
-    expect(window.schema).toBe("hive.field-mapping-window/1");
-    expect(Array.isArray(window.manifest)).toBe(true);
-    expect(Array.isArray(window.questions)).toBe(true);
-    expect(Array.isArray(window.checks)).toBe(true);
-    expect(Array.isArray(window.documentKinds)).toBe(true);
-    expect(Array.isArray(window.facts)).toBe(true);
-    expect(window.fields.length).toBeLessThanOrEqual(MAPPING_WINDOW_LIMITS.maxFields);
-    expect(window.relationships.length).toBeLessThanOrEqual(MAPPING_WINDOW_LIMITS.maxRelationships);
-    expect(typeof window.intent).toBe("string");
-    expect(window.intent?.length).toBeGreaterThan(0);
-    expect(Array.isArray(window.chains)).toBe(true);
-    expect(Array.isArray(window.calculations)).toBe(true);
+    const content = body.messages[0]?.content ?? "";
+    expect(content).toContain("WINDOW ");
+    expect(content).not.toContain("hive.field-mapping-window/1");
     expect(JSON.stringify(body)).not.toContain(RECORD);
     expect(JSON.stringify(harness.bodies)).not.toContain("if the accepted fields are complete");
     expect(harness.calls).not.toContain("get_hive_chosen_pack");

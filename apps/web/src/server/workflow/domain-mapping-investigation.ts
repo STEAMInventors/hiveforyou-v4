@@ -28,8 +28,10 @@ import { emitStructuredEvent } from "@/server/observability/logger";
 import { callStudyAgentTurn, type PlannerDeps } from "@/server/study-preparation/planner-client";
 
 /**
- * Pinned Rebuild investigation loop. One study-agent turn at a time, executed by
- * `CoordinatedInvestigationLedger`. Each turn sees one catalog window, not the whole pack or corpus.
+ * Pinned Rebuild investigation loop for a plan with no persona obligations.
+ * A plan with obligations is scheduled by `runInvestigationWindows` and keeps this prompt id.
+ * One study-agent turn at a time, executed by `CoordinatedInvestigationLedger`.
+ * Each turn sees one catalog window, not the whole pack or corpus.
  * Page text arrives only through `read_pages`. The ledger's proposal is the only model output
  * the investigation engine accepts.
  */
