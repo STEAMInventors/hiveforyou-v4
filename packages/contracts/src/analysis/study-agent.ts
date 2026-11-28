@@ -104,7 +104,7 @@ export const STUDY_AGENT_BUDGET = {
   maxToolCalls: 320,
   /** Legacy invalid-turn ceiling for `StudyAgentLedger` and the mapping investigation. */
   maxInvalidCalls: 28,
-  /** Turns with no new evidence, resolved obligation, fact, relationship, or conflict. Answered questions alone do not reset this. */
+  /** Turns with no new evidence, resolved obligation, evidence-backed question, fact, relationship, or conflict. Repeated, rejected, and unsupported answers do not reset this. */
   maxNoProgressTurns: 4,
   /** Consecutive turns whose new submissions were all refused. */
   maxRetries: 4,

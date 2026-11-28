@@ -6,13 +6,16 @@
  * and it does not compute a finding.
  */
 import type { StudyAgentToolCall } from "../analysis/study-agent";
-import { calendarDayIndex } from "./domain-pack-rules";
 import type { DomainInvestigationPlan } from "./domain-investigation-plan";
 import type { AuthorizedDocument } from "./domain-investigation-binder";
 import type { CompiledDomainPack, FieldValueType } from "./domain-pack-source";
 import type { DocExtraction, ExtractionFact } from "./extraction-contracts";
-import { FIELD_MAPPING_PROPOSAL_SCHEMA } from "./investigation-study-engine";
+import { FIELD_OPTIONAL, FIELD_REQUIRED, PROPOSE_FIELD_DESCRIPTION, PROPOSE_FIELD_PARAMETERS, resolveCatalogField } from "./investigation-field-contract";
+import { catalogWrittenValue, FIELD_MAPPING_PROPOSAL_SCHEMA } from "./investigation-study-engine";
 import { normalizeQuoteText } from "./verify-quotes";
+
+export { PROPOSE_FIELD_DESCRIPTION, PROPOSE_FIELD_PARAMETERS, referencedCatalogFields, resolveCatalogField } from "./investigation-field-contract";
+export type { ResolvedCatalogField } from "./investigation-field-contract";
 
 export const MAPPING_AGENT_TOOL_NAMES = ["propose_field", "propose_relationship", "finish_mapping"] as const;
 export type MappingAgentToolName = (typeof MAPPING_AGENT_TOOL_NAMES)[number];
@@ -39,9 +42,7 @@ export type MappingRejectionCode = (typeof MAPPING_REJECTION_CODES)[number];
 
 const REJECTION_CODES: ReadonlySet<string> = new Set(MAPPING_REJECTION_CODES);
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const VALUE_TYPES = new Set<FieldValueType>(["TEXT", "NUMBER", "DATE", "BOOLEAN", "MONEY", "QUANTITY"]);
-const FIELD_KEYS = ["documentId", "extractionFactId", "entityId", "instanceId", "fieldId", "valueType", "value"] as const;
 const RELATIONSHIP_KEYS = ["documentId", "extractionFactId", "relationshipId", "fromInstanceId", "toInstanceId"] as const;
 
 export type MappingAgentToolDefinition = {
@@ -62,19 +63,8 @@ export const MAPPING_AGENT_TOOLS: readonly MappingAgentToolDefinition[] = [
     type: "function",
     function: {
       name: "propose_field",
-      description: "Propose one extracted fact as the written value of one catalog field. Copy the value exactly. If that fact was already accepted, reuse its fact id and do not propose it again.",
-      parameters: closed(
-        {
-          documentId: str("Document id of the fact."),
-          extractionFactId: str("Fact id from the window."),
-          entityId: str("Entity id from the window."),
-          instanceId: str("Instance id you are grouping. Reuse it for the same entity instance."),
-          fieldId: str("Field id from the window."),
-          valueType: { type: "string", enum: [...VALUE_TYPES] },
-          value: { type: "string", description: "The fact's value as written. Do not convert it.", maxLength: 2000 },
-        },
-        FIELD_KEYS,
-      ),
+      description: PROPOSE_FIELD_DESCRIPTION,
+      parameters: PROPOSE_FIELD_PARAMETERS,
     },
   },
   {
@@ -161,9 +151,10 @@ function refuse(code: MappingRejectionCode, message: string): never {
   throw new MappingRejection(code, message);
 }
 
-function exactKeys(value: ObjectMap, allowed: readonly string[]): boolean {
-  const ok = new Set<string>(allowed);
-  return Object.keys(value).every((key) => ok.has(key));
+function exactKeys(value: ObjectMap, allowed: readonly string[], optional: readonly string[] = []): boolean {
+  const keys = new Set<string>(allowed);
+  for (const key of optional) keys.add(key);
+  return Object.keys(value).every((key) => keys.has(key)) && allowed.every((key) => Object.prototype.hasOwnProperty.call(value, key));
 }
 
 function identifier(value: unknown): string | null {
@@ -184,15 +175,6 @@ function phraseInQuote(quote: string, phrase: string): boolean {
   if (!needle) return false;
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`).test(normalizeQuoteText(quote));
-}
-
-function valueAlreadyWritten(valueType: FieldValueType, written: string, proposed: string): boolean {
-  if (proposed !== written) return false;
-  if (valueType === "TEXT") return written.length > 0;
-  if (valueType === "BOOLEAN") return written === "true" || written === "false";
-  if (valueType === "DATE") return ISO_DATE.test(written) && calendarDayIndex(written) !== null;
-  if (valueType === "NUMBER" || valueType === "MONEY" || valueType === "QUANTITY") return /^[0-9]+(?:\.[0-9]+)?$/.test(written);
-  return false;
 }
 
 function quoteOnAuthorizedPage(pages: readonly AuthorizedDocument[], documentId: string, pageNumber: number, quote: string): boolean {
@@ -335,7 +317,7 @@ export function renderMappingWindow(window: MappingWindow): Record<string, unkno
     schema: MAPPING_WINDOW_SCHEMA,
     windowIndex: window.index,
     windowCount: window.count,
-    instruction: "Propose field and relationship mappings for this subset only. Copy values exactly. Do not state findings, calculations, or legal conclusions.",
+    instruction: "Propose field and relationship mappings for this subset only. Omit written values. Hive retrieves each stored value. Do not state findings, calculations, or legal conclusions.",
     fields: window.fields,
     relationships: window.relationships,
     facts: window.facts,
@@ -344,7 +326,7 @@ export function renderMappingWindow(window: MappingWindow): Record<string, unkno
 
 export class DomainMappingLedger {
   private readonly facts: Map<string, LocatedFact>;
-  private readonly fields: Map<string, CatalogField>;
+  private readonly definitions: CompiledDomainPack["definitions"];
   private readonly relationships: Map<string, CatalogRelationship>;
   private readonly calls = new Map<string, { name: string; arguments: string; result: ToolResult }>();
   private readonly usedFacts = new Set<string>();
@@ -368,7 +350,7 @@ export class DomainMappingLedger {
     private readonly pages: readonly AuthorizedDocument[] = [],
   ) {
     const catalog = catalogFrom(pack);
-    this.fields = catalog.fields;
+    this.definitions = pack.definitions;
     this.relationships = catalog.relationships;
     this.facts = indexFacts(extractions);
   }
@@ -546,7 +528,7 @@ export class DomainMappingLedger {
   }
 
   private proposeField(args: ObjectMap): Record<string, unknown> {
-    if (!exactKeys(args, FIELD_KEYS)) refuse("invalid_arguments", "The field proposal has unexpected arguments.");
+    if (!exactKeys(args, FIELD_REQUIRED, FIELD_OPTIONAL)) refuse("invalid_arguments", "The field proposal has unexpected arguments.");
     const documentId = identifier(args.documentId);
     const extractionFactId = identifier(args.extractionFactId);
     const entityId = identifier(args.entityId);
@@ -555,16 +537,24 @@ export class DomainMappingLedger {
     const valueType = typeof args.valueType === "string" && VALUE_TYPES.has(args.valueType as FieldValueType)
       ? args.valueType as FieldValueType
       : null;
-    if (!documentId || !extractionFactId || !entityId || !instanceId || !fieldId || !valueType || typeof args.value !== "string") {
-      refuse("invalid_arguments", "The field proposal is missing a required id or value.");
+    if (!documentId || !extractionFactId || !entityId || !instanceId || !fieldId || !valueType) {
+      refuse("invalid_arguments", "The field proposal is missing a required id.");
     }
-    const catalog = this.fields.get(`${entityId}\0${fieldId}`);
+    if (args.value !== undefined && typeof args.value !== "string") refuse("invalid_arguments", "A copied value must be a string.");
+    const catalog = resolveCatalogField(this.definitions, entityId, fieldId);
     if (!catalog) refuse("unknown_catalog_id", "That field is not in the catalog.");
     const located = this.located(documentId, extractionFactId);
-    if (catalog.valueType !== valueType || !valueAlreadyWritten(valueType, located.fact.valueAsWritten, args.value)) {
+    const stored = catalogWrittenValue(valueType, located.fact.valueAsWritten, {
+      quotes: located.fact.evidence.map((item) => item.quote),
+      unit: located.fact.unit,
+    });
+    if (!stored || catalog.valueType !== valueType) {
+      refuse("invented_value", "The stored value does not match the catalog type.");
+    }
+    if (args.value !== undefined && args.value !== stored.value) {
       refuse("invented_value", "The value must be the source-written value and the catalog type.");
     }
-    if (!located.fact.evidence.some((item) => phraseInQuote(item.quote, located.fact.valueAsWritten))) {
+    if (!located.fact.evidence.some((item) => phraseInQuote(item.quote, stored.value))) {
       this.refuseUnverifiable(documentId, extractionFactId, `The written value is not in the saved extraction quotation for ${extractionFactId}. Leave it unmapped and do not propose it again.`);
     }
     this.assertInstance(instanceId, entityId);

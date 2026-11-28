@@ -22,6 +22,7 @@ import {
 } from "./domain-pack-source";
 import type { DocExtraction } from "./extraction-contracts";
 import {
+  catalogWrittenValue,
   prepareInvestigationStudy,
   runInvestigationStudyEngine,
   FIELD_MAPPING_PROPOSAL_SCHEMA,
@@ -328,6 +329,11 @@ export function constructPackGuidedStudy(input: ConstructPackGuidedStudyInput): 
       if (value === null || (stated !== null && stated !== value)) return finish("evidence_unresolved");
       const statedType = claimString(proposal.claim, "valueType");
       if (statedType !== null && statedType !== field.valueType) return finish("proposal_invalid");
+      const retrieved = catalogWrittenValue(field.valueType, value, {
+        quotes: [reference.quote],
+        unit: field.unit,
+      });
+      if (!retrieved) return finish("evidence_unresolved");
       instances.set(instanceId, entityId);
       fieldRows.push({
         documentId: reference.documentId,
@@ -335,8 +341,8 @@ export function constructPackGuidedStudy(input: ConstructPackGuidedStudyInput): 
         entityId,
         instanceId,
         fieldId,
-        valueType: field.valueType,
-        value,
+        valueType: retrieved.valueType,
+        value: retrieved.value,
       });
     }
     if (proposal.kind === "DOCUMENT") {

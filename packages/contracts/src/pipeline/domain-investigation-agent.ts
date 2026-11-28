@@ -13,9 +13,16 @@ import {
   type MappingWindow,
   selectMappingWindows,
 } from "./domain-mapping-agent";
+import { PROPOSE_FIELD_DESCRIPTION, PROPOSE_FIELD_PARAMETERS } from "./investigation-field-contract";
 import type { CompiledDomainPack } from "./domain-pack-source";
-import type { DocExtraction } from "./extraction-contracts";
-import { normalizeQuoteText } from "./verify-quotes";
+import type { DocExtraction, ExtractionFact } from "./extraction-contracts";
+import {
+  containsRecordExcerpt,
+  controlledVocabularyOf,
+  fieldMappingRequestLeaksRecordText,
+  normalizeQuoteText,
+  recordStringLeaks,
+} from "./verify-quotes";
 
 export { DOMAIN_INVESTIGATION_PROMPT_ID, DOMAIN_INVESTIGATION_PROMPT_V2_ID } from "./domain-investigation-prompt";
 export const INVESTIGATION_WINDOW_SCHEMA = "hive.field-mapping-window/1" as const;
@@ -86,7 +93,7 @@ export const INVESTIGATION_AGENT_TOOLS: readonly InvestigationAgentToolDefinitio
     type: "function",
     function: {
       name: "search_case",
-      description: "Find short snippets on authorized pages. A snippet is not evidence and cannot be quoted as a fact.",
+      description: "Find authorized pages and return the verified extraction ids on those pages, with semantic labels. The result is not a quotation and does not include page text.",
       parameters: closed({ query: str("Words to find.", 200), documentId: str("Optional document id.") }, ["query"]),
     },
   },
@@ -94,7 +101,7 @@ export const INVESTIGATION_AGENT_TOOLS: readonly InvestigationAgentToolDefinitio
     type: "function",
     function: {
       name: "read_pages",
-      description: "Read up to three authorized pages from one document.",
+      description: "Locate up to three authorized pages from one document and return the verified extraction ids on those pages. Page text is not returned.",
       parameters: closed(
         {
           documentId: str("Document id from the manifest."),
@@ -109,19 +116,8 @@ export const INVESTIGATION_AGENT_TOOLS: readonly InvestigationAgentToolDefinitio
     type: "function",
     function: {
       name: "propose_field",
-      description: "Propose one extracted fact as the written value of one catalog field. Copy the value exactly. If that fact was already accepted, reuse its fact id and do not propose it again.",
-      parameters: closed(
-        {
-          documentId: str("Document id of the fact."),
-          extractionFactId: str("Fact id from the window."),
-          entityId: str("Entity id from the window."),
-          instanceId: str("Instance id you are grouping."),
-          fieldId: str("Field id from the window."),
-          valueType: { type: "string", enum: ["TEXT", "NUMBER", "DATE", "BOOLEAN", "MONEY", "QUANTITY"] },
-          value: str("The fact's value as written. Do not convert it.", 2000),
-        },
-        ["documentId", "extractionFactId", "entityId", "instanceId", "fieldId", "valueType", "value"],
-      ),
+      description: PROPOSE_FIELD_DESCRIPTION,
+      parameters: PROPOSE_FIELD_PARAMETERS,
     },
   },
   {
@@ -145,15 +141,16 @@ export const INVESTIGATION_AGENT_TOOLS: readonly InvestigationAgentToolDefinitio
     type: "function",
     function: {
       name: "propose_document_role",
-      description: "Propose ANCHOR, SUPPORTING, or REFERENCE for one document, with a quote from that document.",
+      description: "Propose ANCHOR, SUPPORTING, or REFERENCE for one document. Cite the extraction fact that supports the role. Do not copy a withheld quotation. Hive recovers it. A page number alone is not support.",
       parameters: closed(
         {
           documentId: str("Document id."),
           role: { type: "string", enum: ["ANCHOR", "SUPPORTING", "REFERENCE"] },
           page: { type: "integer", minimum: 1 },
-          quote: str("Contiguous quote from that page.", 500),
+          extractionFactId: str("Extraction fact id that supports this role."),
+          quote: str("Optional. Omit it when the quotation is withheld.", 500),
         },
-        ["documentId", "role", "page", "quote"],
+        ["documentId", "role", "page"],
       ),
     },
   },
@@ -323,6 +320,17 @@ function intentQuestionCount(text: string): number {
 }
 
 const SEARCH_CLAIM = /\bsearch(?:ed|ing)?\b|\bnot found\b/i;
+const SEMANTIC_CONTROL = /[\u0000-\u001F\u007F]/;
+const DISCOVERY_FACT_CAP = 32;
+
+export type DiscoveredExtraction = {
+  documentId: string;
+  extractionFactId: string;
+  page: number;
+  subject?: string;
+  attribute?: string;
+  category?: string;
+};
 
 function identifier(value: unknown): string | null {
   return typeof value === "string" && ID_PATTERN.test(value) ? value : null;
@@ -496,7 +504,7 @@ export function renderInvestigationWindow(input: {
     schema: INVESTIGATION_WINDOW_SCHEMA,
     windowIndex: window.index,
     windowCount: window.count,
-    instruction: "Investigate this subset. The person's request still governs. Copy written values exactly. Read pages before quoting them. Do not finish because some fields were accepted. Answer every request question, then every catalog question shown here, before leaving this window. Cite an accepted fact id when that fact supports the answer. Otherwise state the uncertainty. Do not invent an answer. Do not say the pages were searched unless search_case or read_pages has already run. Do not state a legal conclusion or a progress result without a later measurement.",
+    instruction: "Investigate this subset. The person's request still governs. Search and page reads return extraction ids, not page text. Propose a field without copying the written value. Do not finish because some fields were accepted. Answer every request question, then every catalog question shown here, before leaving this window. Cite an accepted fact id when that fact supports the answer. Otherwise state the uncertainty. Do not invent an answer. Do not say the pages were searched unless search_case or read_pages has already run. Do not state a legal conclusion or a progress result without a later measurement.",
     intent: intentText.slice(0, 2000),
     intentQuestions,
     ...(window.index === 0 ? { personas: window.slice.personas.slice(0, 6) } : {}),
@@ -536,10 +544,12 @@ export class CoordinatedInvestigationLedger {
   private readonly answers: AnswerProposal[] = [];
   private readonly pagesRead = new Set<string>();
   private readonly evidenceKeys = new Set<string>();
+  private readonly discovered = new Map<string, DiscoveredExtraction>();
   private readonly presentedWindows = new Set<number>();
   private readonly shownQuestionIds = new Set<string>();
   private readonly windowQuestionIds = new Map<number, readonly string[]>();
   private corpusExamined = false;
+  private vocabulary: ReadonlySet<string> | null = null;
   private schedule: { windowCount: number; documentIds: ReadonlySet<string> } | null = null;
   private scheduleError = "The investigation has no schedule.";
   private toolCallCount = 0;
@@ -553,7 +563,7 @@ export class CoordinatedInvestigationLedger {
   constructor(
     runId: string,
     private readonly pack: CompiledDomainPack,
-    extractions: readonly DocExtraction[],
+    private readonly extractions: readonly DocExtraction[],
     private readonly pages: readonly AuthorizedDocument[],
     private readonly intentText: string,
   ) {
@@ -692,16 +702,32 @@ export class CoordinatedInvestigationLedger {
   }
 
   /** Verified ledger progress. Ids and counts only. Page text and quotations are omitted. */
-  verifiedProgress(): { evidenceKeys: string[]; factIds: string[]; relationshipIds: string[]; conflictCount: number } {
+  verifiedProgress(): {
+    evidenceKeys: string[];
+    factIds: string[];
+    relationshipIds: string[];
+    conflictCount: number;
+    resolvedQuestionIds: string[];
+  } {
     const draft = this.mapping.draft();
     const evidence = new Set(this.evidenceKeys);
     for (const role of this.documentRoles) evidence.add(`role:${role.documentId}`);
+    const resolvedQuestionIds = this.answers
+      .filter((answer) => answer.factIds.length > 0 && answer.factIds.every((id) => this.factIsKnown(id)))
+      .map((answer) => answer.questionId);
     return {
       evidenceKeys: [...evidence].sort(),
       factIds: [...new Set(draft.mappings.map((row) => row.extractionFactId))].sort(),
       relationshipIds: draft.relationships.map((row) => `${row.relationshipId}:${row.extractionFactId}`).sort(),
       conflictCount: this.conflicts.length,
+      resolvedQuestionIds: [...new Set(resolvedQuestionIds)].sort(),
     };
+  }
+
+  /** Extraction ids found by search or page reads. Replaying those calls restores this set. */
+  discoveredExtractions(): DiscoveredExtraction[] {
+    return [...this.discovered.values()].sort((left, right) =>
+      left.documentId.localeCompare(right.documentId) || left.page - right.page || left.extractionFactId.localeCompare(right.extractionFactId));
   }
 
   resultFor(callId: string): { name: string; ok: boolean; content: string } | null {
@@ -858,18 +884,15 @@ export class CoordinatedInvestigationLedger {
     if (args.documentId !== undefined && !documentId) refuse("invalid_arguments", "The document id is not valid.");
     this.corpusExamined = true;
     const needle = normalizeQuoteText(query);
-    const hits: { documentId: string; page: number; snippet: string }[] = [];
+    const hits: { documentId: string; page: number; extractions: DiscoveredExtraction[] }[] = [];
     for (const document of this.pages) {
       if (documentId && document.documentId !== documentId) continue;
       for (const page of document.pages) {
-        const text = page.text;
-        const index = normalizeQuoteText(text).indexOf(needle);
-        if (index < 0) continue;
-        const start = Math.max(0, index - 40);
+        if (!this.pageMatchesQuery(document.documentId, page.pageNumber, page.text, needle)) continue;
         hits.push({
           documentId: document.documentId,
           page: page.pageNumber,
-          snippet: text.slice(start, start + 180),
+          extractions: this.rememberDiscovery(document.documentId, page.pageNumber),
         });
         if (hits.length >= 8) {
           this.noteSearchHits(hits);
@@ -899,7 +922,7 @@ export class CoordinatedInvestigationLedger {
     for (let pageNumber = startPage; pageNumber <= endPage; pageNumber += 1) {
       const page = document.pages.find((item) => item.pageNumber === pageNumber);
       if (!page) refuse("page_not_authorized", "That page is not in the authorized corpus.");
-      pages.push({ page: pageNumber, text: page.text });
+      pages.push({ page: pageNumber, extractions: this.rememberDiscovery(documentId, pageNumber) });
       if (page.text.trim() !== "") {
         this.pagesRead.add(`${documentId}\0${pageNumber}`);
         this.evidenceKeys.add(`page:${documentId}:${pageNumber}`);
@@ -909,18 +932,105 @@ export class CoordinatedInvestigationLedger {
     return { kind: "pages", documentId, pages };
   }
 
+  private rememberDiscovery(documentId: string, pageNumber: number): DiscoveredExtraction[] {
+    const extraction = this.extractions.find((item) => item.documentId === documentId);
+    if (!extraction) return [];
+    const rows: DiscoveredExtraction[] = [];
+    for (const fact of [...extraction.facts].sort((left, right) => left.id.localeCompare(right.id))) {
+      const onPage = fact.evidence.some((item) => item.page === pageNumber && quoteOnPage(this.pages, documentId, pageNumber, item.quote));
+      if (!onPage) continue;
+      const row: DiscoveredExtraction = {
+        documentId,
+        extractionFactId: fact.id,
+        page: pageNumber,
+        ...this.semanticLabels(fact),
+      };
+      this.discovered.set(`${documentId}\0${fact.id}\0${pageNumber}`, row);
+      rows.push(row);
+      if (rows.length >= DISCOVERY_FACT_CAP) break;
+    }
+    return rows;
+  }
+
+  private packTerms(): ReadonlySet<string> {
+    if (!this.vocabulary) this.vocabulary = new Set(controlledVocabularyOf(this.pack));
+    return this.vocabulary;
+  }
+
+  private pageMatchesQuery(documentId: string, pageNumber: number, pageText: string, needle: string): boolean {
+    if (needle.length >= 2 && pageText.length > 0 && normalizeQuoteText(pageText).includes(needle)) return true;
+    const extraction = this.extractions.find((item) => item.documentId === documentId);
+    if (!extraction) return false;
+    for (const fact of extraction.facts) {
+      const onPage = fact.evidence.some((item) => item.page === pageNumber && quoteOnPage(this.pages, documentId, pageNumber, item.quote));
+      if (!onPage) continue;
+      if (normalizeQuoteText(fact.id).includes(needle)) return true;
+      const labels = this.semanticLabels(fact);
+      for (const label of [labels.subject, labels.attribute, labels.category]) {
+        if (label && normalizeQuoteText(label).includes(needle)) return true;
+      }
+    }
+    return false;
+  }
+
+  private semanticLabels(fact: ExtractionFact): Pick<DiscoveredExtraction, "subject" | "attribute" | "category"> {
+    const pages = this.pages.flatMap((document) => document.pages.map((page) => ({ text: page.text })));
+    const recordValues = [fact.valueAsWritten, fact.value, ...fact.evidence.map((item) => item.quote)]
+      .filter((item): item is string => typeof item === "string");
+    const admit = (value: string): string | undefined => {
+      const trimmed = value.trim();
+      if (trimmed === "" || trimmed.length > 4000 || SEMANTIC_CONTROL.test(trimmed)) return undefined;
+      if (pages.some((page) => page.text.trim() !== "" && page.text.trim() === trimmed)) return undefined;
+      if (recordStringLeaks(trimmed, { pages, recordValues, packVocabulary: [...this.packTerms()] })) return undefined;
+      if (fieldMappingRequestLeaksRecordText({ semantic: trimmed }, pages) || containsRecordExcerpt(trimmed, pages)) return undefined;
+      return trimmed;
+    };
+    const subject = admit(fact.subject);
+    const attribute = admit(fact.attribute);
+    const category = admit(fact.category);
+    return {
+      ...(subject !== undefined ? { subject } : {}),
+      ...(attribute !== undefined ? { attribute } : {}),
+      ...(category !== undefined ? { category } : {}),
+    };
+  }
+
+  private supportQuote(documentId: string, page: number, extractionFactId: string): string | null {
+    const extraction = this.extractions.find((item) => item.documentId === documentId);
+    const fact = extraction?.facts.find((item) => item.id === extractionFactId);
+    if (!fact) return null;
+    const quote = fact.evidence.find((item) => item.page === page && quoteOnPage(this.pages, documentId, page, item.quote))?.quote.trim() ?? "";
+    return quote.length > 0 ? quote : null;
+  }
+
   private proposeDocumentRole(args: ObjectMap): Record<string, unknown> {
     const documentId = identifier(args.documentId);
     const role = typeof args.role === "string" ? args.role : "";
     const page = args.page;
     const quote = typeof args.quote === "string" ? args.quote.trim() : "";
-    if (!documentId || !ROLES.has(role) || typeof page !== "number" || !Number.isInteger(page) || quote.length === 0) {
-      refuse("invalid_arguments", "The document role is missing a document, role, page, or quote.");
+    const extractionFactId = args.extractionFactId === undefined ? null : identifier(args.extractionFactId);
+    if (args.extractionFactId !== undefined && !extractionFactId) {
+      refuse("invalid_arguments", "The extraction fact id is not valid.");
     }
-    if (!quoteOnPage(this.pages, documentId, page, quote)) {
+    if (!documentId || !ROLES.has(role) || typeof page !== "number" || !Number.isInteger(page)) {
+      refuse("invalid_arguments", "The document role is missing a document, role, or page.");
+    }
+    let storedQuote = quote;
+    if (extractionFactId) {
+      const supported = this.supportQuote(documentId, page, extractionFactId);
+      if (!supported) {
+        refuse("unauthorized_evidence", "That fact is not verified support on the page. Page access is not enough.");
+      }
+      if (quote.length > 0 && normalizeQuoteText(quote) !== normalizeQuoteText(supported)) {
+        refuse("quote_not_on_page", "That quote is not the verified support for the fact.");
+      }
+      storedQuote = supported;
+    } else if (quote.length === 0) {
+      refuse("invalid_arguments", "A document role needs a verified extraction fact. Page access is not support.");
+    } else if (!quoteOnPage(this.pages, documentId, page, quote)) {
       refuse("quote_not_on_page", "That quote is not on the authorized page. Read the page and quote a contiguous run of words that is already there.");
     }
-    const proposal = { documentId, role: role as DocumentRoleProposal["role"], page, quote };
+    const proposal = { documentId, role: role as DocumentRoleProposal["role"], page, quote: storedQuote };
     const existing = this.documentRoles.findIndex((item) => item.documentId === documentId);
     if (existing >= 0) this.documentRoles[existing] = proposal;
     else this.documentRoles.push(proposal);

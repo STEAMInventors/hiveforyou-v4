@@ -5,6 +5,7 @@ import { computeSha256Digest } from "../source-documents/document-read-contracts
 import { compileDomainPack } from "./domain-pack-compiler";
 import { DOMAIN_PACK_SOURCE_SCHEMA, type CompiledDomainPack, type DomainPackSource, type PackApplicability, type PackDefinition, type PackEdit, type PackOwner } from "./domain-pack-source";
 import {
+  INVESTIGATION_COMPILATION_SCHEMA,
   PROMPT_INPUT_TOKEN_LIMIT,
   PROMPT_REQUEST_BYTE_LIMIT,
   PROMPT_TEMPLATE_VERSION,
@@ -231,13 +232,18 @@ function hiveAttributes(fixture: Fixture, extra: CaseAttribute[] = []): CaseAttr
   ];
 }
 
-function fact(id: string, quote: string | null, page = 1): ExtractionFact {
+function fact(
+  id: string,
+  quote: string | null,
+  page = 1,
+  labels?: { subject: string; attribute: string; category: string },
+): ExtractionFact {
   return {
     id,
     modelId: id,
-    category: "record",
-    subject: "record",
-    attribute: "value",
+    category: labels?.category ?? "record",
+    subject: labels?.subject ?? "record",
+    attribute: labels?.attribute ?? "value",
     value: quote,
     valueAsWritten: quote ?? "",
     unit: null,
@@ -392,7 +398,13 @@ describe("domain prompt compiler", () => {
     expect(caseText).toContain("document:absent-record");
     expect(outputText).toContain("search_case");
     expect(outputText).toContain("propose_relationship");
+    expect(compiled.outputSchemaVersion).toBe(INVESTIGATION_COMPILATION_SCHEMA);
     expect(compiled.sections[0]?.text).toContain("Do not produce an authoritative calculation");
+    expect(compiled.sections[0]?.text).not.toContain(PACK_GUIDED_OUTPUT_SCHEMA);
+    expect(compiled.sections[0]?.text).not.toContain("Respond only with one object");
+    expect(outputText).toContain(INVESTIGATION_COMPILATION_SCHEMA);
+    expect(outputText).not.toContain(PACK_GUIDED_OUTPUT_SCHEMA);
+    expect(outputText).toContain("Do not copy a quotation");
     expect(compiled.sections[0]?.text).not.toContain(compilerPlan.pageText);
   });
 
@@ -637,6 +649,62 @@ describe("domain prompt compiler", () => {
     expect(payloadOf(withheld)).toContain("fact:value");
     expect(withheld.limitations).toContainEqual({ code: "DISCLOSURE_WITHHELD", count: 1 });
     expect(withheld.disclosure).toBe("WITHHELD");
+
+    const pageText = "Service begins 2024-01-02 and ends 2024-06-01 in room North.";
+    const startQuote = "Service begins 2024-01-02";
+    const endQuote = "ends 2024-06-01";
+    const competingEvidence = verifyExtractionEvidence({
+      extractions: [extraction(DOC_A, [
+        fact("fact:start", startQuote, 1, { subject: "service period", attribute: "start date", category: "schedule" }),
+        fact("fact:end", endQuote, 1, { subject: "service period", attribute: "end date", category: "schedule" }),
+        fact("fact:room", "room North", 1, { subject: pageText, attribute: "room", category: "place" }),
+      ])],
+      pages: [frozenPage(DOC_A, 1, pageText)],
+    });
+    if (!competingEvidence.ok) throw new Error(JSON.stringify(competingEvidence.issues));
+    const specification = specificationFor(pack, compilerPlan.hiveId, hiveAttributes(compilerPlan));
+    const withheldContext = {
+      pack,
+      specification,
+      evidence: competingEvidence.value,
+      intent: "How does alphatoken apply",
+      disclosure: { decision: "WITHHELD" as const },
+      factValues: [
+        { extractionFactId: "fact:start", value: "2024-01-02" },
+        { extractionFactId: "fact:end", value: "2024-06-01" },
+      ],
+      privacyPages: [{ text: pageText }],
+    };
+    const before = mustCompile(compileInvestigationPrompt(withheldContext));
+    const after = mustCompile(compileInvestigationPrompt({
+      ...withheldContext,
+      factSemantics: [
+        { extractionFactId: "fact:start", subject: "service period", attribute: "start date", category: "schedule" },
+        { extractionFactId: "fact:end", subject: "service period", attribute: "end date", category: "schedule" },
+        { extractionFactId: "fact:room", subject: pageText, attribute: "room", category: "place" },
+      ],
+    }));
+    const afterText = payloadOf(after);
+    expect(after.disclosure).toBe("WITHHELD");
+    expect(afterText).toContain("start date");
+    expect(afterText).toContain("end date");
+    expect(afterText).toContain("\"category\":\"schedule\"");
+    expect(afterText).toContain("\"attribute\":\"room\"");
+    expect(afterText).not.toContain(pageText);
+    expect(afterText).not.toContain("2024-01-02");
+    expect(afterText).not.toContain("2024-06-01");
+    const shortValue = mustCompile(compileInvestigationPrompt({
+      ...withheldContext,
+      factSemantics: [
+        { extractionFactId: "fact:start", subject: "service period", attribute: "2024-01-02", category: "schedule" },
+      ],
+    }));
+    const shortText = payloadOf(shortValue);
+    expect(shortText).not.toContain("2024-01-02");
+    expect(shortText).toContain("service period");
+    expect(shortText).toContain("\"category\":\"schedule\"");
+    expect(after.requestBytes).toBeGreaterThan(before.requestBytes);
+    expect(after.inputTokens).toBeGreaterThanOrEqual(before.inputTokens);
   });
 
   it("returns a capacity failure instead of dropping a mandatory question", () => {

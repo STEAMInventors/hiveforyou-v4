@@ -27,6 +27,7 @@ const emptyMark = (): InvestigationLedgerMark => ({
   factIds: [],
   relationshipIds: [],
   conflictCount: 0,
+  resolvedQuestionIds: [],
   resolvedObligationIds: [],
 });
 
@@ -77,6 +78,15 @@ describe("investigation window execution policy", () => {
     expect(investigationMarkAdvanced(before, { ...before, relationshipIds: ["relationship:item-other:F-link"] })).toBe(true);
     expect(investigationMarkAdvanced(before, { ...before, conflictCount: 1 })).toBe(true);
     expect(investigationMarkAdvanced(before, { ...before, resolvedObligationIds: ["obligation:one"] })).toBe(true);
+    expect(investigationMarkAdvanced(before, { ...before, resolvedQuestionIds: ["question:one"] })).toBe(true);
+    expect(investigationMarkAdvanced(
+      { ...before, resolvedQuestionIds: ["question:shared"] },
+      { ...before, resolvedQuestionIds: ["question:shared"] },
+    )).toBe(false);
+    expect(investigationMarkAdvanced(
+      { ...before, resolvedQuestionIds: ["question:one"] },
+      { ...before, resolvedQuestionIds: ["question:one"], resolvedObligationIds: ["obligation:one"] },
+    )).toBe(true);
     expect(investigationMarkAdvanced(
       { ...before, factIds: ["F-label"], conflictCount: 1 },
       { ...before, factIds: ["F-label"], conflictCount: 1 },

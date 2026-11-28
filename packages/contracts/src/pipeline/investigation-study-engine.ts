@@ -48,7 +48,20 @@ import {
 } from "./domain-pack-source";
 import type { DocExtraction, ExtractionFact } from "./extraction-contracts";
 import type { CanonicalChainItem, CheckVerdict, PersonaCoverageItem } from "./pack-canonicalize";
-import { normalizeQuoteText } from "./verify-quotes";
+import {
+  containsRecordExcerpt,
+  controlledVocabularyOf,
+  fieldMappingRequestLeaksRecordText,
+  normalizeQuoteText,
+  outboundPayloadLeaksRecord,
+  outboundTextLeaksRecord,
+  recordPayloadForbidden,
+  recordStringLeaks,
+  type OutboundPrivacyBoundary,
+} from "./verify-quotes";
+
+export { containsRecordExcerpt, controlledVocabularyOf, fieldMappingRequestLeaksRecordText, outboundPayloadLeaksRecord, outboundTextLeaksRecord, recordStringLeaks };
+export type { OutboundPrivacyBoundary };
 
 export const FIELD_MAPPING_REQUEST_SCHEMA = "hive.field-mapping-request/1" as const;
 export const FIELD_MAPPING_PROPOSAL_SCHEMA = "hive.field-mapping-proposal/1" as const;
@@ -73,8 +86,6 @@ const PROPOSAL_KEYS = ["schema", "mappings", "relationships"] as const;
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const VALUE_TYPES = new Set<FieldValueType>(["TEXT", "NUMBER", "DATE", "BOOLEAN", "MONEY", "QUANTITY"]);
-const FORBIDDEN_KEYS = new Set(["outcome", "daysBetween", "verdict", "jurisdiction", "applicability", "status", "calculation", "conclusion"]);
-const QUOTE_KEYS = new Set(["quote", "quotes", "pageText", "page_text", "recordText", "text"]);
 
 export type InvestigationEnginePin = {
   readonly hiveId: string;
@@ -139,9 +150,26 @@ function identifier(value: unknown): string | null {
 }
 
 function forbidden(value: unknown): boolean {
-  if (Array.isArray(value)) return value.some((item) => forbidden(item));
-  if (!isObject(value)) return false;
-  return Object.entries(value).some(([key, child]) => FORBIDDEN_KEYS.has(key) || QUOTE_KEYS.has(key) || forbidden(child));
+  return recordPayloadForbidden(value);
+}
+
+/**
+ * The catalog type is used only when the written value already has that type.
+ * A quantity also needs its unit written in the supporting quotation.
+ * Label equality is not a type and does not classify the fact.
+ */
+export function catalogWrittenValue(
+  valueType: FieldValueType,
+  written: string,
+  compatibility?: { quotes?: readonly string[]; unit?: string | null },
+): { valueType: FieldValueType; value: string } | null {
+  if (!valueAlreadyWritten(valueType, written, written)) return null;
+  if (valueType === "QUANTITY") {
+    const unit = compatibility?.unit?.trim() ?? "";
+    const quotes = compatibility?.quotes ?? [];
+    if (!unit || !quotes.some((quote) => phraseInQuote(quote, unit))) return null;
+  }
+  return { valueType, value: written };
 }
 
 function phraseInQuote(quote: string, phrase: string): boolean {
@@ -221,25 +249,6 @@ export function buildFieldMappingRequest(pack: CompiledDomainPack, extractions: 
     relationships,
     facts,
   };
-}
-
-/** True when serialized payload contains a page that is not itself one fact's written value. */
-export function fieldMappingRequestLeaksRecordText(
-  payload: unknown,
-  pages: readonly { text: string }[],
-): boolean {
-  if (forbidden(payload)) return true;
-  const serialized = JSON.stringify(payload);
-  const allowed = new Set<string>();
-  if (isObject(payload) && Array.isArray(payload.facts)) {
-    for (const fact of payload.facts) {
-      if (isObject(fact) && typeof fact.valueAsWritten === "string") allowed.add(fact.valueAsWritten);
-    }
-  }
-  return pages.some((page) => {
-    const text = page.text;
-    return text.length > 0 && serialized.includes(text) && !allowed.has(text);
-  });
 }
 
 export function prepareInvestigationStudy(pin: Pick<InvestigationEnginePin, "packSource" | "artifacts">):

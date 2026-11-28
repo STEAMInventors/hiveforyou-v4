@@ -707,6 +707,7 @@ export function parseInvestigationCompleteness(raw: unknown): StudyContractResul
 }
 
 export {
+  INVESTIGATION_COMPILATION_SCHEMA,
   PROMPT_COMPILATION_SCHEMA,
   PROMPT_INPUT_TOKEN_LIMIT,
   PROMPT_REQUEST_BYTE_LIMIT,
@@ -722,7 +723,9 @@ export type {
   PromptCompilation,
   PromptCompileResult,
   PromptCapacityLimits,
+  PromptFactSemantics,
   PromptFactValue,
+  PromptPrivacyPage,
   PromptLimitation,
   PromptSection,
   WindowPromptScope,

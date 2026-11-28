@@ -6,8 +6,12 @@ import {
   DomainMappingLedger,
   MAPPING_AGENT_TOOL_NAMES,
   MAPPING_WINDOW_LIMITS,
+  PROPOSE_FIELD_PARAMETERS,
+  referencedCatalogFields,
+  resolveCatalogField,
   selectMappingWindows,
 } from "./domain-mapping-agent";
+import { INVESTIGATION_AGENT_TOOLS } from "./domain-investigation-agent";
 import type { AuthorizedDocument } from "./domain-investigation-binder";
 import { prepareInvestigationStudy, runInvestigationStudyEngine } from "./investigation-study-engine";
 import type { SupplementalArtifacts } from "./domain-investigation-plan";
@@ -361,5 +365,64 @@ describe("domain mapping ledger", () => {
     expect(rejectedBody.message).not.toContain("not on the page");
     expect(foreign.unverifiableFactIds()).toEqual([`${DOC}/F-off`]);
     expect(foreign.acceptedFieldCount).toBe(0);
+  });
+
+  it("uses one propose_field contract and resolves catalog fields without a copied value", () => {
+    const mapping = MAPPING_AGENT_TOOL_NAMES.includes("propose_field");
+    const investigation = INVESTIGATION_AGENT_TOOLS.find((tool) => tool.function.name === "propose_field");
+    expect(mapping).toBe(true);
+    expect(investigation?.function.parameters).toBe(PROPOSE_FIELD_PARAMETERS);
+    expect(PROPOSE_FIELD_PARAMETERS.required).not.toContain("value");
+    expect(PROPOSE_FIELD_PARAMETERS.properties).toHaveProperty("value");
+
+    const drafted = source();
+    const resolved = resolveCatalogField(drafted.definitions, "entity:item", "startDate");
+    expect(resolved).toEqual({ entityId: "entity:item", fieldId: "startDate", valueType: "DATE" });
+    expect(resolveCatalogField(drafted.definitions, "entity:item", "missing")).toBeNull();
+    const referenced = referencedCatalogFields(drafted.definitions, new Set(["relationship:item-other"]));
+    expect(referenced.map((field) => field.entityId + "/" + field.fieldId)).toEqual([
+      "entity:item/label",
+      "entity:item/startDate",
+      "entity:other/name",
+    ]);
+
+    const entity = drafted.definitions.find((item) => item.kind === "entity" && item.id === "entity:item");
+    if (!entity || entity.kind !== "entity") throw new Error("entity");
+    entity.fields = [...entity.fields, { id: "hours", valueType: "QUANTITY", unit: "hours" }];
+    const compiled = compileDomainPack(drafted);
+    expect(compiled.ok).toBe(true);
+    if (!compiled.ok) return;
+    const text = "Name: North. 3 hours recorded. Bare 9.";
+    const row = extraction([
+      fact("F-label", "label", "North", "Name: North."),
+      fact("F-hours", "hours", "3", "3 hours"),
+      fact("F-bare", "hours", "9", "Bare 9."),
+    ]);
+    const hours = row.facts.find((item) => item.id === "F-hours");
+    const bareFact = row.facts.find((item) => item.id === "F-bare");
+    if (!hours || !bareFact) throw new Error("facts");
+    hours.unit = "hours";
+    bareFact.unit = "hours";
+    const localPages: AuthorizedDocument[] = [{ documentId: DOC, pages: [{ pageNumber: 1, text }] }];
+    const ledger = new DomainMappingLedger("run-omit", compiled.value, [row], localPages);
+    const omitted = JSON.parse(ledger.execute(call("omit", "propose_field", {
+      documentId: DOC, extractionFactId: "F-label", entityId: "entity:item", instanceId: "north",
+      fieldId: "label", valueType: "TEXT",
+    })).content) as { ok?: boolean };
+    expect(omitted.ok).toBe(true);
+    expect(ledger.acceptedMappings().find((item) => item.extractionFactId === "F-label")?.value).toBe("North");
+    const measured = JSON.parse(ledger.execute(call("hours", "propose_field", {
+      documentId: DOC, extractionFactId: "F-hours", entityId: "entity:item", instanceId: "north",
+      fieldId: "hours", valueType: "QUANTITY",
+    })).content) as { ok?: boolean; error?: string };
+    expect(measured.ok).toBe(true);
+    expect(ledger.acceptedMappings().find((item) => item.extractionFactId === "F-hours")?.value).toBe("3");
+    const bare = new DomainMappingLedger("run-quantity", compiled.value, [row], localPages);
+    const rejected = JSON.parse(bare.execute(call("bare-hours", "propose_field", {
+      documentId: DOC, extractionFactId: "F-bare", entityId: "entity:item", instanceId: "north",
+      fieldId: "hours", valueType: "QUANTITY",
+    })).content) as { error?: string };
+    expect(rejected.error).toBe("invented_value");
+    expect(JSON.stringify(rejected)).not.toContain("Bare 9.");
   });
 });

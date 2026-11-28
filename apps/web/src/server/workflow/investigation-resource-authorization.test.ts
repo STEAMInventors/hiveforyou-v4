@@ -310,7 +310,7 @@ function scriptedTurn(pages: PageDocument[], extractions: DocExtraction[]) {
   const submissions: string[] = [];
   const knownRoles = new Set<string>();
   const knownFields = new Set<string>();
-  const knownReads = new Map<string, { page: number; text: string }>();
+  const knownReads = new Map<string, { page: number }>();
   let modelCalls = 0;
   let firstCallId = "";
   const fetchFn = vi.fn(async (_url: string, init?: RequestInit) => {
@@ -324,11 +324,12 @@ function scriptedTurn(pages: PageDocument[], extractions: DocExtraction[]) {
     for (const line of content.split("\n")) {
       try {
         const parsed = JSON.parse(line) as Record<string, unknown>;
+        if (parsed.kind === "search" || parsed.kind === "pages") {
+          expect(JSON.stringify(parsed)).not.toMatch(/"(?:text|snippet|quote|pageText|excerpt)"/);
+        }
         if (parsed.kind === "pages" && typeof parsed.documentId === "string" && Array.isArray(parsed.pages)) {
-          const page = parsed.pages.find((item) => item && typeof item === "object" && typeof (item as { text?: unknown }).text === "string") as { page?: number; text?: string } | undefined;
-          if (page && typeof page.page === "number" && typeof page.text === "string" && page.text.trim() !== "") {
-            knownReads.set(parsed.documentId, { page: page.page, text: page.text });
-          }
+          const page = parsed.pages.find((item) => item && typeof item === "object" && typeof (item as { page?: unknown }).page === "number") as { page?: number } | undefined;
+          if (page && typeof page.page === "number") knownReads.set(parsed.documentId, { page: page.page });
         }
         if (parsed.ok !== false && parsed.kind === "document_role" && typeof parsed.documentId === "string") knownRoles.add(parsed.documentId);
         if (parsed.ok !== false && parsed.kind === "field" && typeof parsed.extractionFactId === "string") knownFields.add(parsed.extractionFactId);
@@ -362,7 +363,8 @@ function scriptedTurn(pages: PageDocument[], extractions: DocExtraction[]) {
       for (const document of pages) {
         if (knownRoles.has(document.documentId)) continue;
         const read = knownReads.get(document.documentId);
-        const line = read?.text.split(/\n/).map((item) => item.trim()).find((item) => item.length >= 20 && item.length <= 180) ?? null;
+        const stored = read ? document.pages.find((page) => page.pageNumber === read.page)?.text : undefined;
+        const line = stored?.split(/\n/).map((item) => item.trim()).find((item) => item.length >= 20 && item.length <= 180) ?? null;
         if (!read || !line) {
           push("read_pages", { documentId: document.documentId, startPage: 1, endPage: 1 });
           continue;

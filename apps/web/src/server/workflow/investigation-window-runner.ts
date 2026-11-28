@@ -33,7 +33,11 @@ import {
   investigationMarkAdvanced,
   investigationWindowsRemain,
   intentQuestionIds,
-  fieldMappingRequestLeaksRecordText,
+  controlledVocabularyOf,
+  outboundPayloadLeaksRecord,
+  outboundTextLeaksRecord,
+  recordStringLeaks,
+  type OutboundPrivacyBoundary,
   planInvestigationWindows,
   presentDocumentKindIds,
   recordWindowTurn,
@@ -91,6 +95,58 @@ function requiredQuestions(planWindows: readonly PlannedInvestigationWindow[], w
 
 function sameSubmission(left: { id: string; name: string; arguments: string }, right: { id: string; name: string; arguments: string }): boolean {
   return left.name === right.name && left.arguments === right.arguments && (left.id === right.id || left.arguments !== "");
+}
+
+/** Every tool result is checked. Search and page results are not a disclosure channel. */
+export function investigationToolResultLeaksRecordText(
+  content: string,
+  pages: readonly { text: string }[],
+  boundary?: Pick<OutboundPrivacyBoundary, "recordValues" | "packVocabulary">,
+): boolean {
+  let payload: unknown = content;
+  try {
+    payload = JSON.parse(content);
+  } catch {
+    payload = content;
+  }
+  const privacy: OutboundPrivacyBoundary = {
+    pages,
+    recordValues: boundary?.recordValues,
+    packVocabulary: boundary?.packVocabulary,
+  };
+  if (typeof payload === "string") return outboundTextLeaksRecord(payload, privacy);
+  return outboundPayloadLeaksRecord(payload, privacy);
+}
+
+function contextHead(content: string): string {
+  const marker = "\nPREVIOUS\n";
+  const index = content.indexOf(marker);
+  return index < 0 ? content : content.slice(0, index);
+}
+
+function visibleSemantic(value: string, privacy: OutboundPrivacyBoundary): string {
+  const trimmed = value.trim();
+  if (trimmed === "") return "";
+  if ((privacy.packVocabulary ?? []).includes(trimmed)) return trimmed;
+  if (recordStringLeaks(trimmed, privacy)) return "";
+  return trimmed;
+}
+
+function factSemanticsOf(extractions: readonly DocExtraction[], privacy: OutboundPrivacyBoundary) {
+  const seen = new Set<string>();
+  const rows: { extractionFactId: string; subject: string; attribute: string; category: string }[] = [];
+  for (const extraction of extractions) {
+    for (const fact of extraction.facts) {
+      if (seen.has(fact.id)) continue;
+      seen.add(fact.id);
+      const subject = visibleSemantic(fact.subject, privacy);
+      const attribute = visibleSemantic(fact.attribute, privacy);
+      const category = visibleSemantic(fact.category, privacy);
+      if (subject === "" && attribute === "" && category === "") continue;
+      rows.push({ extractionFactId: fact.id, subject, attribute, category });
+    }
+  }
+  return rows;
 }
 
 const DIAGNOSTIC_FIELD = /^[A-Za-z][A-Za-z0-9_.:/\[\]@+-]{0,127}$/;
@@ -222,6 +278,15 @@ export async function runInvestigationWindows(input: {
 }): Promise<InvestigationWindowRunResult> {
   const clock = input.clock ?? Date.now;
   const startedAt = clock();
+  const pageTexts = input.pages.flatMap((document) => document.pages.map((page) => ({ text: page.text })));
+  const privacy: OutboundPrivacyBoundary = {
+    pages: pageTexts,
+    recordValues: input.extractions.flatMap((extraction) => extraction.facts.flatMap((fact) =>
+      [fact.valueAsWritten, fact.value, ...fact.evidence.map((item) => item.quote)].filter((item): item is string => typeof item === "string"),
+    )),
+    packVocabulary: controlledVocabularyOf(input.pack),
+  };
+  const factSemantics = factSemanticsOf(input.extractions, privacy);
   const deadline = input.deadline ?? startedAt + STUDY_AGENT_BUDGET.wallClockMs;
   const present = presentDocumentKindIds(input.pack.definitions, input.extractions.flatMap(labelsOf));
   const drafted = planInvestigationWindows({
@@ -239,6 +304,8 @@ export async function runInvestigationWindows(input: {
       intent: input.intent,
       disclosure: { decision: "WITHHELD" },
       factValues: [],
+      factSemantics,
+      privacyPages: pageTexts,
       authorizedPages: input.authorizedPages,
       limits: input.capacityLimits,
       windowScope: {
@@ -363,8 +430,6 @@ export async function runInvestigationWindows(input: {
   let invocationOutput = 0;
   let resourceStop = false;
   const roundsAtStart = progress.windows.reduce((sum, window) => sum + window.roundsUsed, 0);
-  const pageTexts = input.pages.flatMap((document) => document.pages.map((page) => ({ text: page.text })));
-
   const splitWindow = (window: PlannedInvestigationWindow): boolean => {
     const parts = subdivideInvestigationWindow(window, taken);
     if (!parts) return false;
@@ -425,9 +490,6 @@ export async function runInvestigationWindows(input: {
     const promptText = compiled && compiled.ok
       ? compiled.value.sections.map((section) => section.text).join("\n\n")
       : "No pack clause is in this window. State uncertainty. Do not invent evidence.";
-    if (fieldMappingRequestLeaksRecordText(promptText, pageTexts)) {
-      return stop("investigation_record_text_boundary", false, "The analysis stopped before sending the record. Your earlier study is unchanged.");
-    }
     const lastOpen = executableOf().every((item) => {
       if (item.windowId === window.windowId) return true;
       const itemState = progress.windows.find((row) => row.windowId === item.windowId);
@@ -449,13 +511,21 @@ export async function runInvestigationWindows(input: {
       relationshipIds: verified.relationshipIds,
       conflictCount: verified.conflictCount,
       evidenceKeys: verified.evidenceKeys,
+      discovered: bound.ledger.discoveredExtractions(),
       previousResults,
       promptText,
       lastOpen,
       retryNote: state.noProgressTurns > 0 || state.retryTurns > 0
-        ? "The last turn did not add evidence, a resolved obligation, a fact, a relationship, or a conflict."
+        ? "The last turn did not add evidence, a resolved obligation, an evidence-backed question, a fact, a relationship, or a conflict."
         : "",
     });
+    if (
+      outboundTextLeaksRecord(promptText, privacy)
+      || outboundTextLeaksRecord(contextHead(content), privacy)
+      || previousResults.some((result) => investigationToolResultLeaksRecordText(result.content, pageTexts, privacy))
+    ) {
+      return stop("investigation_record_text_boundary", false, "The analysis stopped before sending the record. Your earlier study is unchanged.");
+    }
     const messages: StudyAgentMessage[] = [{ role: "user", content }];
     const request: Omit<StudyAgentTurnRequest, "contract_version"> = {
       task: "investigation",
@@ -547,12 +617,14 @@ export async function runInvestigationWindows(input: {
         : offset >= STUDY_AGENT_BUDGET.maxCallsPerTurn
           ? bound.ledger.decline(call, "too_many_calls", "Too many tool calls for one turn.")
           : bound.ledger.execute(call);
+      if (investigationToolResultLeaksRecordText(result.content, pageTexts, privacy)) {
+        return stop("investigation_record_text_boundary", false, "The analysis stopped before sending the record. Your earlier study is unchanged.");
+      }
       if (!duplicate) {
         const stored = { id: call.id, name: call.name, arguments: call.arguments };
         replay.push(stored);
         accepted.push(stored);
       }
-      void result;
     }
     const inputTokens = turn.usage.promptTokens ?? estimatedInput;
     const completionTokens = turn.usage.completionTokens ?? 0;

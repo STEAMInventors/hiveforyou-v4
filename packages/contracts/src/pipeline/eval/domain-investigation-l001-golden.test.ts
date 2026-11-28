@@ -106,7 +106,7 @@ function fact(row: Mapped): ExtractionFact {
     attribute: row.written,
     value: row.written,
     valueAsWritten: row.written,
-    unit: null,
+    unit: row.id === "F-minutes" ? "minutes" : null,
     per: null,
     timeframe: { from: null, to: null, asWritten: null },
     modality: "stated",

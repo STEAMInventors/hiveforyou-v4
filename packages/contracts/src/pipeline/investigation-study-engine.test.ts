@@ -6,6 +6,7 @@ import {
   acceptCanonicalInvestigation,
   assessCanonicalProjection,
   buildFieldMappingRequest,
+  catalogWrittenValue,
   fieldMappingRequestLeaksRecordText,
   prepareInvestigationStudy,
   runInvestigationStudyEngine,
@@ -392,6 +393,17 @@ describe("investigation study engine", () => {
     expect(fieldMappingRequestLeaksRecordText(request, [{ text: PAGE_1 }])).toBe(false);
     expect(fieldMappingRequestLeaksRecordText({ ...request, facts: [...request.facts, { valueAsWritten: PAGE_1 }] }, [{ text: PAGE_1 }])).toBe(false);
     expect(fieldMappingRequestLeaksRecordText({ ...request, quote: PAGE_1 }, [{ text: PAGE_1 }])).toBe(true);
+    expect(fieldMappingRequestLeaksRecordText({ subject: PAGE_1, attribute: "start date", category: "schedule" }, [{ text: PAGE_1 }])).toBe(true);
+  });
+
+  it("keeps the catalog type only when the written value already has that type", () => {
+    expect(catalogWrittenValue("DATE", "2024-01-02")).toEqual({ valueType: "DATE", value: "2024-01-02" });
+    expect(catalogWrittenValue("DATE", "North")).toBeNull();
+    expect(catalogWrittenValue("TEXT", "North")).toEqual({ valueType: "TEXT", value: "North" });
+    expect(catalogWrittenValue("NUMBER", "North")).toBeNull();
+    expect(catalogWrittenValue("QUANTITY", "3", { quotes: ["3 hours"], unit: "hours" })).toEqual({ valueType: "QUANTITY", value: "3" });
+    expect(catalogWrittenValue("QUANTITY", "3", { quotes: ["3 hours"], unit: "days" })).toBeNull();
+    expect(catalogWrittenValue("QUANTITY", "3")).toBeNull();
   });
 
   it("rejects a ledger execution with a missing or invalid schedule", () => {

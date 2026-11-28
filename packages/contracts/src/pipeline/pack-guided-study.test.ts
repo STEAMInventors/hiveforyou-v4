@@ -405,6 +405,15 @@ describe("pack-guided study construction", () => {
     const hallucinated = sample.run(tampered);
     expect(hallucinated).toMatchObject({ ok: false, code: "evidence_unresolved", study: prior });
 
+    const mistyped = structuredClone(sample.resolved);
+    const dateProposal = mistyped.proposals.find((proposal) => proposal.proposalId === "proposal:date");
+    const dateReference = dateProposal?.references[0];
+    if (!dateReference) throw new Error("missing date proposal");
+    dateReference.extractionFactId = "fact-name";
+    dateReference.value = sample.fixture.label;
+    const incompatible = sample.run({ ...mistyped, digest: packGuidedResolutionDigest(mistyped) });
+    expect(incompatible).toMatchObject({ ok: false, code: "evidence_unresolved", study: prior });
+
     const dropped = {
       ...sample.resolved,
       proposals: sample.resolved.proposals.filter((proposal) => proposal.proposalId !== "proposal:question"),

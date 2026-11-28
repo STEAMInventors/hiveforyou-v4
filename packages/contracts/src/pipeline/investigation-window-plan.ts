@@ -104,6 +104,8 @@ export type InvestigationLedgerMark = {
   factIds: readonly string[];
   relationshipIds: readonly string[];
   conflictCount: number;
+  /** Evidence-backed answers. Obligation completion is `resolvedObligationIds`. */
+  resolvedQuestionIds: readonly string[];
   resolvedObligationIds: readonly string[];
 };
 
@@ -606,7 +608,11 @@ export function recordWindowTurn(
   });
 }
 
-/** A turn counts only when the verified ledger gained evidence, an obligation, a fact, a relationship, or a conflict. */
+/**
+ * A turn counts when the verified ledger gains evidence, an obligation, an evidence-backed
+ * question, a fact, a relationship, or a conflict. Question ids are compared as a set, so a
+ * repeated answer does not count again. Obligation completion stays a separate change.
+ */
 export function investigationMarkAdvanced(before: InvestigationLedgerMark, after: InvestigationLedgerMark): boolean {
   const grew = (left: readonly string[], right: readonly string[]) => {
     const seen = new Set(left);
@@ -616,6 +622,7 @@ export function investigationMarkAdvanced(before: InvestigationLedgerMark, after
     || grew(before.factIds, after.factIds)
     || grew(before.relationshipIds, after.relationshipIds)
     || after.conflictCount > before.conflictCount
+    || grew(before.resolvedQuestionIds, after.resolvedQuestionIds)
     || grew(before.resolvedObligationIds, after.resolvedObligationIds);
 }
 
@@ -824,11 +831,20 @@ export function buildInvestigationWindowContext(input: {
   conflictCount: number;
   evidenceKeys: readonly string[];
   previousResults: readonly { content: string }[];
+  discovered?: readonly {
+    documentId: string;
+    extractionFactId: string;
+    page: number;
+    subject?: string;
+    attribute?: string;
+    category?: string;
+  }[];
   promptText: string;
   lastOpen: boolean;
   retryNote: string;
 }): string {
   const previous = input.previousResults.slice(-STUDY_AGENT_BUDGET.maxCallsPerTurn).map((result) => result.content);
+  const discovered = (input.discovered ?? []).slice(0, CONTEXT_LIST).map((row) => JSON.stringify(row));
   return [
     "WINDOW " + input.windowId,
     "QUESTIONS " + input.questions.join(" "),
@@ -839,11 +855,12 @@ export function buildInvestigationWindowContext(input: {
     "RELATIONSHIPS " + listIds(input.relationshipIds),
     "CONFLICTS " + String(Math.max(0, Math.trunc(input.conflictCount))),
     "EXAMINED " + listIds(input.evidenceKeys),
+    discovered.length > 0 ? "DISCOVERED\n" + discovered.join("\n") : "",
     previous.length > 0 ? "PREVIOUS\n" + previous.join("\n") : "PREVIOUS",
     input.retryNote,
     "Investigate only this window. A missing record on an applicable objective stays missing. Do not treat it as inapplicable and do not invent it.",
     "An objective that does not apply is not a request to obtain a document.",
-    "Search and read before quoting. Cite an accepted fact id, or state uncertainty. Quote only words that are already on an authorized page.",
+    "Search and page reads return extraction ids and semantic labels. Propose a field by those ids without copying the written value. Cite an accepted fact id, or state uncertainty.",
     "Do not create an accepted fact, a calculation result, a legal conclusion, or a Canonical Study.",
     input.lastOpen ? "This is the last open window. After its questions are answered, call finish_investigation with ready true. If that call is refused, do the remaining checks it names. Do not invent a role, a finding, or an answer." : "",
     input.promptText,

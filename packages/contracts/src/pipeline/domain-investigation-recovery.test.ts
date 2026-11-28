@@ -164,6 +164,20 @@ describe("investigation recovery feedback", () => {
     expect(cited.message).toContain("Read the page");
     expect(cited.message).not.toContain("saved extraction");
 
+    const pageOnly = JSON.parse(ledger.execute(call("page-only", "propose_document_role", {
+      documentId: DOC, role: "SUPPORTING", page: 1,
+    })).content) as { error?: string; message?: string };
+    expect(pageOnly.error).toBe("invalid_arguments");
+    expect(pageOnly.message).toContain("Page access");
+    expect(pageOnly.message).not.toContain(PAGE);
+
+    const unsupported = JSON.parse(ledger.execute(call("role-off", "propose_document_role", {
+      documentId: DOC, role: "SUPPORTING", page: 1, extractionFactId: "F-off",
+    })).content) as { error?: string; message?: string };
+    expect(unsupported.error).toBe("unauthorized_evidence");
+    expect(unsupported.message).not.toContain(BAD_QUOTE);
+    expect(unsupported.message).not.toContain("North");
+
     const accepted = ledger.execute(call("field", "propose_field", {
       documentId: DOC, extractionFactId: "F-label", entityId: "entity:item", instanceId: "item-1",
       fieldId: "label", valueType: "TEXT", value: "North",
@@ -199,6 +213,12 @@ describe("investigation recovery feedback", () => {
     expect(JSON.parse(ledger.execute(call("role", "propose_document_role", {
       documentId: DOC, role: "ANCHOR", page: 1, quote: "Name: North.",
     })).content).ok).toBe(true);
+    const byFact = JSON.parse(ledger.execute(call("role-fact", "propose_document_role", {
+      documentId: DOC, role: "ANCHOR", page: 1, extractionFactId: "F-label",
+    })).content) as { ok?: boolean; quote?: string };
+    expect(byFact.ok).toBe(true);
+    expect(byFact.quote).toBeUndefined();
+    expect(JSON.stringify(byFact)).not.toContain("North");
     expect(JSON.parse(ledger.execute(call("read", "read_pages", {
       documentId: DOC, startPage: 1, endPage: 2,
     })).content).ok).toBe(true);
@@ -306,5 +326,47 @@ describe("investigation recovery feedback", () => {
     })).content).ok).toBe(true);
     expect(ledger.pendingWindowQuestionIds(0)).toEqual([]);
     expect(ledger.pendingIntentQuestionIds()).toEqual(["intent:1"]);
+  });
+
+  it("returns verified extraction ids and keeps them across a replay without page text", () => {
+    const drafted = source();
+    const prepared = prepareInvestigationStudy({
+      packSource: drafted,
+      artifacts: companions(drafted.identity.packId, drafted.identity.version),
+    });
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) return;
+    const pages = [{ documentId: DOC, pages: [{ pageNumber: 1, text: PAGE }] }];
+    const ledger = new CoordinatedInvestigationLedger("run-discover", prepared.prepared.pack, [extraction()], pages, "Review the written record");
+    expect(ledger.armCompletion({ windowCount: 1, documentIds: [DOC] })).toBe(true);
+    const searched = JSON.parse(ledger.execute(call("search", "search_case", { query: "North" })).content) as {
+      kind?: string;
+      hits?: { extractions?: { extractionFactId?: string; attribute?: string; subject?: string }[] }[];
+    };
+    expect(searched.kind).toBe("search");
+    const body = JSON.stringify(searched);
+    expect(body).toContain("F-label");
+    expect(body).toContain("\"attribute\":\"label\"");
+    expect(body).not.toContain("F-off");
+    expect(body).not.toContain(PAGE);
+    expect(body).not.toContain("North");
+    expect(body).not.toContain("snippet");
+    const read = JSON.parse(ledger.execute(call("read", "read_pages", {
+      documentId: DOC, startPage: 1, endPage: 1,
+    })).content) as { pages?: { text?: string; extractions?: { extractionFactId?: string }[] }[] };
+    expect(read.pages?.[0]?.text).toBeUndefined();
+    expect(read.pages?.[0]?.extractions?.map((row) => row.extractionFactId)).toEqual(["F-label"]);
+    expect(JSON.stringify(read)).not.toContain(PAGE);
+    const replayed = new CoordinatedInvestigationLedger("run-discover-replay", prepared.prepared.pack, [extraction()], pages, "Review the written record");
+    expect(replayed.armCompletion({ windowCount: 1, documentIds: [DOC] })).toBe(true);
+    replayed.execute(call("search", "search_case", { query: "North" }));
+    expect(replayed.discoveredExtractions().map((row) => row.extractionFactId)).toEqual(["F-label"]);
+    expect(JSON.stringify(replayed.discoveredExtractions())).not.toContain(PAGE);
+    const mapped = JSON.parse(replayed.execute(call("field", "propose_field", {
+      documentId: DOC, extractionFactId: "F-label", entityId: "entity:item", instanceId: "north",
+      fieldId: "label", valueType: "TEXT",
+    })).content) as { ok?: boolean };
+    expect(mapped.ok).toBe(true);
+    expect(replayed.acceptedFactIds()).toEqual(["F-label"]);
   });
 });

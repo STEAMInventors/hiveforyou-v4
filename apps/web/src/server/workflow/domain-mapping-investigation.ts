@@ -36,7 +36,7 @@ import { callStudyAgentTurn, type PlannerDeps } from "@/server/study-preparation
  * the investigation engine accepts.
  */
 
-const NUDGE_MESSAGE = "No tool was called. Continue the investigation with the provided tools. Copy written values exactly.";
+const NUDGE_MESSAGE = "No tool was called. Continue the investigation with the provided tools. Omit written values. Hive retrieves each stored value.";
 const CONTINUE_MESSAGE = "Continue the valid investigation work, then call finish_investigation with ready true. Accepted fields do not close the investigation.";
 
 function rejectionHints(ledger: CoordinatedInvestigationLedger): string[] {

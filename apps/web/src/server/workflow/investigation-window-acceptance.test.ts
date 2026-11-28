@@ -156,15 +156,20 @@ function parsedTools(text: string): Record<string, unknown>[] {
   });
 }
 
-function pageReads(text: string): Map<string, { page: number; text: string }> {
-  const found = new Map<string, { page: number; text: string }>();
+function pageReads(text: string): Map<string, { page: number }> {
+  const found = new Map<string, { page: number }>();
   for (const parsed of parsedTools(text)) {
+    if (parsed.kind === "search" || parsed.kind === "pages") {
+      expect(parsed).not.toHaveProperty("snippet");
+      expect(JSON.stringify(parsed)).not.toMatch(/"(?:text|snippet|quote|pageText|excerpt)"/);
+    }
     if (parsed.kind !== "pages" || typeof parsed.documentId !== "string" || !Array.isArray(parsed.pages)) continue;
-    const page = parsed.pages.find((item) => item && typeof item === "object" && typeof (item as { text?: unknown }).text === "string");
+    const page = parsed.pages.find((item) => item && typeof item === "object" && typeof (item as { page?: unknown }).page === "number");
     if (!page || typeof page !== "object") continue;
-    const row = page as { page?: unknown; text?: unknown };
-    if (typeof row.page !== "number" || typeof row.text !== "string" || row.text.trim() === "") continue;
-    found.set(parsed.documentId, { page: row.page, text: row.text });
+    const row = page as { page?: unknown };
+    if (typeof row.page !== "number") continue;
+    expect(row).not.toHaveProperty("text");
+    found.set(parsed.documentId, { page: row.page });
   }
   return found;
 }
@@ -209,7 +214,7 @@ describe("synthetic Maya accepted study", () => {
     let timeoutMs = 50_000;
     const knownRoles = new Set<string>();
     const knownFields = new Set<string>();
-    const knownReads = new Map<string, { page: number; text: string }>();
+    const knownReads = new Map<string, { page: number }>();
     const callTurn = async (_deps: unknown, turn: { request: { messages: WireMessage[] } }) => {
       now += timeoutMs <= 50_000 ? 30_000 : 1_000;
       const messages = turn.request.messages;
@@ -253,7 +258,8 @@ describe("synthetic Maya accepted study", () => {
         for (const document of pages) {
           if (roles.has(document.documentId)) continue;
           const read = reads.get(document.documentId);
-          const line = read ? quoteLine(read.text) : null;
+          const stored = read ? document.pages.find((page) => page.pageNumber === read.page)?.text : undefined;
+          const line = stored ? quoteLine(stored) : null;
           if (!read || !line) {
             push("read_pages", { documentId: document.documentId, startPage: 1, endPage: 1 });
             continue;
