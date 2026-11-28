@@ -61,6 +61,14 @@ import {
 } from "./verify-quotes";
 
 export { containsRecordExcerpt, controlledVocabularyOf, fieldMappingRequestLeaksRecordText, outboundPayloadLeaksRecord, outboundTextLeaksRecord, recordStringLeaks };
+export {
+  diagnoseOutboundContent,
+  diagnoseOutboundPayload,
+  diagnoseOutboundText,
+  formatOutboundBoundaryField,
+  outboundContentLeaksRecord,
+} from "./verify-quotes";
+export type { OutboundBoundaryDiagnostic } from "./verify-quotes";
 export type { OutboundPrivacyBoundary };
 
 export const FIELD_MAPPING_REQUEST_SCHEMA = "hive.field-mapping-request/1" as const;

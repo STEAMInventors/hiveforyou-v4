@@ -212,64 +212,232 @@ export function controlledVocabularyOf(value: unknown): string[] {
   return [...terms];
 }
 
+export const OUTBOUND_DATA_ORIGINS = ["page", "written_value", "quotation", "record_value", "payload_key"] as const;
+export type OutboundDataOrigin = (typeof OUTBOUND_DATA_ORIGINS)[number];
+
+export const OUTBOUND_REJECTION_RULES = [
+  "record_excerpt",
+  "exact_record_value",
+  "contained_record_value",
+  "instruction_record_value",
+  "forbidden_key",
+  "record_text_key",
+  "serialized_page",
+] as const;
+export type OutboundRejectionRule = (typeof OUTBOUND_REJECTION_RULES)[number];
+
+export const OUTBOUND_PAYLOAD_COMPONENTS = ["compiled_section", "window_context", "tool_result", "payload"] as const;
+export type OutboundPayloadComponent = (typeof OUTBOUND_PAYLOAD_COMPONENTS)[number];
+
+/**
+ * Privacy-safe rejection at the outbound boundary.
+ * The rejected characters, source text, and quotations are not fields of this object.
+ */
+export type OutboundBoundaryDiagnostic = {
+  windowId: string;
+  payloadComponent: OutboundPayloadComponent;
+  fieldPath: string;
+  dataOrigin: OutboundDataOrigin;
+  rejectionRule: OutboundRejectionRule;
+  rejectedValueLength: number;
+};
+
 export type OutboundPrivacyBoundary = {
   pages: readonly { text: string }[];
   /** Written values and quotations. Short values count. Pack terms are not sensitive. */
   recordValues?: readonly string[];
+  /**
+   * Origin of each `recordValues` entry, in the same order.
+   * An unknown label is recorded as `record_value`. It does not change the match.
+   */
+  recordOrigins?: readonly string[];
   /** Exact Domain Pack strings. They stay even when the same words appear in a record. */
   packVocabulary?: readonly string[];
+};
+
+type OutboundHit = {
+  fieldPath: string;
+  dataOrigin: OutboundDataOrigin;
+  rejectionRule: OutboundRejectionRule;
+  rejectedValueLength: number;
+};
+
+type RecordNeedle = { value: string; origin: OutboundDataOrigin };
+
+const BOUNDARY_FIELD = /^[A-Za-z][A-Za-z0-9_.:/\[\]@+-]{0,127}$/;
+const SENSITIVE_WORD = /password|token|quote|documenttext|prompt|authorization|secret|credential|ssn|phi|pii/i;
+const PAYLOAD_COMPONENTS = new Set<string>(OUTBOUND_PAYLOAD_COMPONENTS);
+
+const COMPONENT_CODE: Record<OutboundPayloadComponent, string> = {
+  compiled_section: "compiled",
+  window_context: "context",
+  tool_result: "tool",
+  payload: "payload",
+};
+
+const ORIGIN_CODE: Record<OutboundDataOrigin, string> = {
+  page: "page",
+  written_value: "written",
+  quotation: "cited",
+  record_value: "record",
+  payload_key: "key",
+};
+
+const RULE_CODE: Record<OutboundRejectionRule, string> = {
+  record_excerpt: "excerpt",
+  exact_record_value: "exact",
+  contained_record_value: "contained",
+  instruction_record_value: "instruction",
+  forbidden_key: "forbidden_key",
+  record_text_key: "text_key",
+  serialized_page: "serialized_page",
 };
 
 function packSet(boundary: OutboundPrivacyBoundary): Set<string> {
   return new Set(boundary.packVocabulary ?? []);
 }
 
-function recordNeedles(boundary: OutboundPrivacyBoundary, pack: ReadonlySet<string>): string[] {
-  const needles: string[] = [];
+function originOf(value: string | undefined): OutboundDataOrigin {
+  if (value === "page" || value === "written_value" || value === "quotation" || value === "record_value" || value === "payload_key") {
+    return value;
+  }
+  return "record_value";
+}
+
+function recordNeedles(boundary: OutboundPrivacyBoundary, pack: ReadonlySet<string>): RecordNeedle[] {
+  const needles: RecordNeedle[] = [];
   const seen = new Set<string>();
-  for (const value of boundary.recordValues ?? []) {
-    const trimmed = value.trim();
+  const values = boundary.recordValues ?? [];
+  for (let index = 0; index < values.length; index += 1) {
+    const trimmed = values[index]!.trim();
     if (trimmed.length < 2 || pack.has(trimmed) || seen.has(trimmed)) continue;
     seen.add(trimmed);
-    needles.push(trimmed);
+    needles.push({ value: trimmed, origin: originOf(boundary.recordOrigins?.[index]) });
   }
   return needles;
 }
 
-/** True when this string is a withheld record value or a page excerpt, and not a pack term. */
-export function recordStringLeaks(value: string, boundary: OutboundPrivacyBoundary): boolean {
+function stringHit(value: string, boundary: OutboundPrivacyBoundary, mode: "record" | "instruction"): OutboundHit | null {
   const trimmed = value.trim();
   const pack = packSet(boundary);
-  if (pack.has(trimmed)) return false;
-  if (containsRecordExcerpt(trimmed, boundary.pages)) return true;
-  for (const needle of recordNeedles(boundary, pack)) {
-    if (trimmed === needle) return true;
-    if (needle.length >= RECORD_VALUE_CONTAINED_MIN && trimmed.includes(needle)) return true;
+  if (mode === "instruction") {
+    if (trimmed === "" || pack.has(trimmed)) return null;
+  } else if (pack.has(trimmed)) return null;
+  if (containsRecordExcerpt(trimmed, boundary.pages)) {
+    return { fieldPath: "", dataOrigin: "page", rejectionRule: "record_excerpt", rejectedValueLength: trimmed.length };
   }
-  return false;
+  for (const needle of recordNeedles(boundary, pack)) {
+    if (mode === "record" && trimmed === needle.value) {
+      return { fieldPath: "", dataOrigin: needle.origin, rejectionRule: "exact_record_value", rejectedValueLength: trimmed.length };
+    }
+    const minimum = mode === "record" ? RECORD_VALUE_CONTAINED_MIN : INSTRUCTION_VALUE_MIN;
+    if (needle.value.length >= minimum && trimmed.includes(needle.value)) {
+      return {
+        fieldPath: "",
+        dataOrigin: needle.origin,
+        rejectionRule: mode === "record" ? "contained_record_value" : "instruction_record_value",
+        rejectedValueLength: trimmed.length,
+      };
+    }
+  }
+  return null;
 }
 
-function instructionStringLeaks(value: string, boundary: OutboundPrivacyBoundary): boolean {
-  const trimmed = value.trim();
-  const pack = packSet(boundary);
-  if (trimmed === "" || pack.has(trimmed)) return false;
-  if (containsRecordExcerpt(trimmed, boundary.pages)) return true;
-  for (const needle of recordNeedles(boundary, pack)) {
-    if (needle.length >= INSTRUCTION_VALUE_MIN && trimmed.includes(needle)) return true;
-  }
-  return false;
+/** True when this string is a withheld record value or a page excerpt, and not a pack term. */
+export function recordStringLeaks(value: string, boundary: OutboundPrivacyBoundary): boolean {
+  return stringHit(value, boundary, "record") !== null;
 }
 
 function boundaryObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function joinKey(parent: string, key: string): string {
+  if (/^[0-9]+$/.test(key)) return `${parent}[${key}]`;
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return parent ? `${parent}.${key}` : key;
+  return parent ? `${parent}.redacted_key` : "redacted_key";
+}
+
+function measuredLength(value: unknown): number {
+  if (typeof value === "string") return value.trim().length;
+  if (typeof value === "number" || typeof value === "boolean") return String(value).length;
+  if (value == null) return 0;
+  try {
+    return JSON.stringify(value).length;
+  } catch {
+    return 0;
+  }
+}
+
+function locateForbidden(value: unknown, path: string): OutboundHit | null {
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      const hit = locateForbidden(value[index], `${path}[${index}]`);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  if (!boundaryObject(value)) return null;
+  for (const [key, child] of Object.entries(value)) {
+    const next = joinKey(path, key);
+    if (RECORD_BOUNDARY_FORBIDDEN_KEYS.has(key)) {
+      return { fieldPath: next, dataOrigin: "payload_key", rejectionRule: "forbidden_key", rejectedValueLength: measuredLength(child) };
+    }
+    if (RECORD_BOUNDARY_QUOTE_KEYS.has(key)) {
+      return { fieldPath: next, dataOrigin: "payload_key", rejectionRule: "record_text_key", rejectedValueLength: measuredLength(child) };
+    }
+    const nested = locateForbidden(child, next);
+    if (nested) return nested;
+  }
+  return null;
+}
+
 /** True when a payload carries a conclusion key or a page-text key. Subject, attribute, and category are not exempt. */
 export function recordPayloadForbidden(value: unknown): boolean {
-  if (Array.isArray(value)) return value.some((item) => recordPayloadForbidden(item));
-  if (!boundaryObject(value)) return false;
-  return Object.entries(value).some(([key, child]) =>
-    RECORD_BOUNDARY_FORBIDDEN_KEYS.has(key) || RECORD_BOUNDARY_QUOTE_KEYS.has(key) || recordPayloadForbidden(child));
+  return locateForbidden(value, "") !== null;
+}
+
+function findString(payload: unknown, matches: (value: string) => boolean, path = ""): string | null {
+  if (typeof payload === "string") return matches(payload) ? path || "root" : null;
+  if (Array.isArray(payload)) {
+    for (let index = 0; index < payload.length; index += 1) {
+      const found = findString(payload[index], matches, `${path}[${index}]`);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (boundaryObject(payload)) {
+    for (const [key, child] of Object.entries(payload)) {
+      const found = findString(child, matches, joinKey(path, key));
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function locateSerializedPage(
+  payload: unknown,
+  pages: readonly { text: string }[],
+  allowWritten: boolean,
+): OutboundHit | null {
+  const serialized = JSON.stringify(payload);
+  const allowed = new Set<string>();
+  if (allowWritten && boundaryObject(payload) && Array.isArray(payload.facts)) {
+    for (const fact of payload.facts) {
+      if (boundaryObject(fact) && typeof fact.valueAsWritten === "string") allowed.add(fact.valueAsWritten);
+    }
+  }
+  for (const page of pages) {
+    const text = page.text;
+    if (text.length === 0 || !serialized.includes(text) || allowed.has(text)) continue;
+    return {
+      fieldPath: findString(payload, (value) => value.includes(text)) ?? "root",
+      dataOrigin: "page",
+      rejectionRule: "serialized_page",
+      rejectedValueLength: text.length,
+    };
+  }
+  return null;
 }
 
 /**
@@ -280,25 +448,109 @@ export function fieldMappingRequestLeaksRecordText(
   payload: unknown,
   pages: readonly { text: string }[],
 ): boolean {
-  if (recordPayloadForbidden(payload)) return true;
-  const serialized = JSON.stringify(payload);
-  const allowed = new Set<string>();
-  if (boundaryObject(payload) && Array.isArray(payload.facts)) {
-    for (const fact of payload.facts) {
-      if (boundaryObject(fact) && typeof fact.valueAsWritten === "string") allowed.add(fact.valueAsWritten);
-    }
-  }
-  return pages.some((page) => {
-    const text = page.text;
-    return text.length > 0 && serialized.includes(text) && !allowed.has(text);
-  });
+  return locateForbidden(payload, "") !== null || locateSerializedPage(payload, pages, true) !== null;
 }
 
-function payloadStringsLeak(payload: unknown, boundary: OutboundPrivacyBoundary): boolean {
-  if (typeof payload === "string") return recordStringLeaks(payload, boundary);
-  if (Array.isArray(payload)) return payload.some((item) => payloadStringsLeak(item, boundary));
-  if (boundaryObject(payload)) return Object.values(payload).some((item) => payloadStringsLeak(item, boundary));
-  return false;
+function locateStrings(payload: unknown, boundary: OutboundPrivacyBoundary, path: string): OutboundHit | null {
+  if (typeof payload === "string") {
+    const hit = stringHit(payload, boundary, "record");
+    return hit ? { ...hit, fieldPath: path || "root" } : null;
+  }
+  if (Array.isArray(payload)) {
+    for (let index = 0; index < payload.length; index += 1) {
+      const hit = locateStrings(payload[index], boundary, `${path}[${index}]`);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  if (boundaryObject(payload)) {
+    for (const [key, child] of Object.entries(payload)) {
+      const hit = locateStrings(child, boundary, joinKey(path, key));
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+function locateOutboundPayload(payload: unknown, boundary: OutboundPrivacyBoundary): OutboundHit | null {
+  return locateForbidden(payload, "")
+    ?? locateSerializedPage(payload, boundary.pages, true)
+    ?? locateStrings(payload, boundary, "");
+}
+
+function locateFenced(body: string, boundary: OutboundPrivacyBoundary): OutboundHit | null {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    return locateSerializedPage(parsed, boundary.pages, false) ?? locateStrings(parsed, boundary, "");
+  } catch {
+    return stringHit(body, boundary, "record");
+  }
+}
+
+function locatePlain(text: string, boundary: OutboundPrivacyBoundary, prefix: string): OutboundHit | null {
+  const lines = text.split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    const trimmed = line.trim();
+    const linePath = `${prefix}.line[${index}]`;
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        const hit = locateOutboundPayload(JSON.parse(trimmed), boundary);
+        if (hit) return { ...hit, fieldPath: hit.fieldPath ? `${linePath}.${hit.fieldPath}` : linePath };
+        continue;
+      } catch {
+        // A line that only looks like JSON stays instruction text.
+      }
+    }
+    const hit = stringHit(line, boundary, "instruction");
+    if (hit) return { ...hit, fieldPath: linePath };
+  }
+  return null;
+}
+
+function locateOutboundText(text: string, boundary: OutboundPrivacyBoundary): OutboundHit | null {
+  const fence = /<<<UNTRUSTED_DATA>>>\n([\s\S]*?)\n<<<END UNTRUSTED_DATA>>>/g;
+  let cursor = 0;
+  let fenceIndex = 0;
+  for (const match of text.matchAll(fence)) {
+    const index = match.index ?? 0;
+    const before = locatePlain(text.slice(cursor, index), boundary, fenceIndex === 0 ? "preamble" : `afterFence[${fenceIndex - 1}]`);
+    if (before) return before;
+    const fenced = locateFenced(match[1] ?? "", boundary);
+    if (fenced) {
+      const inner = fenced.fieldPath;
+      return { ...fenced, fieldPath: inner ? `fence[${fenceIndex}].${inner}` : `fence[${fenceIndex}]` };
+    }
+    cursor = index + match[0].length;
+    fenceIndex += 1;
+  }
+  return locatePlain(text.slice(cursor), boundary, fenceIndex === 0 ? "preamble" : `afterFence[${fenceIndex - 1}]`);
+}
+
+function locateOutboundContent(content: string, boundary: OutboundPrivacyBoundary): OutboundHit | null {
+  let payload: unknown = content;
+  try {
+    payload = JSON.parse(content);
+  } catch {
+    payload = content;
+  }
+  if (typeof payload === "string") return locateOutboundText(payload, boundary);
+  return locateOutboundPayload(payload, boundary);
+}
+
+function present(hit: OutboundHit, scope: { windowId: string; payloadComponent: string }): OutboundBoundaryDiagnostic {
+  const windowId = scope.windowId.trim().slice(0, 128);
+  const payloadComponent = PAYLOAD_COMPONENTS.has(scope.payloadComponent)
+    ? scope.payloadComponent as OutboundPayloadComponent
+    : "payload";
+  return {
+    windowId: windowId || "window",
+    payloadComponent,
+    fieldPath: hit.fieldPath || "root",
+    dataOrigin: hit.dataOrigin,
+    rejectionRule: hit.rejectionRule,
+    rejectedValueLength: Math.max(0, Math.trunc(hit.rejectedValueLength)),
+  };
 }
 
 /**
@@ -307,47 +559,76 @@ function payloadStringsLeak(payload: unknown, boundary: OutboundPrivacyBoundary)
  * An exact Domain Pack term does not leak.
  */
 export function outboundPayloadLeaksRecord(payload: unknown, boundary: OutboundPrivacyBoundary): boolean {
-  if (recordPayloadForbidden(payload)) return true;
-  if (fieldMappingRequestLeaksRecordText(payload, boundary.pages)) return true;
-  return payloadStringsLeak(payload, boundary);
+  return locateOutboundPayload(payload, boundary) !== null;
 }
 
 /** Fenced case data is checked as data. Surrounding instructions are checked for longer record values. */
 export function outboundTextLeaksRecord(text: string, boundary: OutboundPrivacyBoundary): boolean {
-  const fence = /<<<UNTRUSTED_DATA>>>\n([\s\S]*?)\n<<<END UNTRUSTED_DATA>>>/g;
-  let cursor = 0;
-  for (const match of text.matchAll(fence)) {
-    const index = match.index ?? 0;
-    if (plainTextLeaks(text.slice(cursor, index), boundary)) return true;
-    if (fencedPayloadLeaks(match[1] ?? "", boundary)) return true;
-    cursor = index + match[0].length;
-  }
-  return plainTextLeaks(text.slice(cursor), boundary);
+  return locateOutboundText(text, boundary) !== null;
 }
 
-function fencedPayloadLeaks(body: string, boundary: OutboundPrivacyBoundary): boolean {
-  try {
-    const parsed: unknown = JSON.parse(body);
-    const serialized = JSON.stringify(parsed);
-    if (boundary.pages.some((page) => page.text.length > 0 && serialized.includes(page.text))) return true;
-    return payloadStringsLeak(parsed, boundary);
-  } catch {
-    return recordStringLeaks(body, boundary);
-  }
+/** Tool results are parsed when they are JSON. Other text is checked as outbound text. */
+export function outboundContentLeaksRecord(content: string, boundary: OutboundPrivacyBoundary): boolean {
+  return locateOutboundContent(content, boundary) !== null;
 }
 
-function plainTextLeaks(text: string, boundary: OutboundPrivacyBoundary): boolean {
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-      try {
-        if (outboundPayloadLeaksRecord(JSON.parse(trimmed), boundary)) return true;
-        continue;
-      } catch {
-        // A line that only looks like JSON stays instruction text.
-      }
-    }
-    if (instructionStringLeaks(line, boundary)) return true;
+export function diagnoseOutboundPayload(
+  payload: unknown,
+  boundary: OutboundPrivacyBoundary,
+  scope: { windowId: string; payloadComponent: string },
+): OutboundBoundaryDiagnostic | null {
+  const hit = locateOutboundPayload(payload, boundary);
+  return hit ? present(hit, scope) : null;
+}
+
+export function diagnoseOutboundText(
+  text: string,
+  boundary: OutboundPrivacyBoundary,
+  scope: { windowId: string; payloadComponent: string },
+): OutboundBoundaryDiagnostic | null {
+  const hit = locateOutboundText(text, boundary);
+  return hit ? present(hit, scope) : null;
+}
+
+export function diagnoseOutboundContent(
+  content: string,
+  boundary: OutboundPrivacyBoundary,
+  scope: { windowId: string; payloadComponent: string },
+): OutboundBoundaryDiagnostic | null {
+  const hit = locateOutboundContent(content, boundary);
+  return hit ? present(hit, scope) : null;
+}
+
+function scrub(value: string): string {
+  return value.replace(/[A-Za-z_]+/g, (word) => (SENSITIVE_WORD.test(word) ? "redacted" : word));
+}
+
+function fieldChars(value: string): string {
+  const cleaned = scrub(value).replace(/[^A-Za-z0-9_.:/\[\]@+-]/g, "-");
+  return cleaned || "root";
+}
+
+/** Log and failure-diagnostic encoding. It names the rejection and omits the rejected characters. */
+export function formatOutboundBoundaryField(diagnostic: OutboundBoundaryDiagnostic): string {
+  const component = COMPONENT_CODE[diagnostic.payloadComponent] ?? "payload";
+  const origin = ORIGIN_CODE[diagnostic.dataOrigin] ?? "record";
+  const rule = RULE_CODE[diagnostic.rejectionRule] ?? "rejected";
+  const length = Math.max(0, Math.trunc(diagnostic.rejectedValueLength));
+  let windowId = fieldChars(diagnostic.windowId).slice(0, 64);
+  let path = fieldChars(diagnostic.fieldPath);
+  const build = () => `b@${windowId}/c@${component}/p@${path}/o@${origin}/r@${rule}/n@${length}`;
+  let field = build();
+  while (field.length > 128 && path.includes(".")) {
+    path = path.slice(path.indexOf(".") + 1);
+    field = build();
   }
-  return false;
+  while (field.length > 128 && windowId.length > 1) {
+    windowId = windowId.slice(0, Math.max(1, windowId.length - 8));
+    field = build();
+  }
+  if (field.length > 128) field = field.slice(0, 128);
+  if (!BOUNDARY_FIELD.test(field) || SENSITIVE_WORD.test(field)) {
+    return `b@window/c@${component}/p@root/o@${origin}/r@${rule}/n@${length}`.slice(0, 128);
+  }
+  return field;
 }

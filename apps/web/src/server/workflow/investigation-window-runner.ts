@@ -34,9 +34,12 @@ import {
   investigationWindowsRemain,
   intentQuestionIds,
   controlledVocabularyOf,
-  outboundPayloadLeaksRecord,
-  outboundTextLeaksRecord,
+  diagnoseOutboundContent,
+  diagnoseOutboundText,
+  formatOutboundBoundaryField,
+  outboundContentLeaksRecord,
   recordStringLeaks,
+  type OutboundBoundaryDiagnostic,
   type OutboundPrivacyBoundary,
   planInvestigationWindows,
   presentDocumentKindIds,
@@ -101,21 +104,15 @@ function sameSubmission(left: { id: string; name: string; arguments: string }, r
 export function investigationToolResultLeaksRecordText(
   content: string,
   pages: readonly { text: string }[],
-  boundary?: Pick<OutboundPrivacyBoundary, "recordValues" | "packVocabulary">,
+  boundary?: Pick<OutboundPrivacyBoundary, "recordValues" | "recordOrigins" | "packVocabulary">,
 ): boolean {
-  let payload: unknown = content;
-  try {
-    payload = JSON.parse(content);
-  } catch {
-    payload = content;
-  }
   const privacy: OutboundPrivacyBoundary = {
     pages,
     recordValues: boundary?.recordValues,
+    recordOrigins: boundary?.recordOrigins,
     packVocabulary: boundary?.packVocabulary,
   };
-  if (typeof payload === "string") return outboundTextLeaksRecord(payload, privacy);
-  return outboundPayloadLeaksRecord(payload, privacy);
+  return outboundContentLeaksRecord(content, privacy);
 }
 
 function contextHead(content: string): string {
@@ -279,11 +276,19 @@ export async function runInvestigationWindows(input: {
   const clock = input.clock ?? Date.now;
   const startedAt = clock();
   const pageTexts = input.pages.flatMap((document) => document.pages.map((page) => ({ text: page.text })));
+  const recordRows = input.extractions.flatMap((extraction) => extraction.facts.flatMap((fact) => {
+    const rows: { value: string; origin: "written_value" | "quotation" }[] = [];
+    if (typeof fact.valueAsWritten === "string") rows.push({ value: fact.valueAsWritten, origin: "written_value" });
+    if (typeof fact.value === "string") rows.push({ value: fact.value, origin: "written_value" });
+    for (const item of fact.evidence) {
+      if (typeof item.quote === "string") rows.push({ value: item.quote, origin: "quotation" });
+    }
+    return rows;
+  }));
   const privacy: OutboundPrivacyBoundary = {
     pages: pageTexts,
-    recordValues: input.extractions.flatMap((extraction) => extraction.facts.flatMap((fact) =>
-      [fact.valueAsWritten, fact.value, ...fact.evidence.map((item) => item.quote)].filter((item): item is string => typeof item === "string"),
-    )),
+    recordValues: recordRows.map((row) => row.value),
+    recordOrigins: recordRows.map((row) => row.origin),
     packVocabulary: controlledVocabularyOf(input.pack),
   };
   const factSemantics = factSemanticsOf(input.extractions, privacy);
@@ -345,8 +350,16 @@ export async function runInvestigationWindows(input: {
   const publish = async () => {
     if (input.onProgress) await input.onProgress(progress);
   };
-  const stop = (code: string, resumable: boolean, safeMessage: string): InvestigationWindowRunResult => {
+  const stop = (
+    code: string,
+    resumable: boolean,
+    safeMessage: string,
+    boundaryHit?: OutboundBoundaryDiagnostic | null,
+  ): InvestigationWindowRunResult => {
     const detail = windowDiagnostic(input.pack, progress, code, input.engineId);
+    const boundaryField = boundaryHit ? formatOutboundBoundaryField(boundaryHit) : "";
+    const field = boundaryField || detail.field;
+    const counted = `windows=${progress.windows.length};complete=${progress.windows.filter((window) => window.status === "complete" || window.status === "settled").length}`;
     emitStructuredEvent({
       eventName: "mapping.investigation.incomplete",
       severity: "WARN",
@@ -360,8 +373,8 @@ export async function runInvestigationWindows(input: {
       durationMs: Math.max(0, Math.trunc(clock() - startedAt)),
       rounds: progress.windows.reduce((sum, window) => sum + window.roundsUsed, 0),
       diagnosticReason: code,
-      diagnosticField: detail.field,
-      errorDetail: `windows=${progress.windows.length};complete=${progress.windows.filter((window) => window.status === "complete" || window.status === "settled").length};${detail.field}`,
+      diagnosticField: field,
+      errorDetail: boundaryField ? `${counted};boundary=${boundaryField}` : `${counted};${detail.field}`,
     });
     return {
       ok: false,
@@ -373,7 +386,7 @@ export async function runInvestigationWindows(input: {
         code,
         resumable,
         safeMessage: `${detail.sentence} ${safeMessage}`,
-        diagnosticField: detail.field,
+        diagnosticField: field,
       }),
     };
   };
@@ -519,12 +532,14 @@ export async function runInvestigationWindows(input: {
         ? "The last turn did not add evidence, a resolved obligation, an evidence-backed question, a fact, a relationship, or a conflict."
         : "",
     });
-    if (
-      outboundTextLeaksRecord(promptText, privacy)
-      || outboundTextLeaksRecord(contextHead(content), privacy)
-      || previousResults.some((result) => investigationToolResultLeaksRecordText(result.content, pageTexts, privacy))
-    ) {
-      return stop("investigation_record_text_boundary", false, "The analysis stopped before sending the record. Your earlier study is unchanged.");
+    const boundaryMessage = "The analysis stopped before sending the record. Your earlier study is unchanged.";
+    const promptHit = diagnoseOutboundText(promptText, privacy, { windowId: window.windowId, payloadComponent: "compiled_section" });
+    if (promptHit) return stop("investigation_record_text_boundary", false, boundaryMessage, promptHit);
+    const contextHit = diagnoseOutboundText(contextHead(content), privacy, { windowId: window.windowId, payloadComponent: "window_context" });
+    if (contextHit) return stop("investigation_record_text_boundary", false, boundaryMessage, contextHit);
+    for (const result of previousResults) {
+      const toolHit = diagnoseOutboundContent(result.content, privacy, { windowId: window.windowId, payloadComponent: "tool_result" });
+      if (toolHit) return stop("investigation_record_text_boundary", false, boundaryMessage, toolHit);
     }
     const messages: StudyAgentMessage[] = [{ role: "user", content }];
     const request: Omit<StudyAgentTurnRequest, "contract_version"> = {
@@ -617,8 +632,9 @@ export async function runInvestigationWindows(input: {
         : offset >= STUDY_AGENT_BUDGET.maxCallsPerTurn
           ? bound.ledger.decline(call, "too_many_calls", "Too many tool calls for one turn.")
           : bound.ledger.execute(call);
-      if (investigationToolResultLeaksRecordText(result.content, pageTexts, privacy)) {
-        return stop("investigation_record_text_boundary", false, "The analysis stopped before sending the record. Your earlier study is unchanged.");
+      const toolHit = diagnoseOutboundContent(result.content, privacy, { windowId: window.windowId, payloadComponent: "tool_result" });
+      if (toolHit) {
+        return stop("investigation_record_text_boundary", false, "The analysis stopped before sending the record. Your earlier study is unchanged.", toolHit);
       }
       if (!duplicate) {
         const stored = { id: call.id, name: call.name, arguments: call.arguments };

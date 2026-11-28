@@ -14,8 +14,10 @@ import {
 } from "@hiveforyou/contracts";
 import {
   CoordinatedInvestigationLedger,
+  diagnoseOutboundPayload,
   fieldMappingRequestLeaksRecordText,
   formatInvestigationCompletionSummary,
+  formatOutboundBoundaryField,
   formatInvestigationRejectionSummary,
   INVESTIGATION_AGENT_TOOLS,
   INVESTIGATION_QUESTIONS_PER_WINDOW,
@@ -205,6 +207,7 @@ export async function runDomainMappingInvestigation(input: {
     totals.invalidCalls = ledger.invalidCalls;
     totals.acceptedFields = ledger.acceptedFieldCount;
   };
+  let boundaryField: string | undefined;
   const fail = (
     diagnosticReason: string,
     dimension?: StudyAgentBudgetDimension,
@@ -219,17 +222,36 @@ export async function runDomainMappingInvestigation(input: {
   ): { ok: false; error: HiveError; totals: MappingAgentTotals } => {
     sync();
     const blockers = formatInvestigationCompletionSummary(ledger.completionCounts());
-    const diagnosticField = dimension
-      ? formatStudyAgentBudgetDiagnosticField({
-          dimension,
-          roundsUsed: progress?.roundsUsed ?? totals.rounds,
-          roundsAllowed: progress?.roundsAllowed ?? totals.roundsAllowed,
-          toolCalls: progress?.toolCalls ?? totals.toolCalls,
-          invalidCalls: progress?.invalidCalls ?? totals.invalidCalls,
-          questionsCompleted: progress?.questionsCompleted ?? totals.acceptedFields,
-          questionsTotal: progress?.questionsTotal ?? totals.windowCount,
-        })
-      : undefined;
+    const diagnosticField = diagnosticReason === "investigation_record_text_boundary" && boundaryField
+      ? boundaryField
+      : dimension
+        ? formatStudyAgentBudgetDiagnosticField({
+            dimension,
+            roundsUsed: progress?.roundsUsed ?? totals.rounds,
+            roundsAllowed: progress?.roundsAllowed ?? totals.roundsAllowed,
+            toolCalls: progress?.toolCalls ?? totals.toolCalls,
+            invalidCalls: progress?.invalidCalls ?? totals.invalidCalls,
+            questionsCompleted: progress?.questionsCompleted ?? totals.acceptedFields,
+            questionsTotal: progress?.questionsTotal ?? totals.windowCount,
+          })
+        : undefined;
+    if (diagnosticReason === "investigation_record_text_boundary" && diagnosticField) {
+      emitStructuredEvent({
+        eventName: "mapping.investigation.incomplete",
+        severity: "WARN",
+        timestamp: new Date().toISOString(),
+        component: "pipeline",
+        operation: "canonicalize",
+        stage: "ANALYZE",
+        task: "investigation",
+        correlationId: input.correlationId,
+        processingRunId: input.runId,
+        durationMs: Math.max(0, Math.trunc(clock() - startedAt)),
+        rounds: totals.rounds,
+        diagnosticReason,
+        diagnosticField,
+      });
+    }
     if (diagnosticReason === "investigation_capacity") {
       emitStructuredEvent({
         eventName: "mapping.investigation.incomplete",
@@ -280,7 +302,12 @@ export async function runDomainMappingInvestigation(input: {
       }),
     };
   };
-  const boundary = (payload: unknown) => fieldMappingRequestLeaksRecordText(payload, pageTexts);
+  const boundary = (payload: unknown, windowId: string) => {
+    if (!fieldMappingRequestLeaksRecordText(payload, pageTexts)) return false;
+    const hit = diagnoseOutboundPayload(payload, { pages: pageTexts }, { windowId, payloadComponent: "payload" });
+    boundaryField = hit ? formatOutboundBoundaryField(hit) : undefined;
+    return true;
+  };
   if (!fits) {
     const dimension = demand.roundsNeeded > STUDY_AGENT_BUDGET.maxRounds ? "rounds" : "tool_calls";
     return fail("investigation_capacity", dimension, {
@@ -297,7 +324,7 @@ export async function runDomainMappingInvestigation(input: {
     documentIds: input.pages.map((document) => document.documentId),
   })) return fail("investigation_incomplete");
   const firstWindow = renderInvestigationWindow({ window: windows[0]!, extractions: input.extractions, intentText: input.intentText ?? "" });
-  if (boundary(firstWindow)) return fail("investigation_record_text_boundary");
+  if (boundary(firstWindow, String(windows[0]!.index))) return fail("investigation_record_text_boundary");
   ledger.presentWindow(windows[0]!.index, { questionIds: questionIdsOf(firstWindow) });
   const messages: StudyAgentMessage[] = [{ role: "user", content: JSON.stringify(firstWindow) }];
 
@@ -383,13 +410,13 @@ export async function runDomainMappingInvestigation(input: {
     }
     const work = questionWork(ledger, windowIndex);
     if (work) {
-      if (boundary(work)) return fail("investigation_record_text_boundary");
+      if (boundary(work, String(windowIndex))) return fail("investigation_record_text_boundary");
       messages.push({ role: "user", content: work });
       continue;
     }
     if (next) {
       const rendered = renderInvestigationWindow({ window: next, extractions: input.extractions, intentText: input.intentText ?? "" });
-      if (boundary(rendered)) return fail("investigation_record_text_boundary");
+      if (boundary(rendered, String(next.index))) return fail("investigation_record_text_boundary");
       ledger.presentWindow(next.index, { questionIds: questionIdsOf(rendered) });
       windowIndex = next.index;
       recoveredWindow = null;

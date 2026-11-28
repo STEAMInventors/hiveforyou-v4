@@ -3,7 +3,7 @@
  * No live model call. The scheduler does not branch on a fixture name.
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   STUDY_AGENT_BUDGET,
   type DocExtraction,
@@ -1275,5 +1275,74 @@ describe("investigation window policy", () => {
     if (!accepted.ok) return;
     expect(accepted.study.schema).toBe("hive.canonical-study/1");
     expect(JSON.stringify(accepted.study)).toContain("F-start");
+  });
+
+  it("records a privacy-safe boundary diagnostic and does not call the model", async () => {
+    const marker = "violet-marker-441";
+    const { prepared, effective, specification } = world(true, false, true);
+    const documentId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000009";
+    const pageText = "Service begins 2024-01-02 and ends 2024-06-01 in room North.";
+    const extractions = [extraction(documentId, [
+      fact("F-start", marker, "Service begins 2024-01-02", { subject: "service period", attribute: "start date", category: "schedule" }),
+    ], pageText)];
+    const pages = [{ documentId, pages: [{ pageNumber: 1, text: pageText }] }];
+    const verified = verifyExtractionEvidence({
+      extractions,
+      pages: [{ documentId, pageNumber: 1, text: pageText, sourcePageDigest: computeSha256Digest(pageText) }],
+    });
+    if (!verified.ok) throw new Error(JSON.stringify(verified.issues));
+    const prompt = loadPromptCatalog().investigationV2;
+    const plan = {
+      ...prepared.plan,
+      obligations: [{
+        ...obligation(["question:one"]),
+        definitionIds: ["entity:item", "term:word", "check:review"],
+      }],
+    };
+    let calls = 0;
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "log").mockImplementation((line?: unknown) => {
+      logged.push(String(line));
+    });
+    try {
+      const opened = await runInvestigationWindows({
+        planner: planner(),
+        prompt,
+        runId: "run-boundary-diagnostic",
+        hiveId: "11111111-1111-4111-8111-111111111111",
+        correlationId: "corr-boundary-diagnostic",
+        intent: `Review ${marker}`,
+        pack: prepared.pack,
+        effective,
+        specification,
+        evidence: verified.value,
+        plan,
+        extractions,
+        pages,
+        authorizedPages: [],
+        engineId: DOMAIN_INVESTIGATION_PROMPT_V2_ID,
+        deadline: 80_000,
+        clock: () => 0,
+        callTurn: (async () => {
+          calls += 1;
+          return toolResult([]);
+        }) as never,
+      });
+      expect(calls).toBe(0);
+      expect(opened.ok).toBe(false);
+      if (opened.ok) return;
+      expect(opened.error.diagnosticReason).toBe("investigation_record_text_boundary");
+      expect(opened.error.diagnosticField).toBe("b@window:review/c@compiled/p@fence[1].intent/o@written/r@contained/n@24");
+      expect(opened.error.safeMessage).not.toContain(marker);
+      expect(opened.error.safeMessage).not.toContain(pageText);
+      expect(JSON.stringify(opened.error)).not.toContain(marker);
+      const record = logged.join("\n");
+      expect(record).toContain(opened.error.diagnosticField);
+      expect(record).not.toContain(marker);
+      expect(record).not.toContain(pageText);
+      expect(record).not.toContain("Service begins");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

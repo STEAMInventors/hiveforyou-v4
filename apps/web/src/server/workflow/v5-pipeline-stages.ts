@@ -2563,6 +2563,7 @@ function investigationFailure(input: {
   packVersion: string;
   windowsComplete?: number;
   windowsTotal?: number;
+  diagnosticField?: string;
 }): HiveError {
   const diagnosticReason = INVESTIGATION_FAILURE_REASONS[input.code];
   const safeMessage =
@@ -2586,6 +2587,7 @@ function investigationFailure(input: {
     correlationId: input.correlationId,
     operationId: input.runId,
     diagnosticReason,
+    ...(input.diagnosticField ? { diagnosticField: input.diagnosticField } : {}),
   }), {
     engine: input.engine,
     packVersion: input.packVersion,
@@ -2770,6 +2772,7 @@ async function runPinnedInvestigationEngine(input: {
     code: keyof typeof INVESTIGATION_FAILURE_REASONS,
     windowsComplete = 0,
     windowsTotal = 0,
+    diagnosticField?: string,
   ) => investigationFailure({
     code,
     correlationId,
@@ -2778,6 +2781,7 @@ async function runPinnedInvestigationEngine(input: {
     packVersion,
     windowsComplete,
     windowsTotal,
+    diagnosticField,
   });
   if (pin.hiveId !== run.hiveId) {
     return {
@@ -2848,7 +2852,7 @@ async function runPinnedInvestigationEngine(input: {
       });
   if (!mapped.ok) {
     if (mapped.error.diagnosticReason === "investigation_record_text_boundary") {
-      return { ok: false, error: failed("RECORD_TEXT_BOUNDARY", 0, mapped.totals.windowCount), metric: null };
+      return { ok: false, error: failed("RECORD_TEXT_BOUNDARY", 0, mapped.totals.windowCount, mapped.error.diagnosticField), metric: null };
     }
     return {
       ok: false,

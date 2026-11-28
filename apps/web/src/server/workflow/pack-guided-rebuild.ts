@@ -68,6 +68,7 @@ function preserved(input: {
   safeMessage: string;
   errorCode?: HiveError["errorCode"];
   diagnosticField?: string;
+  boundaryField?: string;
   packVersion?: string;
   windowsComplete?: number;
   windowsTotal?: number;
@@ -83,9 +84,12 @@ function preserved(input: {
   });
   const alreadyNamed = input.safeMessage.includes(`Engine ${PACK_GUIDED_STUDY_ENGINE_ID}`) && input.safeMessage.includes("windows complete");
   const safeMessage = (alreadyNamed ? input.safeMessage : `${label.sentence} ${input.safeMessage}`).slice(0, 280);
-  const diagnosticField = input.diagnosticField && input.diagnosticField.includes("windows@") && input.diagnosticField.includes("engine@")
-    ? exactField(input.diagnosticField, label.field)
-    : label.field;
+  const boundaryField = input.boundaryField && input.boundaryField.startsWith("b@") ? exactField(input.boundaryField, label.field) : "";
+  const diagnosticField = boundaryField.startsWith("b@")
+    ? boundaryField
+    : input.diagnosticField && input.diagnosticField.includes("windows@") && input.diagnosticField.includes("engine@")
+      ? exactField(input.diagnosticField, label.field)
+      : label.field;
   const error = createHiveError({
     errorCode: input.errorCode ?? "MODEL_OUTPUT_INVALID",
     category: "VALIDATION",
@@ -112,7 +116,7 @@ function preserved(input: {
     retryable: error.retryable,
     diagnosticReason: error.diagnosticReason,
     diagnosticField,
-    errorDetail: `engine=${PACK_GUIDED_STUDY_ENGINE_ID};pack=${input.effectivePackDigest};evidence=${input.evidenceDigest};status=PRESERVED;code=${input.code}`,
+    errorDetail: `engine=${PACK_GUIDED_STUDY_ENGINE_ID};pack=${input.effectivePackDigest};evidence=${input.evidenceDigest};status=PRESERVED;code=${input.code}${boundaryField.startsWith("b@") ? `;boundary=${boundaryField}` : ""}`,
   });
   return error;
 }
@@ -431,6 +435,7 @@ export async function runPackGuidedStudy(input: {
           evidenceDigest: evidence.value.index.digest,
           safeMessage: windows.error.safeMessage,
           errorCode: windows.error.errorCode,
+          ...(windows.error.diagnosticField?.startsWith("b@") ? { boundaryField: windows.error.diagnosticField } : {}),
         }),
       };
     }
