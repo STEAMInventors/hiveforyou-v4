@@ -53,6 +53,15 @@ export const SYNTHETIC_EXECUTION_FIXTURES: readonly SyntheticExecutionFixture[] 
  */
 export const SYNTHETIC_MAYA_FIXTURE_ID = "fixture:synthetic-maya" as const;
 
+/**
+ * The reader-page files are LF in git. A checkout can rewrite them to CRLF.
+ * Callers that simulate stored reader text undo that rewrite before hashing.
+ * Fixture matching does not call this: a stored page is hashed exactly as stored.
+ */
+export function storedReaderPageText(text: string): string {
+  return text.replace(/\r\n/g, "\n");
+}
+
 export const SYNTHETIC_MAYA_PAGE_DIGESTS = [
   "0b08a7c649a2e176d19a827a7b0bee278a1030a1ae61cd2d625d2303fd8078db",
   "336d11d191755b8791bdba86d21f87a724f119a1c9bfe9ea769bac4594f5bff9",

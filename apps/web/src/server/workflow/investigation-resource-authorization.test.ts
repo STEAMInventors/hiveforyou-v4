@@ -12,6 +12,7 @@ import {
   type ExtractionFact,
 } from "@hiveforyou/contracts";
 import { computePageSetDigest, computeSha256Digest } from "@hiveforyou/contracts/document-read";
+import { storedReaderPageText } from "@hiveforyou/contracts/study-engine";
 import type { InvestigationWindowProgress } from "@hiveforyou/contracts/investigation";
 import { describe, expect, it, vi } from "vitest";
 
@@ -73,7 +74,7 @@ function grantBody(requestId: string, grant: unknown) {
 
 function rejectionHarness(engine: string) {
   clearPipelineThroughputCacheForTests();
-  let status = "CANONICALIZING";
+  const status = "CANONICALIZING";
   const stageOutputs: { domainPack?: { engine?: string; investigationWindows?: InvestigationWindowProgress } } = {
     domainPack: { engine, investigationWindows: pausedProgress() },
   };
@@ -227,7 +228,7 @@ function mayaCorpus(): { pages: PageDocument[]; extractions: DocExtraction[] } {
     if (!match) continue;
     const fileName = `${match[1]}.pdf`;
     const pageNumber = Number(match[2]);
-    const text = readFileSync(join(PAGES, file), "utf8");
+    const text = storedReaderPageText(readFileSync(join(PAGES, file), "utf8"));
     const document = byDocument.get(fileName) ?? { fileName, pages: [] };
     document.pages.push({ pageNumber, text });
     byDocument.set(fileName, document);

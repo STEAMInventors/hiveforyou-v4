@@ -8,6 +8,7 @@ import {
   SYNTHETIC_MAYA_PAGE_DIGESTS,
   identifySyntheticExecutionFixture,
   resolveSyntheticExecutionFixtureId,
+  storedReaderPageText,
 } from "./synthetic-execution-fixtures";
 import type { FrozenCasePage } from "./extraction-evidence-trust";
 
@@ -46,7 +47,7 @@ describe("synthetic execution fixtures", () => {
       .sort()
       .map((name) => {
         const pageNumber = Number(/\.p(\d+)\.txt$/.exec(name)?.[1]);
-        const text = readFileSync(path.join(READER_PAGES, name), "utf8");
+        const text = storedReaderPageText(readFileSync(path.join(READER_PAGES, name), "utf8"));
         return {
           documentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
           pageNumber,
@@ -56,6 +57,11 @@ describe("synthetic execution fixtures", () => {
       });
     expect(pages).toHaveLength(SYNTHETIC_MAYA_PAGE_DIGESTS.length);
     expect(resolveSyntheticExecutionFixtureId({ hiveId: "99999999-9999-4999-8999-999999999999", pages })).toBe(SYNTHETIC_MAYA_FIXTURE_ID);
+    const checkoutLines = pages.map((item) => {
+      const text = item.text.replace(/\n/g, "\r\n");
+      return { ...item, text, sourcePageDigest: computeSha256Digest(text) };
+    });
+    expect(resolveSyntheticExecutionFixtureId({ hiveId: "99999999-9999-4999-8999-999999999999", pages: checkoutLines })).toBeNull();
     const shortened = pages.slice(0, -1);
     expect(resolveSyntheticExecutionFixtureId({ hiveId: pages[0]!.documentId, pages: shortened })).toBeNull();
     const changed = pages.map((item, index) => index === 0 ? page(item.text + " extra", item.documentId) : item);

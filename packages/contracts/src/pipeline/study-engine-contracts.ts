@@ -747,6 +747,7 @@ export {
   SYNTHETIC_MAYA_PAGE_DIGESTS,
   identifySyntheticExecutionFixture,
   resolveSyntheticExecutionFixtureId,
+  storedReaderPageText,
   syntheticExecutionCorpus,
   syntheticExecutionFixture,
 } from "./synthetic-execution-fixtures";

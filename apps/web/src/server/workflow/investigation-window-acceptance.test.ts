@@ -13,6 +13,7 @@ import {
   presentDocumentKindIds,
 } from "@hiveforyou/contracts/investigation";
 import type { InvestigationWindowProgress } from "@hiveforyou/contracts/investigation";
+import { storedReaderPageText } from "@hiveforyou/contracts/study-engine";
 import { loadSyntheticMayaProfilePack, resolvePublishedDomainPack } from "./domain-pack-selection";
 import { runPackGuidedStudy } from "./pack-guided-rebuild";
 
@@ -58,7 +59,7 @@ function corpus(): { pages: PageDocument[]; extractions: DocExtraction[] } {
     if (!match) continue;
     const fileName = `${match[1]}.pdf`;
     const pageNumber = Number(match[2]);
-    const text = readFileSync(join(PAGES, file), "utf8");
+    const text = storedReaderPageText(readFileSync(join(PAGES, file), "utf8"));
     const document = byDocument.get(fileName) ?? { fileName, pages: [] };
     document.pages.push({ pageNumber, text });
     byDocument.set(fileName, document);

@@ -10,6 +10,7 @@ import { computeSha256Digest } from "@hiveforyou/contracts/document-read";
 import {
   compileEffectiveDomainPack,
   resolveSyntheticExecutionFixtureId,
+  storedReaderPageText,
   specifyCaseInvestigation,
   verifyExtractionEvidence,
 } from "@hiveforyou/contracts/study-engine";
@@ -47,7 +48,7 @@ function corpus() {
     if (!match) continue;
     const fileName = match[1] + ".pdf";
     const pageNumber = Number(match[2]);
-    const text = readFileSync(join(PAGES, file), "utf8");
+    const text = storedReaderPageText(readFileSync(join(PAGES, file), "utf8"));
     const document = byDocument.get(fileName) ?? { fileName, pages: [] };
     document.pages.push({ pageNumber, text });
     byDocument.set(fileName, document);
