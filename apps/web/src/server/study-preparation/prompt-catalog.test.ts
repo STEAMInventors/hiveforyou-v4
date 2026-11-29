@@ -129,8 +129,10 @@ describe("loadPromptCatalog", () => {
     const { readStudyCase, readStudyReader } = loadPromptCatalog();
     expect(readStudyCase).toMatchObject({ task: "canonicalize", id: "hive-read-study-case/1" });
     expect(readStudyReader).toMatchObject({ task: "canonicalize", id: "hive-read-study-reader/1" });
-    expect(readStudyCase.systemPrompt).toContain("Read every page.");
-    expect(readStudyReader.systemPrompt).toContain("The same instructions apply to every audience");
+    expect(readStudyCase.systemPrompt).toContain(
+      "Two later calls assess the case for each reader; you do not answer reader questions or checks.",
+    );
+    expect(readStudyReader.systemPrompt).toContain("Read the pages; cite the facts.");
     expect(readStudyCase.digest).not.toBe(readStudyReader.digest);
   });
 

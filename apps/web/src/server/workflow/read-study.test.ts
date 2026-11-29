@@ -21,6 +21,7 @@ import type { AnalysisWorkflowDeps } from "./analysis-workflow";
 import { loadApprovedEdition } from "./domain-pack-selection";
 import { resolveStudyWritePack } from "@/server/pipeline/pack-loader";
 import { runInvestigationWindows } from "./investigation-window-runner";
+import { readStudyCaseContext } from "./read-study";
 import { acceptanceProvenance, buildV5AcceptRevision, runCanonicalizeForRun, type PlannerJobRef } from "./v5-pipeline-stages";
 
 vi.mock("./investigation-window-runner", () => ({
@@ -302,8 +303,18 @@ describe("Read-Study", () => {
       const bytes = Buffer.byteLength(JSON.stringify(body.user_payload), "utf8");
       console.info(`maya-read-study ${key} payload_bytes=${bytes} estimated_tokens=${estimateInputTokensFromUtf8Bytes(bytes)}`);
     }
+    expect(posts[0] && JSON.parse(String(posts[0][1]?.body)).prompt_id).toBe("hive-read-study-case/1");
     expect((byAudience.get("customer")?.checks as unknown[])).toHaveLength(25);
     expect((byAudience.get("professional")?.checks as unknown[])).toHaveLength(67);
+    expect(JSON.stringify(byAudience.get("customer")?.caseStudy)).toBe(JSON.stringify(byAudience.get("professional")?.caseStudy));
+    const caseStudy = byAudience.get("customer")?.caseStudy as {
+      spine: { id: string; status: string; supportingFactIds: string[] }[];
+    };
+    expect(caseStudy.spine.find((element) => element.id === "S1")?.supportingFactIds).toEqual(["F-baseline"]);
+    expect(caseStudy.spine.find((element) => element.id === "S2")).toMatchObject({
+      status: "UNSUPPORTED",
+      supportingFactIds: [],
+    });
     expect(result.study.personaCoverage?.filter((row) => row.audience === "customer").every((row) => row.status === "ANSWERABLE")).toBe(true);
     expect(result.study.personaCoverage?.some((row) => row.audience === "professional" && row.status === "ANSWERABLE")).toBe(true);
     expect(result.study.questionOrder).toEqual(expect.arrayContaining([
@@ -436,12 +447,12 @@ describe("Read-Study", () => {
       },
     });
     expect(result.ok).toBe(false);
-    expect(promptIds).toContain("hive-read-study-case/1");
-    expect(promptIds.every((id) => id === "hive-read-study-case/1" || id === "hive-read-study-reader/1")).toBe(true);
+    expect(promptIds.length).toBeGreaterThan(0);
+    expect(promptIds.every((id) => id === "hive-read-study-case/1")).toBe(true);
     expect(runInvestigationWindows).not.toHaveBeenCalled();
   });
 
-  it("persists three job ids and resumes those ids without submitting again", async () => {
+  it("keeps the case ref when readers are still pending, and does not resubmit it", async () => {
     const loaded = edition();
     const pack = domainPackToLegacyPack(loaded.source);
     const row = extraction(MAYA_DOCS.iep2025);
@@ -450,12 +461,24 @@ describe("Read-Study", () => {
       totalPhysicalPages: row.coverage.pageCount,
     });
     const start = 1_700_000_000_000;
+    let now = start;
     const patches: unknown[] = [];
     let seq = 0;
-    const firstFetch = vi.fn(async (_url: string, init?: RequestInit) => {
-      if (init?.method !== "POST") throw new Error("polled before handoff");
-      seq += 1;
-      return jobAccepted(`job-read-${seq}`);
+    let caseJobId = "";
+    const readerStudies: unknown[] = [];
+    const firstFetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        const body = JSON.parse(String(init.body)) as { prompt_id: string; user_payload: { caseStudy?: unknown } };
+        seq += 1;
+        const jobId = `job-read-${seq}`;
+        if (body.prompt_id === "hive-read-study-case/1") caseJobId = jobId;
+        if (body.user_payload.caseStudy !== undefined) readerStudies.push(body.user_payload.caseStudy);
+        return jobAccepted(jobId);
+      }
+      const jobId = decodeURIComponent(String(url).split("/v1/jobs/")[1] ?? "");
+      if (jobId !== caseJobId) throw new Error("polled a reader before handoff");
+      now = start + 290_000;
+      return jobSucceeded(jobId, recordedStudy());
     });
     const first = await runCanonicalizeForRun({
       deps: depsFor(firstFetch as unknown as typeof fetch, { patches, documents: [document], extractions: [row] }),
@@ -467,7 +490,7 @@ describe("Read-Study", () => {
       stageAttempt: 1,
       now: () => new Date("2026-11-28T12:00:00.000Z"),
       rebuildMode: true,
-      clock: () => start + 400_000,
+      clock: () => now,
       invocationStartedAt: start,
       investigationEngine: {
         hiveId: HIVE_ID,
@@ -482,7 +505,9 @@ describe("Read-Study", () => {
     const saved = (patches as { plannerJobs?: { readStudy?: Record<string, PlannerJobRef> } }[])
       .map((patch) => patch.plannerJobs?.readStudy)
       .find((map) => map?.case && map.customer && map.professional);
-    expect(saved?.case.jobId).toBeTruthy();
+    expect(readerStudies).toHaveLength(2);
+    expect(JSON.stringify(readerStudies[0])).toBe(JSON.stringify(readerStudies[1]));
+    expect(saved?.case.jobId).toBe(caseJobId);
     expect(saved?.customer.jobId).toBeTruthy();
     expect(saved?.professional.jobId).toBeTruthy();
     expect(new Set([saved?.case.jobId, saved?.customer.jobId, saved?.professional.jobId]).size).toBe(3);
@@ -520,6 +545,7 @@ describe("Read-Study", () => {
     });
     expect(second.ok).toBe(true);
     expect(secondFetch.mock.calls.every((call) => call[1]?.method !== "POST")).toBe(true);
+    expect(secondFetch.mock.calls.some((call) => String(call[0]).includes(saved!.case.jobId))).toBe(true);
     expect(secondFetch).toHaveBeenCalled();
   });
 
@@ -570,7 +596,10 @@ describe("Read-Study", () => {
     });
     expect(result.ok).toBe(true);
     const posts = fetchFn.mock.calls.filter((call) => call[1]?.method === "POST").map((call) =>
-      JSON.parse(String(call[1]?.body)) as { prompt_id: string; user_payload: { audience?: string; retryNote?: string } },
+      JSON.parse(String(call[1]?.body)) as {
+        prompt_id: string;
+        user_payload: { audience?: string; retryNote?: string; caseStudy?: unknown };
+      },
     );
     expect(posts.filter((post) => post.prompt_id === "hive-read-study-case/1")).toHaveLength(1);
     expect(posts.filter((post) => post.user_payload.audience === "professional")).toHaveLength(1);
@@ -578,6 +607,69 @@ describe("Read-Study", () => {
     expect(customerPosts).toHaveLength(2);
     expect(customerPosts[1]?.user_payload.retryNote).toContain("could not be used");
     expect(customerPosts[0]?.user_payload.retryNote).toBeUndefined();
+    expect(JSON.stringify(customerPosts[0]?.user_payload.caseStudy)).toBe(JSON.stringify(customerPosts[1]?.user_payload.caseStudy));
+  });
+
+  it("builds the same case study bytes on a second pass", () => {
+    const study = emptyStudy();
+    study.domainLabel = "review";
+    study.spineSource = "ANCHOR";
+    study.documents = [{
+      sourceDocumentId: MAYA_DOCS.iep2025,
+      role: "ANCHOR",
+      typeInPlainWords: "record",
+      date: "2025-03-01",
+      version: null,
+      chainPosition: null,
+    }];
+    study.spine = [{
+      id: "S1",
+      label: "The baseline is 62.",
+      kind: "figure",
+      status: "SUPPORTED",
+      supportingFactIds: ["F-baseline"],
+      contradictingFactIds: [],
+      updatingFactIds: [],
+      missing: ["progress data"],
+    }];
+    study.conflicts = [{ id: "C1", statement: "The counts differ.", factIds: ["F-a", "F-b"] }];
+    study.gaps = [{
+      id: "X1",
+      statement: "The progress record is absent.",
+      relatedSpineIds: ["S1"],
+      kind: "REQUESTABLE_DOCUMENT",
+      title: "Progress record",
+      why: "",
+      holder: "",
+      holderType: "ASKER_OR_CLIENT",
+      when: null,
+      basisType: "USUALLY_EXPECTED",
+      relatedFactIds: [],
+    }];
+    const first = Buffer.from(JSON.stringify(readStudyCaseContext(study)));
+    const second = Buffer.from(JSON.stringify(readStudyCaseContext(study)));
+    expect(Buffer.compare(first, second)).toBe(0);
+    expect(JSON.parse(first.toString("utf8"))).toEqual({
+      domainLabel: "review",
+      spineSource: "ANCHOR",
+      documents: [{
+        sourceDocumentId: MAYA_DOCS.iep2025,
+        role: "ANCHOR",
+        typeInPlainWords: "record",
+        date: "2025-03-01",
+      }],
+      spine: [{
+        id: "S1",
+        label: "The baseline is 62.",
+        status: "SUPPORTED",
+        supportingFactIds: ["F-baseline"],
+        contradictingFactIds: [],
+        updatingFactIds: [],
+        missing: ["progress data"],
+      }],
+      conflicts: [{ id: "C1", statement: "The counts differ.", factIds: ["F-a", "F-b"] }],
+      gaps: [{ id: "X1", kind: "REQUESTABLE_DOCUMENT", title: "Progress record", statement: "The progress record is absent." }],
+    });
   });
 
   it("writes from the edition named in the study notes", () => {
