@@ -15,9 +15,7 @@ const reactPdfPdfjsDistRoot = path.dirname(
 const PACK_TRACE_GLOBS = [
   "../../packs/*.md",
   "../../packs/archive/*.md",
-  "../../packs/drafts/*/v0.4.0/**/*",
-  "../../packs/drafts/*/v0.5.0/**/*",
-  "../../packs/drafts/*/v0.5.1/**/*",
+  "../../packs/drafts/*/v*/**/*",
   "../../packs/published/**/*",
 ] as const;
 
