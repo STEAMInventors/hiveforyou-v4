@@ -100,6 +100,8 @@ export type InvestigationEnginePin = {
   readonly packSource: DomainPackSource;
   readonly artifacts: SupplementalArtifacts;
   readonly pages: readonly AuthorizedDocument[];
+  /** Compiled edition digest when the pin was resolved from a published pack. */
+  readonly compiledDigest?: string;
   /** Compiled relationship structures. Absent means the case has no typed source. */
   readonly relationshipStructures?: readonly unknown[];
   /** Prompt named by the published edition. Absent keeps the current investigation prompt. */

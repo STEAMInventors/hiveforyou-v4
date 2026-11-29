@@ -11,6 +11,8 @@ import {
   FIELD_MAPPING_PROMPT_ID,
   PLANNER_CONTRACT_VERSION,
   PLANNER_MAX_OUTPUT_TOKENS,
+  PIPELINE_PROMPT_IDS_V3,
+  plannerCompletionAcceptsPrompt,
   PLANNER_MAX_REQUEST_BYTES_BY_TASK,
   PLANNER_TASK_PROMPT_IDS,
   PLANNER_TASKS,
@@ -21,6 +23,14 @@ import {
 } from "./planner-wire-contracts";
 
 describe("planner tasks", () => {
+  it("accepts hive-canonicalize/3 on canonicalize only", () => {
+    expect(PIPELINE_PROMPT_IDS_V3.canonicalize).toBe("hive-canonicalize/3");
+    expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-canonicalize/3")).toBe(true);
+    expect(plannerCompletionAcceptsPrompt("write", "hive-canonicalize/3")).toBe(false);
+    expect(plannerCompletionAcceptsPrompt("extract", "hive-canonicalize/3")).toBe(false);
+    expect(PLANNER_MAX_OUTPUT_TOKENS.canonicalize).toBe(16000);
+  });
+
   it("runs intent intelligence before deterministic prompt construction", () => {
     expect(PREPARATION_PLANNER_TASKS).toEqual(["intent", "domain", "intelligence"]);
     expect(STUDY_AGENT_TURN_TASKS).toEqual(["study", "writer", "mapping", "investigation"]);

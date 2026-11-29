@@ -65,6 +65,11 @@ export const PIPELINE_PROMPT_IDS_V2 = {
   assistant_reply: "hive-assistant-reply/2",
 } as const;
 
+/** Read-Study canonicalize. Accepted on `canonicalize` only. */
+export const PIPELINE_PROMPT_IDS_V3 = {
+  canonicalize: "hive-canonicalize/3",
+} as const;
+
 /**
  * `hive.pack-guided-canonicalize/1` is one JSON completion on task `canonicalize`.
  * Field-mapping and domain-investigation prompts stay on `study-agent-turn` and are rejected here.
@@ -81,7 +86,9 @@ export function plannerCompletionAcceptsPrompt(task: PlannerCompletionTask, prom
   if (task === "canonicalize" && promptId === PACK_GUIDED_CANONICALIZE_PROMPT_ID) return true;
   if (PLANNER_TASK_PROMPT_IDS[task] === promptId) return true;
   const second = PIPELINE_PROMPT_IDS_V2[task as keyof typeof PIPELINE_PROMPT_IDS_V2];
-  return second === promptId;
+  if (second === promptId) return true;
+  const third = PIPELINE_PROMPT_IDS_V3[task as keyof typeof PIPELINE_PROMPT_IDS_V3];
+  return third === promptId;
 }
 
 /** Independent Writer semantic review (`study-agent-turn@1`, tool-free JSON completion on `task: "writer"`). */

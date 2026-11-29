@@ -420,6 +420,25 @@ def test_pipeline_task_rejects_wrong_prompt_id(
 PACK_GUIDED_CANONICALIZE_PROMPT_ID = "hive.pack-guided-canonicalize/1"
 
 
+READ_STUDY_PROMPT_ID = "hive-canonicalize/3"
+
+
+def test_canonicalize_accepts_read_study_prompt(client: TestClient, pipeline_aliases: None) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"schema": "synthetic"}')))
+    response = post(client, pipeline_body("canonicalize", prompt_id=READ_STUDY_PROMPT_ID))
+    assert response.status_code == 200
+    sent = json.loads(seen[0].content)
+    assert sent["max_tokens"] == PIPELINE_MAX_OUTPUT_TOKENS["canonicalize"]
+
+
+def test_write_rejects_read_study_prompt(client: TestClient, pipeline_aliases: None) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion("{}")))
+    response = post(client, pipeline_body("write", prompt_id=READ_STUDY_PROMPT_ID))
+    assert response.status_code == 400
+    assert response.json()["error_code"] == "INVALID_REQUEST"
+    assert seen == []
+
+
 def test_canonicalize_accepts_pack_guided_prompt(client: TestClient, pipeline_aliases: None) -> None:
     seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"schema": "synthetic"}')))
     response = post(client, pipeline_body("canonicalize", prompt_id=PACK_GUIDED_CANONICALIZE_PROMPT_ID))

@@ -1,10 +1,10 @@
 /**
- * Loss-aware import adapter from the existing hive.pack/2 Markdown parser.
- * No legacy prose rule is upgraded into an executable predicate by inference.
- * Legacy calculations are declaration-only until a reviewed typed binding exists.
+ * Two directions between hive.pack/2 and a domain-pack source.
+ * legacyPackToEditableSource imports Markdown packs. It does not infer executable predicates.
+ * domainPackToLegacyPack copies a JSON source onto the Pack shape canonicalize and write already read.
  */
-import { PACK_CALCULATION_OPERATORS, PACK_REPORT_BLOCKS, DOMAIN_PACK_SOURCE_SCHEMA, type DomainPackSource, type PackDefinition, type PackOwner } from "./domain-pack-source";
-import type { Pack } from "./pack-contracts";
+import { PACK_CALCULATION_OPERATORS, PACK_REPORT_BLOCKS, DOMAIN_PACK_SOURCE_SCHEMA, type DomainPackSource, type PackDefinition, type PackOwner, type PackPersonaObjective } from "./domain-pack-source";
+import { PACK_SCHEMA, type Pack, type PackAudience, type PackReportTemplate } from "./pack-contracts";
 
 const slug = (raw: string): string =>
   raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -136,5 +136,274 @@ export function legacyPackToEditableSource(pack: Pack, owner: PackOwner): Legacy
       changes:[],
       review:{status:"DRAFT"},
     },
+  };
+}
+const QUESTION_ID_SOURCE = "question:[A-Za-z0-9][A-Za-z0-9._:-]*";
+const QUESTION_RANGE_TAIL = new RegExp("^ to (" + QUESTION_ID_SOURCE + ")");
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function textOrNull(value: unknown): string | null {
+  const trimmed = text(value).trim();
+  return trimmed === "" ? null : value as string;
+}
+
+function trailingNumber(id: string): { prefix: string; n: number } | null {
+  const match = /^(.*?)(\d+)$/.exec(id);
+  if (!match) return null;
+  const n = Number(match[2]);
+  if (!Number.isSafeInteger(n)) return null;
+  return { prefix: match[1], n };
+}
+
+/**
+ * A same-prefix span such as "question:customer:L1 to question:customer:L3" includes
+ * every defined question id from the start number through the end number.
+ * A mismatched prefix, or an end number below the start, stays the two literal ids.
+ */
+function questionIdsIn(value: unknown, definedQuestionIds: ReadonlySet<string>): string[] {
+  const source = text(value);
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  const push = (id: string): void => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    ids.push(id);
+  };
+  const idRe = new RegExp(QUESTION_ID_SOURCE, "g");
+  let match: RegExpExecArray | null;
+  while ((match = idRe.exec(source)) !== null) {
+    const startId = match[0];
+    const range = QUESTION_RANGE_TAIL.exec(source.slice(idRe.lastIndex));
+    if (!range) {
+      push(startId);
+      continue;
+    }
+    const endId = range[1];
+    const start = trailingNumber(startId);
+    const end = trailingNumber(endId);
+    idRe.lastIndex += range[0].length;
+    if (start && end && start.prefix === end.prefix && start.n <= end.n) {
+      for (let k = start.n; k <= end.n; k += 1) {
+        const id = start.prefix + String(k);
+        if (definedQuestionIds.has(id)) push(id);
+      }
+      continue;
+    }
+    push(startId);
+    push(endId);
+  }
+  return ids;
+}
+
+function isAudience(value: unknown): value is PackAudience {
+  return value === "customer" || value === "professional";
+}
+
+function objectiveLine(audience: string, objective: PackPersonaObjective): string {
+  const description = text(objective.description).trim();
+  const statement = text(objective.evidence?.expected?.statement).trim();
+  const limits = text(objective.limits).trim();
+  let line = description === "" ? `${audience} reader` : `${audience} reader — ${description}`;
+  if (statement !== "") line += ` Evidence: ${statement}`;
+  if (limits !== "") line += ` Limits: ${limits}`;
+  return line;
+}
+
+function stringRows(rows: unknown): string[][] {
+  if (!Array.isArray(rows)) return [];
+  const out: string[][] = [];
+  for (const row of rows) {
+    if (!Array.isArray(row)) continue;
+    out.push(row.map((cell) => (typeof cell === "string" ? cell : cell == null ? "" : String(cell))));
+  }
+  return out;
+}
+
+function reportOf(
+  definition: Extract<PackDefinition, { kind: "report" }>,
+  definedQuestionIds: ReadonlySet<string>,
+): PackReportTemplate {
+  return {
+    title: definition.label,
+    voice: "",
+    sections: definition.sections.map((section, index) => ({
+      order: index + 1,
+      heading: text(section.heading),
+      blocks: (section.blocks ?? []).map((name) => ({ name: text(name), args: [] })),
+      narrative: section.templateDescription ?? null,
+      questionIds: questionIdsIn(section.templateDescription, definedQuestionIds),
+      builtFromRaw: "",
+    })),
+  };
+}
+
+/** Maps a domain-pack source onto `hive.pack/2`. Entity, relationship, and unknown kinds are skipped. */
+export function domainPackToLegacyPack(source: DomainPackSource): Pack {
+  const definitions = Array.isArray(source.definitions) ? source.definitions : [];
+  const questions = new Map(
+    definitions.flatMap((definition) =>
+      definition.kind === "question" ? [[definition.id, definition] as const] : [],
+    ),
+  );
+  const definedQuestionIds = new Set(questions.keys());
+  const referencedQuestionIds = new Set<string>();
+  for (const definition of definitions) {
+    if (definition.kind !== "persona") continue;
+    for (const id of definition.questionIds ?? []) referencedQuestionIds.add(id);
+  }
+
+  const rules: string[] = [];
+  const personas: Pack["personas"] = [];
+  const checks: Pack["checks"] = [];
+  const standingQuestions: Pack["standingQuestions"] = [];
+  const chains: Pack["chains"] = [];
+  const computedValues: Pack["computedValues"] = [];
+  const referenceTables: Pack["referenceTables"] = [];
+  const documentsUsuallyNeeded: Pack["documentsUsuallyNeeded"] = [];
+  const terms: Pack["terms"] = [];
+  const generalNotes: Pack["generalNotes"] = [];
+  let customerReport: PackReportTemplate | null = null;
+  let professionalReport: PackReportTemplate | null = null;
+  const objectiveLines: string[] = [];
+
+  for (const definition of definitions) {
+    switch (definition.kind) {
+      case "guideline": {
+        const line = text(definition.text).trim();
+        if (line !== "") rules.push(line);
+        break;
+      }
+      case "persona": {
+        const lookingFor = (definition.questionIds ?? []).flatMap((id) => {
+          const question = questions.get(id);
+          return question ? [{ id: question.id, text: question.text }] : [];
+        });
+        personas.push({
+          audience: definition.audience,
+          who: text(definition.label),
+          situation: text(definition.context),
+          knows: text(definition.knows),
+          doesNotKnow: text(definition.doesNotKnow),
+          lookingFor,
+          decisions: text(definition.decisions),
+          usefulWhen: text(definition.usefulWhen),
+          leaveOut: text(definition.leaveOut),
+          successTest: text(definition.successTest),
+        });
+        for (const objective of definition.objectives ?? []) {
+          objectiveLines.push(objectiveLine(definition.audience, objective));
+        }
+        break;
+      }
+      case "check":
+        checks.push({
+          id: definition.id,
+          group: "",
+          check: text(definition.label),
+          evidence: text(definition.evidenceDescription),
+          authority: text(definition.authority?.citation),
+          question: definition.question ?? null,
+        });
+        break;
+      case "question":
+        if (referencedQuestionIds.has(definition.id)) break;
+        standingQuestions.push({
+          id: definition.id,
+          audience: text(definition.audience),
+          askWhen: text(definition.conditionDescription),
+          question: text(definition.text),
+        });
+        break;
+      case "chain":
+        chains.push({
+          id: definition.id,
+          label: text(definition.label),
+          links: Array.isArray(definition.links) ? definition.links.map((link) => text(link)) : [],
+        });
+        break;
+      case "calculation":
+        computedValues.push({
+          id: definition.id,
+          label: text(definition.label),
+          op: text(definition.operator),
+          inputs: definition.legacyInputs ?? (definition.inputFields ?? []).join(", "),
+          per: text(definition.scope),
+        });
+        break;
+      case "referenceTable":
+        referenceTables.push({
+          name: text(definition.label),
+          headers: Array.isArray(definition.columns) ? definition.columns.map((column) => text(column)) : [],
+          rows: stringRows(definition.rows),
+        });
+        break;
+      case "document": {
+        const aliases = (definition.aliases ?? []).map((alias) => text(alias).trim()).filter((alias) => alias !== "");
+        const alsoCalled = aliases.length > 0 ? ` (also called: ${aliases.join(", ")})` : "";
+        const record = definition as unknown as Record<string, unknown>;
+        documentsUsuallyNeeded.push({
+          document: `${text(definition.label)}${alsoCalled}`,
+          holder: "",
+          holderType: null,
+          when: text(definition.timingDescription),
+          appliesWhen: textOrNull(definition.applicabilityDescription) ?? textOrNull(record.conditionDescription),
+          gapKind: "REQUESTABLE_DOCUMENT",
+          settlesCheckIds: definition.settlesCheckIds ?? [],
+        });
+        break;
+      }
+      case "term":
+        terms.push({ term: text(definition.label), plainMeaning: text(definition.meaning) });
+        break;
+      case "note":
+        generalNotes.push({
+          id: definition.id,
+          showWhen: text(definition.showWhen),
+          text: text(definition.text),
+        });
+        break;
+      case "report":
+        if (!isAudience(definition.audience)) break;
+        if (definition.audience === "customer") customerReport = reportOf(definition, definedQuestionIds);
+        else professionalReport = reportOf(definition, definedQuestionIds);
+        break;
+      default:
+        break;
+    }
+  }
+
+  return {
+    schema: PACK_SCHEMA,
+    meta: {
+      pack: source.identity.packId,
+      version: 1,
+      title: text(source.identity.title),
+      description: text(source.identity.description),
+      matches: {
+        intent: source.applicability.intentHints ?? [],
+        documents: source.applicability.documentHints ?? [],
+      },
+      jurisdiction: text(source.applicability.jurisdiction),
+      verified: text(source.applicability.verification),
+      status: text(source.review.status),
+    },
+    briefOnly: false,
+    rules: [...rules, ...objectiveLines],
+    personas,
+    askThePerson: [],
+    checks,
+    standingQuestions,
+    chains,
+    computedValues,
+    referenceTables,
+    documentsUsuallyNeeded,
+    terms,
+    generalNotes,
+    customerReport,
+    professionalReport,
+    sources: [],
   };
 }

@@ -1,6 +1,6 @@
 /**
- * The pinned Rebuild that used to stop at 32 rounds before a model call.
- * A plan with persona obligations now uses the window scheduler and keeps the pinned prompt.
+ * The window scheduler that used to stop at 32 rounds before a model call.
+ * Rebuild no longer selects this engine (V6-1). This file calls it directly until V6-4 removes it.
  */
 import {
   DOMAIN_INVESTIGATION_PROMPT_V2_ID,
@@ -15,12 +15,12 @@ import { prepareInvestigationStudy, type InvestigationEnginePin } from "@hivefor
 import { describe, expect, it, vi } from "vitest";
 
 import { loadPromptCatalog } from "@/server/study-preparation/prompt-catalog";
-import { DOC_1, HIVE_ID, runJson, snapshotDocument, sourceSnapshot } from "@/server/study-preparation/study-preparation.fixtures";
+import { DOC_1, HIVE_ID, runJson, snapshotDocument } from "@/server/study-preparation/study-preparation.fixtures";
 
 import { runDomainMappingInvestigation } from "./domain-mapping-investigation";
 import { PACK_GUIDED_STUDY_ENGINE_ID } from "./pack-guided-selection";
 import type { AnalysisWorkflowDeps } from "./analysis-workflow";
-import { runCanonicalizeForRun } from "./v5-pipeline-stages";
+import { runPinnedInvestigationEngine } from "./v5-pipeline-stages";
 
 const PAGE = "Name: North. Started 2024-01-02.";
 const MARKER = "ZZZ-CAPACITY-PAGE-200-ZZZ";
@@ -215,7 +215,7 @@ describe("pinned rebuild investigation windows", () => {
       }
       return { data: null, error: null };
     });
-    const result = await runCanonicalizeForRun({
+    const result = await runPinnedInvestigationEngine({
       deps: {
         client: { rpc },
         planner: {
@@ -226,19 +226,19 @@ describe("pinned rebuild investigation windows", () => {
       } as unknown as AnalysisWorkflowDeps,
       run: runJson("CANONICALIZING", { preparationMode: "REBUILD" }) as never,
       extractions: [row],
-      sourceSnapshot: sourceSnapshot({ documents: [document] }),
-      catalog: loadPromptCatalog(),
-      correlationId: "corr-pinned-windows",
-      stageAttempt: 1,
-      now: () => new Date("2026-11-27T12:00:00.000Z"),
-      rebuildMode: true,
-      investigationEngine: {
+      pin: {
         hiveId: HIVE_ID,
         packSource: drafted,
         artifacts: companion,
         pages: pages(),
         investigationPromptId: DOMAIN_INVESTIGATION_PROMPT_V2_ID,
       },
+      catalog: loadPromptCatalog(),
+      correlationId: "corr-pinned-windows",
+      stageAttempt: 1,
+      now: () => new Date("2026-11-27T12:00:00.000Z"),
+      clock: () => 1_700_000_000_000,
+      invocationStartedAt: 1_700_000_000_000,
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;

@@ -18,6 +18,7 @@ import type {
 export const CANONICAL_STUDY_SCHEMA = "hive.canonical-study/1";
 export const CANONICALIZE_PROMPT_ID = "hive-canonicalize/1";
 export const CANONICALIZE_PROMPT_ID_V2 = "hive-canonicalize/2";
+export const CANONICALIZE_PROMPT_ID_V3 = "hive-canonicalize/3";
 
 export const DOCUMENT_ROLES = ["ANCHOR", "SUPPORTING", "REFERENCE"] as const;
 export type DocumentRole = (typeof DOCUMENT_ROLES)[number];

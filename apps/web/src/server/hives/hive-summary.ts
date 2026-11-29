@@ -30,7 +30,7 @@ import type { StateCounts } from "@/components/study/state-counts";
 import type { DisplayState } from "@/components/study/status-state";
 import { studyDocumentRequestCount, studyStateCounts, studyStateTargets } from "@/components/study/study-summary";
 import { getHiveReport, getHiveReports } from "@/server/reports/reports";
-import { loadPackById, logPinnedPackNotFound } from "@/server/pipeline/pack-loader";
+import { resolveStudyWritePack } from "@/server/pipeline/pack-loader";
 import { emitStructuredEvent } from "@/server/observability/logger";
 import { getStudyPreparation, getStudyTabView } from "@/server/study-preparation/study-preparation";
 
@@ -354,17 +354,13 @@ export async function loadHiveOverview(
       const fileNames = new Map(
         preparation.eligibility.documents.map((document) => [document.sourceDocumentId.toLowerCase(), document.fileName]),
       );
-      const packRef = tab?.canonicalStudy?.packRef;
-      const pack = packRef != null ? loadPackById(packRef.id, packRef.version) : null;
-      if (packRef != null && pack == null) {
-        logPinnedPackNotFound({
-          correlationId: input.correlationId,
-          hiveId: input.hiveId,
-          packId: packRef.id,
-          packVersion: packRef.version,
-          stage: "STUDY_TAB",
-        });
-      }
+      const pack = tab?.canonicalStudy
+        ? resolveStudyWritePack(tab.canonicalStudy, {
+            correlationId: input.correlationId,
+            hiveId: input.hiveId,
+            stage: "STUDY_TAB",
+          })
+        : null;
       const built = buildStudyTabViewFromRpc(raw, fileNames, pack);
       if (built.ok) {
         studyTab = { view: built.view, sources: built.sources };
