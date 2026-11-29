@@ -2,6 +2,7 @@ import {
   type CanonicalStudy,
   type CanonicalStudyDrops,
   CANONICALIZE_PROMPT_ID_V3,
+  READ_STUDY_CASE_PROMPT_ID,
   CANONICAL_STUDY_SCHEMA,
   DOMAIN_INVESTIGATION_PROMPT_ID,
   DOMAIN_INVESTIGATION_PROMPT_V2_ID,
@@ -257,11 +258,14 @@ function logWorkflowStatePatchFailure(input: {
   });
 }
 
+export type ReadStudyJobKey = "case" | "customer" | "professional";
+
 export type PlannerJobRef = {
   readonly jobId: string;
   readonly lostJobRetried?: boolean;
   readonly sourceDocumentId?: string;
   readonly pageRange?: string | null;
+  readonly attempt?: 1 | 2;
 };
 
 export type V5StageOutputs = {
@@ -274,6 +278,7 @@ export type V5StageOutputs = {
   plannerJobs?: {
     readonly canonicalize?: PlannerJobRef;
     readonly extract?: PlannerJobRef;
+    readonly readStudy?: Partial<Record<ReadStudyJobKey, PlannerJobRef>>;
   };
   domainPack?:
     | { readonly id: string; readonly version: number; readonly score: number }
@@ -787,6 +792,21 @@ export async function selectAndPersistDomainPack(input: {
     hiveId: input.hiveId,
   });
   return { pack: selected.pack, selection };
+}
+
+export async function persistReadStudyPlannerJobs(
+  client: RpcClient,
+  runId: string,
+  readStudy: Partial<Record<ReadStudyJobKey, PlannerJobRef>> | null,
+  context?: { correlationId?: string; hiveId?: string },
+): Promise<void> {
+  await patchProcessingRunWorkflowState(client, {
+    runId,
+    expectedStatus: "CANONICALIZING",
+    operation: "read_study_planner_jobs",
+    ...context,
+    patch: readStudy ? { plannerJobs: { readStudy } } : { plannerJobs: null },
+  });
 }
 
 export async function persistV5CanonicalizePlannerJob(
@@ -1459,7 +1479,7 @@ export async function runExtractingWorkerPool(input: {
   return { deferred };
 }
 
-async function logPipelineCall(input: {
+export async function logPipelineCall(input: {
   client: RpcClient;
   task: "extract" | "canonicalize" | "write";
   correlationId: string;
@@ -3361,9 +3381,9 @@ export function acceptanceProvenance(
       domainPackDigest: packDigest,
     };
   }
-  if (promptId === CANONICALIZE_PROMPT_ID_V3) {
+  if (promptId === CANONICALIZE_PROMPT_ID_V3 || promptId === READ_STUDY_CASE_PROMPT_ID) {
     return {
-      investigationEngine: CANONICALIZE_PROMPT_ID_V3,
+      investigationEngine: promptId,
       domainPackId: questionNote(study, "pack-id:"),
       domainPackVersion: questionNote(study, "pack-version:"),
       domainPackDigest: packDigest,
@@ -3413,7 +3433,9 @@ export function buildV5AcceptRevision(input: {
     canonicalMetric?.promptId === DOMAIN_INVESTIGATION_PROMPT_V2_ID ||
     canonicalMetric?.promptId === DOMAIN_INVESTIGATION_PROMPT_ID;
   const packGuidedPrompt = canonicalMetric?.promptId === PACK_GUIDED_CANONICALIZE_PROMPT_ID;
-  const readStudyPrompt = canonicalMetric?.promptId === CANONICALIZE_PROMPT_ID_V3;
+  const readStudyPrompt =
+    canonicalMetric?.promptId === CANONICALIZE_PROMPT_ID_V3 ||
+    canonicalMetric?.promptId === READ_STUDY_CASE_PROMPT_ID;
   return {
     format: "canonical-study-1",
     investigation: input.study,

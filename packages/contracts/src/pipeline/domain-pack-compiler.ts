@@ -42,7 +42,7 @@ const DEFINITION_KEYS: Record<string, readonly string[]> = {
   entity: ["fields"],
   relationship: ["fromEntityId", "toEntityId", "evidenceRequired"],
   document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription"],
-  check: ["criterion", "question", "evidenceDescription"],
+  check: ["criterion", "question", "evidenceDescription", "audiences"],
   calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope"],
   chain: ["links"],
   question: ["audience", "text", "appliesWhen", "conditionDescription", "rationale"],
@@ -364,6 +364,11 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
     case "check":
       validatePredicate(raw.criterion, path + ".criterion", errors);
       if (raw.question !== undefined && !nonempty(raw.question)) issue(errors, "check_question", path, "Question must be nonblank.");
+      if (raw.audiences !== undefined && (!a(raw.audiences) || raw.audiences.length < 1 || raw.audiences.length > 2 ||
+          !raw.audiences.every((item) => item === "customer" || item === "professional") ||
+          !unique(raw.audiences as string[]))) {
+        issue(errors, "check_audiences", path, "Audiences must be customer, professional, or both.");
+      }
       break;
     case "calculation":
       if (!(PACK_CALCULATION_OPERATORS as readonly unknown[]).includes(raw.operator) ||

@@ -179,7 +179,7 @@ export type PackDefinition =
   | (DefinitionBase & { kind: "entity"; fields: FieldDefinition[] })
   | (DefinitionBase & { kind: "relationship"; fromEntityId: string; toEntityId: string; evidenceRequired: boolean })
   | (DefinitionBase & { kind: "document"; aliases: string[]; appliesWhen: PackPredicate; settlesCheckIds: string[]; timingDescription?: string; applicabilityDescription?: string })
-  | (DefinitionBase & { kind: "check"; criterion: PackPredicate; question?: string; evidenceDescription?: string })
+  | (DefinitionBase & { kind: "check"; criterion: PackPredicate; question?: string; evidenceDescription?: string; audiences?: ("customer" | "professional")[] })
   | (DefinitionBase & { kind: "calculation"; operator: PackCalculationOperator; inputFields: string[]; bindings?: PackCalculationBinding[]; state: "EXECUTABLE" | "DECLARATION_ONLY"; legacyInputs?: string; scope?: string })
   | (DefinitionBase & { kind: "chain"; links: string[] })
   | (DefinitionBase & { kind: "question"; audience: "customer" | "professional" | "all"; text: string; appliesWhen: PackPredicate; conditionDescription?: string; rationale?: string })

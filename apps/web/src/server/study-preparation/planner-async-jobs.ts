@@ -70,12 +70,16 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-function pollIntervalMs(): number {
+export function plannerJobPollIntervalMs(): number {
   const jitter = Math.floor(Math.random() * PLANNER_JOB_POLL_JITTER_MS);
   return PLANNER_JOB_POLL_INTERVAL_MS + jitter;
 }
 
-function buildJobRequest(prompt: PlannerPrompt, userPayload: Record<string, unknown>): PlannerCompletionRequest {
+function pollIntervalMs(): number {
+  return plannerJobPollIntervalMs();
+}
+
+export function buildJobRequest(prompt: PlannerPrompt, userPayload: Record<string, unknown>): PlannerCompletionRequest {
   return {
     contract_version: PLANNER_CONTRACT_VERSION,
     task: prompt.task,
@@ -87,7 +91,7 @@ function buildJobRequest(prompt: PlannerPrompt, userPayload: Record<string, unkn
   };
 }
 
-async function submitJob(
+export async function submitJob(
   deps: PlannerDeps,
   body: PlannerCompletionRequest,
   correlationId: string,
@@ -134,7 +138,7 @@ async function submitJob(
   });
 }
 
-async function pollJobOnce(
+export async function pollJobOnce(
   deps: PlannerDeps,
   jobId: string,
   task: PlannerCompletionTask,

@@ -65,6 +65,7 @@ export * from "./pipeline/domain-pack-rules";
 export type { DomainInvestigationPlan } from "./pipeline/domain-investigation-plan";
 export type { AuthorizedDocument } from "./pipeline/domain-investigation-binder";
 export * from "./pipeline/pack-canonicalize";
+export * from "./pipeline/read-study-briefs";
 export * from "./pipeline/pack-selection";
 export * from "./pipeline/published-domain-pack";
 export * from "./pipeline/pack-study-view";

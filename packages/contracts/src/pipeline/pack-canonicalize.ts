@@ -205,7 +205,9 @@ function parsePersonaCoverage(
   for (const key of valid) {
     if (!seen.has(key)) {
       drops.personaQuestionsNotAssessed += 1;
-      const [audience, questionId] = key.split(":");
+      const splitAt = key.indexOf(":");
+      const audience = key.slice(0, splitAt);
+      const questionId = key.slice(splitAt + 1);
       byKey.set(key, {
         audience,
         questionId,

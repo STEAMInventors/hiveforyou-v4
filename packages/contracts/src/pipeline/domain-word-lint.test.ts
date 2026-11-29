@@ -184,8 +184,9 @@ function isExcludedPath(relativePath: string): boolean {
   const normalized = relativePath.replace(/\\/g, "/");
   if (V5_006_LEGACY_EXCLUSIONS.has(normalized)) return true;
   if (normalized === "packages/contracts/src/pipeline/domain-word-lint.test.ts") return true;
-  // V6-1: this test reads a domain-pack JSON file by path. The adapter itself stays domain-free.
+  // V6-1: these tests read a domain-pack JSON file by path. The adapter and briefs stay domain-free.
   if (normalized === "packages/contracts/src/pipeline/domain-pack-legacy-adapter.test.ts") return true;
+  if (normalized === "packages/contracts/src/pipeline/read-study-briefs.test.ts") return true;
   if (normalized.startsWith("apps/web/src/dev/gallery/fixtures/")) return true;
   if (normalized === "apps/web/src/content/front-page.ts") return true;
   return V5_006_LEGACY_PATH_PREFIXES.some((prefix) => normalized.startsWith(prefix));

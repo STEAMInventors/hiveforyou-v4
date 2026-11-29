@@ -53,7 +53,22 @@ export type PackMeta = {
   status: string;
 };
 
-export type PackPersonaQuestion = { id: string; text: string };
+export type PackPersonaQuestion = { id: string; text: string; rationale?: string };
+
+/**
+ * One reader objective on `hive.pack/2`.
+ * The domain-pack authoring type of the same idea stays `PackPersonaObjective` on the source.
+ * This name is `PackBriefObjective` so the package barrel can export both.
+ */
+export type PackBriefObjective = {
+  id: string;
+  description: string;
+  questionIds: string[];
+  expected: string;
+  limits: string;
+  checkIds: string[];
+  reportSectionHeadings: string[];
+};
 
 export type PackPersona = {
   audience: PackAudience;
@@ -66,6 +81,7 @@ export type PackPersona = {
   usefulWhen: string;
   leaveOut: string;
   successTest: string;
+  objectives?: PackBriefObjective[];
 };
 
 export type PackIntakeQuestion = {
@@ -82,6 +98,8 @@ export type PackCheck = {
   evidence: string;
   authority: string;
   question: string | null;
+  /** Which readers this check is for. Absent on markdown packs. */
+  audiences?: PackAudience[];
 };
 
 export type PackStandingQuestion = {

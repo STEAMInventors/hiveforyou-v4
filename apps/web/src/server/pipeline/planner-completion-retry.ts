@@ -30,8 +30,11 @@ export type PlannerCompletionCallRecord<Purpose extends string = string> = {
   readonly diagnosticReason: string | null;
 };
 
-const RETRY_NOTE = (reason: string) =>
-  `Your previous answer could not be used (${reason}). Return only the JSON object described in the instructions, with no text before or after it.`;
+export function plannerCompletionRetryNote(reason: string): string {
+  return `Your previous answer could not be used (${reason}). Return only the JSON object described in the instructions, with no text before or after it.`;
+}
+
+const RETRY_NOTE = plannerCompletionRetryNote;
 
 function asHiveError(error: unknown): HiveError | null {
   return error && typeof error === "object" && "errorCode" in error && "stage" in error ? (error as HiveError) : null;

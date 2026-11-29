@@ -768,8 +768,8 @@ describe("pinned rebuild acceptance", () => {
     expect(body.task).toBe("canonicalize");
     expect(body).not.toHaveProperty("synthetic");
     expect(body).not.toHaveProperty("content_class");
-    expect(body.prompt_id).toBe("hive-canonicalize/3");
-    expect((harness.bodies[0] as { prompt_digest?: string }).prompt_digest).toBe(loadPromptCatalog().canonicalizeV3.digest);
+    expect(body.prompt_id).toBe("hive-read-study-case/1");
+    expect((harness.bodies[0] as { prompt_digest?: string }).prompt_digest).toBe(loadPromptCatalog().readStudyCase.digest);
     expect(body.user_payload.documents?.[0]?.pages?.some((page) => page.text.includes("Name: North"))).toBe(true);
     expect(harness.bodies.every((item) => (item as { task?: string }).task === "canonicalize")).toBe(true);
     expect(harness.calls).not.toContain("get_hive_chosen_pack");
@@ -874,8 +874,8 @@ describe("pinned rebuild acceptance", () => {
     expect(status).toBe("FAILED");
     const body = harness.bodies[0] as { task: string; prompt_id: string; prompt_digest: string };
     expect(body.task).toBe("canonicalize");
-    expect(body.prompt_id).toBe("hive-canonicalize/3");
-    expect(body.prompt_digest).toBe(loadPromptCatalog().canonicalizeV3.digest);
+    expect(body.prompt_id).toBe("hive-read-study-case/1");
+    expect(body.prompt_digest).toBe(loadPromptCatalog().readStudyCase.digest);
     expect(harness.bodies.every((item) => (item as { task?: string }).task === "canonicalize")).toBe(true);
     expect(harness.calls).not.toContain("accept_study_revision");
     expect(harness.calls).not.toContain("get_hive_chosen_pack");

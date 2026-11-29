@@ -7,6 +7,8 @@ import {
   DOMAIN_INVESTIGATION_PROMPT_V2_ID,
   FIELD_MAPPING_PROMPT_ID,
   PLANNER_TASK_PROMPT_IDS,
+  READ_STUDY_CASE_PROMPT_ID,
+  READ_STUDY_READER_PROMPT_ID,
   WRITER_SEMANTIC_REVIEW_PROMPT_ID,
   type PlannerCompletionTask,
   type PreparationPlannerTask,
@@ -35,6 +37,8 @@ const EXTRACT_PROMPT_FILE = "hive-extract/HiveForYou-Extract-v1.md";
 const CANONICALIZE_PROMPT_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v1.md";
 const CANONICALIZE_PROMPT_V2_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v2.md";
 const CANONICALIZE_PROMPT_V3_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v3.md";
+const READ_STUDY_CASE_PROMPT_FILE = "hive-read-study/HiveForYou-ReadStudy-Case-v1.md";
+const READ_STUDY_READER_PROMPT_FILE = "hive-read-study/HiveForYou-ReadStudy-Reader-v1.md";
 const FIELD_MAPPING_PROMPT_FILE = "hive-field-mapping/HiveForYou-Field-Mapping-v1.md";
 const DOMAIN_INVESTIGATION_PROMPT_FILE = "hive-domain-investigation/HiveForYou-Domain-Investigation-v1.md";
 const DOMAIN_INVESTIGATION_PROMPT_V2_FILE = "hive-domain-investigation/HiveForYou-Domain-Investigation-v2.md";
@@ -78,6 +82,8 @@ export type PromptCatalog = {
   readonly canonicalize: CanonicalizePrompt;
   readonly canonicalizeV2: CanonicalizePrompt;
   readonly canonicalizeV3: CanonicalizePrompt;
+  readonly readStudyCase: CanonicalizePrompt;
+  readonly readStudyReader: CanonicalizePrompt;
   readonly fieldMapping: CanonicalizePrompt;
   readonly investigation: CanonicalizePrompt;
   /** Pinned 0.5.0 investigation. `investigation` stays `hive.domain-investigation/1`. */
@@ -191,6 +197,10 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
   readPromptId(canonicalizeV2File, "hive-canonicalize/2");
   const canonicalizeV3File = normalize(readText(CANONICALIZE_PROMPT_V3_FILE));
   readPromptId(canonicalizeV3File, "hive-canonicalize/3");
+  const readStudyCaseFile = normalize(readText(READ_STUDY_CASE_PROMPT_FILE));
+  readPromptId(readStudyCaseFile, READ_STUDY_CASE_PROMPT_ID);
+  const readStudyReaderFile = normalize(readText(READ_STUDY_READER_PROMPT_FILE));
+  readPromptId(readStudyReaderFile, READ_STUDY_READER_PROMPT_ID);
   const fieldMappingFile = normalize(readText(FIELD_MAPPING_PROMPT_FILE));
   readPromptId(fieldMappingFile, FIELD_MAPPING_PROMPT_ID);
   const investigationFile = normalize(readText(DOMAIN_INVESTIGATION_PROMPT_FILE));
@@ -227,6 +237,18 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
       id: "hive-canonicalize/3",
       digest: sha256Digest(canonicalizeV3File),
       systemPrompt: `${extractSection(canonicalizeV3File, "System")}\n\n${extractSection(canonicalizeV3File, "Output", true)}`,
+    },
+    readStudyCase: {
+      task: "canonicalize",
+      id: READ_STUDY_CASE_PROMPT_ID,
+      digest: sha256Digest(readStudyCaseFile),
+      systemPrompt: `${extractSection(readStudyCaseFile, "System")}\n\n${extractSection(readStudyCaseFile, "Output", true)}`,
+    },
+    readStudyReader: {
+      task: "canonicalize",
+      id: READ_STUDY_READER_PROMPT_ID,
+      digest: sha256Digest(readStudyReaderFile),
+      systemPrompt: `${extractSection(readStudyReaderFile, "System")}\n\n${extractSection(readStudyReaderFile, "Output", true)}`,
     },
     fieldMapping: {
       task: "canonicalize",
