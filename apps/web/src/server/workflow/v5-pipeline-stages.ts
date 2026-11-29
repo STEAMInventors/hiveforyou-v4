@@ -1,5 +1,7 @@
 import {
   type CanonicalStudy,
+  type CanonicalStudyDrops,
+  CANONICALIZE_PROMPT_ID_V3,
   CANONICAL_STUDY_SCHEMA,
   DOMAIN_INVESTIGATION_PROMPT_ID,
   DOMAIN_INVESTIGATION_PROMPT_V2_ID,
@@ -20,6 +22,7 @@ import {
   plannerCallDurationMs,
   splitExtractPageRangeLabel,
   gapFillLinksFromSnapshot,
+  type GapFillLink,
   type DocExtraction,
   estimateInputTokensFromPageText,
   estimateInputTokensFromUtf8Bytes,
@@ -37,6 +40,8 @@ import {
   V5_CLIENT_TASK_TIMEOUT_MS,
   resolveAudienceConfiguration,
   buildV5AcceptanceCounts,
+  type Pack,
+  type PackCanonicalizeDrops,
 } from "@hiveforyou/contracts";
 import { computeSha256Digest, normalizeContentDigest } from "@hiveforyou/contracts/document-read";
 import {
@@ -53,7 +58,13 @@ import {
 } from "@hiveforyou/contracts/investigation";
 
 import { emitStructuredEvent } from "@/server/observability/logger";
-import { buildCanonicalizePayload, canonicalizeCase } from "@/server/pipeline/canonicalize-runner";
+import {
+  buildCanonicalizePayload,
+  canonicalizeCase,
+  canonicalizePageStats,
+  type CanonicalizeDocumentPages,
+  type CanonicalizePageStats,
+} from "@/server/pipeline/canonicalize-runner";
 import { loadPackById, loadPackEntries, logPinnedPackNotFound } from "@/server/pipeline/pack-loader";
 import { selectDomainPack } from "@hiveforyou/contracts";
 import { PlannerJobHandoffError } from "@/server/study-preparation/planner-async-jobs";
@@ -82,7 +93,7 @@ import {
   resolvePublishedDomainPack,
 } from "@/server/workflow/domain-pack-selection";
 import { sha256Digest } from "@/server/study-preparation/prompt-catalog";
-import type { PromptCatalog } from "@/server/study-preparation/prompt-catalog";
+import type { CanonicalizePrompt, PromptCatalog } from "@/server/study-preparation/prompt-catalog";
 import { canonicalJson } from "@/server/study-preparation/study-prompt-builder";
 
 import {
@@ -2534,6 +2545,7 @@ export async function resolveInvestigationEnginePin(input: {
       hiveId: input.run.hiveId,
       packSource: pack.source,
       artifacts: pack.artifacts,
+      compiledDigest: pack.compiledDigest,
       pages,
       relationshipStructures: pack.relationshipStructures,
       investigationPromptId: pack.investigationPromptId,
@@ -2615,6 +2627,7 @@ function emptyMappingTotals(windowCount = 0): MappingAgentTotals {
 }
 
 /**
+ * Not called since V6-1; removed in V6-4.
  * Pinned Rebuild whose plan has persona obligations.
  * Same scheduler as pack-guided windows. The engine id stays the pinned prompt.
  * A plan with no obligations stays on `runDomainMappingInvestigation`.
@@ -2751,7 +2764,8 @@ async function runPinnedObligationWindows(input: {
   return { ok: true, proposal: windows.proposal, record: windows.record, totals: reported };
 }
 
-async function runPinnedInvestigationEngine(input: {
+/** Not called since V6-1; removed in V6-4. */
+export async function runPinnedInvestigationEngine(input: {
   deps: AnalysisWorkflowDeps;
   run: ProcessingRun;
   extractions: readonly DocExtraction[];
@@ -2973,6 +2987,161 @@ function savedWindowFacts(stageOutputs: V5StageOutputs | undefined): { windowsCo
   };
 }
 
+export type OneCallCanonicalizeResult =
+  | {
+      ok: true;
+      study: CanonicalStudy;
+      metric: StageMetric;
+      pageStats: CanonicalizePageStats;
+      studyDrops: CanonicalStudyDrops;
+      packDrops: PackCanonicalizeDrops | null;
+    }
+  | {
+      ok: false;
+      error: HiveError;
+      metric: null;
+      pageStats: CanonicalizePageStats;
+      studyDrops: null;
+      packDrops: null;
+    };
+
+/** One canonicalize completion shared by the legacy pack path and Read-Study. */
+export async function runOneCallCanonicalize(input: {
+  deps: AnalysisWorkflowDeps;
+  run: ProcessingRun;
+  extractions: readonly DocExtraction[];
+  pack: Pack | null;
+  packRef: { id: string; version: number } | null;
+  prompt: CanonicalizePrompt;
+  pages?: CanonicalizeDocumentPages;
+  gapFillLinks: readonly GapFillLink[];
+  correlationId: string;
+  stageAttempt: number;
+  now: () => Date;
+  clock: () => number;
+  invocationStartedAt: number;
+  pendingJob?: PlannerJobRef | null;
+  onPayload?: (stats: CanonicalizePageStats) => void;
+}): Promise<OneCallCanonicalizeResult> {
+  const { deps, run, extractions, pack, packRef, prompt, correlationId, stageAttempt, now, clock, invocationStartedAt } = input;
+  const pendingJob = input.pendingJob ?? null;
+  const startedAt = now().toISOString();
+  const throughput = await loadPipelineThroughput(deps.client, "canonicalize");
+  const studyBuiltOn = now().toISOString().slice(0, 10);
+  const payload = buildCanonicalizePayload(
+    extractions,
+    null,
+    input.gapFillLinks,
+    pack,
+    studyBuiltOn,
+    input.pages,
+  );
+  const pageStats = canonicalizePageStats(payload);
+  input.onPayload?.(pageStats);
+  const expectedOutput = expectedOutputTokens(
+    estimateInputTokensFromUtf8Bytes(Buffer.byteLength(JSON.stringify(payload), "utf8")),
+    throughput.outputInputRatio,
+  );
+  let result;
+  try {
+    result = await canonicalizeCase({
+      planner: deps.planner,
+      extractions,
+      gapFillLinks: input.gapFillLinks,
+      pack,
+      packRef,
+      studyDate: studyBuiltOn,
+      pages: input.pages,
+      correlationId,
+      runId: run.id,
+      prompt,
+      resolvePlannerTimeoutMs: () =>
+        extractPlannerTimeoutMs(clock, invocationStartedAt, expectedOutput, throughput),
+      asyncJob: {
+        resumeJobId: pendingJob?.jobId ?? null,
+        lostJobRetried: pendingJob?.lostJobRetried,
+        onJobSubmitted: async (jobId) => {
+          await persistV5CanonicalizePlannerJob(deps.client, run.id, { jobId, lostJobRetried: false });
+        },
+      },
+    });
+    if (pendingJob?.jobId) {
+      await persistV5CanonicalizePlannerJob(deps.client, run.id, null);
+    }
+  } catch (error) {
+    if (error instanceof PlannerJobHandoffError) {
+      await persistV5CanonicalizePlannerJob(deps.client, run.id, {
+        jobId: error.jobId,
+        lostJobRetried: pendingJob?.lostJobRetried,
+      });
+      return {
+        ok: false,
+        error: createHiveError({
+          errorCode: "MODEL_TIMEOUT",
+          category: "DEPENDENCY",
+          stage: "ANALYZE",
+          retryable: true,
+          safeMessage: "The analysis model is still running. It will continue on the next step.",
+          correlationId,
+          operationId: run.id,
+          diagnosticReason: "planner_job_handoff",
+        }),
+        metric: null,
+        pageStats,
+        studyDrops: null,
+        packDrops: null,
+      };
+    }
+    throw error;
+  }
+  for (const call of result.calls) {
+    await logPipelineCall({
+      client: deps.client,
+      task: "canonicalize",
+      correlationId,
+      hiveId: run.hiveId,
+      processingRunId: run.id,
+      inputTokens: call.inputTokens,
+      outputTokens: call.outputTokens,
+      latencyMs: call.latencyMs,
+      finishReason: call.finishReason,
+      outcome: call.outcome,
+      resolvedModel: call.resolvedModel,
+      concurrencyAtStart: 1,
+    });
+  }
+  if (!result.ok) {
+    return { ok: false, error: result.error, metric: null, pageStats, studyDrops: null, packDrops: null };
+  }
+  const last = result.calls[result.calls.length - 1];
+  const metric: StageMetric = {
+    stage: "CANONICALIZING",
+    attempt: stageAttempt,
+    outcome: "SUCCEEDED",
+    promptId: prompt.id,
+    promptDigest: prompt.digest,
+    modelAliasRequested: last?.resolvedModel ?? null,
+    resolvedModel: last?.resolvedModel ?? null,
+    promptTokens: result.calls.reduce((n, c) => n + (c.inputTokens ?? 0), 0),
+    completionTokens: result.calls.reduce((n, c) => n + (c.outputTokens ?? 0), 0),
+    totalTokens:
+      result.calls.reduce((n, c) => n + (c.inputTokens ?? 0), 0) +
+      result.calls.reduce((n, c) => n + (c.outputTokens ?? 0), 0),
+    latencyMs: result.calls.reduce((n, c) => n + (c.latencyMs ?? 0), 0),
+    finishReason: last?.finishReason ?? null,
+    startedAt,
+    completedAt: now().toISOString(),
+  };
+  return {
+    ok: true,
+    study: result.study,
+    metric,
+    pageStats,
+    studyDrops: result.drops,
+    packDrops: result.packDrops,
+  };
+}
+
 export async function runCanonicalizeForRun(input: {
   deps: AnalysisWorkflowDeps;
   run: ProcessingRun;
@@ -3108,7 +3277,8 @@ export async function runCanonicalizeForRun(input: {
   if (input.rebuildMode && input.investigationEngine) {
     const pinnedClock = input.clock ?? deps.clock ?? (() => Date.now());
     const pinnedStartedAt = input.invocationStartedAt ?? deps.invocationStartedAt ?? pinnedClock();
-    return runPinnedInvestigationEngine({
+    const { runReadStudy } = await import("./read-study");
+    return runReadStudy({
       deps,
       run,
       extractions,
@@ -3118,9 +3288,10 @@ export async function runCanonicalizeForRun(input: {
       stageAttempt,
       now,
       intentText: input.requestText,
-      savedWindowProgress: readSavedWindowProgress(input.extractProgress),
       clock: pinnedClock,
       invocationStartedAt: pinnedStartedAt,
+      extractProgress: input.extractProgress,
+      gapFillLinks: input.sourceSnapshot ? gapFillLinksFromSnapshot(input.sourceSnapshot.documents) : [],
     });
   }
   const pendingJob = input.extractProgress?.plannerJobs?.canonicalize;
@@ -3135,108 +3306,27 @@ export async function runCanonicalizeForRun(input: {
     correlationId,
     hiveId: run.hiveId,
   });
-  const usePack = pack && !pack.briefOnly;
+  const usePack = Boolean(pack && !pack.briefOnly);
   const prompt = usePack && catalog.canonicalizeV2 ? catalog.canonicalizeV2 : catalog.canonicalize;
-  const startedAt = now().toISOString();
-  const throughput = await loadPipelineThroughput(deps.client, "canonicalize");
   const gapFillLinks = input.sourceSnapshot ? gapFillLinksFromSnapshot(input.sourceSnapshot.documents) : [];
-  void selection;
-  const studyBuiltOn = (now().toISOString().slice(0, 10));
-  const payload = buildCanonicalizePayload(extractions, null, gapFillLinks, usePack ? pack : null, studyBuiltOn);
-  const expectedOutput = expectedOutputTokens(
-    estimateInputTokensFromUtf8Bytes(Buffer.byteLength(JSON.stringify(payload), "utf8")),
-    throughput.outputInputRatio,
-  );
-  let result;
-  try {
-    result = await canonicalizeCase({
-      planner: deps.planner,
-      extractions,
-      gapFillLinks,
-      pack: usePack ? pack : null,
-      packRef:
-        usePack && selection && "id" in selection
-          ? { id: selection.id, version: selection.version }
-          : null,
-      studyDate: studyBuiltOn,
-      correlationId,
-      runId: run.id,
-      prompt,
-      resolvePlannerTimeoutMs: () =>
-        extractPlannerTimeoutMs(clock, invocationStartedAt, expectedOutput, throughput),
-      asyncJob: {
-        resumeJobId: pendingJob?.jobId ?? null,
-        lostJobRetried: pendingJob?.lostJobRetried,
-        onJobSubmitted: async (jobId) => {
-          await persistV5CanonicalizePlannerJob(deps.client, run.id, { jobId, lostJobRetried: false });
-        },
-      },
-    });
-    if (pendingJob?.jobId) {
-      await persistV5CanonicalizePlannerJob(deps.client, run.id, null);
-    }
-  } catch (error) {
-    if (error instanceof PlannerJobHandoffError) {
-      await persistV5CanonicalizePlannerJob(deps.client, run.id, {
-        jobId: error.jobId,
-        lostJobRetried: pendingJob?.lostJobRetried,
-      });
-      return {
-        ok: false,
-        error: createHiveError({
-          errorCode: "MODEL_TIMEOUT",
-          category: "DEPENDENCY",
-          stage: "ANALYZE",
-          retryable: true,
-          safeMessage: "The analysis model is still running. It will continue on the next step.",
-          correlationId,
-          operationId: run.id,
-          diagnosticReason: "planner_job_handoff",
-        }),
-        metric: null,
-      };
-    }
-    throw error;
-  }
-  for (const call of result.calls) {
-    await logPipelineCall({
-      client: deps.client,
-      task: "canonicalize",
-      correlationId,
-      hiveId: run.hiveId,
-      processingRunId: run.id,
-      inputTokens: call.inputTokens,
-      outputTokens: call.outputTokens,
-      latencyMs: call.latencyMs,
-      finishReason: call.finishReason,
-      outcome: call.outcome,
-      resolvedModel: call.resolvedModel,
-      concurrencyAtStart: 1,
-    });
-  }
-  if (!result.ok) {
-    return { ok: false, error: result.error, metric: null };
-  }
-  const last = result.calls[result.calls.length - 1];
-  const metric: StageMetric = {
-    stage: "CANONICALIZING",
-    attempt: stageAttempt,
-    outcome: "SUCCEEDED",
-    promptId: prompt.id,
-    promptDigest: prompt.digest,
-    modelAliasRequested: last?.resolvedModel ?? null,
-    resolvedModel: last?.resolvedModel ?? null,
-    promptTokens: result.calls.reduce((n, c) => n + (c.inputTokens ?? 0), 0),
-    completionTokens: result.calls.reduce((n, c) => n + (c.outputTokens ?? 0), 0),
-    totalTokens:
-      result.calls.reduce((n, c) => n + (c.inputTokens ?? 0), 0) +
-      result.calls.reduce((n, c) => n + (c.outputTokens ?? 0), 0),
-    latencyMs: result.calls.reduce((n, c) => n + (c.latencyMs ?? 0), 0),
-    finishReason: last?.finishReason ?? null,
-    startedAt,
-    completedAt: now().toISOString(),
-  };
-  return { ok: true, study: result.study, metric };
+  return runOneCallCanonicalize({
+    deps,
+    run,
+    extractions,
+    pack: usePack ? pack : null,
+    packRef:
+      usePack && selection && "id" in selection
+        ? { id: selection.id, version: selection.version }
+        : null,
+    prompt,
+    gapFillLinks,
+    correlationId,
+    stageAttempt,
+    now,
+    clock,
+    invocationStartedAt,
+    pendingJob,
+  });
 }
 
 function questionNote(study: CanonicalStudy, prefix: string): string | null {
@@ -3266,6 +3356,14 @@ export function acceptanceProvenance(
   if (promptId === PACK_GUIDED_CANONICALIZE_PROMPT_ID) {
     return {
       investigationEngine: PACK_GUIDED_STUDY_ENGINE_ID,
+      domainPackId: questionNote(study, "pack-id:"),
+      domainPackVersion: questionNote(study, "pack-version:"),
+      domainPackDigest: packDigest,
+    };
+  }
+  if (promptId === CANONICALIZE_PROMPT_ID_V3) {
+    return {
+      investigationEngine: CANONICALIZE_PROMPT_ID_V3,
       domainPackId: questionNote(study, "pack-id:"),
       domainPackVersion: questionNote(study, "pack-version:"),
       domainPackDigest: packDigest,
@@ -3315,6 +3413,7 @@ export function buildV5AcceptRevision(input: {
     canonicalMetric?.promptId === DOMAIN_INVESTIGATION_PROMPT_V2_ID ||
     canonicalMetric?.promptId === DOMAIN_INVESTIGATION_PROMPT_ID;
   const packGuidedPrompt = canonicalMetric?.promptId === PACK_GUIDED_CANONICALIZE_PROMPT_ID;
+  const readStudyPrompt = canonicalMetric?.promptId === CANONICALIZE_PROMPT_ID_V3;
   return {
     format: "canonical-study-1",
     investigation: input.study,
@@ -3340,7 +3439,7 @@ export function buildV5AcceptRevision(input: {
     audience_configuration: resolveAudienceConfiguration({ analysis: null, intelligence: null }),
     investigation_digest: investigationDigest,
     prompt_digest:
-      (pinnedInvestigation || packGuidedPrompt) && canonicalMetric?.promptDigest
+      (pinnedInvestigation || packGuidedPrompt || readStudyPrompt) && canonicalMetric?.promptDigest
         ? canonicalMetric.promptDigest
         : input.catalog.canonicalize.digest,
     model_alias: canonicalMetric?.modelAliasRequested ?? null,

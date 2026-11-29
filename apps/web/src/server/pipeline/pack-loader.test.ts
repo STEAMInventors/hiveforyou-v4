@@ -9,6 +9,7 @@ import {
   logPinnedPackNotFound,
   packArchiveFileName,
   resolvePacksRoot,
+  resolveStudyWritePack,
 } from "./pack-loader";
 import * as logger from "@/server/observability/logger";
 
@@ -89,6 +90,53 @@ describe("pack-loader", () => {
       cpSync(FIXTURE_PACK, join(packsDir, "widget-review.md"));
       expect(loadPackById("widget-review", 99, root)).toBeNull();
     } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("resolves a numeric packRef the same way as loadPackById", () => {
+    const root = mkdtempSync(join(tmpdir(), "hive-pack-loader-"));
+    const packsDir = join(root, "packs");
+    try {
+      mkdirSync(packsDir);
+      cpSync(FIXTURE_PACK, join(packsDir, "widget-review.md"));
+      const study = { packRef: { id: "widget-review", version: 2 } };
+      expect(resolveStudyWritePack(study, { cwd: root })).toEqual(loadPackById("widget-review", 2, root));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not log when a study names no pack", () => {
+    const spy = vi.spyOn(logger, "emitStructuredEvent").mockImplementation(() => {});
+    expect(resolveStudyWritePack({ questionOrder: [] }, { correlationId: "corr-none" })).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("logs a missing edition note and does not fall through to packRef", () => {
+    const root = mkdtempSync(join(tmpdir(), "hive-pack-loader-"));
+    const packsDir = join(root, "packs");
+    const spy = vi.spyOn(logger, "emitStructuredEvent").mockImplementation(() => {});
+    try {
+      mkdirSync(packsDir);
+      cpSync(FIXTURE_PACK, join(packsDir, "widget-review.md"));
+      const pack = resolveStudyWritePack(
+        {
+          questionOrder: ["pack-id:widget-review", "pack-version:9.9.9"],
+          packRef: { id: "widget-review", version: 2 },
+        },
+        { cwd: root, correlationId: "corr-missing" },
+      );
+      expect(pack).toBeNull();
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          diagnosticReason: "pack_pinned_version_not_found",
+          diagnosticField: "widget-review@9.9.9",
+        }),
+      );
+    } finally {
+      spy.mockRestore();
       rmSync(root, { recursive: true, force: true });
     }
   });

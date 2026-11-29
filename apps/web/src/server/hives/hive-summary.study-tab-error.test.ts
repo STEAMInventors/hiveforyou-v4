@@ -12,6 +12,7 @@ vi.mock("@/server/reports/reports", () => ({
 vi.mock("@/server/pipeline/pack-loader", () => ({
   loadPackById: vi.fn(() => null),
   logPinnedPackNotFound: vi.fn(),
+  resolveStudyWritePack: vi.fn(() => null),
 }));
 
 vi.mock("@/server/observability/logger", () => ({

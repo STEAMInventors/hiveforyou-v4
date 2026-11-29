@@ -23,7 +23,7 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { emitStructuredEvent } from "@/server/observability/logger";
-import { loadPackById } from "@/server/pipeline/pack-loader";
+import { resolveStudyWritePack } from "@/server/pipeline/pack-loader";
 import { VaultAdminConfigError } from "@/server/source-documents/v3-vault/persistence/vault-admin-config-error";
 import { getStudyPreparation, getStudyTabView } from "@/server/study-preparation/study-preparation";
 
@@ -544,10 +544,15 @@ export async function maybeScheduleHiveAssistantReply(
   };
 
   const tab = normalizeGetStudyTabViewResponse(rawTab);
-  let pack: ReturnType<typeof loadPackById> = null;
-  if (tab?.canonicalStudy?.packRef != null) {
+  let pack: ReturnType<typeof resolveStudyWritePack> = null;
+  if (tab?.canonicalStudy) {
     try {
-      pack = loadPackById(tab.canonicalStudy.packRef.id, tab.canonicalStudy.packRef.version);
+      pack = resolveStudyWritePack(tab.canonicalStudy, {
+        correlationId: input.correlationId,
+        hiveId: input.hiveId,
+        processingRunId: runId,
+        stage: "ASSISTANT",
+      });
     } catch (cause) {
       pack = null;
       logAssistantPackUnavailable(input, runId, cause);

@@ -48,7 +48,7 @@ function publishedPack() {
   if (!pack) throw new Error("published pack missing");
   return pack;
 }
-import { acceptanceProvenance, buildV5AcceptRevision, resolveInvestigationEnginePin, runCanonicalizeForRun } from "./v5-pipeline-stages";
+import { acceptanceProvenance, buildV5AcceptRevision, resolveInvestigationEnginePin, runCanonicalizeForRun, runPinnedInvestigationEngine } from "./v5-pipeline-stages";
 
 const PAGE = "Name: North. Started 2024-01-02.";
 
@@ -161,17 +161,6 @@ function extraction(): DocExtraction {
   };
 }
 
-function proposal() {
-  return {
-    schema: "hive.field-mapping-proposal/1",
-    mappings: [
-      { documentId: DOC_1, extractionFactId: "F-label", entityId: "entity:item", instanceId: "north", fieldId: "label", valueType: "TEXT", value: "North" },
-      { documentId: DOC_1, extractionFactId: "F-start", entityId: "entity:item", instanceId: "north", fieldId: "startDate", valueType: "DATE", value: "2024-01-02" },
-    ],
-    relationships: [],
-  };
-}
-
 function planner(content: unknown) {
   const bodies: unknown[] = [];
   const fetchFn = vi.fn(async (_url: string, init?: RequestInit) => {
@@ -275,7 +264,7 @@ describe("rebuild study investigation engine", () => {
     expect(resolved).toEqual({ ok: true, pin: null });
   });
 
-  it("runs the investigation engine for an explicitly pinned rebuild and does not fall back", async () => {
+  it("still runs the window engine when called directly", async () => {
     const row = extraction();
     const drafted = source();
     const { fetchFn, bodies, urls } = mappingCalls([
@@ -284,23 +273,21 @@ describe("rebuild study investigation engine", () => {
       { id: "c3", name: "propose_document_role", arguments: { documentId: DOC_1, role: "SUPPORTING", page: 1, quote: "Name: North." } },
       { id: "c4", name: "finish_investigation", arguments: { ready: true } },
     ]);
-    const { rpc, calls, document } = client(row);
-    const result = await runCanonicalizeForRun({
+    const { rpc, calls } = client(row);
+    const result = await runPinnedInvestigationEngine({
       deps: deps(fetchFn, rpc),
       run: runJson("CANONICALIZING", { preparationMode: "REBUILD" }) as never,
       extractions: [row],
-      sourceSnapshot: sourceSnapshot({ documents: [document] }),
-      catalog: loadPromptCatalog(),
-      correlationId: "corr",
-      stageAttempt: 1,
-      now: () => new Date("2026-11-25T12:00:00.000Z"),
-      rebuildMode: true,
-      investigationEngine: {
+      pin: {
         hiveId: HIVE_ID,
         packSource: drafted,
         artifacts: artifacts(drafted),
         pages: [{ documentId: DOC_1, pages: [{ pageNumber: 1, text: PAGE }] }],
       },
+      catalog: loadPromptCatalog(),
+      correlationId: "corr",
+      stageAttempt: 1,
+      now: () => new Date("2026-11-25T12:00:00.000Z"),
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -415,17 +402,11 @@ describe("rebuild study investigation engine", () => {
       }
       return { data: null, error: null };
     });
-    const run = (structures: readonly unknown[]) => runCanonicalizeForRun({
+    const run = (structures: readonly unknown[]) => runPinnedInvestigationEngine({
       deps: deps(mappingCalls(calls).fetchFn, rpc),
       run: runJson("CANONICALIZING", { preparationMode: "REBUILD" }) as never,
       extractions: [first, second],
-      sourceSnapshot: sourceSnapshot({ documents: [firstDocument, secondDocument] }),
-      catalog: loadPromptCatalog(),
-      correlationId: "corr",
-      stageAttempt: 1,
-      now: () => new Date("2026-11-25T12:00:00.000Z"),
-      rebuildMode: true,
-      investigationEngine: {
+      pin: {
         hiveId: HIVE_ID,
         packSource: drafted,
         artifacts: companion,
@@ -435,6 +416,10 @@ describe("rebuild study investigation engine", () => {
         ],
         relationshipStructures: structures,
       },
+      catalog: loadPromptCatalog(),
+      correlationId: "corr",
+      stageAttempt: 1,
+      now: () => new Date("2026-11-25T12:00:00.000Z"),
     });
     const admitted = await run([structure]);
     expect(admitted.ok).toBe(true);
@@ -456,29 +441,27 @@ describe("rebuild study investigation engine", () => {
     ]));
   });
 
-  it("keeps the earlier study when a pinned rebuild fails and does not call legacy canonicalization", async () => {
+  it("keeps the earlier study when the window engine is called directly and fails", async () => {
     const row = extraction();
     const drafted = source();
     const { fetchFn, bodies } = mappingCalls([
       { id: "c1", name: "finish_investigation", arguments: { ready: true } },
     ]);
-    const { rpc, calls, document } = client(row);
-    const result = await runCanonicalizeForRun({
+    const { rpc, calls } = client(row);
+    const result = await runPinnedInvestigationEngine({
       deps: deps(fetchFn, rpc),
       run: runJson("CANONICALIZING", { preparationMode: "REBUILD" }) as never,
       extractions: [row],
-      sourceSnapshot: sourceSnapshot({ documents: [document] }),
-      catalog: loadPromptCatalog(),
-      correlationId: "corr",
-      stageAttempt: 1,
-      now: () => new Date("2026-11-25T12:00:00.000Z"),
-      rebuildMode: true,
-      investigationEngine: {
+      pin: {
         hiveId: HIVE_ID,
         packSource: drafted,
         artifacts: artifacts(drafted),
         pages: [{ documentId: DOC_1, pages: [{ pageNumber: 1, text: PAGE }] }],
       },
+      catalog: loadPromptCatalog(),
+      correlationId: "corr",
+      stageAttempt: 1,
+      now: () => new Date("2026-11-25T12:00:00.000Z"),
     });
     expect(result.ok).toBe(false);
     if (result.ok) return;
@@ -518,6 +501,8 @@ describe("rebuild study investigation engine", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.diagnosticReason).toBe("investigation_hive_mismatch");
+    expect(result.error.safeMessage).toBe("This rebuild is not pinned to this hive. Your earlier study is unchanged.");
+    expect(result.error.safeMessage.toLowerCase()).not.toContain("window");
     expect(fetchFn).not.toHaveBeenCalled();
     expect(calls).not.toContain("get_hive_chosen_pack");
   });
@@ -766,11 +751,11 @@ describe("pinned rebuild acceptance", () => {
     expect(previous?.compiledDigest).toBe(PREVIOUS_PACK_DIGEST);
   });
 
-  it("rejects an early finish and keeps the previous revision and reports", async () => {
+  it("runs Read-Study for a pinned rebuild and keeps the previous revision when the answer is unusable", async () => {
     const pinned = publishedPack();
     const harness = acceptanceHarness({
       selection: { packId: PUBLISHED_PACK.packId, version: PUBLISHED_PACK.version, compiledDigest: pinned.compiledDigest },
-      content: fieldProposal(),
+      content: [],
     });
     const status = await processAnalysisRun(harness.workflowDeps, RUN_ID);
     expect(status).toBe("FAILED");
@@ -778,25 +763,15 @@ describe("pinned rebuild acceptance", () => {
       task: string;
       hive_id: string;
       prompt_id: string;
-      tools: { function: { name: string } }[];
-      messages: { content: string }[];
+      user_payload: { documents?: { pages?: { text: string }[] }[]; pagesOmitted?: string[] };
     };
-    expect(body.task).toBe("investigation");
-    expect(body.hive_id).toBe(HIVE_ID);
+    expect(body.task).toBe("canonicalize");
     expect(body).not.toHaveProperty("synthetic");
     expect(body).not.toHaveProperty("content_class");
-    expect(body.prompt_id).toBe(DOMAIN_INVESTIGATION_PROMPT_V2_ID);
-    expect((harness.bodies[0] as { prompt_digest?: string; system_prompt?: string }).prompt_digest).toBe(
-      loadPromptCatalog().investigationV2.digest,
-    );
-    expect((harness.bodies[0] as { system_prompt?: string }).system_prompt).toContain("Phase F — Completeness review");
-    expect(loadPromptCatalog().investigation.id).toBe(DOMAIN_INVESTIGATION_PROMPT_ID);
-    expect(body.tools.map((tool) => tool.function.name)).toEqual([...INVESTIGATION_AGENT_TOOL_NAMES]);
-    const content = body.messages[0]?.content ?? "";
-    expect(content).toContain("WINDOW ");
-    expect(content).not.toContain("hive.field-mapping-window/1");
-    expect(JSON.stringify(body)).not.toContain(RECORD);
-    expect(JSON.stringify(harness.bodies)).not.toContain("if the accepted fields are complete");
+    expect(body.prompt_id).toBe("hive-canonicalize/3");
+    expect((harness.bodies[0] as { prompt_digest?: string }).prompt_digest).toBe(loadPromptCatalog().canonicalizeV3.digest);
+    expect(body.user_payload.documents?.[0]?.pages?.some((page) => page.text.includes("Name: North"))).toBe(true);
+    expect(harness.bodies.every((item) => (item as { task?: string }).task === "canonicalize")).toBe(true);
     expect(harness.calls).not.toContain("get_hive_chosen_pack");
     expect(harness.calls).not.toContain("accept_study_revision");
     expect(harness.accepted()).toBeNull();
@@ -813,7 +788,7 @@ describe("pinned rebuild acceptance", () => {
     const pinned = publishedPack();
     const harness = acceptanceHarness({
       selection: { packId: PUBLISHED_PACK.packId, version: PUBLISHED_PACK.version, compiledDigest: pinned.compiledDigest },
-      content: { schema: "hive.canonical-study/1", documents: [] },
+      content: [],
       mapping: "incomplete",
     });
     const status = await processAnalysisRun(harness.workflowDeps, RUN_ID);
@@ -887,10 +862,10 @@ describe("pinned rebuild acceptance", () => {
     expect(harness.calls).not.toContain("accept_study_revision");
   });
 
-  it("selects the published edition for an IEP hive without a stored row and keeps the earlier revision when the model stops early", async () => {
+  it("selects the published edition for an IEP hive without a stored row and keeps the earlier revision when the answer is unusable", async () => {
     const harness = acceptanceHarness({
       selection: null,
-      content: { schema: "not-a-study" },
+      content: [],
       mapping: "incomplete",
       intentText: "I want to understand Maya's IEP and prepare for the evaluation",
       fileName: "Maya IEP 2025.pdf",
@@ -898,10 +873,10 @@ describe("pinned rebuild acceptance", () => {
     const status = await processAnalysisRun(harness.workflowDeps, RUN_ID);
     expect(status).toBe("FAILED");
     const body = harness.bodies[0] as { task: string; prompt_id: string; prompt_digest: string };
-    expect(body.task).toBe("investigation");
-    expect(body.prompt_id).toBe(DOMAIN_INVESTIGATION_PROMPT_V2_ID);
-    expect(body.prompt_digest).toBe(loadPromptCatalog().investigationV2.digest);
-    expect(harness.bodies.every((item) => (item as { task?: string }).task === "investigation")).toBe(true);
+    expect(body.task).toBe("canonicalize");
+    expect(body.prompt_id).toBe("hive-canonicalize/3");
+    expect(body.prompt_digest).toBe(loadPromptCatalog().canonicalizeV3.digest);
+    expect(harness.bodies.every((item) => (item as { task?: string }).task === "canonicalize")).toBe(true);
     expect(harness.calls).not.toContain("accept_study_revision");
     expect(harness.calls).not.toContain("get_hive_chosen_pack");
     expect(harness.current.revisionNumber).toBe(1);

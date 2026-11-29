@@ -123,6 +123,7 @@ vi.mock("@/server/observability/logger", () => ({
 const loadPackByIdMock = vi.fn();
 vi.mock("@/server/pipeline/pack-loader", () => ({
   loadPackById: (...args: unknown[]) => loadPackByIdMock(...args),
+  resolveStudyWritePack: (...args: unknown[]) => loadPackByIdMock(...args),
 }));
 
 const loadHiveAssistantReplyPromptMock = vi.fn();

@@ -73,6 +73,10 @@ PIPELINE_PROMPT_IDS_V2: dict[str, str] = {
     "write": "hive-write/2",
     "assistant_reply": "hive-assistant-reply/2",
 }
+# Read-Study. Accepted on canonicalize only. The output cap stays 16000.
+PIPELINE_PROMPT_IDS_V3: dict[str, str] = {
+    "canonicalize": "hive-canonicalize/3",
+}
 # Pinned rebuilds use this prompt on study-agent-turn task "mapping".
 # Unpinned canonicalize stays on hive-canonicalize/1 and hive-canonicalize/2.
 FIELD_MAPPING_PROMPT_ID = "hive.field-mapping-proposal/1"
@@ -133,7 +137,9 @@ def _prompt_id_allowed(task: str, prompt_id: str) -> bool:
         return True
     if prompt_id == TASK_PROMPT_IDS.get(task):
         return True
-    return PIPELINE_PROMPT_IDS_V2.get(task) == prompt_id
+    if PIPELINE_PROMPT_IDS_V2.get(task) == prompt_id:
+        return True
+    return PIPELINE_PROMPT_IDS_V3.get(task) == prompt_id
 
 
 def _payload_schema(payload: dict[str, Any]) -> str | None:

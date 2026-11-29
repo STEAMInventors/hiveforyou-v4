@@ -10,6 +10,7 @@ import {
   filledGapTitles,
   type GapFillLink,
   type Pack,
+  type PackCanonicalizeDrops,
   applyPackCanonicalizeOutput,
   packCanonicalizeInput,
   parseCanonicalStudy,
@@ -54,6 +55,21 @@ export const PACK_CANONICALIZE_INSTRUCTION = [
   "Do not use the readers, the checklist or the chains as a source of facts about this case.",
 ].join(" ");
 
+/** Page text for one Read-Study canonicalize call. Absent on the legacy one-call path. */
+export type CanonicalizeDocumentPages = readonly {
+  documentId: string;
+  pages: readonly { pageNumber: number; text: string }[];
+}[];
+
+/** Characters of page text sent with one case. A document that would pass this is omitted whole. */
+export const READ_STUDY_MAX_PAGE_CHARS = 400_000;
+
+export type CanonicalizePageStats = {
+  pageChars: number;
+  documentsWithPages: number;
+  pagesOmitted: number;
+};
+
 export type CanonicalizeInput = CallInput & {
   /** Verified extractions with final ids, one per document of the case. */
   readonly extractions: readonly DocExtraction[];
@@ -63,6 +79,7 @@ export type CanonicalizeInput = CallInput & {
   readonly pack?: Pack | null;
   readonly packRef?: { id: string; version: number } | null;
   readonly studyDate?: string | null;
+  readonly pages?: CanonicalizeDocumentPages;
   readonly prompt?: CanonicalizePrompt;
   readonly resolvePlannerTimeoutMs?: () => number | "expired";
   readonly asyncJob?: PlannerAsyncJobOptions;
@@ -75,6 +92,7 @@ export type CanonicalizeResult =
       drops: CanonicalStudyDrops;
       malformed: Record<string, number>;
       payloadBytes: number;
+      packDrops: PackCanonicalizeDrops | null;
       calls: CanonicalizeCallRecord[];
     }
   | { ok: false; error: HiveError; calls: CanonicalizeCallRecord[] };
@@ -128,28 +146,44 @@ function mergeDuplicateFacts(facts: readonly DocExtraction["facts"][number][]): 
   return [...byKey.values()];
 }
 
-/** The case as sent to `hive-canonicalize/1`: identity, compact facts (text + short ref only), empty fields, referenced documents. */
+function pagesForDocument(
+  documentId: string,
+  supplied: CanonicalizeDocumentPages,
+): { page: number; text: string }[] | null {
+  const match = supplied.find((entry) => entry.documentId.toLowerCase() === documentId.toLowerCase());
+  if (!match) return null;
+  return [...match.pages]
+    .sort((left, right) => left.pageNumber - right.pageNumber)
+    .map((page) => ({ page: page.pageNumber, text: page.text }));
+}
+
+/** The case as sent to canonicalize: identity, compact facts, and, when supplied, page text under the character budget. */
 export function buildCanonicalizePayload(
   extractions: readonly DocExtraction[],
   domainBrief: string | null,
   gapFillLinks: readonly GapFillLink[] = [],
   pack: Pack | null = null,
   studyDate: string | null = null,
+  pages?: CanonicalizeDocumentPages,
 ) {
   const fillByDocument = new Map(gapFillLinks.map((link) => [link.sourceDocumentId.toLowerCase(), link.gapTitle]));
   const dated =
     studyDate && /^\d{4}-\d{2}-\d{2}$/.test(studyDate) ? studyDate : new Date().toISOString().slice(0, 10);
-  return {
-    domainBrief,
-    ...(pack && !pack.briefOnly
-      ? {
-          packInstructions: PACK_CANONICALIZE_INSTRUCTION,
-          ...packCanonicalizeInput(pack, dated),
-        }
-      : {}),
-    documents: extractions.map((extraction) => {
-      const fillTitle = fillByDocument.get(extraction.documentId.toLowerCase());
-      return {
+  const pagesOmitted: string[] = [];
+  let pageChars = 0;
+  const documents = extractions.map((extraction) => {
+    const fillTitle = fillByDocument.get(extraction.documentId.toLowerCase());
+    const prepared = pages ? pagesForDocument(extraction.documentId, pages) : null;
+    let included: { page: number; text: string }[] | null = null;
+    if (prepared) {
+      const chars = prepared.reduce((total, page) => total + page.text.length, 0);
+      if (pageChars + chars > READ_STUDY_MAX_PAGE_CHARS) pagesOmitted.push(extraction.documentId);
+      else {
+        pageChars += chars;
+        included = prepared;
+      }
+    }
+    return {
       sourceDocumentId: extraction.documentId,
       fileName: extraction.fileName,
       ...(fillTitle ? { uploadedToFill: `uploaded to fill: ${fillTitle}` } : {}),
@@ -174,9 +208,34 @@ export function buildCanonicalizePayload(
       referencedDocuments: extraction.referencedDocuments.map((ref) =>
         compact({ id: ref.id, description: ref.description, date: ref.date, page: ref.page }),
       ),
+      ...(included ? { pages: included } : {}),
     };
-    }),
+  });
+  return {
+    domainBrief,
+    ...(pages ? { pagesOmitted } : {}),
+    ...(pack && !pack.briefOnly
+      ? {
+          packInstructions: PACK_CANONICALIZE_INSTRUCTION,
+          ...packCanonicalizeInput(pack, dated),
+        }
+      : {}),
+    documents,
   };
+}
+
+export function canonicalizePageStats(payload: {
+  documents: readonly { pages?: readonly { text: string }[] }[];
+  pagesOmitted?: readonly string[];
+}): CanonicalizePageStats {
+  let pageChars = 0;
+  let documentsWithPages = 0;
+  for (const document of payload.documents) {
+    if (!document.pages || document.pages.length === 0) continue;
+    documentsWithPages += 1;
+    for (const page of document.pages) pageChars += page.text.length;
+  }
+  return { pageChars, documentsWithPages, pagesOmitted: payload.pagesOmitted?.length ?? 0 };
 }
 
 /**
@@ -197,6 +256,7 @@ export async function canonicalizeCase(input: CanonicalizeInput): Promise<Canoni
     gapFillLinks,
     pack,
     studyDate,
+    input.pages,
   );
   const calls: CanonicalizeCallRecord[] = [];
   let malformed: Record<string, number> = {};
@@ -249,18 +309,26 @@ export async function canonicalizeCase(input: CanonicalizeInput): Promise<Canoni
   }
   const withFilledGapsDropped = dropGapsFilledByUpload(withoutPipelineLanguage.study, filledGapTitles(gapFillLinks));
   let study = assignCanonicalGapHolderTypes(withFilledGapsDropped);
+  let packDrops: PackCanonicalizeDrops | null = null;
   if (pack && input.packRef && !pack.briefOnly && rawContent) {
     const factSourceDocumentIds = new Map(
       input.extractions.flatMap((extraction) =>
         extraction.facts.map((fact) => [fact.id, extraction.documentId.toLowerCase()] as const),
       ),
     );
-    study = {
-      ...applyPackCanonicalizeOutput(study, pack, input.packRef, rawContent, knownFactIds, factSourceDocumentIds).study,
-      studyDate,
-    };
+    const applied = applyPackCanonicalizeOutput(study, pack, input.packRef, rawContent, knownFactIds, factSourceDocumentIds);
+    packDrops = applied.drops;
+    study = { ...applied.study, studyDate };
   }
-  return { ok: true, study, drops: verified.drops, malformed, payloadBytes: Buffer.byteLength(JSON.stringify(payload), "utf8"), calls };
+  return {
+    ok: true,
+    study,
+    drops: verified.drops,
+    packDrops,
+    malformed,
+    payloadBytes: Buffer.byteLength(JSON.stringify(payload), "utf8"),
+    calls,
+  };
 }
 
 /** Asks for a 10-line domain brief from the document identity blocks only. */

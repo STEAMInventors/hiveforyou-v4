@@ -88,7 +88,7 @@ import {
   type V5StageOutputs,
   readExtractZeroProgressHandoffCount,
 } from "./v5-pipeline-stages";
-import { loadPackById } from "@/server/pipeline/pack-loader";
+import { resolveStudyWritePack } from "@/server/pipeline/pack-loader";
 import { consumeRebuildWithoutDomainPack } from "./domain-pack-rebuild-opt-out";
 import { isPackGuidedRebuild, markPackGuidedRebuild } from "./pack-guided-selection";
 import { INVOCATION_MAX_DURATION_MS, resolveExtractZeroProgressHandoffLimit } from "@hiveforyou/contracts";
@@ -1369,7 +1369,13 @@ async function acceptV5Study(context: Context, inputs: RunInputs, study: Canonic
     completedAt,
   });
   const packTitle =
-    study.packRef != null ? loadPackById(study.packRef.id, study.packRef.version)?.meta.title ?? null : null;
+    resolveStudyWritePack(study, {
+      cwd: context.deps.packsCwd,
+      correlationId: context.correlationId,
+      hiveId: inputs.run.hiveId,
+      processingRunId: context.runId,
+      stage: "ANALYZE",
+    })?.meta.title ?? null;
   const revision = buildV5AcceptRevision({
     study,
     intents: inputs.intents,

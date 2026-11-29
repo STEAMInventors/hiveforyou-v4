@@ -1,7 +1,7 @@
 import { type DocExtraction, estimateInputTokensFromUtf8Bytes, PLANNER_CONTRACT_VERSION, validateDocExtraction } from "@hiveforyou/contracts";
 import { describe, expect, it, vi } from "vitest";
 
-import { buildCanonicalizePayload, canonicalizeCase, draftDomainBrief } from "./canonicalize-runner";
+import { buildCanonicalizePayload, canonicalizeCase, draftDomainBrief, READ_STUDY_MAX_PAGE_CHARS } from "./canonicalize-runner";
 
 const CORRELATION_ID = "66666666-6666-4666-8666-666666666666";
 const RUN_ID = "22222222-2222-4222-8222-222222222222";
@@ -104,6 +104,46 @@ describe("buildCanonicalizePayload", () => {
       },
     ]);
     expect(payload.documents[0]?.uploadedToFill).toBe("uploaded to fill: Pay stubs (March–April 2026)");
+  });
+
+  it("is byte-identical when page text is not supplied", () => {
+    const omitted = JSON.stringify(buildCanonicalizePayload(EXTRACTIONS, null));
+    const explicit = JSON.stringify(buildCanonicalizePayload(EXTRACTIONS, null, [], null, null, undefined));
+    expect(explicit).toBe(omitted);
+    expect(omitted).not.toContain('"pages"');
+    expect(omitted).not.toContain("pagesOmitted");
+  });
+
+  it("attaches each document's pages in order and omits a document that would pass the budget", () => {
+    const first = EXTRACTIONS[0]!.documentId;
+    const second = EXTRACTIONS[1]!.documentId;
+    const fitting = "Page two.";
+    const oversized = "x".repeat(READ_STUDY_MAX_PAGE_CHARS + 1);
+    const payload = buildCanonicalizePayload(EXTRACTIONS, null, [], null, null, [
+      {
+        documentId: first.toUpperCase(),
+        pages: [
+          { pageNumber: 2, text: "Later page." },
+          { pageNumber: 1, text: "First page." },
+        ],
+      },
+      { documentId: second, pages: [{ pageNumber: 1, text: oversized }] },
+      { documentId: "missing", pages: [{ pageNumber: 1, text: "Not in the case." }] },
+    ]);
+    expect(payload.pagesOmitted).toEqual([second]);
+    expect(payload.documents[0]?.pages).toEqual([
+      { page: 1, text: "First page." },
+      { page: 2, text: "Later page." },
+    ]);
+    expect(payload.documents[1]).not.toHaveProperty("pages");
+    expect(JSON.stringify(payload)).not.toContain(oversized);
+    expect(JSON.stringify(payload)).toContain("First page.");
+    const room = buildCanonicalizePayload(EXTRACTIONS, null, [], null, null, [
+      { documentId: first, pages: [{ pageNumber: 1, text: oversized }] },
+      { documentId: second, pages: [{ pageNumber: 1, text: fitting }] },
+    ]);
+    expect(room.pagesOmitted).toEqual([first]);
+    expect(room.documents[1]?.pages).toEqual([{ page: 1, text: fitting }]);
   });
 
   it("sends compact facts with short references and no empty fields", () => {

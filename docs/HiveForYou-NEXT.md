@@ -1,8 +1,18 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-11-27): Multi-window agentic Study builder.** IEP Domain Pack 0.5.1 is published beside 0.5.0. `studyEngine: "pack-guided"` uses investigation windows when the selected pack has persona objectives. Synthetic Maya remains the only model-execution fixture. No live model run is started from this change.
+> **Active ticket (2026-11-28): V6-1 Read-Study.** A Rebuild of a pack-matched hive is one canonicalize call that reads page text. The window investigation engine stays in the repo and is not called. No switch, no environment variable, no Extract, database, or UI change. No live model run.
 
-## Active ticket — Multi-window agentic Study builder
+## Active ticket — V6-1 Read-Study
+
+**Objective:** Replace the window investigation engine on Rebuild with one canonicalize call that sees page text and the published domain pack, converted to the Pack shape canonicalize and write already understand.
+
+**What landed:** `runCanonicalizeForRun` sends a pinned Rebuild to `runReadStudy`. The prompt is `hive-canonicalize/3`. Page text rides on the canonicalize payload under a 400,000-character case budget. Study notes record `pack-id`, `pack-version`, `pack-digest` when the pin has one, and `study-engine:read-study/1`. The writer, study tab, acceptance title, and assistant resolve that note pair through `resolveStudyWritePack`. Unpinned hives and the pack-guided branch are unchanged. `runPinnedInvestigationEngine` remains for direct tests until V6-4. A report section's question ids expand a same-prefix range in `templateDescription`, so `question:customer:L1 to question:customer:L3` includes every defined question id from L1 through L3.
+
+**Verification (2026-11-28, report question ranges):** No live model. No commit. A same-prefix span includes each question definition from the start number through the end number, in that order. A missing middle id is skipped. A different prefix, or an end number below the start, stays the two literal ids. Ids outside a range stay, and a repeated id keeps its first place. The files changed on this branch were searched for `â€` and `Ã`; none were found. `npx tsc --noEmit --pretty false` passed in `packages/contracts` and `apps/web`. `npx vitest run src/pipeline/domain-pack-legacy-adapter.test.ts --pool=forks` in `packages/contracts` — 3 passed. `npx vitest run src/server/workflow/read-study.test.ts --pool=forks` in `apps/web` — 4 passed. `domain-mapping-investigation-schedule.test.ts` was not re-run.
+
+**Verification (2026-11-28):** No live model. No commit. No migration. No new configuration variable. `npx tsc --noEmit --pretty false` passed in `packages/contracts` and `apps/web`. `npx vitest run` in `packages/contracts` — 107 files, 911 passed, 1 failed then fixed (`domain-pack-legacy-adapter` objective lines); the adapter file was re-run and passed (2). `py -m pytest infra/oracle/test_v4_planner.py -q` — 151 passed. `npm run lint` in the repo — 0 errors, 43 warnings. `$env:NODE_OPTIONS='--max-old-space-size=8192'; npx vitest run` in `apps/web` — 222 files, 1327 passed, 1 skipped, 1 failed. The failure is `domain-mapping-investigation-schedule.test.ts`: the first `windowIndex` 1 turn is at index 2 and the assignment prompt is at index 3. That test calls `runDomainMappingInvestigation` directly. This ticket does not change that scheduler. The synthetic Maya Read-Study payload from the fixture was 51,342 bytes, about 12,836 input tokens (`estimateInputTokensFromUtf8Bytes`, 4 characters per token). A clean `npm run build` in `apps/web` passed, including the pack trace.
+
+## Parked — Multi-window agentic Study builder
 
 **Objective:** Investigate a case in bounded windows. Each window gets its own frontier-model prompt. Hive verifies every tool submission. A failed validation leaves the previous Canonical Study in place.
 

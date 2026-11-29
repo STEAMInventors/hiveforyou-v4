@@ -34,6 +34,7 @@ const WRITER_SCHEMA_FILE = "hive-writer/hive.writer-report-1.schema.json";
 const EXTRACT_PROMPT_FILE = "hive-extract/HiveForYou-Extract-v1.md";
 const CANONICALIZE_PROMPT_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v1.md";
 const CANONICALIZE_PROMPT_V2_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v2.md";
+const CANONICALIZE_PROMPT_V3_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v3.md";
 const FIELD_MAPPING_PROMPT_FILE = "hive-field-mapping/HiveForYou-Field-Mapping-v1.md";
 const DOMAIN_INVESTIGATION_PROMPT_FILE = "hive-domain-investigation/HiveForYou-Domain-Investigation-v1.md";
 const DOMAIN_INVESTIGATION_PROMPT_V2_FILE = "hive-domain-investigation/HiveForYou-Domain-Investigation-v2.md";
@@ -76,6 +77,7 @@ export type PromptCatalog = {
   readonly extract: ExtractPrompt;
   readonly canonicalize: CanonicalizePrompt;
   readonly canonicalizeV2: CanonicalizePrompt;
+  readonly canonicalizeV3: CanonicalizePrompt;
   readonly fieldMapping: CanonicalizePrompt;
   readonly investigation: CanonicalizePrompt;
   /** Pinned 0.5.0 investigation. `investigation` stays `hive.domain-investigation/1`. */
@@ -187,6 +189,8 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
   readPromptId(canonicalizeFile, PLANNER_TASK_PROMPT_IDS.canonicalize);
   const canonicalizeV2File = normalize(readText(CANONICALIZE_PROMPT_V2_FILE));
   readPromptId(canonicalizeV2File, "hive-canonicalize/2");
+  const canonicalizeV3File = normalize(readText(CANONICALIZE_PROMPT_V3_FILE));
+  readPromptId(canonicalizeV3File, "hive-canonicalize/3");
   const fieldMappingFile = normalize(readText(FIELD_MAPPING_PROMPT_FILE));
   readPromptId(fieldMappingFile, FIELD_MAPPING_PROMPT_ID);
   const investigationFile = normalize(readText(DOMAIN_INVESTIGATION_PROMPT_FILE));
@@ -217,6 +221,12 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
       id: "hive-canonicalize/2",
       digest: sha256Digest(canonicalizeV2File),
       systemPrompt: `${extractSection(canonicalizeV2File, "System")}\n\n${extractSection(canonicalizeV2File, "Output", true)}`,
+    },
+    canonicalizeV3: {
+      task: "canonicalize",
+      id: "hive-canonicalize/3",
+      digest: sha256Digest(canonicalizeV3File),
+      systemPrompt: `${extractSection(canonicalizeV3File, "System")}\n\n${extractSection(canonicalizeV3File, "Output", true)}`,
     },
     fieldMapping: {
       task: "canonicalize",
