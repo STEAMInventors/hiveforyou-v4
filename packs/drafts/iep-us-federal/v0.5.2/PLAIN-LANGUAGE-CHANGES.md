@@ -77,7 +77,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## question:SQ3
 - field: text
 - before: Can I see the progress-monitoring numbers between report cards, for example once a month?
-- after: Can I see the practice scores between report cards, about once a month?
+- after: Can I see my child's progress-check scores between report cards, about once a month?
 
 ## question:SQ4
 - field: text
@@ -97,7 +97,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## question:SQ8
 - field: text
 - before: How will my child get the content in reading-heavy subjects while reading is still slow?
-- after: How will class lessons be shared while reading is still slow?
+- after: While reading is still slow, how will my child learn in subjects with lots of reading?
 
 ## question:Q2
 - field: text
@@ -132,7 +132,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## question:professional:L3
 - field: text
 - before: Is eligibility supported, and were other causes ruled out on the record?
-- after: Do the papers support the decision that the child qualifies, and did the team check other causes?
+- after: Do the papers support the decision that the child qualifies, and do they show the team ruled out other causes?
 
 ## question:professional:L4
 - field: text
@@ -142,7 +142,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## question:professional:L5
 - field: text
 - before: Are the goals measurable and ambitious, and do services cover what the evaluations recommended?
-- after: Are the goals clear and big enough, and do the services include what the testers suggested?
+- after: Can each goal be measured, is it big enough, and do the services include what the testers suggested?
 
 ## question:professional:L6
 - field: text
@@ -167,7 +167,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## term:related-services
 - field: meaning
 - before: Speech, occupational therapy, counselling and similar supports
-- after: Extra help such as speech, help with movement, or counseling.
+- after: Extra help such as speech therapy, occupational therapy (help with hand skills and daily tasks), or counseling.
 
 ## term:prior-written-notice
 - field: meaning
@@ -202,7 +202,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## note:N3
 - field: text
 - before: You are entitled to a copy of the IEP and of the evaluation reports at no cost.
-- after: You can get a free copy of the plan and of the testing reports.
+- after: You have a right to a free copy of the plan and of the testing reports.
 
 ## note:N4
 - field: text
@@ -372,7 +372,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## document:private-evaluations
 - field: plainLabel
 - before: (none)
-- after: Testing paid for outside the school
+- after: Testing you got outside the school
 
 ## document:progress-reports
 - field: plainLabel
@@ -397,7 +397,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## document:prior-iep
 - field: plainLabel
 - before: (none)
-- after: Last year's written plan
+- after: The earlier written plan
 
 ## document:iep-amendment
 - field: plainLabel
@@ -442,7 +442,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## document:progress-monitoring-data
 - field: plainLabel
 - before: (none)
-- after: Charts of practice tests over time
+- after: Charts of short progress checks over time
 
 ## document:transition-assessment
 - field: plainLabel
@@ -467,7 +467,7 @@ Counts: question 13, text 23, meaning 7, readingGrade 2, heading 16, templateDes
 ## document:iee-request
 - field: plainLabel
 - before: (none)
-- after: A request for testing outside the school
+- after: A request for outside testing at the school's cost
 
 ## document:iee-report
 - field: plainLabel

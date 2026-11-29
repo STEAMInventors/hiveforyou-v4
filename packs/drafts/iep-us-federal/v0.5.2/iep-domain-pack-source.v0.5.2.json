@@ -1046,7 +1046,7 @@
       "id": "question:SQ3",
       "kind": "question",
       "label": "SQ3",
-      "text": "Can I see the practice scores between report cards, about once a month?",
+      "text": "Can I see my child's progress-check scores between report cards, about once a month?",
       "audience": "all",
       "appliesWhen": {
         "op": "REVIEW_REQUIRED"
@@ -1101,7 +1101,7 @@
       "id": "question:SQ8",
       "kind": "question",
       "label": "SQ8",
-      "text": "How will class lessons be shared while reading is still slow?",
+      "text": "While reading is still slow, how will my child learn in subjects with lots of reading?",
       "audience": "all",
       "appliesWhen": {
         "op": "REVIEW_REQUIRED"
@@ -1749,7 +1749,7 @@
       "id": "question:professional:L3",
       "kind": "question",
       "label": "L3",
-      "text": "Do the papers support the decision that the child qualifies, and did the team check other causes?",
+      "text": "Do the papers support the decision that the child qualifies, and do they show the team ruled out other causes?",
       "audience": "professional",
       "appliesWhen": {
         "op": "REVIEW_REQUIRED"
@@ -1771,7 +1771,7 @@
       "id": "question:professional:L5",
       "kind": "question",
       "label": "L5",
-      "text": "Are the goals clear and big enough, and do the services include what the testers suggested?",
+      "text": "Can each goal be measured, is it big enough, and do the services include what the testers suggested?",
       "audience": "professional",
       "appliesWhen": {
         "op": "REVIEW_REQUIRED"
@@ -2675,7 +2675,7 @@
       "id": "term:related-services",
       "kind": "term",
       "label": "Related services",
-      "meaning": "Extra help such as speech, help with movement, or counseling."
+      "meaning": "Extra help such as speech therapy, occupational therapy (help with hand skills and daily tasks), or counseling."
     },
     {
       "id": "term:prior-written-notice",
@@ -2795,7 +2795,7 @@
       "id": "note:N3",
       "kind": "note",
       "label": "N3",
-      "text": "You can get a free copy of the plan and of the testing reports.",
+      "text": "You have a right to a free copy of the plan and of the testing reports.",
       "showWhen": "always"
     },
     {
@@ -4926,7 +4926,7 @@
       ],
       "timingDescription": "Any time.",
       "applicabilityDescription": "If any exist.",
-      "plainLabel": "Testing paid for outside the school"
+      "plainLabel": "Testing you got outside the school"
     },
     {
       "id": "document:progress-reports",
@@ -5018,7 +5018,7 @@
       ],
       "timingDescription": "Historical.",
       "applicabilityDescription": "Annual review / reevaluation.",
-      "plainLabel": "Last year's written plan"
+      "plainLabel": "The earlier written plan"
     },
     {
       "id": "document:iep-amendment",
@@ -5188,7 +5188,7 @@
       ],
       "timingDescription": "Ongoing.",
       "applicabilityDescription": "If goals are probe-measured.",
-      "plainLabel": "Charts of practice tests over time"
+      "plainLabel": "Charts of short progress checks over time"
     },
     {
       "id": "document:transition-assessment",
@@ -5275,7 +5275,7 @@
       ],
       "timingDescription": "Any time.",
       "applicabilityDescription": "If requested.",
-      "plainLabel": "A request for testing outside the school"
+      "plainLabel": "A request for outside testing at the school's cost"
     },
     {
       "id": "document:iee-report",
