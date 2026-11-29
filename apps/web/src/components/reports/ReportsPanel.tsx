@@ -17,6 +17,7 @@ import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read
 import { ProgressElapsed } from "@/components/hives/progress-elapsed";
 import { coverageGapText } from "@/components/hives/study-preparation-progress";
 import { HiveMissingDocumentsChrome } from "@/components/study/HiveMissingDocumentsChrome";
+import { REPORT_PAPER } from "@/components/study/report-layout";
 import { StudyReport } from "@/components/study/StudyReport";
 import { StudyView } from "@/components/study/StudyView";
 import { HiveClientError } from "@/lib/hives-client";
@@ -46,8 +47,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-const CARD = "flex flex-col gap-4 rounded-input border border-line bg-paper p-5 sm:p-7";
-const REPORT_PAPER = "rounded-paper border border-line bg-paper px-8 py-10 shadow-paper sm:px-14 sm:py-12";
+const CARD = "flex flex-col gap-4 rounded-[20px] bg-paper p-5 shadow-paper sm:p-7";
 
 type ActionError = { message: string; correlationId: string | null };
 
@@ -227,7 +227,7 @@ export function ReportsPanel({
       <button type="button" className="sr-only" data-testid="print-report" onClick={printReport}>
         Print
       </button>
-      <header className="no-print flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-blue-wash px-4 py-3">
+      <header className="no-print flex flex-wrap items-center justify-between gap-3 px-1 py-1">
         <div>
           <h2 className="m-0 font-brand text-[22px] font-semibold tracking-[-0.02em] text-ink">Reports</h2>
           <p className="m-0 mt-1 text-meta text-ink-2">

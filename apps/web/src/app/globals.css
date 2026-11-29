@@ -532,23 +532,105 @@
     mix-blend-mode: multiply;
   }
 
-  @media print {
-    body * {
-      visibility: hidden;
-    }
-    [data-print="report"],
-    [data-print="report"] * {
-      visibility: visible;
-    }
-    [data-print="report"] {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 100%;
-      box-shadow: none !important;
-    }
-    .no-print {
-      display: none !important;
-    }
+  .sign-in-canvas {
+    background-color: var(--paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='208' viewBox='0 0 240 208'%3E%3Cpolygon points='120,18 168,46 168,102 120,130 72,102 72,46' fill='none' stroke='%23F4F6F8' stroke-width='1.25'/%3E%3C/svg%3E");
+    background-size: 240px 208px;
   }
+
+  .sign-in-column {
+    background-color: var(--paper);
+    box-shadow: 0 0 0 32px var(--paper);
+  }
+}
+
+@page {
+  margin: 18mm 14mm 16mm;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  [data-print="report"],
+  [data-print="report"] * {
+    visibility: visible;
+  }
+
+  [data-print="report"] {
+    position: static;
+    width: 100%;
+    box-shadow: none !important;
+    background: white !important;
+  }
+
+  [data-print="report"] .report-prose {
+    font-size: 11.5pt;
+    line-height: 1.5;
+    max-width: none;
+  }
+
+  .report-print-only {
+    display: flex !important;
+  }
+
+  .report-print-header,
+  .report-print-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    color: #1f2328;
+    font-family: "DM Sans", "Helvetica Neue", Arial, sans-serif;
+    font-size: 9pt;
+    line-height: 1.3;
+  }
+
+  .report-print-header {
+    top: 0;
+  }
+
+  .report-print-footer {
+    bottom: 0;
+  }
+
+  .report-print-page::after {
+    content: "Page " counter(page);
+  }
+
+  .source-ref-screen {
+    display: none !important;
+  }
+
+  .source-ref-print {
+    display: inline !important;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 9pt;
+  }
+
+  .no-print,
+  [data-print="report"] button,
+  [data-print="report"] [role="menu"],
+  [data-print="report"] [data-banner] {
+    display: none !important;
+  }
+
+  [data-print="report"] tr,
+  [data-print="report"] .report-card,
+  [data-print="report"] article {
+    break-inside: avoid;
+  }
+
+  [data-print="report"] h2,
+  [data-print="report"] h3,
+  [data-print="report"] .report-heading {
+    break-after: avoid;
+  }
+}
+
+.report-print-only {
+  display: none;
 }

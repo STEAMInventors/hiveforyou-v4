@@ -4,9 +4,9 @@ export type SectionTone = "rule" | "blue" | "mist" | "coral";
 
 const HEADER: Record<SectionTone, string> = {
   rule: "border-b border-ink pb-2.5",
-  blue: "mb-3 rounded-[10px] border border-line bg-blue-wash px-3 py-2",
-  mist: "mb-3 rounded-[10px] border border-line bg-mist px-3 py-2",
-  coral: "mb-3 rounded-[10px] border border-line bg-coral-wash px-3 py-2",
+  blue: "mb-3 pb-2.5",
+  mist: "mb-3 pb-2.5",
+  coral: "mb-3 pb-2.5",
 };
 
 export type SectionProps = {

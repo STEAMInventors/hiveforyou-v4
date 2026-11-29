@@ -9,6 +9,7 @@ import { SignedOutBar } from "@/components/SignedOutBar";
 import { SIGNED_OUT_SIGN_IN_CLASS } from "@/components/button-classes";
 import { FRONT_EXAMPLE, FRONT_PAGE_COPY, coveredAreasParagraph } from "@/content/front-page";
 import { loadPracticeAreaSetupOptions } from "@/server/firm/practice-area-options";
+import { signedInLandingPath } from "@/server/hives/signed-in-landing";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 const SECTION_TITLE = "m-0 font-brand text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink min-[760px]:text-[30px]";
@@ -17,7 +18,7 @@ const WRAP = "mx-auto w-full max-w-[1120px] px-4 min-[760px]:px-6";
 export default async function LandingPage() {
   const auth = await requireAuthenticatedUser();
   if (auth.ok) {
-    redirect("/hives");
+    redirect(await signedInLandingPath(auth));
   }
 
   const covers = coveredAreasParagraph(loadPracticeAreaSetupOptions().map((area) => area.label));

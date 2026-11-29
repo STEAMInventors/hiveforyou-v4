@@ -27,7 +27,7 @@ describe("HiveMark and source chips", () => {
     );
     const chips = screen.getAllByTestId("source-chip");
     expect(chips.length).toBeGreaterThan(0);
-    expect(container.querySelectorAll('[data-testid="hive-mark"]')).toHaveLength(4);
+    expect(container.querySelectorAll('[data-testid="hive-mark"]')).toHaveLength(5);
     for (const chip of chips) {
       expect(within(chip).getByTestId("source-ref").querySelector("svg")).toBeTruthy();
     }

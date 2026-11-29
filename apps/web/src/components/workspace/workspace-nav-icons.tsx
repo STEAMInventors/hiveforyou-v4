@@ -6,7 +6,7 @@ const BASE = "shrink-0 text-current";
 
 export function NavIconHome() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={BASE} aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
       <path d="M4 11.5 12 4l8 7.5V20h-5.5v-5.5h-5V20H4z" />
     </svg>
   );
@@ -20,7 +20,7 @@ export function NavIconLock({ className = "" }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.75"
       className={`${BASE} ${className}`.trim()}
       aria-hidden
     >
@@ -32,7 +32,7 @@ export function NavIconLock({ className = "" }: { className?: string }) {
 
 export function NavIconGrid() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={BASE} aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
       <rect x="3" y="3" width="7" height="7" rx="1" />
       <rect x="14" y="3" width="7" height="7" rx="1" />
       <rect x="3" y="14" width="7" height="7" rx="1" />
@@ -43,7 +43,7 @@ export function NavIconGrid() {
 
 export function NavIconFile() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={BASE} aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
       <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
       <path d="M14 2v6h6" />
     </svg>
@@ -52,7 +52,7 @@ export function NavIconFile() {
 
 export function NavIconFindings() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={BASE} aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
       <path d="M8 6h12M8 12h12M8 18h12" />
       <path d="M4 6h.01M4 12h.01M4 18h.01" />
     </svg>
@@ -61,7 +61,7 @@ export function NavIconFindings() {
 
 export function NavIconBarChart() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={BASE} aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
       <path d="M4 20V10M10 20V4M16 20v-6M22 20H2" />
     </svg>
   );
@@ -69,7 +69,7 @@ export function NavIconBarChart() {
 
 export function NavIconTimeline() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={BASE} aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
     </svg>
@@ -78,7 +78,7 @@ export function NavIconTimeline() {
 
 export function NavIconAudit() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={BASE} aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
       <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />
       <path d="M9 12l2 2 4-4" />
     </svg>
@@ -87,7 +87,7 @@ export function NavIconAudit() {
 
 export function NavIconNote() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={BASE} aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
       <path d="M4 4h16v16H4z" />
       <path d="M8 8h8M8 12h8M8 16h5" />
     </svg>

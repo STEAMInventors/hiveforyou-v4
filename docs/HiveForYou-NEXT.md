@@ -1,8 +1,16 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-11-29): V6-2c Reports a 7th grader can read.** Reading grade is requested and enforced. Document requests are the study's named gaps. One Rebuild button sits on the Study page. Hive Core stays domain-agnostic. No commit. No live model run. No migration.
+> **Active ticket (2026-11-29): V6-2d UI polish.** Report reading measure, branded print, front-page composer, sign-in, and hive-board surfaces. No commit. No live model run. No migration.
 
-## Active ticket — V6-2c Reports a 7th grader can read
+## Active ticket — V6-2d UI polish
+
+**Objective:** The report reads at a comfortable measure. Save as PDF carries the HiveForYou mark and a printed date. The signed-out front page leads with the text area. A signed-in visitor lands on the hive they opened most recently. Sign-in and the hive board use the brand surfaces.
+
+**What landed:** Report body is 17px / 1.65 with a 72-character measure. Tables, the checklist, and document cards use the paper width. Paper padding is 24/32 on phones and 40/48 from 1024px, with the soft shadow and no outline. From 1024px the report is a centred column up to 860px plus a 220px index; from 1440px the column may grow to 920px. The hive left rail stays. Print adds a fixed header (mark, wordmark, title) and footer ("Prepared with HiveForYou · hiveforyou.com · Printed …") set on `beforeprint`, plus a page counter. Evidence chips print as "(Document · p.N)". The index, buttons, and banners do not print. The signed-out hero is the text-area composer and Add documents, with one quiet line to the clients sign-in path. `?for=self` stays on that page. Signed-in `/` goes to the latest hive board, or `/hives` when there are none. Sign-in is a 420px column: animated mark, six digit boxes, the four-colour ring, and a mist hexagon field that does not sit behind the form. The hive board is paper cards on mist, radius 20, one state bar (to review, changed, missing, checked), and the secondary column from 1024px. There is no configured one-time-code lifetime in the repo; the sign-in sentence uses 10 minutes, the product copy.
+
+**Verification (2026-11-29):** No live model. No commit. No migration. `npm run typecheck` passed in `packages/contracts` and `apps/web`. `npm run lint` — 0 errors, 40 warnings. `$env:NODE_OPTIONS='--max-old-space-size=8192'; npx vitest run` in `apps/web` — 223 files passed, 1 skipped, 1 failed; 1339 tests passed, 1 skipped, 1 failed. The failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. A clean `npm run build` passed, including the pack trace for editions `v0.5.0, v0.5.1, v0.5.2, v0.5.3`. `npm run ui:shots` wrote the front page, sign-in, staff and client boards, and both reports at 390, 1280, and 1440, plus `gallery-report-print.png`. No horizontal overflow, including `gallery:report-pro` at 320px. The script then exited 1 because gallery pages log CORS when menu links prefetch hive routes and the sign-in redirect crosses `localhost` and `127.0.0.1`. At 1280 and 1440 the body measure is 653px (the 72-character cap, already reached at 1280). Sentence characters on lines of at least 40 characters, excluding evidence chips: customer report average 64, longest 75; professional report average 63, longest 73.
+
+## Parked — V6-2c Reports a 7th grader can read
 
 **Objective:** A customer can read the report, see only the documents the study asks for, and rebuild from one button when something stored on the study has changed. The professional report names its checks, chain links, and holders. Reading grade, holders, labels, and chain names come from the pack. Everything else comes from the study.
 

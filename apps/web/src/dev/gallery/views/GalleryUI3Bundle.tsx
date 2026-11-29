@@ -10,7 +10,9 @@ import { LandingStart } from "@/components/LandingStart";
 import { SignedOutBar } from "@/components/SignedOutBar";
 import { PRIMARY_BUTTON_CLASS, QUIET_LINK_CLASS, SIGNED_OUT_SIGN_IN_CLASS } from "@/components/button-classes";
 import { SignInFlow } from "@/components/auth/SignInFlow";
-import { SignInField, SignInHeading, SignInShell } from "@/components/auth/SignInShell";
+import { SignInCodeInput } from "@/components/auth/SignInCodeInput";
+import { SIGN_IN_CODE_TTL_MINUTES } from "@/components/auth/SignInFlow";
+import { SignInHeading, SignInShell } from "@/components/auth/SignInShell";
 import { AppShell } from "@/components/app-header";
 import { HiveHome } from "@/components/home/HiveHome";
 import { ClientHome } from "@/components/home/ClientHome";
@@ -233,23 +235,13 @@ function GallerySignInCodeStep() {
         title="Check your email"
         lede={
           <>
-            We sent a sign-in code to <b className="font-semibold text-ink">{email}</b>. Enter it below.
+            Check <b className="font-semibold text-ink">{email}</b>. The code works for {SIGN_IN_CODE_TTL_MINUTES}{" "}
+            minutes.
           </>
         }
       />
       <form className="flex flex-col gap-4" onSubmit={(event) => event.preventDefault()}>
-        <SignInField
-          id={codeId}
-          label="Code from the email"
-          name="token"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          defaultValue="123456"
-          required
-          inputClassName="tracking-[0.3em] tabular-nums"
-        />
+        <SignInCodeInput id={codeId} />
         <button type="submit" className={`${PRIMARY_BUTTON_CLASS} w-full`}>
           Sign in
         </button>
@@ -262,9 +254,6 @@ function GallerySignInCodeStep() {
           Send a new code
         </button>
       </div>
-      <p className="m-0 flex items-start gap-2 text-[13px] leading-[1.5] text-ink-3">
-        <span>No password to remember. Each hive is visible only to the people invited to it.</span>
-      </p>
     </SignInShell>
   );
 }

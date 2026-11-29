@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useId, useState } from "react";
 
 import { PRIMARY_BUTTON_CLASS, QUIET_LINK_CLASS } from "@/components/button-classes";
-import { LockIcon } from "@/components/ui/LockIcon";
 import {
   requestSignInCodeAction,
   verifySignInCodeAction,
@@ -11,19 +10,18 @@ import {
 import type { SignInActionState } from "@/server/auth/auth-actions";
 import { safeNextPath } from "@/server/auth/redirects";
 
+import { SignInCodeInput } from "./SignInCodeInput";
 import { SignInField, SignInHeading, SignInShell } from "./SignInShell";
 
 const initialState: SignInActionState = { step: "email" };
 
-const RESEND_SECONDS = 60;
+/** Resend wait. The code itself lasts SIGN_IN_CODE_TTL_MINUTES. */
+const RESEND_SECONDS = 30;
 
-const EMAIL_STEP_LEDE =
-  "Use your email. New here? We'll set up your account. No password needed.";
+/** This repo does not set a separate OTP lifetime. The product copy is 10 minutes. */
+export const SIGN_IN_CODE_TTL_MINUTES = 10;
 
-const CREATE_ACCOUNT_LEDE =
-  "Enter your email and we'll send you a code. No password needed.";
-
-const PRIVACY_LINE = "No password to remember. Each hive is visible only to the people invited to it.";
+const EMAIL_STEP_LEDE = "We'll email you a 6-digit code. No password needed.";
 
 type SignInFlowProps = {
   nextPath: string;
@@ -52,15 +50,6 @@ function AuthFlowQueryFields({
   );
 }
 
-function PrivacyLine() {
-  return (
-    <p className="m-0 flex items-start gap-2 text-[13px] leading-[1.5] text-ink-3">
-      <LockIcon className="mt-0.5 h-[13px] w-[13px] shrink-0" />
-      <span>{PRIVACY_LINE}</span>
-    </p>
-  );
-}
-
 export function SignInFlow({
   nextPath,
   startClients,
@@ -71,7 +60,7 @@ export function SignInFlow({
   prefillEmail,
 }: SignInFlowProps) {
   const safeNext = safeNextPath(nextPath, "/hives");
-  const emailStepTitle = createAccount ? "Create your account" : "Sign in";
+  const emailStepTitle = "Sign in to HiveForYou";
   const [requestState, requestAction, requestPending] = useActionState(
     requestSignInCodeAction,
     initialState,
@@ -117,7 +106,8 @@ export function SignInFlow({
           title="Check your email"
           lede={
             <>
-              We sent a sign-in code to <b className="font-semibold text-ink">{email}</b>. Enter it below.
+              Check <b className="font-semibold text-ink">{email}</b>. The code works for {SIGN_IN_CODE_TTL_MINUTES}{" "}
+              minutes.
             </>
           }
         />
@@ -125,18 +115,7 @@ export function SignInFlow({
           <input type="hidden" name="email" value={email} />
           <input type="hidden" name="next" value={safeNext} />
           <AuthFlowQueryFields startClients={startClients} createAccount={createAccount} />
-          <SignInField
-            id={codeId}
-            label="Code from the email"
-            name="token"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            required
-            error={codeError}
-            inputClassName="tracking-[0.3em] tabular-nums"
-          />
+          <SignInCodeInput id={codeId} error={codeError} />
           <button type="submit" disabled={verifyPending} className={`${PRIMARY_BUTTON_CLASS} w-full`}>
             {verifyPending ? "Signing in…" : "Sign in"}
           </button>
@@ -164,7 +143,6 @@ export function SignInFlow({
             </button>
           </form>
         </div>
-        <PrivacyLine />
       </>
     ) : (
       <>
@@ -173,10 +151,7 @@ export function SignInFlow({
             {bannerError}
           </p>
         ) : null}
-        <SignInHeading
-          title={emailStepTitle}
-          lede={createAccount ? CREATE_ACCOUNT_LEDE : EMAIL_STEP_LEDE}
-        />
+        <SignInHeading title={emailStepTitle} lede={EMAIL_STEP_LEDE} />
         <form action={requestAction} className="flex flex-col gap-4">
           <input type="hidden" name="next" value={safeNext} />
           <AuthFlowQueryFields startClients={startClients} createAccount={createAccount} />
@@ -187,16 +162,17 @@ export function SignInFlow({
             type="email"
             autoComplete="email"
             required
+            placeholder="Email"
             value={email}
             readOnly={lockEmail === true}
             onChange={lockEmail ? undefined : (event) => setEmail(event.target.value)}
             error={emailError}
+            ring
           />
           <button type="submit" disabled={requestPending} className={`${PRIMARY_BUTTON_CLASS} w-full`}>
-            {requestPending ? "Sending…" : "Send code"}
+            {requestPending ? "Sending…" : "Email me a code"}
           </button>
         </form>
-        <PrivacyLine />
       </>
     );
 

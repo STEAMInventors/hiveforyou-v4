@@ -30,6 +30,8 @@ import { groupMissing, MissingList, missingCount } from "./MissingList";
 import { studyDocumentRequestCount } from "./study-summary";
 import { ReadProblemNotice, readProblemsFromCoverage } from "./ReadProblemNotice";
 import { ReportFooter } from "./ReportFooter";
+import { ReportPrintChrome } from "./ReportPrintChrome";
+import { REPORT_GRID, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence } from "./report-layout";
 import { PackReportSections } from "./PackReportSections";
 import { type ChipRef, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
 import { missingItemStateForConflict } from "./missing-item-state";
@@ -78,7 +80,7 @@ const SECTION_IDS = STUDY_SECTION_IDS;
 
 const DETAIL_SECTION_IDS: ReadonlySet<string> = new Set([SECTION_IDS.establish, SECTION_IDS.timeline, SECTION_IDS.documents]);
 
-const CARD = "flex flex-col rounded-input border border-line bg-paper p-5 sm:p-7";
+const CARD = "report-card flex flex-col rounded-[20px] bg-paper p-5 shadow-paper sm:p-7";
 const SECTION_HEADING = "m-0 font-brand text-section font-semibold text-ink";
 
 const writtenFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -313,10 +315,12 @@ export function StudyReport({
     ...(model.documents.length > 0 ? [{ id: SECTION_IDS.documents, label: "Your documents" }] : []),
   ];
 
-  const pageGap = customer ? "gap-6" : "gap-4";
+  const pageGap = flatInPaper ? "gap-0" : customer ? "gap-6" : "gap-4";
   const cardGap = customer ? "gap-5" : "gap-4";
-  const sectionShell = (gap: string) => (flatInPaper ? `flex flex-col ${gap}` : `${CARD} ${gap}`);
-  const sectionGap = flatInPaper ? "mt-8 gap-4 first:mt-0" : "";
+  const sectionShell = (gap: string) => (flatInPaper ? REPORT_SECTION : `${CARD} ${gap}`);
+  const sectionGap = "";
+  const headingClass = flatInPaper ? REPORT_HEADING : SECTION_HEADING;
+  const proseClass = flatInPaper ? REPORT_PROSE : "m-0 max-w-prose text-body text-ink";
 
   const establishCard = hasEstablish ? (
     <section
@@ -325,10 +329,10 @@ export function StudyReport({
       aria-labelledby={`${SECTION_IDS.establish}-h`}
       className={`${sectionShell(cardGap)} ${sectionGap}`}
     >
-      <h3 id={`${SECTION_IDS.establish}-h`} className={SECTION_HEADING}>
+      <h3 id={`${SECTION_IDS.establish}-h`} className={headingClass}>
         What the documents show
       </h3>
-      {model.structuralNote ? <p className="m-0 max-w-prose text-body text-ink-2">{model.structuralNote}</p> : null}
+      {model.structuralNote ? <p className={proseClass}>{model.structuralNote}</p> : null}
       {model.spine.length > 0 ? (
         <EstablishTable rows={model.spine} compact={!customer} observations={model.observations} />
       ) : null}
@@ -337,8 +341,14 @@ export function StudyReport({
           <h4 className="m-0 text-small font-semibold text-ink">Also in the documents</h4>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {model.outsideSpine.map((row) => (
-              <li key={row.id} className="max-w-prose text-body text-ink" data-row-id={row.id}>
-                {row.statement} <SourceChips refs={rowChips(row)} />
+              <li key={row.id} className={flatInPaper ? "text-ink" : "max-w-prose text-body text-ink"} data-row-id={row.id}>
+                {flatInPaper ? (
+                  <ReportSentence text={row.statement ?? ""} chips={<SourceChips refs={rowChips(row)} />} />
+                ) : (
+                  <>
+                    {row.statement} <SourceChips refs={rowChips(row)} />
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -355,7 +365,7 @@ export function StudyReport({
         aria-labelledby={`${SECTION_IDS.timeline}-h`}
         className={`${sectionShell(cardGap)} ${sectionGap}`}
       >
-        <h3 id={`${SECTION_IDS.timeline}-h`} className={SECTION_HEADING}>
+        <h3 id={`${SECTION_IDS.timeline}-h`} className={headingClass}>
           What happened when
         </h3>
         <Timeline rows={model.timeline} upcomingId={model.upcoming?.id ?? null} />
@@ -370,7 +380,7 @@ export function StudyReport({
         aria-labelledby={`${SECTION_IDS.documents}-h`}
         className={`${sectionShell(cardGap)} ${sectionGap}`}
       >
-        <h3 id={`${SECTION_IDS.documents}-h`} className={SECTION_HEADING}>
+        <h3 id={`${SECTION_IDS.documents}-h`} className={headingClass}>
           Your documents
         </h3>
         <DocumentsTable rows={model.documents} unreadableIds={model.unreadableIds} pageCountFor={pageCountFor} />
@@ -399,12 +409,12 @@ export function StudyReport({
       citationContexts={model.citationContexts}
     >
       <div
-        className="lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-8"
+        className={REPORT_GRID}
         data-testid="study-view"
         data-audience={isReport ? header.audience : "STUDY"}
       >
         {!workspaceSurface && toc.length > 1 ? (
-          <details className="mb-4 lg:hidden" data-testid="report-index-disclosure">
+          <details className="no-print mb-4 min-[1024px]:hidden" data-testid="report-index-disclosure">
             <summary className="cursor-pointer text-caption font-semibold text-ink-3">In this report</summary>
             <nav aria-label="In this report" className="mt-2">
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -428,7 +438,7 @@ export function StudyReport({
         ) : null}
         {!workspaceSurface && toc.length > 1 ? (
           <aside
-            className="hidden self-start lg:col-start-2 lg:row-start-1 lg:block lg:sticky lg:top-[88px]"
+            className="no-print hidden self-start min-[1024px]:col-start-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:sticky min-[1024px]:top-[88px]"
             aria-label="In this report"
             data-testid="report-index"
           >
@@ -454,9 +464,10 @@ export function StudyReport({
           </aside>
         ) : null}
         <div className={`flex min-w-0 flex-col lg:col-start-1 lg:row-start-1 ${pageGap}`}>
+          {isReport ? <ReportPrintChrome title={title} /> : null}
           {!workspaceSurface ? (
           <header className={flatInPaper ? "mb-2 flex flex-col gap-4" : `${CARD} gap-4`} data-testid="report-header">
-            {controls ? <div className="flex flex-wrap items-center justify-between gap-3">{controls}</div> : null}
+            {controls ? <div className="no-print flex flex-wrap items-center justify-between gap-3">{controls}</div> : null}
             <div className="flex flex-col gap-1.5">
               <h2 className="m-0 font-brand text-title font-semibold text-ink">{title}</h2>
               {view.writtenFor ? (
@@ -477,7 +488,7 @@ export function StudyReport({
               ) : null}
             </div>
             {view.intent ? (
-              <p className="m-0 max-w-prose text-body text-ink-2">
+              <p className={flatInPaper ? REPORT_PROSE : "m-0 max-w-prose text-body text-ink-2"}>
                 <span className="font-medium text-ink">You asked:</span>{" "}
                 <span className="font-quote italic">{view.intent}</span>
               </p>
@@ -531,14 +542,14 @@ export function StudyReport({
               aria-labelledby={`${SECTION_IDS.glance}-h`}
               className={`${sectionShell(cardGap)} ${sectionGap}`}
             >
-              <h3 id={`${SECTION_IDS.glance}-h`} className={SECTION_HEADING}>
+              <h3 id={`${SECTION_IDS.glance}-h`} className={headingClass}>
                 At a glance
               </h3>
               <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-[180px_minmax(0,1fr)]">
                 {glanceRows.map((row) => (
                   <div key={row.label} className="contents">
                     <dt className="text-small text-ink-3">{row.label}</dt>
-                    <dd className="m-0 max-w-prose text-body text-ink max-sm:-mt-3">{row.content}</dd>
+                    <dd className={flatInPaper ? `${REPORT_PROSE} max-sm:-mt-3` : "m-0 max-w-prose text-body text-ink max-sm:-mt-3"}>{row.content}</dd>
                   </div>
                 ))}
               </dl>
@@ -549,6 +560,7 @@ export function StudyReport({
             <PackReportSections
               sections={packSections}
               customer={customer}
+              flat={flatInPaper}
               sentenceChips={sentenceChips}
               documentDate={model.documentDate}
               unreadableIds={model.unreadableIds}
@@ -565,28 +577,36 @@ export function StudyReport({
               className={`${sectionShell(customer ? "gap-4" : "gap-3")} ${sectionGap}`}
               data-testid="study-view-section"
             >
-              <h3 className={SECTION_HEADING}>{section.heading}</h3>
+              <h3 className={headingClass}>{section.heading}</h3>
+              <div className={flatInPaper ? REPORT_STACK : "flex flex-col gap-3"}>
               {section.paragraphs.map((paragraph, paragraphIndex) => (
-                <p key={paragraphIndex} className="m-0 max-w-prose text-body text-ink">
+                <p key={paragraphIndex} className={proseClass}>
                   {paragraph.sentences.map((sentence, sentenceIndex) => {
                     const chips = sentenceChips(sentence.factIds);
                     if (chips.length === 0) return null;
                     return (
                       <span key={sentenceIndex} data-testid="study-sentence">
                         <InferenceLabel />
-                        {sentence.text} <SourceChips refs={chips} />{" "}
+                        {flatInPaper ? (
+                          <ReportSentence text={sentence.text} chips={<SourceChips refs={chips} />} />
+                        ) : (
+                          <>
+                            {sentence.text} <SourceChips refs={chips} />{" "}
+                          </>
+                        )}
                       </span>
                     );
                   })}
                 </p>
               ))}
+              </div>
             </section>
           ))
             : null}
 
           {showMissing && !packSections && model.conflicts.length > 0 && workspaceSurface !== "missing" ? (
             <section id={SECTION_IDS.disagree} tabIndex={-1} aria-labelledby={`${SECTION_IDS.disagree}-h`} className={`flex flex-col ${cardGap}`}>
-              <h3 id={`${SECTION_IDS.disagree}-h`} className={`${SECTION_HEADING} px-1`}>
+              <h3 id={`${SECTION_IDS.disagree}-h`} className={headingClass}>
                 Where the documents disagree
               </h3>
               {model.conflicts.map((row) => (
@@ -613,7 +633,7 @@ export function StudyReport({
               aria-labelledby={`${SECTION_IDS.missing}-h`}
               className={`${sectionShell(cardGap)} ${sectionGap}`}
             >
-              <h3 id={`${SECTION_IDS.missing}-h`} className={SECTION_HEADING}>
+              <h3 id={`${SECTION_IDS.missing}-h`} className={headingClass}>
                 Documents we don&apos;t have
               </h3>
               {requestList ? (
@@ -633,8 +653,8 @@ export function StudyReport({
                   onClick={() => setDetailsOpen((open) => !open)}
                   className={
                     flatInPaper
-                      ? "inline-flex min-h-11 w-full items-center justify-start px-0 text-body font-semibold text-blue-deep hover:underline"
-                      : "inline-flex min-h-12 w-full items-center justify-center rounded-control border border-line bg-paper px-4 text-body font-medium text-ink hover:bg-mist"
+                      ? "no-print inline-flex min-h-11 w-full items-center justify-start px-0 text-body font-semibold text-blue-deep hover:underline"
+                      : "no-print inline-flex min-h-12 w-full items-center justify-center rounded-control border border-line bg-paper px-4 text-body font-medium text-ink hover:bg-mist"
                   }
                   data-testid="see-details"
                 >

@@ -5,6 +5,7 @@ import { checklistVerdictLabel } from "@hiveforyou/contracts";
 import type { ReactNode } from "react";
 
 import { DocumentRequestList } from "./DocumentRequestList";
+import { REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence } from "./report-layout";
 import { DocumentsTable } from "./DocumentsTable";
 import { EstablishTable } from "./EstablishTable";
 import { InferenceLabel } from "./InferenceLabel";
@@ -21,6 +22,7 @@ const LIST_HEADING = "m-0 text-small font-semibold text-ink";
 type PackReportSectionsProps = {
   readonly sections: readonly StudyViewPackSection[];
   readonly customer: boolean;
+  readonly flat?: boolean;
   readonly sentenceChips: (factIds: readonly string[]) => ChipRef[];
   readonly documentDate: (id: string) => string | null;
   readonly unreadableIds: ReadonlySet<string>;
@@ -32,7 +34,7 @@ function questionListBlock(rows: readonly StudyViewRow[]): ReactNode {
   return (
     <ol className="m-0 list-decimal pl-5">
       {rows.map((row, index) => (
-        <li key={row.id || `q-${index + 1}`} className="max-w-prose py-1 text-body text-ink">
+        <li key={row.id || `q-${index + 1}`} className="max-w-[72ch] py-1 text-[17px] leading-[1.65] text-ink">
           {row.statement}
           {row.values.length > 0 ? <> <SourceChips refs={row.values.map((value) => ({ sourceDocumentId: value.sourceRef.sourceDocumentId, pageNumber: value.sourceRef.pageNumber, quote: value.sourceRef.quote, factIds: [value.factId] }))} /></> : null}
         </li>
@@ -136,7 +138,7 @@ function ProfessionalChecklist({ rows }: { rows: readonly StudyViewRow[] }) {
                 {verdict ? <StatusBadge state="neutral" label={verdict} /> : null}
                 <span className="font-medium text-ink">{row.label}</span>
               </span>
-              {row.statement ? <span className="max-w-prose text-body text-ink-2">{row.statement}</span> : null}
+              {row.statement ? <span className="text-[17px] leading-[1.65] text-ink-2">{row.statement}</span> : null}
               {row.values.length > 0 ? (
                 <span className="flex flex-wrap items-center gap-1 text-small text-ink">
                   {row.values.map((value) => (
@@ -212,7 +214,7 @@ function renderBlock(
     case "checklist":
       return <ProfessionalChecklist rows={rows} />;
     case "conflicts":
-      return rows.map((row) => <ComparisonCard key={row.id} row={row} documentDate={props.documentDate} />);
+      return rows.map((row) => <ComparisonCard key={row.id} row={row} documentDate={props.documentDate} flat={props.flat} />);
     case "timeline":
       return <Timeline rows={rows} upcomingId={null} />;
     case "documents":
@@ -254,7 +256,8 @@ function renderBlock(
   }
 }
 
-export function PackReportSections({ sections, ...props }: PackReportSectionsProps) {
+export function PackReportSections({ sections, flat = false, ...props }: PackReportSectionsProps) {
+  const prose = flat ? REPORT_PROSE : "m-0 max-w-prose text-body text-ink";
   return (
     <>
       {sections.map((section) => (
@@ -262,26 +265,34 @@ export function PackReportSections({ sections, ...props }: PackReportSectionsPro
           key={`pack-${section.order}`}
           id={`pack-section-${section.order}`}
           tabIndex={-1}
-          className={`${CARD} ${props.customer ? "gap-4" : "gap-3"}`}
+          className={flat ? REPORT_SECTION : `${CARD} ${props.customer ? "gap-4" : "gap-3"}`}
           data-testid="pack-report-section"
         >
-          <h3 className={SECTION_HEADING}>{section.heading}</h3>
+          <h3 className={flat ? REPORT_HEADING : SECTION_HEADING}>{section.heading}</h3>
+          <div className={flat ? REPORT_STACK : "flex flex-col gap-3"}>
           {section.paragraphs.map((paragraph, paragraphIndex) => (
-            <p key={paragraphIndex} className="m-0 max-w-prose text-body text-ink">
+            <p key={paragraphIndex} className={prose}>
               {paragraph.sentences.map((sentence, sentenceIndex) => {
                 const chips = props.sentenceChips(sentence.factIds);
                 if (!sentence.generated && chips.length === 0) return null;
+                const chipNode = chips.length > 0 ? <SourceChips refs={chips} /> : null;
                 return (
                   <span key={sentenceIndex}>
                     {sentence.generated ? null : <InferenceLabel />}
-                    {sentence.text} {chips.length > 0 ? <SourceChips refs={chips} /> : null}{" "}
+                    {flat ? (
+                      <ReportSentence text={sentence.text} chips={chipNode} />
+                    ) : (
+                      <>
+                        {sentence.text} {chipNode}{" "}
+                      </>
+                    )}
                   </span>
                 );
               })}
             </p>
           ))}
           {section.blocks.map((block, blockIndex) => (
-            <div key={`${section.order}-block-${blockIndex}`} className="flex flex-col gap-2" data-pack-block={block.name}>
+            <div key={`${section.order}-block-${blockIndex}`} className="flex min-w-0 flex-col gap-2" data-pack-block={block.name}>
               {renderBlock(
                 block.name as StudyViewPackBlock["name"],
                 block.name === "gaps" ? [] : block.rows,
@@ -290,6 +301,7 @@ export function PackReportSections({ sections, ...props }: PackReportSectionsPro
               )}
             </div>
           ))}
+          </div>
         </section>
       ))}
     </>

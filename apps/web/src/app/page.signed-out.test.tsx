@@ -61,7 +61,9 @@ describe("signed-out front page", () => {
       "H2:What it covers",
     ]);
     const hero = main.children[0] as HTMLElement;
-    expect(within(hero).getByRole("form", { name: "For my clients" })).toBeTruthy();
+    expect(within(hero).getByRole("form", { name: "Start a Hive" })).toBeTruthy();
+    expect(within(hero).getByLabelText("Describe your situation")).toBeTruthy();
+    expect(within(hero).queryByLabelText("Your work email")).toBeNull();
     expect(within(main).getByTestId("front-example")).toBeTruthy();
   });
 

@@ -20,9 +20,9 @@ export type HiveHomeSidePanelProps = {
 };
 
 const PEOPLE_ONLY_ASIDE =
-  "flex min-h-0 flex-col border-t border-line py-6 min-[1100px]:sticky min-[1100px]:top-16 min-[1100px]:self-start min-[1100px]:h-[calc(100dvh-13rem)] min-[1100px]:min-h-[360px] min-[1100px]:max-h-[calc(100dvh-4.5rem)] min-[1100px]:overflow-hidden min-[1100px]:border-l min-[1100px]:border-t-0 min-[1100px]:py-6 min-[1100px]:pl-7";
+  "flex min-h-0 flex-col py-6 min-[1024px]:sticky min-[1024px]:top-16 min-[1024px]:self-start min-[1024px]:h-[calc(100dvh-13rem)] min-[1024px]:min-h-[360px] min-[1024px]:max-h-[calc(100dvh-4.5rem)] min-[1024px]:overflow-hidden min-[1024px]:py-6 min-[1024px]:pl-7";
 const CHAT_ASIDE =
-  "flex min-h-0 flex-col border-line min-[1100px]:sticky min-[1100px]:top-16 min-[1100px]:self-start min-[1100px]:h-[calc(100dvh-13rem)] min-[1100px]:min-h-[360px] min-[1100px]:max-h-[calc(100dvh-4.5rem)] min-[1100px]:overflow-hidden min-[1100px]:border-l";
+  "flex min-h-0 flex-col min-[1024px]:sticky min-[1024px]:top-16 min-[1024px]:self-start min-[1024px]:h-[calc(100dvh-13rem)] min-[1024px]:min-h-[360px] min-[1024px]:max-h-[calc(100dvh-4.5rem)] min-[1024px]:overflow-hidden";
 
 function tabFromSearch(value: string | null): SideTab {
   return value === "people" ? "people" : "ask";

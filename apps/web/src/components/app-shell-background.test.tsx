@@ -19,12 +19,11 @@ describe("white page background", () => {
     expect(appShell).not.toMatch(/bg-mist/);
   });
 
-  it("does not use a mist page band on hive workspace or new client screens", () => {
+  it("uses a mist page behind paper cards in the hive workspace", () => {
     const workspace = readFileSync(path.join(__dirname, "workspace/WorkspaceShell.tsx"), "utf8");
     const landing = readFileSync(path.join(__dirname, "../app/page.tsx"), "utf8");
     const newClient = readFileSync(path.join(__dirname, "hives/NewClientHiveForm.tsx"), "utf8");
-    expect(workspace).toContain("bg-paper");
-    expect(workspace).not.toMatch(/flex flex-1 flex-col bg-mist/);
+    expect(workspace).toContain("hv-main flex min-w-0 flex-1 flex-col bg-mist");
     expect(landing).toContain("bg-paper");
     expect(newClient).toContain("bg-mist");
     expect(newClient).not.toMatch(/flex flex-1 flex-col bg-mist/);

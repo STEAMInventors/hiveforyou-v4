@@ -46,8 +46,9 @@ export function MissingDocumentsBanner({ hiveId, summary, rebuildReasonLine = ""
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-input border border-coral/40 bg-paper px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      className="no-print flex flex-col gap-3 rounded-[12px] bg-paper px-4 py-3 shadow-paper sm:flex-row sm:items-center sm:justify-between"
       data-testid="missing-documents-banner"
+      data-banner=""
     >
       {summary.hasPendingUploads && missingCount === 0 ? (
         <>

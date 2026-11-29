@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "apps/web/.ui-shots");
-const galleryWidths = [320, 390, 600, 768, 1024, 1280, 1920];
+const galleryWidths = [320, 390, 600, 768, 1024, 1280, 1440, 1920];
 const prototypeWidths = [390, 768, 1280, 1920];
 
 const galleryPages = [
@@ -499,10 +499,61 @@ async function main() {
         if (await pageOverflows(page)) {
           overflowPages.push(`gallery:${pageName}@${width}px`);
         }
-        await page.screenshot({ path: path.join(outDir, `gallery-${pageName}-${width}.png`), fullPage: true });
+        const shotPath = path.join(outDir, `gallery-${pageName}-${width}.png`);
+        await page.screenshot({ path: shotPath, fullPage: true });
+        console.log(`shot gallery-${pageName}-${width}`);
         await page.close();
       }
     }
+
+    console.log("Report characters per line (full lines, average):");
+    for (const pageName of ["report", "report-pro"]) {
+      for (const width of [1280, 1440]) {
+        const page = await galleryContext.newPage();
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(galleryUrl(pageName), { waitUntil: "domcontentloaded", timeout: 120_000 });
+        await afterGalleryLoad(page, pageName);
+        const stats = await page.evaluate(() => {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          const samples = [];
+          for (const el of document.querySelectorAll(".report-prose")) {
+            const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+            if (text.length < 80 || !ctx) continue;
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const lines = new Map();
+            for (const rect of range.getClientRects()) {
+              if (rect.width < 8 || rect.height < 6) continue;
+              const key = Math.round(rect.top);
+              lines.set(key, (lines.get(key) ?? 0) + rect.width);
+            }
+            const tops = [...lines.keys()].sort((a, b) => a - b);
+            if (tops.length < 2) continue;
+            const style = getComputedStyle(el);
+            ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+            const charWidth = ctx.measureText("abcdefghijklmnopqrstuvwxyz").width / 26;
+            if (charWidth <= 0) continue;
+            const full = tops.slice(0, -1).map((top) => (lines.get(top) ?? 0) / charWidth);
+            samples.push(full.reduce((sum, value) => sum + value, 0) / full.length);
+          }
+          const average = samples.length ? samples.reduce((sum, value) => sum + value, 0) / samples.length : 0;
+          return { paragraphs: samples.length, average: Math.round(average * 10) / 10 };
+        });
+        console.log(`  ${pageName}@${width}px: ${stats.average} (${stats.paragraphs} paragraphs)`);
+        await page.close();
+      }
+    }
+
+    const printPage = await galleryContext.newPage();
+    await printPage.emulateMedia({ media: "print" });
+    await printPage.setViewportSize({ width: 1280, height: 1600 });
+    await printPage.goto(galleryUrl("report"), { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await afterGalleryLoad(printPage, "report");
+    await printPage.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    await printPage.screenshot({ path: path.join(outDir, "gallery-report-print.png"), fullPage: false });
+    await printPage.close();
+
     await galleryContext.close();
   }
 

@@ -55,7 +55,12 @@ describe("StudyReport", () => {
     expect(header.textContent).toContain("Pro report · From study revision 3 · Written Nov 6, 2026");
     expect(header.textContent).toContain("You asked:");
     expect(document.body.textContent).not.toMatch(/\.pdf/);
-    expect(screen.getAllByTestId("source-chip").every((chip) => /^.+ · p\.\d+$/.test(chip.textContent ?? ""))).toBe(true);
+    expect(
+      screen.getAllByTestId("source-chip").every((chip) => {
+        const visible = chip.querySelector(".source-ref-screen")?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+        return /^.+ · p\.\d+$/.test(visible);
+      }),
+    ).toBe(true);
   });
 
   it("hides the in-card state bar when the report revision matches the current revision", () => {
