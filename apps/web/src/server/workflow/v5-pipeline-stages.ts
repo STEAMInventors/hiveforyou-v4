@@ -89,7 +89,7 @@ import { listDocumentPagesForSource } from "@/server/source-documents/document-p
 import {
   hiveDomainText,
   loadApprovedDomainPacks,
-  loadApprovedEdition,
+  loadNewestApprovedEdition,
   readDomainPackSelection,
   resolvePublishedDomainPack,
 } from "@/server/workflow/domain-pack-selection";
@@ -2472,21 +2472,11 @@ function pinMismatch(correlationId: string, runId: string): HiveError {
   });
 }
 
-function sameEdition(
-  pack: { source: { identity: { packId: string; version: string } }; compiledDigest: string },
-  selection: { packId: string; version: string; compiledDigest: string },
-): boolean {
-  return (
-    selection.packId === pack.source.identity.packId &&
-    selection.version === pack.source.identity.version &&
-    selection.compiledDigest === pack.compiledDigest
-  );
-}
-
 /**
  * Chooses the investigation pack for one Rebuild.
- * The latest published, approved edition that matches the Hive text is used without a stored row.
- * A stored row must name that same edition and digest. A different row fails closed.
+ * A stored row names the pack. Rebuild uses the newest published edition of that pack, not the stored version.
+ * With no stored row, the latest published edition that matches the Hive text is used.
+ * A stored pack id that is not published fails closed.
  * No applicable edition leaves the Hive on legacy canonicalization.
  * An applicable edition that fails validation fails closed and does not fall back.
  * `get_hive_chosen_pack` remains the legacy checklist pack and is not consulted here.
@@ -2526,15 +2516,10 @@ export async function resolveInvestigationEnginePin(input: {
   if (published.status === "invalid") return { ok: false, error: pinMismatch(input.correlationId, input.run.id) };
   const stored = read.status === "selected" ? read.selection : null;
   let pack = published.status === "selected" ? published.pack : null;
-  if (pack && stored && !sameEdition(pack, stored)) {
-    return { ok: false, error: pinMismatch(input.correlationId, input.run.id) };
-  }
-  if (!pack && stored) {
-    const approved = loadApprovedEdition(stored.packId, stored.version);
-    if (!approved || approved.compiledDigest !== stored.compiledDigest) {
-      return { ok: false, error: pinMismatch(input.correlationId, input.run.id) };
-    }
-    pack = approved;
+  if (stored) {
+    const newest = loadNewestApprovedEdition(stored.packId);
+    if (!newest) return { ok: false, error: pinMismatch(input.correlationId, input.run.id) };
+    pack = newest;
   }
   if (!pack) return { ok: true, pin: null };
   const pages: InvestigationEnginePin["pages"][number][] = [];

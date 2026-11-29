@@ -93,6 +93,19 @@ export type UploadSatisfactionRow = {
   readonly parts: readonly UploadSatisfactionPart[];
 };
 
+/** The person the documents are written about, cited from verified facts. */
+export type PrimaryPerson = {
+  name: string;
+  factIds: string[];
+};
+
+/** Subject and written value for one verified fact, used to confirm `primaryPerson`. */
+export type CanonicalFactWitness = {
+  readonly id: string;
+  readonly subject: string;
+  readonly valueAsWritten: string;
+};
+
 export type CanonicalStudy = {
   schema: typeof CANONICAL_STUDY_SCHEMA;
   documents: CanonicalDocument[];
@@ -111,6 +124,7 @@ export type CanonicalStudy = {
   studyDate?: string;
   packRef?: { id: string; version: number };
   uploadSatisfaction?: readonly UploadSatisfactionRow[];
+  primaryPerson?: PrimaryPerson;
 };
 
 export type CanonicalStudyParse =
@@ -218,6 +232,7 @@ export function parseCanonicalStudy(raw: unknown): CanonicalStudyParse {
     }
     return out;
   };
+  const primaryPerson = parsePrimaryPerson(raw.primaryPerson, tally);
   const value: CanonicalStudy = {
     schema: CANONICAL_STUDY_SCHEMA,
     documents: arr(raw.documents).flatMap((item) => document(item, tally) ?? []),
@@ -257,9 +272,21 @@ export function parseCanonicalStudy(raw: unknown): CanonicalStudyParse {
     questionOrder: strings(raw.questionOrder),
     studyDate: isoDate(raw.studyDate) ?? undefined,
     packRef: parsePackRef(raw.packRef, tally),
+    ...(primaryPerson ? { primaryPerson } : {}),
   };
   if (raw.spineSource !== undefined && value.spineSource === null) tally.count("spine_source_invalid");
   return { ok: true, value, malformed: tally.counts };
+}
+
+function parsePrimaryPerson(raw: unknown, tally: Tally): PrimaryPerson | undefined {
+  if (raw == null) return undefined;
+  if (!isRecord(raw)) {
+    tally.count("primary_person_invalid");
+    return undefined;
+  }
+  const name = str(raw.name);
+  if (name === "") return undefined;
+  return { name, factIds: strings(raw.factIds) };
 }
 
 function parsePackRef(raw: unknown, tally: Tally): { id: string; version: number } | undefined {
@@ -371,9 +398,34 @@ export type CanonicalStudyDrops = {
  * or updating fact `UNSUPPORTED`, and drops conflicts left with fewer than two fact ids. Everything else
  * is kept. Never throws on content.
  */
+function primaryPersonToken(name: string): string {
+  return (name.trim().split(/\s+/)[0] ?? "").replace(/['’]s$/i, "").trim().toLowerCase();
+}
+
+function keepPrimaryPerson(
+  person: PrimaryPerson | undefined,
+  knownFactIds: ReadonlySet<string>,
+  factWitnesses: readonly CanonicalFactWitness[] | undefined,
+): PrimaryPerson | undefined {
+  if (!person) return undefined;
+  const token = primaryPersonToken(person.name);
+  if (token === "") return undefined;
+  const factIds = person.factIds.filter((id) => knownFactIds.has(id));
+  if (factIds.length === 0) return undefined;
+  const byId = new Map((factWitnesses ?? []).map((fact) => [fact.id, fact]));
+  const named = factIds.some((id) => {
+    const fact = byId.get(id);
+    if (!fact) return false;
+    return `${fact.subject} ${fact.valueAsWritten}`.toLowerCase().includes(token);
+  });
+  if (!named) return undefined;
+  return { name: person.name.trim(), factIds };
+}
+
 export function verifyCanonicalStudy(
   study: CanonicalStudy,
   knownFactIds: ReadonlySet<string>,
+  factWitnesses?: readonly CanonicalFactWitness[],
 ): { study: CanonicalStudy; drops: CanonicalStudyDrops } {
   const unknown = new Set<string>();
   let unknownFactIds = 0;
@@ -400,14 +452,18 @@ export function verifyCanonicalStudy(
   });
   const conflicts = study.conflicts.map((conflict) => ({ ...conflict, factIds: keep(conflict.factIds) }));
   const keptConflicts = conflicts.filter((conflict) => conflict.factIds.length >= 2);
+  const primaryPerson = keepPrimaryPerson(study.primaryPerson, knownFactIds, factWitnesses);
+  const next: CanonicalStudy = {
+    ...study,
+    spine,
+    outsideSpine: study.outsideSpine.map((item) => ({ ...item, factIds: keep(item.factIds) })),
+    conflicts: keptConflicts,
+    timeline: study.timeline.map((entry) => ({ ...entry, factIds: keep(entry.factIds) })),
+  };
+  if (primaryPerson) next.primaryPerson = primaryPerson;
+  else delete next.primaryPerson;
   return {
-    study: {
-      ...study,
-      spine,
-      outsideSpine: study.outsideSpine.map((item) => ({ ...item, factIds: keep(item.factIds) })),
-      conflicts: keptConflicts,
-      timeline: study.timeline.map((entry) => ({ ...entry, factIds: keep(entry.factIds) })),
-    },
+    study: next,
     drops: {
       unknownFactIds,
       unknownFactIdList: [...unknown],

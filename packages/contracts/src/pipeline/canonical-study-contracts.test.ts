@@ -125,4 +125,22 @@ describe("verifyCanonicalStudy", () => {
     expect(study.spine[0]).toMatchObject({ status: "UNSUPPORTED", missing: ["the record it relies on"] });
     expect(drops.spineMarkedUnsupported).toBe(0);
   });
+
+  it("keeps primaryPerson only when a cited fact names them", () => {
+    const parsed = parseCanonicalStudy({
+      primaryPerson: { name: "Maya Carter", factIds: ["F1", "F-missing"] },
+      spine: [{ label: "Name", supportingFactIds: ["F1"] }],
+    });
+    if (!parsed.ok) throw new Error("expected ok");
+    expect(parsed.value.primaryPerson).toEqual({ name: "Maya Carter", factIds: ["F1", "F-missing"] });
+    const kept = verifyCanonicalStudy(parsed.value, new Set(["F1"]), [
+      { id: "F1", subject: "Maya Carter", valueAsWritten: "the person named" },
+    ]);
+    expect(kept.study.primaryPerson).toEqual({ name: "Maya Carter", factIds: ["F1"] });
+    const dropped = verifyCanonicalStudy(parsed.value, new Set(["F1"]), [
+      { id: "F1", subject: "Reading Fluency", valueAsWritten: "score" },
+    ]);
+    expect(dropped.study.primaryPerson).toBeUndefined();
+    expect(dropped.drops.unknownFactIds).toBe(0);
+  });
 });

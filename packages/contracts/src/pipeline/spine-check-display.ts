@@ -37,7 +37,7 @@ export function formatCheckIssueLine(
   const check = checkText.replace(/\s+/g, " ").trim();
   if (trimmedNote !== "") return `${prefix}: ${trimmedNote}`;
   if (check === "") return `${prefix}:`;
-  return `${prefix}: These documents don't show: ${check}`;
+  return `${prefix}: What the documents don't tell us: ${check}`;
 }
 
 export function checkIdsLinkedToSpine(study: CanonicalStudy, pack: Pack, spineId: string): string[] {

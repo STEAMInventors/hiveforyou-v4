@@ -34,6 +34,7 @@ describe("HiveSectionTabs", () => {
     expect(tabs.map((tab) => tab.getAttribute("data-tab"))).toEqual([
       "home",
       "documents",
+      "study",
       "timeline",
       "report",
       "audit",

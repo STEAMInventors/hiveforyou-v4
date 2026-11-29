@@ -6,12 +6,15 @@
 import type { CanonicalGap, CanonicalStudy } from "./canonical-study-contracts";
 import type { Pack, PackAudience, PackCheck, PackDocumentExpectation } from "./pack-contracts";
 import type { CanonicalChecklistItem } from "./pack-canonicalize";
-import { inferGapHolderType } from "./canonical-gap-holders";
+import { inferGapHolderType, type GapHolderType } from "./canonical-gap-holders";
 import { normalizeGapTitle } from "./gap-fill";
 
 import type { DocumentIntakePrompt } from "./document-request-list-contracts";
 
+const DOCUMENTS_DONT_TELL = "What the documents don't tell us";
+
 const UNSETTLED = new Set(["NOT_SHOWN", "PARTLY_SHOWN"]);
+const CUSTOMER_UNSETTLED = new Set(["NOT_SHOWN", "PARTLY_SHOWN", "CONFLICT"]);
 
 const matchTokens = (text: string): string[] =>
   (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((token) => token.length >= 3 || /\d/.test(token));
@@ -45,7 +48,7 @@ function recordReasonText(pack: Pack, checkId: string, audience: PackAudience | 
 
 export function recordReasonForCheck(pack: Pack, checkId: string, audience: PackAudience | "professional" = "professional"): string {
   const text = recordReasonText(pack, checkId, audience);
-  return text === "" ? "" : `These documents don't show: ${text}`;
+  return text === "" ? "" : `${DOCUMENTS_DONT_TELL}: ${text}`;
 }
 
 /** One lead line plus check texts for request-list bullets (no repeated lead). */
@@ -54,7 +57,7 @@ export function recordReasonsForChecks(
   checkIds: readonly string[],
   audience: PackAudience | "professional" = "professional",
 ): { lead: string; bullets: string[] } {
-  const lead = "These documents don't show:";
+  const lead = `${DOCUMENTS_DONT_TELL}:`;
   const bullets: string[] = [];
   const seen = new Set<string>();
   for (const checkId of checkIds) {
@@ -83,8 +86,8 @@ export function formatRecordReasonsForChecks(
 export function parseDocumentRequestWhy(why: string): { lead: string; bullets: string[] } | { plain: string } {
   const text = why.replace(/\r\n/g, "\n").trim();
   if (text === "") return { plain: "" };
-  const lead = "These documents don't show:";
-  if (!text.startsWith(lead)) return { plain: text };
+  const lead = [`${DOCUMENTS_DONT_TELL}:`, "These documents don't show:"].find((item) => text.startsWith(item));
+  if (!lead) return { plain: text };
   const rest = text.slice(lead.length).trim();
   const lines = text.includes("\n")
     ? text
@@ -110,9 +113,30 @@ function mergeReasons(...parts: string[]): string {
   return out.join(" ");
 }
 
+function rowNames(row: PackDocumentExpectation): string[] {
+  return [row.document, row.plainLabel ?? "", ...(row.aliases ?? [])].map((name) => name.trim()).filter((name) => name !== "");
+}
+
 function packRowForTitle(pack: Pack, title: string): PackDocumentExpectation | undefined {
   const key = normalizeGapTitle(title);
-  return pack.documentsUsuallyNeeded.find((row) => normalizeGapTitle(row.document) === key);
+  return pack.documentsUsuallyNeeded.find((row) => rowNames(row).some((name) => normalizeGapTitle(name) === key));
+}
+
+/** Customer cards lead with the plain name. Professional cards lead with the name to ask for. */
+export function documentRequestCardLines(
+  row: PackDocumentExpectation | undefined,
+  audience: PackAudience,
+  fallbackTitle: string,
+): { title: string; nameLine?: string } {
+  const official = row?.document.trim() || fallbackTitle.trim();
+  const plain = row?.plainLabel?.trim() ?? "";
+  const aliases = (row?.aliases ?? []).map((alias) => alias.trim()).filter((alias) => alias !== "");
+  if (audience === "customer" && plain !== "") {
+    const names = [official, ...aliases].filter((name) => name !== "");
+    return { title: plain, nameLine: `Ask for it by name: ${names.join(", ")}` };
+  }
+  if (audience === "professional" && plain !== "") return { title: official, nameLine: plain };
+  return { title: fallbackTitle.trim() || official };
 }
 
 /** Model gap title tokens are contained in the pack row name (generic; no domain terms). */
@@ -127,7 +151,7 @@ export function findPackRowForModelGap(gap: CanonicalGap, pack: Pack): PackDocum
   let best: PackDocumentExpectation | undefined;
   let bestScore = 0;
   for (const row of pack.documentsUsuallyNeeded) {
-    const rowHaystack = row.document.toLowerCase();
+    const rowHaystack = rowNames(row).join(" ").toLowerCase();
     if (gapSettles.length > 0 && gapSettles.some((checkId) => row.settlesCheckIds.includes(checkId))) {
       if (gapTokens.some((token) => rowHaystack.includes(token))) return row;
     }
@@ -185,7 +209,7 @@ function gapFromPackRow(row: PackDocumentExpectation, pack: Pack, id: string, un
     relatedSpineIds: [],
     kind,
     title,
-    why: why || `These documents don't show what the checklist asks for (${settles[0]}).`,
+    why: why || `${DOCUMENTS_DONT_TELL} about this point.`,
     holder: row.holder,
     holderType,
     when: row.when || null,
@@ -336,12 +360,11 @@ function consolidateByDocumentTitle(gaps: CanonicalGap[], pack: Pack, packGapIds
   return out;
 }
 
-function enrichModelGap(gap: CanonicalGap, pack: Pack): CanonicalGap {
+function enrichModelGap(gap: CanonicalGap, pack: Pack, unsettled: ReadonlySet<string>): CanonicalGap {
   const row = findPackRowForModelGap(gap, pack) ?? packRowForTitle(pack, gap.title || gap.statement);
-  const settlesCheckIds = inferGapSettlesCheckIds({
-    ...gap,
-    ...(row ? { title: row.document, settlesCheckIds: gap.settlesCheckIds ?? row.settlesCheckIds } : {}),
-  }, pack);
+  const settlesCheckIds = row
+    ? row.settlesCheckIds.filter((checkId) => unsettled.has(checkId))
+    : inferGapSettlesCheckIds(gap, pack);
   const whyFromChecks = formatRecordReasonsForChecks(pack, settlesCheckIds);
   const why =
     gap.why.trim() !== "" && !GENERIC_WHY.test(gap.why) ? gap.why : whyFromChecks;
@@ -362,7 +385,7 @@ export function reconcilePackDocumentGaps(
   let promptId = 1;
 
   const observations = study.gaps.filter((gap) => gap.kind === "OBSERVATION");
-  const requestGaps = study.gaps.filter((gap) => gap.kind !== "OBSERVATION").map((gap) => enrichModelGap(gap, pack));
+  const requestGaps = study.gaps.filter((gap) => gap.kind !== "OBSERVATION").map((gap) => enrichModelGap(gap, pack, unsettled));
 
   const packGapIds = new Set<string>();
   let nextId = study.gaps.length + 1;
@@ -401,6 +424,153 @@ export function reconcilePackDocumentGaps(
     study: { ...study, gaps: [...observations, ...filtered] },
     intakePrompts,
   };
+}
+
+function holderWasGiven(holder: string, holderType: GapHolderType | null | undefined): boolean {
+  if (holder.trim() !== "") return true;
+  return holderType != null && holderType !== "ASKER_OR_CLIENT";
+}
+
+function customerHolder(
+  gap: CanonicalGap,
+  row: PackDocumentExpectation | undefined,
+  anchorIssuer: string | null,
+): { holder: string; holderType: GapHolderType | null } {
+  const rowHolder = row?.holder.trim() ?? "";
+  const gapHolder = gap.holder.trim();
+  if (holderWasGiven(rowHolder, row?.holderType)) {
+    return { holder: rowHolder || gapHolder, holderType: row?.holderType ?? gap.holderType };
+  }
+  if (holderWasGiven(gapHolder, gap.holderType)) {
+    return { holder: gapHolder, holderType: gap.holderType };
+  }
+  const issuer = anchorIssuer?.trim() ?? "";
+  if (issuer !== "") return { holder: issuer, holderType: "THIRD_PARTY" };
+  return { holder: "", holderType: null };
+}
+
+function customerGapFromRow(
+  row: PackDocumentExpectation,
+  pack: Pack,
+  id: string,
+  settles: readonly string[],
+  anchorIssuer: string | null,
+): CanonicalGap {
+  const held = customerHolder(
+    {
+      id,
+      statement: "",
+      relatedSpineIds: [],
+      kind: row.gapKind,
+      title: row.document,
+      why: "",
+      holder: "",
+      holderType: null,
+      when: null,
+      basisType: null,
+      relatedFactIds: [],
+    },
+    row,
+    anchorIssuer,
+  );
+  return {
+    id,
+    statement: `The case does not include: ${row.document.trim()}.`,
+    relatedSpineIds: [],
+    kind: row.gapKind,
+    title: row.document.trim(),
+    why: formatRecordReasonsForChecks(pack, settles, "customer"),
+    holder: held.holder,
+    holderType: held.holderType,
+    when: row.when.trim() !== "" ? row.when : null,
+    basisType: "USUALLY_EXPECTED",
+    relatedFactIds: [],
+    ...(settles.length > 0 ? { settlesCheckIds: [...settles] } : {}),
+  };
+}
+
+/**
+ * Customer request list: documents the study names, plus pack rows for unsettled checks this
+ * reader’s coverage cites. Reasons come from the matched pack row.
+ */
+export function customerDocumentRequestGaps(
+  study: CanonicalStudy,
+  pack: Pack,
+  anchorIssuer: string | null = null,
+): CanonicalGap[] {
+  const unsettled = new Set<string>();
+  for (const item of study.checklist ?? []) {
+    if (CUSTOMER_UNSETTLED.has(item.verdict)) unsettled.add(item.checkId);
+  }
+  const coverageChecks = new Set<string>();
+  for (const row of study.personaCoverage ?? []) {
+    if (row.audience !== "customer") continue;
+    for (const checkId of row.checkIds) coverageChecks.add(checkId);
+  }
+  const out: CanonicalGap[] = [];
+  const used = new Set<string>();
+  for (const gap of study.gaps) {
+    if (gap.kind !== "REQUESTABLE_DOCUMENT") continue;
+    const row = findPackRowForModelGap(gap, pack);
+    if (!row) continue;
+    const key = normalizeGapTitle(row.document);
+    if (used.has(key)) continue;
+    const coverage = documentExpectationCoverage(row.document, study);
+    if (coverage.satisfied) continue;
+    const settles = row.settlesCheckIds.filter((checkId) => unsettled.has(checkId));
+    const held = customerHolder(gap, row, anchorIssuer);
+    const why = formatRecordReasonsForChecks(pack, settles, "customer");
+    used.add(key);
+    out.push({
+      ...gap,
+      title: coverage.remainingTitle && coverage.remainingTitle !== row.document ? coverage.remainingTitle : row.document,
+      why: why || gap.why,
+      holder: held.holder,
+      holderType: held.holderType,
+      when: gap.when ?? (row.when.trim() !== "" ? row.when : null),
+      ...(settles.length > 0 ? { settlesCheckIds: settles } : {}),
+    });
+  }
+  let nextId = study.gaps.length + 1;
+  for (const row of pack.documentsUsuallyNeeded) {
+    if (row.gapKind !== "REQUESTABLE_DOCUMENT") continue;
+    const key = normalizeGapTitle(row.document);
+    if (used.has(key)) continue;
+    const settles = row.settlesCheckIds.filter((checkId) => unsettled.has(checkId) && coverageChecks.has(checkId));
+    if (settles.length === 0) continue;
+    if (isIntakeWhen(row.when)) continue;
+    const coverage = documentExpectationCoverage(row.document, study);
+    if (coverage.satisfied) continue;
+    used.add(key);
+    const gap = customerGapFromRow(
+      coverage.remainingTitle && coverage.remainingTitle !== row.document ? { ...row, document: coverage.remainingTitle } : row,
+      pack,
+      `X${nextId++}`,
+      settles,
+      anchorIssuer,
+    );
+    out.push(gap);
+  }
+  return out;
+}
+
+/** Issuer named on the in-force anchor document, when the extraction recorded one. */
+export function anchorIssuerFromExtractions(
+  study: CanonicalStudy,
+  extractions: readonly { documentId: string; document?: { issuer?: { name?: string } | null } | null }[],
+): string | null {
+  const anchors = study.documents.filter((document) => document.role === "ANCHOR");
+  if (anchors.length === 0) return null;
+  const withChain = anchors.filter((document) => document.chainPosition != null);
+  const chosen =
+    withChain.length > 0
+      ? withChain.reduce((best, document) => ((document.chainPosition ?? 0) > (best.chainPosition ?? 0) ? document : best))
+      : anchors[0]!;
+  const extraction = extractions.find(
+    (item) => item.documentId.toLowerCase() === chosen.sourceDocumentId.toLowerCase(),
+  );
+  const name = extraction?.document?.issuer?.name?.trim() ?? "";
+  return name === "" ? null : name;
 }
 
 /** Merge pack-driven gaps; dedupe by document identity, not by check. */

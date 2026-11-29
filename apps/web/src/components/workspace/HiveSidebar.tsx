@@ -19,6 +19,7 @@ import {
   NavIconAudit,
   NavIconBarChart,
   NavIconFile,
+  NavIconFindings,
   NavIconHome,
   NavIconLock,
   NavIconNote,
@@ -28,6 +29,7 @@ import {
 const MENU_ICONS = {
   home: NavIconHome,
   documents: NavIconFile,
+  study: NavIconFindings,
   timeline: NavIconTimeline,
   report: NavIconBarChart,
   audit: NavIconAudit,

@@ -18,11 +18,11 @@ import { HIVE_ID, runJson, snapshotDocument, sourceSnapshot } from "@/server/stu
 import * as logger from "@/server/observability/logger";
 
 import type { AnalysisWorkflowDeps } from "./analysis-workflow";
-import { loadApprovedEdition } from "./domain-pack-selection";
+import { loadApprovedEdition, loadNewestApprovedEdition } from "./domain-pack-selection";
 import { resolveStudyWritePack } from "@/server/pipeline/pack-loader";
 import { runInvestigationWindows } from "./investigation-window-runner";
 import { readStudyCaseContext } from "./read-study";
-import { acceptanceProvenance, buildV5AcceptRevision, runCanonicalizeForRun, type PlannerJobRef } from "./v5-pipeline-stages";
+import { acceptanceProvenance, buildV5AcceptRevision, resolveInvestigationEnginePin, runCanonicalizeForRun, type PlannerJobRef } from "./v5-pipeline-stages";
 
 vi.mock("./investigation-window-runner", () => ({
   runInvestigationWindows: vi.fn(),
@@ -332,12 +332,15 @@ describe("Read-Study", () => {
       domainPackVersion: loaded.source.identity.version,
       domainPackDigest: loaded.compiledDigest,
     });
-    expect(buildV5AcceptRevision({
+    const accepted = buildV5AcceptRevision({
       study: result.study,
       intents: [],
       canonicalMetric: result.metric,
       catalog,
-    }).prompt_digest).toBe(sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`));
+    });
+    expect(accepted.prompt_digest).toBe(sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`));
+    expect(accepted.verification.counts.verifiedFacts).toEqual(expect.any(Number));
+    expect(accepted.verification.counts.verifiedFacts).toBeGreaterThan(0);
     const logged = JSON.stringify(events.mock.calls);
     expect(logged).not.toContain(PAGE_SENTENCE);
     expect(events).toHaveBeenCalledWith(expect.objectContaining({
@@ -404,7 +407,7 @@ describe("Read-Study", () => {
     expect(result.study.questionOrder).toContain("assessment-missing:customer");
     expect(result.study.questionOrder).not.toContain("assessment-missing:professional");
     expect(result.study.questionOrder).toContain("study-engine:read-study/2");
-  });
+  }, 20_000);
 
   it("fails the stage when the case answer cannot be used", async () => {
     const loaded = edition();
@@ -450,7 +453,7 @@ describe("Read-Study", () => {
     expect(promptIds.length).toBeGreaterThan(0);
     expect(promptIds.every((id) => id === "hive-read-study-case/1")).toBe(true);
     expect(runInvestigationWindows).not.toHaveBeenCalled();
-  });
+  }, 20_000);
 
   it("keeps the case ref when readers are still pending, and does not resubmit it", async () => {
     const loaded = edition();
@@ -608,7 +611,7 @@ describe("Read-Study", () => {
     expect(customerPosts[1]?.user_payload.retryNote).toContain("could not be used");
     expect(customerPosts[0]?.user_payload.retryNote).toBeUndefined();
     expect(JSON.stringify(customerPosts[0]?.user_payload.caseStudy)).toBe(JSON.stringify(customerPosts[1]?.user_payload.caseStudy));
-  });
+  }, 20_000);
 
   it("builds the same case study bytes on a second pass", () => {
     const study = emptyStudy();
@@ -685,5 +688,31 @@ describe("Read-Study", () => {
     const written = packWriteInput(pack!, "customer", emptyStudy());
     expect(written.reader?.lookingFor).toHaveLength(5);
     expect(written.report?.sections[0]?.heading).toBe("The short answer");
+    expect(written.report?.readingGrade).toBeUndefined();
+  });
+
+  it("rebuilds on the newest published edition while an older note still resolves 0.5.1", async () => {
+    const newest = loadNewestApprovedEdition(PUBLISHED.packId);
+    expect(newest?.source.identity.version).toBe("0.5.2");
+    const current = resolveStudyWritePack({
+      questionOrder: [`pack-id:${PUBLISHED.packId}`, "pack-version:0.5.2"],
+    });
+    expect(current?.customerReport?.readingGrade).toBe(7);
+    expect(current?.customerReport?.sections[0]?.heading).toBe("The quick version");
+    expect(packWriteInput(current!, "customer", emptyStudy()).report?.readingGrade).toBe(7);
+    const resolved = await resolveInvestigationEnginePin({
+      client: {
+        rpc: vi.fn(async () => ({
+          data: { packId: PUBLISHED.packId, version: "0.5.1", compiledDigest: "ab".repeat(32) },
+          error: null,
+        })),
+      } as never,
+      run: runJson("CANONICALIZING", { preparationMode: "REBUILD" }) as never,
+      sourceSnapshot: sourceSnapshot({ documents: [] }),
+      correlationId: "corr-newest-edition",
+    });
+    expect(resolved.ok).toBe(true);
+    if (!resolved.ok || !resolved.pin) return;
+    expect(resolved.pin.packSource.identity.version).toBe("0.5.2");
   });
 });

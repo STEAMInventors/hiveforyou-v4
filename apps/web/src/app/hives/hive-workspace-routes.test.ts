@@ -168,6 +168,7 @@ vi.mock("@/components/timeline/HiveTimelinePanel", () => ({ HiveTimelinePanel: (
 
 const SECTIONS: readonly { section: HiveWorkspaceSection; page: SectionPage }[] = [
   { section: "documents", page: () => import("./[hiveId]/documents/page") },
+  { section: "study", page: () => import("./[hiveId]/study/page") },
   { section: "timeline", page: () => import("./[hiveId]/timeline/page") },
   { section: "reports", page: () => import("./[hiveId]/reports/page") },
   { section: "audit", page: () => import("./[hiveId]/audit/page") },

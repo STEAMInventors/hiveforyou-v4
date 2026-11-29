@@ -63,6 +63,8 @@ export type DocumentRequestItem = {
   readonly id: string;
   readonly kind: "REQUESTABLE_DOCUMENT" | "FUTURE_RECORD";
   readonly title: string;
+  /** Second line under the title: the name to ask for, or the plain name. */
+  readonly nameLine?: string;
   readonly why: string;
   readonly holder: string;
   readonly holderType: GapHolderType | null;

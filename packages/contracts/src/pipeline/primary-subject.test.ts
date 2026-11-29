@@ -95,4 +95,40 @@ describe("primarySubjectFirstName", () => {
     ];
     expect(primarySubjectFirstName(canonical, facts)).toBeNull();
   });
+
+  it("uses the study's named person, and skips a pack word in the fallback", () => {
+    const canonical = study([
+      {
+        sourceDocumentId: anchor,
+        role: "ANCHOR",
+        typeInPlainWords: "Plan",
+        date: null,
+        version: null,
+        chainPosition: null,
+      },
+    ]);
+    const facts: WriteFactRecord[] = [
+      {
+        id: "F1",
+        sourceDocumentId: anchor,
+        pageNumber: 1,
+        quote: "q",
+        valueAsWritten: "fluent",
+        subject: "Reading Fluency",
+        attribute: "score",
+      },
+      {
+        id: "F2",
+        sourceDocumentId: anchor,
+        pageNumber: 1,
+        quote: "q",
+        valueAsWritten: "Maya",
+        subject: "Maya Carter",
+        attribute: "name",
+      },
+    ];
+    expect(primarySubjectFirstName({ ...canonical, primaryPerson: { name: "Maya Carter", factIds: ["F2"] } }, facts, ["Reading Fluency"])).toBe("Maya");
+    expect(primarySubjectFirstName(canonical, facts, ["Reading Fluency"])).toBe("Maya");
+    expect(primarySubjectFirstName(canonical, facts.slice(0, 1), ["Reading Fluency"])).toBeNull();
+  });
 });

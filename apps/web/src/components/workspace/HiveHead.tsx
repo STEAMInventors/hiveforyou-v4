@@ -14,14 +14,16 @@ import {
   hiveNotesPath,
   hivePath,
   hiveReportsPath,
+  hiveStudyPath,
   hiveSectionFromPathname,
 } from "@/lib/hive-routes";
 
-type TabId = "home" | "documents" | "report" | "audit" | "notes";
+type TabId = "home" | "documents" | "study" | "report" | "audit" | "notes";
 
 function activeTab(pathname: string, hiveId: string): TabId {
   const section = hiveSectionFromPathname(pathname, hiveId);
   if (section === "documents") return "documents";
+  if (section === "study") return "study";
   if (section === "reports") return "report";
   if (section === "audit") return "audit";
   if (section === "notes") return "notes";
@@ -55,6 +57,7 @@ export function HiveHead({
   const tabs: { id: TabId; href: string; label: string; count?: number | null; lock?: boolean }[] = [
     { id: "home", href: hivePath(hive.id), label: "Hive Board", count: unreadMessages },
     { id: "documents", href: hiveDocumentsPath(hive.id), label: "Documents", count: documentCount },
+    { id: "study", href: hiveStudyPath(hive.id), label: "Study" },
     { id: "report", href: hiveReportsPath(hive.id), label: "Report" },
     { id: "audit", href: hiveAuditPath(hive.id), label: "Audit trail" },
   ];

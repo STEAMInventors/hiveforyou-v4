@@ -1,5 +1,6 @@
 import {
   CANONICALIZE_PROMPT_ID,
+  type CanonicalFactWitness,
   type CanonicalStudy,
   type CanonicalStudyDrops,
   type DocExtraction,
@@ -256,8 +257,9 @@ export function cleanAcceptedCanonicalStudy(input: {
   gapFillLinks: readonly GapFillLink[];
   correlationId: string;
   runId: string;
+  factWitnesses?: readonly CanonicalFactWitness[];
 }): { study: CanonicalStudy; drops: CanonicalStudyDrops } {
-  const verified = verifyCanonicalStudy(input.study, input.knownFactIds);
+  const verified = verifyCanonicalStudy(input.study, input.knownFactIds, input.factWitnesses);
   const withoutPipelineLanguage = dropPipelineLanguageGaps(verified.study);
   if (withoutPipelineLanguage.dropped > 0) {
     emitStructuredEvent({

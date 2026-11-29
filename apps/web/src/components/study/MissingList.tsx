@@ -57,7 +57,7 @@ export function MissingList({ groups }: { groups: MissingGroups }) {
       ) : null}
       {groups.expected.length > 0 ? (
         <div className="flex flex-col gap-2" data-group="expected">
-          <GroupHeading>Usually expected</GroupHeading>
+          <GroupHeading>Usually part of a case like this</GroupHeading>
           <ul className="m-0 flex list-none flex-col gap-2 p-0 pl-4">
             {groups.expected.map((row) => (
               <li key={row.id} className={ITEM_CLASS} data-row-id={row.id}>

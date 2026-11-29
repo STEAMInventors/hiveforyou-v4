@@ -52,7 +52,7 @@ import type { StudyLoadError } from "@/server/hives/hive-summary";
 import { EVIDENCE_COMPOSE_PARAM } from "@/lib/hive-compose-query";
 import { HIVE_CHAT_PANEL_MIN_WIDTH, useHiveChat, useMinWidth } from "@/lib/hive-chat-context";
 import { EVIDENCE_SOURCE_PARAM } from "@/lib/evidence-source-query";
-import { hiveDocumentsPath, hiveRequestedItemsPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath, hiveRequestedItemsPath, hiveStudyPath } from "@/lib/hive-routes";
 import {
   mergeOmniCatalog,
   omniDocumentsFromWorkspace,
@@ -306,8 +306,8 @@ function HiveHomeBody({
     olderStudy &&
     ((content?.statementCount ?? 0) > 0 || steps.length > 0 || hasLegacySupportingDetail);
   const showNextSteps = canonicalView || (olderStudy && steps.length > 0);
-  const showStatements = canonicalView || (olderStudy && (content?.statementCount ?? 0) > 0);
-  const showSupporting = canonicalView || (olderStudy && hasLegacySupportingDetail);
+  const showStatements = !canonicalView && olderStudy && (content?.statementCount ?? 0) > 0;
+  const showSupporting = !canonicalView && olderStudy && hasLegacySupportingDetail;
 
   const people = showConversation ? (
     <HiveConversation
@@ -391,9 +391,9 @@ function HiveHomeBody({
             ) : null}
             {content.study && canonicalView ? (
               <p className="m-0 mt-3 text-meta text-ink-3">
-                Study v{content.study.revisionNumber}
-                {content.study.acceptedLabel ? `, accepted ${content.study.acceptedLabel}` : ""} · every statement below
-                opens the page it comes from
+                <Link href={hiveStudyPath(hiveId)} className="font-semibold text-blue-deep" data-testid="open-study-link">
+                  Study revision {content.study.revisionNumber} — open study
+                </Link>
               </p>
             ) : content.study && hasLegacyContent ? (
               <p className="m-0 mt-3 text-meta text-ink-3" data-testid="home-legacy-provenance">

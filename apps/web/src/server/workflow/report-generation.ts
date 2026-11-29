@@ -42,6 +42,7 @@ import {
   CANONICAL_STUDY_SCHEMA,
   DOC_EXTRACTION_SCHEMA,
   type DocExtraction,
+  anchorIssuerFromExtractions,
   type StudyViewReferencedDocument,
   type StudyViewContext,
   type WriteFactRecord,
@@ -426,6 +427,7 @@ export type StudyViewGenerationInputs = {
   readonly intent: string;
   readonly audience: string;
   readonly referencedDocuments: StudyViewReferencedDocument[];
+  readonly anchorIssuer: string | null;
 };
 
 /** Fact ids the canonical study actually cites (spine, outside spine, conflicts, timeline). */
@@ -490,6 +492,7 @@ export function studyViewInputsFrom(
       professionalPerspective: audience === "PRO" ? professionalPerspective || statedAudience : null,
     }),
     referencedDocuments: referencedDocumentsFromExtractions(extractions),
+    anchorIssuer: anchorIssuerFromExtractions(study, extractions),
   };
 }
 
@@ -562,6 +565,7 @@ async function processStudyViewReportRun(
     const studyViewContext: StudyViewContext = {
       ...(inputs.referencedDocuments.length > 0 ? { referencedDocuments: inputs.referencedDocuments } : {}),
       ...(usePack && pack ? { pack } : {}),
+      ...(inputs.anchorIssuer ? { anchorIssuer: inputs.anchorIssuer } : {}),
     };
     const result = await writeStudyView({
       planner: deps.planner,

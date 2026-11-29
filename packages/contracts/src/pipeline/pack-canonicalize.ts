@@ -89,6 +89,16 @@ const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const str = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 const strings = (value: unknown): string[] => [...new Set(arr(value).map(str).filter((item) => item !== ""))];
 
+/** Cuts at the last word boundary before `limit` and ends with "…" when the text was shortened. */
+export function truncateAtWordBoundary(text: string, limit: number): string {
+  const value = text.trim();
+  if (value.length <= limit) return value;
+  const window = value.slice(0, limit);
+  const boundary = window.lastIndexOf(" ");
+  const cut = (boundary > 0 ? window.slice(0, boundary) : window).trimEnd();
+  return `${cut === "" ? window.trimEnd() : cut}…`;
+}
+
 function keepFacts(ids: readonly string[], known: ReadonlySet<string>): string[] {
   return ids.filter((id) => known.has(id));
 }
@@ -110,7 +120,7 @@ function parseChecklist(raw: unknown, pack: Pack, known: ReadonlySet<string>, dr
     let verdict = str(item.verdict).toUpperCase() as CheckVerdict;
     if (!CHECK_VERDICTS.includes(verdict)) verdict = "NOT_ASSESSED";
     let factIds = keepFacts(strings(item.factIds), known);
-    const note = str(item.note).slice(0, 200);
+    const note = truncateAtWordBoundary(str(item.note), 200);
     if (verdictNeedsFacts(verdict) && factIds.length === 0) {
       verdict = verdict.startsWith("NOT") ? verdict : "NOT_SHOWN";
       drops.verdictDowngradedNoFacts += 1;
@@ -194,7 +204,7 @@ function parsePersonaCoverage(
     if (!PERSONA_COVERAGE_STATUSES.includes(status)) status = "NOT_ASSESSED";
     let factIds = keepFacts(strings(item.factIds), known);
     const checkIds = strings(item.checkIds);
-    let missing = str(item.missing).slice(0, 120);
+    let missing = truncateAtWordBoundary(str(item.missing), 240);
     if (NEEDS_FACTS.has(status) && factIds.length === 0) {
       status = "NOT_ANSWERABLE";
       drops.coverageDowngradedNoFacts += 1;

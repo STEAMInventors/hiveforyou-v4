@@ -14,11 +14,14 @@ import {
   V5_CLIENT_TASK_TIMEOUT_MS,
   buildStudyView,
   enforcePackWriteOrder,
+  formatReadingGradeLog,
   packWriteInput,
+  readingGrade,
   parseWriteOutput,
   stripCustomerCheckAuthority,
 } from "@hiveforyou/contracts";
 
+import { emitStructuredEvent } from "@/server/observability/logger";
 import { callPlanner, type PlannerDeps } from "@/server/study-preparation/planner-client";
 import { type WritePrompt, loadPromptCatalog } from "@/server/study-preparation/prompt-catalog";
 
@@ -323,6 +326,20 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
         }))
       : packOrdered.sections;
   const writeOutput = { ...packOrdered, sections };
+  const grades = writeOutput.sections.map((section) =>
+    readingGrade(section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)).join(" ")),
+  );
+  emitStructuredEvent({
+    eventName: "pipeline.write.reading_grade",
+    severity: "INFO",
+    timestamp: new Date().toISOString(),
+    component: "pipeline",
+    operation: "write",
+    stage: "WRITE",
+    correlationId: input.correlationId,
+    audience: packAudience,
+    diagnosticField: formatReadingGradeLog(grades),
+  });
   const context: StudyViewContext = {
     ...(input.studyViewContext ?? {}),
     ...(input.intent.trim() !== "" ? { intent: input.intent.trim() } : {}),

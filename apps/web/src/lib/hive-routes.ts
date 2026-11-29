@@ -17,11 +17,12 @@ export function clientsSignInPath(email?: string): string {
   return trimmed ? `${base}&prefill=${encodeURIComponent(trimmed)}` : base;
 }
 
-export type HiveWorkspaceSection = "board" | "documents" | "findings" | "timeline" | "reports" | "audit" | "notes";
+export type HiveWorkspaceSection = "board" | "documents" | "study" | "findings" | "timeline" | "reports" | "audit" | "notes";
 
 export const HIVE_SECTION_LABELS: Record<HiveWorkspaceSection, string> = {
   board: "Hive board",
   documents: "Documents",
+  study: "Study",
   findings: "Findings",
   timeline: "Timeline",
   reports: "Reports",
@@ -74,7 +75,7 @@ export function hiveRequestedItemsPath(hiveId: string): string {
   return `${hiveDocumentsPath(hiveId)}#${CHECKLIST_ANCHOR_ID}`;
 }
 
-/** Legacy study URL. The study page sends people to Findings. */
+/** Accepted study for this hive. */
 export function hiveStudyPath(hiveId: string): string {
   return `${MY_HIVES_PATH}/${hiveId}/study`;
 }
@@ -126,6 +127,8 @@ export function hiveSectionPath(hiveId: string, section: HiveWorkspaceSection): 
       return hiveHomePath(hiveId);
     case "documents":
       return hiveDocumentsPath(hiveId);
+    case "study":
+      return hiveStudyPath(hiveId);
     case "findings":
       return hiveFindingsPath(hiveId);
     case "timeline":
@@ -147,12 +150,12 @@ export function hiveSectionFromPathname(pathname: string, hiveId: string): HiveW
   const base = `/hives/${hiveId}`;
   if (pathname === `${base}/board` || pathname === base) return "board";
   if (pathname.startsWith(`${base}/documents`)) return "documents";
+  if (pathname.startsWith(`${base}/study`)) return "study";
   if (pathname.startsWith(`${base}/timeline`)) return "timeline";
   if (
     pathname.startsWith(`${base}/findings`) ||
     pathname.startsWith(`${base}/facts`) ||
-    pathname.startsWith(`${base}/missing`) ||
-    pathname.startsWith(`${base}/study`)
+    pathname.startsWith(`${base}/missing`)
   ) {
     return "findings";
   }

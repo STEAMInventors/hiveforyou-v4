@@ -1161,7 +1161,17 @@ export function assessCanonicalProjection(
   const parsed = parseCanonicalStudy(study);
   if (!parsed.ok) return { ok: false, code: "VERIFICATION_FAILED" };
   const known = new Set(extractions.flatMap((extraction) => extraction.facts.map((fact) => fact.id)));
-  const verified = verifyCanonicalStudy(parsed.value, known);
+  const verified = verifyCanonicalStudy(
+    parsed.value,
+    known,
+    extractions.flatMap((extraction) =>
+      extraction.facts.map((fact) => ({
+        id: fact.id,
+        subject: fact.subject,
+        valueAsWritten: fact.valueAsWritten,
+      })),
+    ),
+  );
   if (verified.drops.unknownFactIds > 0 || verified.drops.spineMarkedUnsupported > 0) {
     return { ok: false, code: "VERIFICATION_FAILED" };
   }

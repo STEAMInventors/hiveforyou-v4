@@ -27,7 +27,7 @@ function headerLine(askNow: number, askLater: number, customer: boolean): string
     if (askNow > 0 && askLater > 0) {
       return `${askNow} document${askNow === 1 ? "" : "s"} to ask for before you sign or meet, and ${askLater} record${askLater === 1 ? "" : "s"} to expect later.`;
     }
-    if (askNow > 0) return `${askNow} document${askNow === 1 ? "" : "s"} worth asking for before you sign or meet.`;
+    if (askNow > 0) return `${askNow} document${askNow === 1 ? "" : "s"} to ask for before you sign or meet.`;
     return `${askLater} record${askLater === 1 ? "" : "s"} to expect later.`;
   }
   if (askNow > 0 && askLater > 0) {
@@ -54,7 +54,7 @@ function BasisTag({ item }: { item: DocumentRequestItem }) {
   }
   return (
     <span className="rounded-chip bg-mist px-2 py-0.5 text-caption font-medium text-ink-2" data-basis="usually-expected">
-      Usually expected
+      Usually part of a case like this
     </span>
   );
 }
@@ -184,7 +184,7 @@ export function DocumentRequestList({ component, customer, sentenceChips, holder
             data-action="draftRequest"
             onClick={() => void copyDraft()}
           >
-            {copied ? "Copied" : customer ? "Copy request wording" : "Copy client request"}
+            {copied ? "Copied" : customer ? "Copy a request you can send" : "Copy client request"}
           </button>
         </div>
       ) : null}
@@ -231,14 +231,15 @@ function RequestGroup({
             ) : null}
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className="font-medium text-ink">{item.title}</span>
+              {item.nameLine ? <span className="text-small text-ink-3">{item.nameLine}</span> : null}
               {!later ? (
                 <>
                   <RequestWhy title={item.title} why={item.why} />
                   <BasisTag item={item} />
                   {item.holderType ? (
-                    <span className="text-small text-ink-3">Likely held by: {holderTypeLabel(item.holderType, item.holder, holderCtx)}</span>
+                    <span className="text-small text-ink-3">Who has it: {holderTypeLabel(item.holderType, item.holder, holderCtx)}</span>
                   ) : item.holder ? (
-                    <span className="text-small text-ink-3">Likely held by: {item.holder}</span>
+                    <span className="text-small text-ink-3">Who has it: {item.holder}</span>
                   ) : null}
                 </>
               ) : (

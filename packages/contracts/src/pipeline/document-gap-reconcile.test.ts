@@ -25,7 +25,7 @@ const pack = fixturePack.value;
 describe("document-gap-reconcile", () => {
   it("uses check text for pack-driven reasons", () => {
     const text = recordReasonForCheck(pack, "T1");
-    expect(text).toContain("These documents don't show");
+    expect(text).toContain("What the documents don't tell us");
     expect(text).not.toMatch(/may help show whether/i);
   });
 
@@ -94,7 +94,7 @@ describe("document-gap-reconcile", () => {
     const text = formatRecordReasonsForChecks(pack, ["T1", "T2"]);
     const parsed = parseDocumentRequestWhy(text);
     expect("bullets" in parsed && parsed.bullets.length).toBeGreaterThan(1);
-    expect(parsed).toMatchObject({ lead: "These documents don't show:" });
+    expect(parsed).toMatchObject({ lead: "What the documents don't tell us:" });
   });
 
   it("keeps separate pack rows for different unsettled checks", () => {
