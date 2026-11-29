@@ -350,6 +350,13 @@ export async function runReadStudy(input: {
       gapFillLinks,
       correlationId,
       runId: run.id,
+      factWitnesses: extractions.flatMap((extraction) =>
+        extraction.facts.map((fact) => ({
+          id: fact.id,
+          subject: fact.subject,
+          valueAsWritten: fact.valueAsWritten,
+        })),
+      ),
     });
     const customerPayload = hasCustomer
       ? {

@@ -216,9 +216,13 @@ function reportOf(
   definition: Extract<PackDefinition, { kind: "report" }>,
   definedQuestionIds: ReadonlySet<string>,
 ): PackReportTemplate {
+  const subjectNoun = text(definition.subjectNoun);
+  const readingGrade = definition.readingGrade;
   return {
     title: definition.label,
     voice: "",
+    ...(subjectNoun !== "" ? { subjectNoun } : {}),
+    ...(typeof readingGrade === "number" ? { readingGrade } : {}),
     sections: definition.sections.map((section, index) => ({
       order: index + 1,
       heading: text(section.heading),
@@ -386,10 +390,13 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
         break;
       case "document": {
         const aliases = (definition.aliases ?? []).map((alias) => text(alias).trim()).filter((alias) => alias !== "");
-        const alsoCalled = aliases.length > 0 ? ` (also called: ${aliases.join(", ")})` : "";
+        const plainLabel = text((definition as { plainLabel?: string }).plainLabel);
+        const alsoCalled = plainLabel === "" && aliases.length > 0 ? ` (also called: ${aliases.join(", ")})` : "";
         const record = definition as unknown as Record<string, unknown>;
         documentsUsuallyNeeded.push({
           document: `${text(definition.label)}${alsoCalled}`,
+          ...(plainLabel !== "" ? { plainLabel } : {}),
+          ...(aliases.length > 0 ? { aliases } : {}),
           holder: "",
           holderType: null,
           when: text(definition.timingDescription),

@@ -41,13 +41,13 @@ const BLOCKS: ReadonlySet<string> = new Set(PACK_REPORT_BLOCKS);
 const DEFINITION_KEYS: Record<string, readonly string[]> = {
   entity: ["fields"],
   relationship: ["fromEntityId", "toEntityId", "evidenceRequired"],
-  document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription"],
+  document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel"],
   check: ["criterion", "question", "evidenceDescription", "audiences"],
   calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope"],
   chain: ["links"],
   question: ["audience", "text", "appliesWhen", "conditionDescription", "rationale"],
   workflow: ["steps"],
-  report: ["audience", "sections", "voice"],
+  report: ["audience", "sections", "voice", "subjectNoun", "readingGrade"],
   term: ["meaning"],
   referenceTable: ["columns", "rows"],
   persona: ["audience", "context", "questionIds", "objectives", "knows", "doesNotKnow", "decisions", "usefulWhen", "leaveOut", "successTest"],
@@ -360,6 +360,7 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
       validatePredicate(raw.appliesWhen, path + ".appliesWhen", errors);
       if (raw.timingDescription !== undefined && typeof raw.timingDescription !== "string") issue(errors,"document_timing",path,"Invalid timing description.");
       if (raw.applicabilityDescription !== undefined && typeof raw.applicabilityDescription !== "string") issue(errors,"document_applicability",path,"Invalid applicability description.");
+      if (raw.plainLabel !== undefined && !nonempty(raw.plainLabel)) issue(errors, "document_plain_label", path, "Plain label must be nonblank.");
       break;
     case "check":
       validatePredicate(raw.criterion, path + ".criterion", errors);
@@ -404,6 +405,10 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
             (s.templateDescription === undefined || typeof s.templateDescription === "string"))) issue(errors, "report_invalid", path, "Report sections must use allowlisted blocks.");
       else raw.sections.forEach((s, i) => exactKeys(s as ObjectMap, ["id","heading","blocks","templateDescription"], path + ".sections[" + i + "]", errors));
       if (raw.voice !== undefined && typeof raw.voice !== "string") issue(errors,"report_voice",path,"Invalid report voice.");
+      if (raw.subjectNoun !== undefined && !nonempty(raw.subjectNoun)) issue(errors, "report_subject_noun", path, "Subject noun must be nonblank.");
+      if (raw.readingGrade !== undefined && (!Number.isInteger(raw.readingGrade) || (raw.readingGrade as number) < 1 || (raw.readingGrade as number) > 16)) {
+        issue(errors, "report_reading_grade", path, "Reading grade must be a whole number from 1 to 16.");
+      }
       break;
     case "term":
       if (!nonempty(raw.meaning)) issue(errors, "term_invalid", path, "Meaning required.");

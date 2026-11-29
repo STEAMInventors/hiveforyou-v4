@@ -57,16 +57,32 @@ function looksLikePersonName(subject: string): boolean {
   return true;
 }
 
+function blockedFirstTokens(sources: readonly string[]): Set<string> {
+  const blocked = new Set<string>();
+  for (const source of sources) {
+    const token = firstToken(source).toLowerCase();
+    if (token !== "") blocked.add(token);
+  }
+  return blocked;
+}
+
 /**
- * First name of the person the anchor document is about (the case subject), derived from verified
- * fact subjects on the in-force anchor. Never uses document titles or non-anchor documents.
+ * First name of the person the case is about. Uses `study.primaryPerson` when the study names them.
+ * Otherwise the most common person-like subject on the in-force anchor. A candidate whose first token
+ * is also the first word of a pack term, check label, or report heading (passed in) is skipped.
+ * Never uses document titles or non-anchor documents.
  */
 export function primarySubjectFirstName(
   study: CanonicalStudy,
   facts: readonly WriteFactRecord[],
+  blockedSources: readonly string[] = [],
 ): string | null {
+  const named = study.primaryPerson?.name ? firstToken(study.primaryPerson.name) : "";
+  if (named !== "") return named;
+
   const anchors = new Set(anchorDocumentIds(study));
   if (anchors.size === 0) return null;
+  const blocked = blockedFirstTokens(blockedSources);
 
   const docTypeWords = new Set(
     study.documents
@@ -81,7 +97,7 @@ export function primarySubjectFirstName(
     const subject = fact.subject.trim();
     if (!looksLikePersonName(subject)) continue;
     const first = firstToken(subject);
-    if (docTypeWords.has(first.toLowerCase())) continue;
+    if (docTypeWords.has(first.toLowerCase()) || blocked.has(first.toLowerCase())) continue;
     counts.set(first, (counts.get(first) ?? 0) + 1);
   }
 

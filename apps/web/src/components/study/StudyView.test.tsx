@@ -171,8 +171,8 @@ describe("StudyReport", () => {
 
   it("opens the details when the rail links to a collapsed section", () => {
     renderReport("CUSTOMER");
-    const rail = screen.getByRole("complementary", { name: "On this page" });
-    fireEvent.click(within(rail).getByRole("link", { name: "Timeline" }));
+    const rail = screen.getByRole("complementary", { name: "In this report" });
+    fireEvent.click(within(rail).getByRole("link", { name: "What happened when" }));
     expect(screen.getByTestId("see-details").getAttribute("aria-expanded")).toBe("true");
   });
 
@@ -227,7 +227,7 @@ describe("DocumentRequestList", () => {
     expect(list.querySelectorAll('[data-kind="FUTURE_RECORD"]')).toHaveLength(2);
     expect(screen.getByTestId("court-register-line").textContent).toContain("3 items");
     expect(screen.getByTestId("court-register-line").textContent).toContain("claims register");
-    expect(screen.getByRole("heading", { name: "Missing documents" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Documents we don't have" })).toBeTruthy();
   });
 
   it("renders statement-only legacy gaps as a plain list under the rebuild hint", () => {
@@ -312,7 +312,7 @@ describe("DocumentRequestList", () => {
     );
     const row = document.querySelector('[data-row-id="X1"]');
     expect(row?.textContent?.match(/Tax return/g)).toHaveLength(1);
-    expect(row?.textContent).toContain("Likely held by: Client");
+    expect(row?.textContent).toContain("Who has it: Client");
   });
 
   it("shows Maya's Hive with 4 ask-now, 2 later, and attaches one observation to the spine row", () => {

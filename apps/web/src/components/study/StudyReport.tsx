@@ -66,7 +66,7 @@ type StudyReportProps = {
   revisionActions?: ReactNode;
   /** Off when the page header already shows this study's state bar. */
   showStateBar?: boolean;
-  /** D18 split study pages; hides the in-report title and "On this page" rail. */
+  /** D18 split study pages; hides the in-report title and "In this report" rail. */
   workspaceSurface?: StudyWorkspaceSurface;
   /** Accepted canonical study for merging document type labels into chips when a stored view omits them. */
   canonicalStudy?: CanonicalStudy | null;
@@ -236,7 +236,7 @@ export function StudyReport({
         <span className="inline-flex flex-wrap items-center gap-2">
           <HiveMark />
           <span>
-            {header.audience === "CUSTOMER" ? "Customer" : "Pro"} report · From study revision {header.revisionNumber} · Written{" "}
+            {header.audience === "CUSTOMER" ? "Your" : "Pro"} report · From study revision {header.revisionNumber} · Written{" "}
             <span className="font-brand">{writtenFormat.format(new Date(header.writtenAt))}</span>
           </span>
         </span>
@@ -306,11 +306,11 @@ export function StudyReport({
       ? packSections.map((section) => ({ id: `pack-section-${section.order}`, label: section.heading }))
       : narrative.map((section, index) => ({ id: `narrative-${index + 1}`, label: section.heading }))),
     ...(model.conflicts.length > 0 ? [{ id: SECTION_IDS.disagree, label: "Where the documents disagree" }] : []),
-    ...(!customer && hasEstablish ? [{ id: SECTION_IDS.establish, label: "What the documents establish" }] : []),
-    ...(hasAskSection ? [{ id: SECTION_IDS.missing, label: "Missing documents" }] : []),
-    ...(customer && hasEstablish ? [{ id: SECTION_IDS.establish, label: "What the documents establish" }] : []),
-    ...(model.timeline.length > 0 ? [{ id: SECTION_IDS.timeline, label: "Timeline" }] : []),
-    ...(model.documents.length > 0 ? [{ id: SECTION_IDS.documents, label: "Documents" }] : []),
+    ...(!customer && hasEstablish ? [{ id: SECTION_IDS.establish, label: "What the documents show" }] : []),
+    ...(hasAskSection ? [{ id: SECTION_IDS.missing, label: "Documents we don't have" }] : []),
+    ...(customer && hasEstablish ? [{ id: SECTION_IDS.establish, label: "What the documents show" }] : []),
+    ...(model.timeline.length > 0 ? [{ id: SECTION_IDS.timeline, label: "What happened when" }] : []),
+    ...(model.documents.length > 0 ? [{ id: SECTION_IDS.documents, label: "Your documents" }] : []),
   ];
 
   const pageGap = customer ? "gap-6" : "gap-4";
@@ -326,7 +326,7 @@ export function StudyReport({
       className={`${sectionShell(cardGap)} ${sectionGap}`}
     >
       <h3 id={`${SECTION_IDS.establish}-h`} className={SECTION_HEADING}>
-        What the documents establish
+        What the documents show
       </h3>
       {model.structuralNote ? <p className="m-0 max-w-prose text-body text-ink-2">{model.structuralNote}</p> : null}
       {model.spine.length > 0 ? (
@@ -356,7 +356,7 @@ export function StudyReport({
         className={`${sectionShell(cardGap)} ${sectionGap}`}
       >
         <h3 id={`${SECTION_IDS.timeline}-h`} className={SECTION_HEADING}>
-          Timeline
+          What happened when
         </h3>
         <Timeline rows={model.timeline} upcomingId={model.upcoming?.id ?? null} />
       </section>
@@ -371,7 +371,7 @@ export function StudyReport({
         className={`${sectionShell(cardGap)} ${sectionGap}`}
       >
         <h3 id={`${SECTION_IDS.documents}-h`} className={SECTION_HEADING}>
-          Documents
+          Your documents
         </h3>
         <DocumentsTable rows={model.documents} unreadableIds={model.unreadableIds} pageCountFor={pageCountFor} />
       </section>
@@ -398,8 +398,62 @@ export function StudyReport({
       pageCountFor={pageCountFor}
       citationContexts={model.citationContexts}
     >
-      <div className="flex flex-wrap items-start gap-6" data-testid="study-view" data-audience={isReport ? header.audience : "STUDY"}>
-        <div className={`flex min-w-0 flex-[999_1_640px] flex-col ${pageGap}`}>
+      <div
+        className="lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-8"
+        data-testid="study-view"
+        data-audience={isReport ? header.audience : "STUDY"}
+      >
+        {!workspaceSurface && toc.length > 1 ? (
+          <details className="mb-4 lg:hidden" data-testid="report-index-disclosure">
+            <summary className="cursor-pointer text-caption font-semibold text-ink-3">In this report</summary>
+            <nav aria-label="In this report" className="mt-2">
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {toc.map((item) => (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      className="flex min-h-9 items-center rounded-chip px-2 text-small text-ink-2 no-underline hover:bg-mist hover:text-ink max-sm:min-h-[44px]"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        navigate(item.id);
+                      }}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+        ) : null}
+        {!workspaceSurface && toc.length > 1 ? (
+          <aside
+            className="hidden self-start lg:col-start-2 lg:row-start-1 lg:block lg:sticky lg:top-[88px]"
+            aria-label="In this report"
+            data-testid="report-index"
+          >
+            <nav className={flatInPaper ? "flex flex-col gap-3" : `${CARD} gap-3`}>
+              <h2 className="m-0 text-caption font-semibold text-ink-3">In this report</h2>
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {toc.map((item) => (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      className="flex min-h-9 items-center rounded-chip px-2 text-small text-ink-2 no-underline hover:bg-mist hover:text-ink max-sm:min-h-[44px]"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        navigate(item.id);
+                      }}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </aside>
+        ) : null}
+        <div className={`flex min-w-0 flex-col lg:col-start-1 lg:row-start-1 ${pageGap}`}>
           {!workspaceSurface ? (
           <header className={flatInPaper ? "mb-2 flex flex-col gap-4" : `${CARD} gap-4`} data-testid="report-header">
             {controls ? <div className="flex flex-wrap items-center justify-between gap-3">{controls}</div> : null}
@@ -410,12 +464,8 @@ export function StudyReport({
                   Written for: {view.writtenFor}
                 </p>
               ) : null}
-              {model.packMeta ? (
-                <p
-                  className="m-0 text-small text-ink-3"
-                  title={model.packMeta.verified}
-                  data-testid="pack-reviewed-with"
-                >
+              {isReport && !customer && model.packMeta ? (
+                <p className="m-0 text-small text-ink-3" data-testid="pack-reviewed-with">
                   Reviewed with: {model.packMeta.packTitle} (v{model.packMeta.packVersion})
                 </p>
               ) : null}
@@ -564,7 +614,7 @@ export function StudyReport({
               className={`${sectionShell(cardGap)} ${sectionGap}`}
             >
               <h3 id={`${SECTION_IDS.missing}-h`} className={SECTION_HEADING}>
-                Missing documents
+                Documents we don&apos;t have
               </h3>
               {requestList ? (
                 <DocumentRequestList component={requestList} customer={customer} sentenceChips={sentenceChips} />
@@ -625,30 +675,6 @@ export function StudyReport({
 
           {!workspaceSurface ? <ReportFooter /> : null}
         </div>
-
-        {!workspaceSurface && toc.length > 1 ? (
-          <aside className="flex-[1_1_240px] md:sticky md:top-[88px]" aria-label="On this page">
-            <nav className={flatInPaper ? "flex flex-col gap-3" : `${CARD} gap-3`}>
-              <h2 className="m-0 text-caption font-semibold text-ink-3">On this page</h2>
-              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                {toc.map((item) => (
-                  <li key={item.id}>
-                    <a
-                      href={`#${item.id}`}
-                      className="flex min-h-9 items-center rounded-chip px-2 text-small text-ink-2 no-underline hover:bg-mist hover:text-ink max-sm:min-h-[44px]"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        navigate(item.id);
-                      }}
-                    >
-                      {item.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </aside>
-        ) : null}
       </div>
     </EvidenceViewerProvider>
   );

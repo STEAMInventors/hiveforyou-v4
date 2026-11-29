@@ -131,6 +131,10 @@ export type PackReferenceTable = {
 
 export type PackDocumentExpectation = {
   document: string;
+  /** Everyday name, when the pack defines one. The `document` field stays the name to ask for. */
+  plainLabel?: string;
+  /** Other names for the same document. Not folded into `document` when `plainLabel` is set. */
+  aliases?: string[];
   holder: string;
   holderType: GapHolderType | null;
   when: string;
@@ -158,6 +162,10 @@ export type PackReportTemplate = {
   title: string;
   sections: PackReportSection[];
   voice: string;
+  /** Neutral noun for headings when the case does not name a person. */
+  subjectNoun?: string;
+  /** Grade a reader of this report is expected to understand. Absent means the pack does not set one. */
+  readingGrade?: number;
 };
 
 export type Pack = {
@@ -442,10 +450,13 @@ const parseReportSection = (section: string): PackReportTemplate | null => {
     });
   }
   sections.sort((a, b) => a.order - b.order);
+  const nounMatch = /^Subject noun:\s*(.+)$/im.exec(section);
+  const subjectNoun = nounMatch?.[1]?.trim() ?? "";
   return {
     title: titleMatch[1].trim(),
     voice: voiceMatch ? voiceMatch[1].trim() : "",
     sections,
+    ...(subjectNoun !== "" ? { subjectNoun } : {}),
   };
 };
 

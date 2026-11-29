@@ -1,6 +1,6 @@
 import type { CanonicalStudy } from "./canonical-study-contracts";
 import type { Pack, PackAudience, PackCheck, PackStandingQuestion } from "./pack-contracts";
-import { capCustomerQuestions, stripCustomerCheckAuthority } from "./pack-write";
+import { capCustomerQuestions, formatIsoDatesAsWords, stripCustomerCheckAuthority } from "./pack-write";
 import type { PersonaCoverageItem } from "./pack-canonicalize";
 import type { StudyViewRow, StudyViewSourceRef, StudyViewValue, WriteFactRecord } from "./study-view-contracts";
 
@@ -193,56 +193,67 @@ export function buildQuestionRows(
   return [...capCustomerQuestions(rows, audience)];
 }
 
-/** Strip pack check ids and authority strings from customer-facing block rows. */
+function stripCustomerRowText(text: string, authorityStrings: readonly string[]): string {
+  let next = text.replace(/\b(?:check|question):[A-Za-z0-9:_-]+\b/gi, " ");
+  next = stripCustomerCheckAuthority(next);
+  for (const authority of authorityStrings) {
+    if (authority !== "" && next.includes(authority)) next = next.replace(authority, " ");
+  }
+  return formatIsoDatesAsWords(
+    next
+      .replace(/\b(?:PARTLY_SHOWN|NOT_SHOWN|NOT_APPLICABLE|NOT_ASSESSED|NOT_ANSWERABLE|CONFLICT|SHOWN|ANSWERABLE|PARTLY)\b/g, " ")
+      .replace(/\b(?:check|question):[A-Za-z0-9:_-]+\b/gi, " ")
+      .replace(/\s{2,}/g, " ")
+      .replace(/\s+([,.;:])/g, "$1")
+      .trim(),
+  );
+}
+
+/** Strip pack check ids, verdict tokens, and authority strings from customer-facing block rows. */
 export function redactCustomerPackBlockRows(
   blockName: string,
   rows: readonly StudyViewRow[],
   pack: Pack,
 ): StudyViewRow[] {
   const authorityStrings = pack.checks.map((check) => check.authority).filter((text) => text.trim() !== "");
-  return rows.map((row, index) => {
-    let statement = row.statement ?? "";
-    statement = stripCustomerCheckAuthority(statement);
-    for (const authority of authorityStrings) {
-      if (statement.includes(authority)) {
-        statement = statement.replace(authority, " ").replace(/\s{2,}/g, " ").trim();
-      }
-    }
-    let label = row.label ?? null;
-    if (typeof label === "string") label = stripCustomerCheckAuthority(label);
-    let next: StudyViewRow = {
-      ...row,
-      id: `row-${index + 1}`,
-      statement: statement || null,
-      label,
-      authority: null,
-      issues: undefined,
-    };
-    if (blockName === "spine_table") {
-      next = {
-        ...next,
-        statement: (row.label ?? row.statement ?? "").trim() || null,
-        label: null,
-        status: null,
-        missing: [],
-        issues: undefined,
-      };
-    }
-    if (blockName === "terms" && row.label && row.statement) {
-      next = { ...next, statement: `${row.label} - ${row.statement}` };
+  const out: StudyViewRow[] = [];
+  for (const row of rows) {
+    const statementSource = blockName === "spine_table" ? (row.label ?? row.statement ?? "") : (row.statement ?? "");
+    const labelSource = blockName === "spine_table" ? "" : (row.label ?? "");
+    let statement = stripCustomerRowText(statementSource, authorityStrings);
+    let label = stripCustomerRowText(labelSource, authorityStrings);
+    let kind = stripCustomerRowText(row.kind ?? "", authorityStrings);
+    if (blockName === "terms" && label !== "" && statement !== "") {
+      statement = `${label} - ${statement}`;
+      label = "";
     }
     if (blockName === "unanswered") {
-      const missingNote = (row.kind ?? "").trim();
-      const question = (row.statement ?? row.label ?? "").trim();
-      next = {
-        ...next,
+      const question = statement || label;
+      if (question === "" && kind === "") continue;
+      out.push({
+        ...row,
+        id: `row-${out.length + 1}`,
         statement: question || null,
-        kind: missingNote || null,
-        label: "These documents don't show",
-      };
+        kind: kind || null,
+        label: "What the documents don't tell us",
+        authority: null,
+        issues: undefined,
+      });
+      continue;
     }
-    return next;
-  });
+    if (statement === "" && label === "") continue;
+    out.push({
+      ...row,
+      id: `row-${out.length + 1}`,
+      statement: statement || null,
+      label: blockName === "spine_table" ? null : label || null,
+      kind: kind || null,
+      authority: null,
+      issues: undefined,
+      ...(blockName === "spine_table" ? { status: null, missing: [] } : {}),
+    });
+  }
+  return out;
 }
 
 export function buildUnansweredRows(

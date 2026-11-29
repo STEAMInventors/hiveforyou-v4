@@ -142,8 +142,13 @@ function sourcePhrase(count: number): string {
  */
 export function formatStudyRevisionAcceptanceDetail(revision: StudyRevisionSummary): string {
   const counts = revision.acceptanceCounts;
-  const verifiedFacts = counted(counts?.verifiedFacts);
+  const storedVerifiedFacts = counted(counts?.verifiedFacts);
   const documents = counted(counts?.documents) ?? counted(revision.sourceCount);
+  const readStudyFacts =
+    storedVerifiedFacts === null && revision.investigationEngine === "hive-read-study-case/1"
+      ? counted(revision.documentFindingCount)
+      : null;
+  const verifiedFacts = storedVerifiedFacts ?? readStudyFacts;
   const measuredClaims =
     verifiedFacts === null && revision.format !== "canonical-study-1" ? counted(revision.documentFindingCount) : null;
   const parts: string[] = [];

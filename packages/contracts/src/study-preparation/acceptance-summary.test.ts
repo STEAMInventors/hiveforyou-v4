@@ -170,6 +170,15 @@ describe("acceptance-summary", () => {
     });
     expect(formatStudyRevisionAcceptanceDetail(earlier)).toBe("8 sources · 0 verified claims");
     expect(formatStudyRevisionAcceptanceDetail(later)).toBe("11 verified facts · 8 documents");
+    const readStudy = summary({
+      revisionNumber: 4,
+      format: "canonical-study-1",
+      sourceCount: 8,
+      documentFindingCount: 11,
+      investigationEngine: "hive-read-study-case/1",
+    });
+    expect(formatStudyRevisionAcceptanceDetail(readStudy)).toBe("11 verified facts · 8 documents");
+    expect(formatStudyRevisionAcceptanceDetail(readStudy)).not.toContain("was not recorded");
     expect(earlier.documentFindingCount).toBe(0);
     expect(earlier.revisionNumber).toBe(6);
   });

@@ -9,6 +9,7 @@ import path from "node:path";
 
 import {
   PUBLISHED_DOMAIN_PACK_CATALOG_SCHEMA,
+  compareEditionVersions,
   selectPublishedDomainPack,
   type DomainPackSource,
   type HiveDomainText,
@@ -317,6 +318,30 @@ export function loadSyntheticMayaProfilePack(
     relationshipStructures: published.relationshipStructures,
     candidate: { ...published.candidate, version: "0.5.1" },
   };
+}
+
+/** Highest published, approved edition of one pack. A listed edition that will not load fails closed. */
+export function loadNewestApprovedEdition(packId: string, cwd: string = process.cwd()): LoadedPublishedPack | null {
+  const root = packsRoot(cwd);
+  if (!root) return null;
+  let entries: CatalogEntry[];
+  try {
+    entries = readCatalog(root);
+  } catch {
+    return null;
+  }
+  const matches = entries.filter(
+    (item) => item.packId === packId && item.publication === "PUBLISHED" && item.approval === "APPROVED",
+  );
+  if (matches.length === 0) return null;
+  const newest = matches.reduce((current, entry) =>
+    compareEditionVersions(entry.version, current.version) > 0 ? entry : current,
+  );
+  try {
+    return loadEdition(root, newest);
+  } catch {
+    return null;
+  }
 }
 
 export function loadApprovedEdition(

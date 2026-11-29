@@ -61,7 +61,7 @@ function customerChainLists(rows: readonly StudyViewRow[]): ReactNode {
     <div className="flex flex-col gap-3">
       {matches.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h4 className={LIST_HEADING}>Matches</h4>
+          <h4 className={LIST_HEADING}>Lines up</h4>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {matches.map((row) => (
               <li key={row.id} className="max-w-prose text-body text-ink">
@@ -73,7 +73,7 @@ function customerChainLists(rows: readonly StudyViewRow[]): ReactNode {
       ) : null}
       {worthAsking.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h4 className={LIST_HEADING}>Worth asking</h4>
+          <h4 className={LIST_HEADING}>Ask about this</h4>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {worthAsking.map((row) => (
               <li key={row.id} className="max-w-prose text-body text-ink">
@@ -91,7 +91,7 @@ function customerUnansweredList(rows: readonly StudyViewRow[]): ReactNode {
   if (rows.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
-      <h4 className={LIST_HEADING}>These documents don&apos;t show</h4>
+      <h4 className={LIST_HEADING}>What the documents don&apos;t tell us</h4>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {rows.map((row) => (
           <li key={row.id} className="max-w-prose text-body text-ink">

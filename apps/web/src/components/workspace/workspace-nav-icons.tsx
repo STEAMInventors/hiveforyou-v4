@@ -97,6 +97,7 @@ export function NavIconNote() {
 export const WORKSPACE_NAV_ICONS: Record<HiveWorkspaceSection, () => ReactNode> = {
   board: NavIconGrid,
   documents: NavIconFile,
+  study: NavIconFindings,
   findings: NavIconFindings,
   timeline: NavIconTimeline,
   reports: NavIconBarChart,

@@ -15,6 +15,8 @@ import {
 } from "@hiveforyou/contracts";
 import { describe, expect, it, vi } from "vitest";
 
+import * as logger from "@/server/observability/logger";
+
 import { buildWritePayload, writeStudyView } from "./write-runner";
 
 const CORRELATION_ID = "77777777-7777-4777-8777-777777777777";
@@ -127,6 +129,27 @@ describe("writeStudyView", () => {
         resolvedModel: "model-w",
       }),
     ]);
+  });
+
+  it("logs the reading grade of each written section without the words", async () => {
+    const spy = vi.spyOn(logger, "emitStructuredEvent").mockImplementation(() => {});
+    const fetchFn = vi.fn().mockResolvedValueOnce(success(writeAnswer));
+    const result = await writeStudyView({
+      planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
+      canonicalStudy: study,
+      facts,
+      reportRole: "CUSTOMER",
+      audience: "Parent",
+      intent: "Understand the fee",
+      correlationId: CORRELATION_ID,
+      runId: RUN_ID,
+    });
+    expect(result.ok).toBe(true);
+    const record = spy.mock.calls.map((call) => call[0]).find((item) => item.eventName === "pipeline.write.reading_grade");
+    expect(record).toMatchObject({ audience: "customer", correlationId: CORRELATION_ID });
+    expect(String(record?.diagnosticField)).toMatch(/^1:-?\d+\.\d,avg:-?\d+\.\d$/);
+    expect(JSON.stringify(record)).not.toContain("The fee is stated");
+    spy.mockRestore();
   });
 
   it("retries unusable output once with the reason appended", async () => {

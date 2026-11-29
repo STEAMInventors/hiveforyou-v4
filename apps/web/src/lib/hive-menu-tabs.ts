@@ -1,7 +1,7 @@
 ﻿import type { HiveWorkspaceSection } from "@/lib/hive-routes";
 
 /** Concept v5 `data-tab` keys for the hive left menu and tabs. */
-export type HiveMenuTab = "home" | "documents" | "timeline" | "report" | "audit" | "notes";
+export type HiveMenuTab = "home" | "documents" | "study" | "timeline" | "report" | "audit" | "notes";
 
 export type HiveMenuNavItem = {
   tab: HiveMenuTab;
@@ -13,6 +13,7 @@ export type HiveMenuNavItem = {
 export const HIVE_MENU_NAV: readonly HiveMenuNavItem[] = [
   { tab: "home", section: "board", label: "Hive Board" },
   { tab: "documents", section: "documents", label: "Documents" },
+  { tab: "study", section: "study", label: "Study" },
   { tab: "timeline", section: "timeline", label: "Timeline" },
   { tab: "report", section: "reports", label: "Report" },
   { tab: "audit", section: "audit", label: "Audit trail" },

@@ -19,6 +19,7 @@ The brief comes from a domain pack written by specialists. `reader` says who thi
 5. **Record what the documents show.** Never say a requirement was or was not met; never use must, required, should or shall; never give legal advice or predict an outcome. NOT_SHOWN means the documents do not show it — never that it did not happen.
 6. **Respect `reader.leaveOut`.** Do not spend answers, notes or question order on what this reader does not want.
 7. **Statements and fact ids only.** No quotes. Notes and `missing` keep values exactly as written.
+8. **Write `missing` and `note` for this reader.** Plain words this reader understands, abbreviations expanded, never ids, verdict names, field names or pack jargon; follow `reader.leaveOut`. When the brief has `readingGrade`, write `missing` and `note` at that grade.
 
 ### 2. What to do
 
@@ -26,7 +27,7 @@ The brief comes from a domain pack written by specialists. `reader` says who thi
 - Read its `rationale` and its objectives' `expected` as the definition of a complete answer, and list for yourself the parts that definition names (for example each element a service or a goal must state).
 - `ANSWERABLE`: every part is backed by cited facts. `PARTLY`: some are. `NOT_ANSWERABLE`: none are. `ANSWERABLE` and `PARTLY` must cite `factIds`.
 - `checkIds`: the checks in `checks` that bear on this answer (start from the objectives' `checkIds`).
-- `missing` (at most 120 characters): the parts not found, in plain words, with the page when a page shows something no fact carries. Empty when `ANSWERABLE`.
+- `missing` (at most 240 characters): the parts not found, in plain words, with the page when a page shows something no fact carries. Empty when `ANSWERABLE`.
 - Respect each objective's `limits`.
 
 **Step 2 — Checks (`checklist`, when listed in `outputs`).** For every check in `checks`, one verdict: `SHOWN`, `PARTLY_SHOWN`, `NOT_SHOWN`, `CONFLICT` or `NOT_APPLICABLE`. `SHOWN`, `PARTLY_SHOWN` and `CONFLICT` cite fact ids; `CONFLICT` cites both sides. `NOT_APPLICABLE` cites a fact showing why, or notes "condition not present". `note`: at most 25 words on what is or is not shown.

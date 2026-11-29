@@ -50,7 +50,7 @@ type DocumentsTableProps = {
 export function DocumentsTable({ rows, unreadableIds, pageCountFor }: DocumentsTableProps) {
   const latest = latestChainPosition(rows);
   return (
-    <div className="overflow-x-auto" role="region" aria-label="Documents" tabIndex={0}>
+    <div className="overflow-x-auto" role="region" aria-label="Your documents" tabIndex={0}>
       <table className="w-full min-w-[520px] border-collapse text-body" data-testid="documents-table">
         <thead>
           <tr>

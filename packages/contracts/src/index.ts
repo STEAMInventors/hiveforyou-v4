@@ -70,6 +70,7 @@ export * from "./pipeline/pack-selection";
 export * from "./pipeline/published-domain-pack";
 export * from "./pipeline/pack-study-view";
 export * from "./pipeline/pack-write";
+export * from "./pipeline/reading-grade";
 export * from "./pipeline/pack-report-view";
 export * from "./pipeline/canonical-gap-holders";
 export * from "./pipeline/missing-documents";

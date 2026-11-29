@@ -114,6 +114,7 @@ export function readStudyReaderBrief(pack: Pack, audience: PackAudience, studyDa
     report: report
       ? {
           title: report.title,
+          ...(typeof report.readingGrade === "number" ? { readingGrade: report.readingGrade } : {}),
           sections: report.sections.map((section) => ({
             heading: section.heading,
             narrative: section.narrative,

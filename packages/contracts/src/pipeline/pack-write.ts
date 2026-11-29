@@ -4,7 +4,9 @@ import type { CheckVerdict, PersonaCoverageItem } from "./pack-canonicalize";
 import type { StudyViewBlockName, WriteOutput, WriteSection } from "./study-view-contracts";
 import { STUDY_VIEW_BLOCK_NAMES } from "./study-view-contracts";
 
-const CUSTOMER_QUESTIONS_CAP = 7;
+/** Customer question lists stay within the pack success test. */
+export const CUSTOMER_QUESTION_CAP = 7;
+const CUSTOMER_QUESTIONS_CAP = CUSTOMER_QUESTION_CAP;
 const BUILT_BLOCK_SET = new Set([
   "documents",
   "spine_table",
@@ -111,6 +113,31 @@ export function enforcePackWriteOrder(
     output: { ...writeOutput, sections: ordered.length > 0 ? ordered : writeOutput.sections, blocks },
     drops,
   };
+}
+
+const ISO_DATE_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** Renders YYYY-MM-DD as words. Invalid calendar dates stay as written. */
+export function formatIsoDatesAsWords(text: string): string {
+  return text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (match, year: string, monthText: string, dayText: string) => {
+    const month = Number(monthText);
+    const day = Number(dayText);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return match;
+    return `${ISO_DATE_MONTHS[month - 1]} ${day}, ${year}`;
+  });
 }
 
 export function stripCustomerCheckAuthority(text: string): string {

@@ -14,6 +14,7 @@ import {
   buildUnansweredRows,
   redactCustomerPackBlockRows,
 } from "./pack-study-view";
+import { CUSTOMER_QUESTION_CAP } from "./pack-write";
 import type { StudyViewDocumentRequestList } from "./study-view-contracts";
 import type {
   StudyViewBlock,
@@ -62,9 +63,16 @@ function sectionKey(heading: string): string {
   return heading.trim().toLowerCase();
 }
 
-function normalizeHeading(template: string, firstName: string | null): string {
-  if (!firstName?.trim()) return template;
-  return template.replace(/\{first name\}/gi, firstName.trim());
+function normalizeHeading(template: string, firstName: string | null, subjectNoun?: string | null): string {
+  const name = firstName?.trim() ?? "";
+  const noun = subjectNoun?.trim() ?? "";
+  const replacement = name !== "" ? name : noun;
+  if (replacement !== "") return template.replace(/\{first name\}/gi, replacement);
+  return template
+    .replace(/\{first name\}(?:['’]s)?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.:;!?])/g, "$1")
+    .trim();
 }
 
 function expandIdArgs(args: readonly string[]): string[] {
@@ -116,8 +124,79 @@ function filterSpineRows(rows: StudyViewRow[], args: readonly string[]): StudyVi
 
 type PrebuiltBlocks = ReadonlyMap<StudyViewBlockName, readonly StudyViewRow[]>;
 
+const QUESTION_STOPWORDS = new Set([
+  "a", "an", "the", "and", "or", "of", "to", "for", "in", "on", "with", "is", "are", "was", "were",
+  "be", "been", "being", "this", "that", "it", "its", "my", "your", "our", "what", "who", "when",
+  "where", "how", "why", "do", "does", "did", "not", "no", "at", "by", "from", "as", "if", "we",
+  "they", "them", "their", "i", "you", "me", "will", "can", "could", "would", "should", "about",
+  "into", "than", "then", "so", "but", "just",
+]);
+
+function contentWords(text: string): Set<string> {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return new Set(words.filter((word) => word.length > 1 && !QUESTION_STOPWORDS.has(word)));
+}
+
+function sharesMostWords(rowText: string, sentence: string): boolean {
+  const rowWords = contentWords(rowText);
+  if (rowWords.size === 0) return false;
+  const sentenceWords = contentWords(sentence);
+  let shared = 0;
+  for (const word of rowWords) if (sentenceWords.has(word)) shared += 1;
+  return shared / rowWords.size >= 0.6;
+}
+
+function questionIdsMatch(sectionId: string, coverageId: string): boolean {
+  const left = sectionId.trim().toLowerCase();
+  const right = coverageId.trim().toLowerCase();
+  if (left === "" || right === "") return false;
+  return left === right || left.endsWith(`:${right}`) || right.endsWith(`:${left}`);
+}
+
+function coverageFactIdsForSection(study: CanonicalStudy, questionIds: readonly string[]): Set<string> | null {
+  if (questionIds.length === 0) return null;
+  const ids = new Set<string>();
+  for (const row of study.personaCoverage ?? []) {
+    if (row.audience !== "customer") continue;
+    if (!questionIds.some((questionId) => questionIdsMatch(questionId, row.questionId))) continue;
+    for (const factId of row.factIds) ids.add(factId);
+  }
+  return ids;
+}
+
+function spineRowFactIds(row: StudyViewRow, study: CanonicalStudy): string[] {
+  const element = study.spine.find((item) => item.id === row.id);
+  if (element) return [...element.supportingFactIds, ...element.updatingFactIds];
+  return row.values
+    .filter((value) => value.relation === "supporting" || value.relation === "updating")
+    .map((value) => value.factId);
+}
+
+function isCustomerQuestionSentence(text: string): boolean {
+  const trimmed = text.trim();
+  return trimmed.endsWith("?") || /^ask\b/i.test(trimmed);
+}
+
+function capCustomerSectionQuestions(rows: readonly StudyViewRow[], narrative: readonly string[]): StudyViewRow[] {
+  const narrativeQuestions = narrative.filter(isCustomerQuestionSentence).length;
+  const budget = Math.max(0, CUSTOMER_QUESTION_CAP - narrativeQuestions);
+  const kept = [...rows];
+  const dropFromEnd = (predicate: (row: StudyViewRow) => boolean) => {
+    for (let index = kept.length - 1; index >= 0 && kept.length > budget; index -= 1) {
+      if (predicate(kept[index]!)) kept.splice(index, 1);
+    }
+  };
+  if (kept.length > budget) {
+    dropFromEnd((row) => row.values.length === 0);
+    dropFromEnd(() => true);
+  }
+  return kept;
+}
+
 function rowsForTemplateBlock(
   ref: PackReportBlockRef,
+  section: PackReportSection,
+  narrativeSentences: readonly string[],
   study: CanonicalStudy,
   facts: ReadonlyMap<string, WriteFactRecord>,
   context: StudyViewContext,
@@ -137,7 +216,9 @@ function rowsForTemplateBlock(
     return { name: "gaps", rows: [] };
   }
   const pack = context.pack;
+  const audience = context.reportAudience;
   if (!pack) return { name: canonical, rows: [] };
+  if (canonical === "chains" && audience === "customer") return { name: "chains", rows: [] };
   let rows: StudyViewRow[] = [];
   if (canonical === "chains") {
     rows = filterChainRows(study, pack, facts, ref.args);
@@ -154,11 +235,21 @@ function rowsForTemplateBlock(
     rows = buildTermsRows(pack, [...facts.values()]);
   } else {
     rows = [...(prebuilt.get(canonical) ?? [])];
-    if (canonical === "spine_table") rows = filterSpineRows(rows, ref.args);
+    if (canonical === "spine_table") {
+      if (audience === "customer") {
+        const allowed = coverageFactIdsForSection(study, section.questionIds);
+        if (allowed) rows = rows.filter((row) => spineRowFactIds(row, study).some((factId) => allowed.has(factId)));
+      }
+      rows = filterSpineRows(rows, ref.args);
+    }
   }
-  const audience = context.reportAudience;
   if (audience === "customer") {
     rows = redactCustomerPackBlockRows(canonical, rows, pack);
+    if (canonical === "questions") {
+      const narrative = narrativeSentences.map((sentence) => sentence.trim()).filter((sentence) => sentence !== "");
+      rows = rows.filter((row) => !narrative.some((sentence) => sharesMostWords(row.statement ?? row.label ?? "", sentence)));
+      rows = capCustomerSectionQuestions(rows, narrative);
+    }
   }
   return { name: canonical, rows };
 }
@@ -167,8 +258,9 @@ function narrativeForTemplate(
   template: PackReportSection,
   writeByHeading: ReadonlyMap<string, WriteSection>,
   firstName: string | null,
+  subjectNoun: string | null,
 ): StudyViewSection["paragraphs"] {
-  const heading = normalizeHeading(template.heading, firstName);
+  const heading = normalizeHeading(template.heading, firstName, subjectNoun);
   const section = writeByHeading.get(sectionKey(heading)) ?? writeByHeading.get(sectionKey(template.heading));
   if (!section) return [];
   return section.paragraphs.map((paragraph) => ({
@@ -214,16 +306,27 @@ export function assemblePackReportSections(input: {
   }
 
   const firstName = input.firstName ?? null;
+  const subjectNoun = report?.subjectNoun ?? null;
   const sections: StudyViewPackSection[] = [];
   const emittedGeneralNoteIds = new Set<string>();
 
   for (const spec of [...template].sort((a, b) => a.order - b.order)) {
-    const heading = normalizeHeading(spec.heading, firstName);
-    const paragraphs = narrativeForTemplate(spec, writeByHeading, firstName);
+    const heading = normalizeHeading(spec.heading, firstName, subjectNoun);
+    const paragraphs = narrativeForTemplate(spec, writeByHeading, firstName, subjectNoun);
+    const narrativeSentences = paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));
     const blocks: StudyViewPackBlock[] = [];
     let gapsList: StudyViewDocumentRequestList | undefined;
     for (const ref of spec.blocks) {
-      const built = rowsForTemplateBlock(ref, input.study, factMap, input.context, input.prebuilt, drops);
+      const built = rowsForTemplateBlock(
+        ref,
+        spec,
+        narrativeSentences,
+        input.study,
+        factMap,
+        input.context,
+        input.prebuilt,
+        drops,
+      );
       if (!built) continue;
       if (built.name === "general_notes" && input.context.reportAudience === "customer") {
         built.rows = built.rows.filter((row) => {

@@ -74,12 +74,14 @@ For each gap, also set:
 
 - `kind`: `REQUESTABLE_DOCUMENT` (someone can supply a document now), `FUTURE_RECORD` (a ruling, decision or record expected later — include `when` as written), or `OBSERVATION` (a processing or coverage limit that is not a document request — use `relatedFactIds` when a fact row should show the note).
 - `title`: short name of the document or record (not for `OBSERVATION`). When a gap is a document listed under `documentsUsuallyNeeded`, use that exact document name. Write titles in plain words any reader can follow: expand abbreviations on first use, no internal jargon.
-- `why`: one plain sentence for the reader. Use everyday words, expand abbreviations, and write dates in words (for example `November 12, 2024`). Never use internal labels such as "study date"; when you mean the day you are reviewing the file, say **today**.
+- `why`: one plain sentence for the reader. Use everyday words, expand abbreviations, and write dates in words (for example `November 12, 2024`). Never use internal labels such as "study date"; when you mean the day you are reviewing the file, say **today**. Write `why` so a 7th grader understands it.
 - `holder`: who likely has it (empty if unknown).
 - `holderType`: for `REQUESTABLE_DOCUMENT` only — `ASKER_OR_CLIENT`, `COUNSEL`, `THIRD_PARTY`, or `COURT_RECORD` (proofs of claim and other claims-register items only; code validates).
 - `basisType`: `MENTIONED` when a supplied page refers to this document (code checks the reference), otherwise `USUALLY_EXPECTED`.
 
 **Step 8 — `domainLabel`.** The field the case belongs to, in a few plain words.
+
+**Step 9 — `primaryPerson`.** The person the case is about (the one the documents are written about, not an author or official), as written in the documents: `{ "name": "", "factIds": [] }`, citing at least one fact that names them. Null when no single person is the subject.
 
 ### 3. Ids and length
 
@@ -117,6 +119,7 @@ Return only the JSON object below. No prose before or after it, no markdown fenc
   "conflicts": [{ "id": "C1", "statement": "", "factIds": [] }],
   "timeline": [{ "date": "YYYY-MM-DD|null", "asWritten": "", "statement": "", "factIds": [] }],
   "studyDate": "YYYY-MM-DD",
+  "primaryPerson": { "name": "", "factIds": [] },
   "gaps": [
     {
       "id": "X1",

@@ -9,6 +9,7 @@ describe("hive-menu-tabs", () => {
   it("maps workspace sections to concept data-tab keys", () => {
     expect(hiveMenuTabForSection("board")).toBe("home");
     expect(hiveMenuTabForSection("documents")).toBe("documents");
+    expect(hiveMenuTabForSection("study")).toBe("study");
     expect(hiveMenuTabForSection("timeline")).toBe("timeline");
     expect(hiveMenuTabForSection("findings")).toBe("home");
     expect(hiveMenuTabForSection("reports")).toBe("report");
@@ -28,8 +29,8 @@ describe("hive-menu-tabs", () => {
   it("hides Team notes outside firm client hives", () => {
     const staff = hiveMenuNavForHive(true).map((row) => row.tab);
     const own = hiveMenuNavForHive(false).map((row) => row.tab);
-    expect(staff).toEqual(["home", "documents", "timeline", "report", "audit", "notes"]);
-    expect(own).toEqual(["home", "documents", "timeline", "report", "audit"]);
+    expect(staff).toEqual(["home", "documents", "study", "timeline", "report", "audit", "notes"]);
+    expect(own).toEqual(["home", "documents", "study", "timeline", "report", "audit"]);
     expect(HIVE_MENU_NAV.find((row) => row.tab === "notes")?.staffOnly).toBe(true);
   });
 });

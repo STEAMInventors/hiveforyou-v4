@@ -804,7 +804,7 @@ describe("pinned rebuild acceptance", () => {
     expect(view).toMatchObject({ revisionNumber: 1, revisionId: PREVIOUS_REVISION, reports: PREVIOUS_REPORTS });
   });
 
-  it("refuses a 0.4.0 selection without calling the model or replacing the earlier revision", async () => {
+  it("uses the newest published edition when the stored selection is an older version", async () => {
     const pinned = publishedPack();
     const harness = acceptanceHarness({
       selection: { packId: PUBLISHED_PACK.packId, version: "0.4.0", compiledDigest: pinned.compiledDigest },
@@ -812,22 +812,22 @@ describe("pinned rebuild acceptance", () => {
     });
     const status = await processAnalysisRun(harness.workflowDeps, RUN_ID);
     expect(status).toBe("FAILED");
-    expect(harness.bodies).toEqual([]);
-    expect(harness.failure()?.failure_diagnostic).toMatchObject({ diagnosticReason: "investigation_pack_pin_mismatch" });
+    expect(harness.bodies.length).toBeGreaterThan(0);
+    expect(harness.failure()?.failure_diagnostic?.diagnosticReason).not.toBe("investigation_pack_pin_mismatch");
     expect(harness.calls).not.toContain("accept_study_revision");
     expect(harness.current.revisionNumber).toBe(1);
     expect(harness.current.reports).toEqual(PREVIOUS_REPORTS);
   });
 
-  it("refuses a selection whose digest is not the compiled pack and does not call the model", async () => {
+  it("uses the newest published edition when the stored digest is from an earlier edition", async () => {
     const harness = acceptanceHarness({
       selection: { packId: PUBLISHED_PACK.packId, version: PUBLISHED_PACK.version, compiledDigest: "0".repeat(64) },
       content: fieldProposal(),
     });
     const status = await processAnalysisRun(harness.workflowDeps, RUN_ID);
     expect(status).toBe("FAILED");
-    expect(harness.bodies).toEqual([]);
-    expect(harness.failure()?.failure_diagnostic).toMatchObject({ diagnosticReason: "investigation_pack_pin_mismatch" });
+    expect(harness.bodies.length).toBeGreaterThan(0);
+    expect(harness.failure()?.failure_diagnostic?.diagnosticReason).not.toBe("investigation_pack_pin_mismatch");
     expect(harness.calls).not.toContain("accept_study_revision");
     expect(harness.calls).not.toContain("get_hive_chosen_pack");
     expect(harness.current.revisionNumber).toBe(1);
@@ -885,14 +885,14 @@ describe("pinned rebuild acceptance", () => {
 });
 
 describe("published domain pack resolution", () => {
-  it("selects iep-us-federal 0.5.1 and the v2 prompt from the hive text alone", () => {
+  it("selects the newest iep-us-federal edition and the v2 prompt from the hive text alone", () => {
     const resolved = resolvePublishedDomainPack({
       intentText: "I want to understand Maya's IEP and prepare for the evaluation",
       documents: ["Maya IEP 2025.pdf", "Psychoeducational evaluation.pdf"],
     });
     expect(resolved.status).toBe("selected");
     if (resolved.status !== "selected") return;
-    expect(resolved.pack.source.identity).toMatchObject(PUBLISHED_PACK);
+    expect(resolved.pack.source.identity).toMatchObject({ packId: "iep-us-federal", version: "0.5.2" });
     expect(resolved.pack.investigationPromptId).toBe(DOMAIN_INVESTIGATION_PROMPT_V2_ID);
     expect(resolved.pack.compiledDigest).toMatch(/^[0-9a-f]{64}$/);
   });

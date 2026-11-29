@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe("HiveHome timeline source refs", () => {
-  it("opens the evidence viewer when a home timeline source ref is clicked", async () => {
+  it("links a canonical study off the board", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -109,15 +109,10 @@ describe("HiveHome timeline source refs", () => {
       />,
     );
 
-    const ref = screen.getAllByTestId("source-ref")[0]!;
-    expect(ref.tagName).toBe("BUTTON");
-    fireEvent.click(ref);
-    await waitFor(() => {
-      expect(routerPush).toHaveBeenCalled();
-    });
-    await waitFor(() => {
-      expect(screen.getByTestId("evidence-viewer")).toBeTruthy();
-    });
+    const link = screen.getByTestId("open-study-link");
+    expect(link.textContent).toBe("Study revision 8 — open study");
+    expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(screen.queryByText("What the documents show")).toBeNull();
   });
 });
 
