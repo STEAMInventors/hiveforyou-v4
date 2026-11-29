@@ -64,6 +64,7 @@ import {
 } from "@/lib/omni-catalog-build";
 
 import { askSuggestions } from "./ask-suggestions";
+import { BoardStateBar } from "./BoardStateBar";
 import {
   findMissingRecordsTitle,
   missingRecordsDetail,
@@ -344,7 +345,7 @@ function HiveHomeBody({
       data-testid="hive-home"
       className={
         showPanel
-          ? "grid grid-cols-1 min-[1100px]:grid-cols-[minmax(0,1fr)_400px] min-[1100px]:gap-12"
+          ? "grid grid-cols-1 min-[1024px]:grid-cols-[minmax(0,1fr)_400px] min-[1024px]:gap-12"
           : "mx-auto w-full max-w-col-read"
       }
     >
@@ -371,6 +372,16 @@ function HiveHomeBody({
               stillToCome={content.stillToCome.length}
               lastWrote={viewer === "firmless" ? null : content.lastWrote}
             />
+            <div className="mt-4">
+              <BoardStateBar
+                counts={{
+                  needs: content.reviewSteps.filter((step) => step.kind === "needs").length,
+                  changed: content.reviewSteps.filter((step) => step.kind === "difference").length,
+                  missing: content.stillToCome.length,
+                  checked: content.documentsIn,
+                }}
+              />
+            </div>
             {content.checklistSize != null ? (
               <ProgressMeter received={content.documentsIn} total={content.checklistSize} />
             ) : null}

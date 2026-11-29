@@ -135,7 +135,7 @@ export function WorkspaceShell({
   if (clientFirmHive) {
     return wrapChat(
       <WorkspaceChromeProvider>
-        <div className="flex min-h-full flex-1 flex-col bg-paper">
+        <div className="flex min-h-full flex-1 flex-col bg-mist">
           <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col px-5 pb-[120px] pt-[22px]">
             {children}
           </div>
@@ -155,7 +155,7 @@ export function WorkspaceShell({
           assigneeLabel={assigneeLabel}
           assistantName={assistantName}
         />
-        <div className="hv-main flex min-w-0 flex-1 flex-col bg-paper">
+        <div className="hv-main flex min-w-0 flex-1 flex-col bg-mist">
           <div
             className={
               personalBoard

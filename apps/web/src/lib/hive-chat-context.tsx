@@ -15,7 +15,7 @@ import {
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 
 /** Home shows the chat as a side panel from this width; below it the chat is a sheet. */
-export const HIVE_CHAT_PANEL_MIN_WIDTH = 1100;
+export const HIVE_CHAT_PANEL_MIN_WIDTH = 1024;
 
 /** Everything the chat needs to read and write one person's ask thread. No new data. */
 export type HiveChatConfig = {

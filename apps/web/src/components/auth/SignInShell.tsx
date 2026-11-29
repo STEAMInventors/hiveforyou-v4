@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { InputHTMLAttributes, ReactNode } from "react";
 
+import { HiveMarkGraphic } from "@/components/HiveMarkGraphic";
 import { HiveBrandMark } from "@/components/HiveWordmark";
 import { SignedOutBar } from "@/components/SignedOutBar";
 
@@ -21,11 +22,26 @@ export function SignInShell({
 }) {
   if (layout === "column") {
     return (
-      <div className="flex min-h-dvh flex-col bg-paper text-ink">
+      <div className="sign-in-canvas flex min-h-dvh flex-col text-ink">
         <SignedOutBar />
-        <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col gap-5 px-5 pb-24 pt-[72px]">
-          <HiveBrandMark variant="signIn" />
+        <main className="sign-in-column mx-auto flex w-full max-w-[420px] flex-1 flex-col gap-5 px-5 pb-8 pt-[72px]">
+          <span data-testid="hive-mark" className="inline-flex">
+            <HiveMarkGraphic animate heightPx={64} />
+          </span>
           {children}
+          <p className="m-0 mt-auto pt-10 text-center text-[13px] text-ink-3">
+            <Link href="/privacy" className="text-ink-3 no-underline hover:text-ink">
+              Privacy
+            </Link>
+            <span aria-hidden> · </span>
+            <Link href="/terms" className="text-ink-3 no-underline hover:text-ink">
+              Terms
+            </Link>
+            <span aria-hidden> · </span>
+            <Link href="/sign-in-help" className="text-ink-3 no-underline hover:text-ink">
+              Help
+            </Link>
+          </p>
         </main>
       </div>
     );
@@ -67,7 +83,7 @@ export function SignInHeading({
   const TitleTag = titleLevel === 2 ? "h2" : "h1";
   return (
     <div className="flex flex-col gap-2">
-      <TitleTag className="m-0 font-brand text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
+      <TitleTag className="m-0 font-brand text-[30px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
         {title}
       </TitleTag>
       <p className="m-0 text-[15px] leading-[1.55] text-ink-2">{lede}</p>
@@ -89,20 +105,29 @@ type SignInFieldProps = {
   id: string;
   /** Extra classes for the input (for example letter spacing on a code). */
   inputClassName?: string;
+  /** Four-colour ring, same as the front page composer. The label stays for the field name. */
+  ring?: boolean;
 } & InputHTMLAttributes<HTMLInputElement>;
 
-export function SignInField({ label, error, id, inputClassName = "", ...inputProps }: SignInFieldProps) {
+export function SignInField({ label, error, id, inputClassName = "", ring = false, ...inputProps }: SignInFieldProps) {
+  const input = (
+    <input
+      {...inputProps}
+      id={id}
+      aria-invalid={error ? true : undefined}
+      className={
+        ring
+          ? `h-12 w-full rounded-[14px] border-0 bg-paper px-3.5 text-[16px] font-normal text-ink outline-none focus:outline-none focus:ring-0 ${inputClassName}`.trim()
+          : `h-11 rounded-[12px] border border-line-strong bg-paper px-3.5 text-[16px] font-normal text-ink outline-none focus:border-blue focus:shadow-focus ${inputClassName}`.trim()
+      }
+    />
+  );
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13.5px] font-semibold text-ink">
+      <label htmlFor={id} className={ring ? "sr-only" : "text-[13.5px] font-semibold text-ink"}>
         {label}
       </label>
-      <input
-        {...inputProps}
-        id={id}
-        aria-invalid={error ? true : undefined}
-        className={`h-11 rounded-[10px] border border-line-strong bg-paper px-3.5 text-[16px] font-normal text-ink outline-none focus:border-blue focus:shadow-focus ${inputClassName}`.trim()}
-      />
+      {ring ? <div className="ring-brand">{input}</div> : input}
       {error ? <SignInFieldError message={error} /> : null}
     </div>
   );

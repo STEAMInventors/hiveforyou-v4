@@ -1,0 +1,9 @@
+﻿node_modules/
+**/.next/
+**/out/
+**/coverage/
+**/ui-shots/
+**/playwright-report/
+**/test-results/
+packs/drafts/*/v0.4.0/
+packs/drafts/*/v0.5.0/

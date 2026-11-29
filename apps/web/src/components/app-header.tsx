@@ -142,7 +142,7 @@ export function AppHeader({
           >
             <span aria-hidden className="text-line-strong">/</span>
             <Link href={MY_HIVES_PATH} className="text-ink-3 no-underline hover:text-ink">
-              All hives
+              Your hives
             </Link>
             <span aria-hidden className="text-line-strong">/</span>
             <b className="truncate font-semibold text-ink">{workspace.hiveName}</b>

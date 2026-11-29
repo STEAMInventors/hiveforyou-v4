@@ -10,6 +10,11 @@ vi.mock("@/server/supabase/server-client", () => ({
   requireAuthenticatedUser: () => requireAuthenticatedUser(),
 }));
 
+const signedInLandingPath = vi.fn();
+vi.mock("@/server/hives/signed-in-landing", () => ({
+  signedInLandingPath: (...args: unknown[]) => signedInLandingPath(...args),
+}));
+
 describe("LandingPage", () => {
   let LandingPage: () => Promise<unknown>;
 
@@ -17,8 +22,19 @@ describe("LandingPage", () => {
     ({ default: LandingPage } = await import("./page"));
   }, 30_000);
 
-  it("redirects signed-in visitors to /hives", async () => {
-    requireAuthenticatedUser.mockResolvedValue({ ok: true });
+  it("redirects a signed-in visitor with hives to the latest hive board", async () => {
+    requireAuthenticatedUser.mockResolvedValue({ ok: true, userId: "user-1", client: {} });
+    signedInLandingPath.mockResolvedValue("/hives/hive-latest");
+    redirect.mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
+    await expect(LandingPage()).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalledWith("/hives/hive-latest");
+  });
+
+  it("redirects a signed-in visitor with no hives to the start screen", async () => {
+    requireAuthenticatedUser.mockResolvedValue({ ok: true, userId: "user-1", client: {} });
+    signedInLandingPath.mockResolvedValue("/hives");
     redirect.mockImplementation(() => {
       throw new Error("NEXT_REDIRECT");
     });

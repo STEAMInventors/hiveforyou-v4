@@ -27,7 +27,7 @@ describe("/sign-in page", () => {
       searchParams: Promise.resolve({ next: "https://evil.example" }),
     });
     render(ui);
-    const nextInput = screen.getByRole("button", { name: "Send code" }).closest("form")!
+    const nextInput = screen.getByRole("button", { name: "Email me a code" }).closest("form")!
       .querySelector<HTMLInputElement>('input[name="next"]');
     expect(nextInput?.value).toBe("/hives");
   });

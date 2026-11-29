@@ -50,8 +50,8 @@ type DocumentsTableProps = {
 export function DocumentsTable({ rows, unreadableIds, pageCountFor }: DocumentsTableProps) {
   const latest = latestChainPosition(rows);
   return (
-    <div className="overflow-x-auto" role="region" aria-label="Your documents" tabIndex={0}>
-      <table className="w-full min-w-[520px] border-collapse text-body" data-testid="documents-table">
+    <div className="max-w-full min-w-0 overflow-x-auto" role="region" aria-label="Your documents" tabIndex={0}>
+      <table className="w-full border-collapse text-[15px] leading-[1.45]" data-testid="documents-table">
         <thead>
           <tr>
             <th scope="col" className={HEAD}>
@@ -78,7 +78,7 @@ export function DocumentsTable({ rows, unreadableIds, pageCountFor }: DocumentsT
                   <DocumentCell id={row.id} />
                 </th>
                 <td className={`${CELL} ${role === UNREADABLE_ROLE ? "font-medium text-coral-deep" : "text-ink-2"}`}>{role}</td>
-                <td className={`${CELL} whitespace-nowrap font-brand text-ink-2`}>{formatDocumentDate(row.date) ?? "—"}</td>
+                <td className={`${CELL} font-brand text-ink-2`}>{formatDocumentDate(row.date) ?? "—"}</td>
                 <td className={`${CELL} text-right tabular-nums text-ink-2`}>{pages ?? "—"}</td>
               </tr>
             );

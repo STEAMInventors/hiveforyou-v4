@@ -1,0 +1,44 @@
+import type { ReactNode } from "react";
+
+/** Report paper: no outline, soft shadow. Phones 24/32, from 1024px 40/48. */
+export const REPORT_PAPER =
+  "min-w-0 rounded-[20px] bg-paper px-6 py-8 shadow-paper min-[1024px]:px-10 min-[1024px]:py-12 print:rounded-none print:bg-transparent print:px-0 print:py-0 print:shadow-none";
+
+/**
+ * Reading column up to 860px plus a 220px index, gap 40px, centred.
+ * From 1440px the reading column may grow to 920px.
+ */
+export const REPORT_GRID =
+  "mx-auto grid w-full min-w-0 max-w-[1120px] grid-cols-1 gap-6 min-[1024px]:grid-cols-[minmax(0,860px)_220px] min-[1024px]:justify-center min-[1024px]:gap-10 min-[1440px]:max-w-[1180px] min-[1440px]:grid-cols-[minmax(0,920px)_220px]";
+
+/** Body paragraphs: 17px / 1.65, measure 72 characters. Tables and cards stay full width. */
+export const REPORT_PROSE = "report-prose m-0 max-w-[72ch] text-[17px] leading-[1.65] text-ink [overflow-wrap:anywhere]";
+
+export const REPORT_HEADING =
+  "report-heading m-0 mb-3 font-brand text-[22px] font-semibold leading-[1.25] tracking-[-0.015em] text-ink";
+
+/** 48px between sections. */
+export const REPORT_SECTION = "report-section mt-12 flex min-w-0 flex-col first:mt-0";
+
+/** 16px between paragraphs and full-width blocks under a heading. */
+export const REPORT_STACK = "flex min-w-0 flex-col gap-4";
+
+/**
+ * Keeps the last word and its evidence chips on one line when they fit,
+ * so a chip does not sit alone on the next line.
+ */
+export function ReportSentence({ text, chips }: { text: string; chips?: ReactNode }) {
+  const trimmed = text.replace(/\s+$/g, "");
+  const splitAt = trimmed.lastIndexOf(" ");
+  const lead = splitAt > 0 ? trimmed.slice(0, splitAt) : "";
+  const tail = splitAt > 0 ? trimmed.slice(splitAt + 1) : trimmed;
+  return (
+    <>
+      {lead ? <>{lead} </> : null}
+      <span className="report-chip-tail inline-block max-w-full align-baseline">
+        {tail}
+        {chips ? <> {chips}</> : null}
+      </span>
+    </>
+  );
+}

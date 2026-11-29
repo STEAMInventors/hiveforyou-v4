@@ -206,9 +206,9 @@ function MessageRow({
     layout === "ask"
       ? mine
         ? "max-w-[min(100%,28rem)] rounded-[16px] rounded-br-[5px] bg-blue-wash px-3 py-2"
-        : "max-w-[min(100%,28rem)] rounded-[16px] rounded-bl-[5px] border border-line bg-mist px-3 py-2"
+        : "max-w-[min(100%,28rem)] rounded-[16px] rounded-bl-[5px] bg-mist px-3 py-2"
       : layout === "shared"
-        ? "rounded-[12px] border border-line bg-paper px-3 py-2.5"
+        ? "rounded-[12px] bg-mist px-3 py-2.5"
         : "";
   const content = (
     <>

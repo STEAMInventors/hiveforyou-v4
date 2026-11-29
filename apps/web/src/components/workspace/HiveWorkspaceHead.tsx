@@ -34,7 +34,7 @@ export function HiveWorkspaceHead({ hive, active, counts, assigneeLabel, assista
     <header className="hivehead flex flex-col gap-3 pb-1" data-testid="hive-workspace-head">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="m-0 font-brand text-[26px] font-semibold leading-tight text-ink">{hive.name}</h1>
+          <h1 className="m-0 font-brand text-title-sm font-semibold text-ink min-[760px]:text-title">{hive.name}</h1>
           <p className="m-0 mt-1 text-small text-ink-3">{subLine}</p>
         </div>
         {!wide && !showsFirmThreePane(hive) && ownHive ? (

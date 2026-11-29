@@ -25,6 +25,8 @@ import { MyHivesPanel } from "@/components/hives/MyHivesPanel";
 import { ClientHome } from "@/components/home/ClientHome";
 import { HiveHome } from "@/components/home/HiveHome";
 import { StudyReport } from "@/components/study/StudyReport";
+import { REPORT_PAPER } from "@/components/study/report-layout";
+
 import { GALLERY_REPORT_FIXTURE, GALLERY_REPORT_PRO_FIXTURE } from "../fixtures/gallery-report";
 import { AppShell } from "@/components/app-header";
 
@@ -48,8 +50,6 @@ import {
 import { MEDICAID_FINDINGS } from "../fixtures/findings-gallery";
 import { GalleryFrame } from "./GalleryFrame";
 import { GalleryComponents } from "./GalleryComponents";
-
-const REPORT_PAPER = "rounded-paper border border-line bg-paper px-8 py-10 shadow-paper sm:px-14 sm:py-12";
 
 function GalleryOmniCatalog() {
   const catalog = useMemo(() => {

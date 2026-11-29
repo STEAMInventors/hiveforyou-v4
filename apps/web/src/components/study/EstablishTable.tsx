@@ -45,8 +45,8 @@ export function EstablishTable({
   const showStateColumn = statusMode === "spine" || statusMode === "checklist";
   const stateColumnLabel = statusMode === "checklist" ? "Status" : "State";
   return (
-    <div className="overflow-x-auto" role="region" aria-label="What the documents show" tabIndex={0}>
-      <table className="w-full min-w-[560px] border-collapse text-body" data-testid="establish-table">
+    <div className="max-w-full min-w-0 overflow-x-auto" role="region" aria-label="What the documents show" tabIndex={0}>
+      <table className="w-full border-collapse text-[15px] leading-[1.45]" data-testid="establish-table">
         <thead>
           <tr>
             {showStateColumn ? (

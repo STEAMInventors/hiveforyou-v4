@@ -17,11 +17,7 @@ import { filledAuthButtons } from "./auth-test-helpers";
 import { SignInFlow } from "./SignInFlow";
 
 const TEST_EMAIL = "maya.rivera@example.test";
-const EMAIL_STEP_LEDE =
-  "Use your email. New here? We'll set up your account. No password needed.";
-
-const CREATE_ACCOUNT_LEDE =
-  "Enter your email and we'll send you a code. No password needed.";
+const EMAIL_STEP_LEDE = "We'll email you a 6-digit code. No password needed.";
 
 const mockedRequest = vi.mocked(requestSignInCodeAction);
 const mockedVerify = vi.mocked(verifySignInCodeAction);
@@ -48,9 +44,7 @@ async function goToCodeStep(
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: TEST_EMAIL } });
   fireEvent.submit(form);
   await waitFor(() => expect(screen.getByLabelText("Code from the email")).toBeTruthy());
-  await waitFor(() =>
-    expect(screen.getByText(/We sent a sign-in code to/)).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(/The code works for 10 minutes/)).toBeTruthy());
 }
 
 function hiddenValue(form: HTMLFormElement, name: string): string | undefined {
@@ -58,16 +52,17 @@ function hiddenValue(form: HTMLFormElement, name: string): string | undefined {
 }
 
 describe("SignInFlow", () => {
-  it("shows the email step with sign-in copy, the privacy line and Send code", () => {
+  it("shows the email step with the sign-in title, one sentence, and Email me a code", () => {
     render(<SignInFlow {...defaultFlowProps} />);
     expect(screen.getByTestId("hive-mark")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Sign in", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Sign in to HiveForYou", level: 1 })).toBeTruthy();
     expect(screen.getByText(EMAIL_STEP_LEDE)).toBeTruthy();
     expect(screen.getByLabelText("Email")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send code" })).toBeTruthy();
-    expect(
-      screen.getByText("No password to remember. Each hive is visible only to the people invited to it."),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Email me a code" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Privacy" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Terms" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Help" })).toBeTruthy();
+    expect(screen.queryByText(/No password to remember/)).toBeNull();
   });
 
   it("fills the email from a front-page prefill and leaves it editable", () => {
@@ -101,17 +96,16 @@ describe("SignInFlow", () => {
     expect(screen.getByRole("button", { name: /Send a new code/ }).className).not.toContain("bg-blue-deep");
   });
 
-  it('shows "Create your account" when new=1', () => {
+  it("keeps the same sign-in title when new=1", () => {
     render(<SignInFlow {...defaultFlowProps} createAccount />);
-    expect(screen.getByRole("heading", { name: "Create your account" })).toBeTruthy();
-    expect(screen.getByText(CREATE_ACCOUNT_LEDE)).toBeTruthy();
-    expect(screen.queryByText(EMAIL_STEP_LEDE)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Sign in to HiveForYou" })).toBeTruthy();
+    expect(screen.getByText(EMAIL_STEP_LEDE)).toBeTruthy();
   });
 
   it("keeps exactly one filled button on the email and code steps", async () => {
     const { unmount } = render(<SignInFlow {...defaultFlowProps} />);
     expect(filledAuthButtons()).toHaveLength(1);
-    expect(filledAuthButtons()[0]?.textContent).toBe("Send code");
+    expect(filledAuthButtons()[0]?.textContent).toBe("Email me a code");
     unmount();
 
     await goToCodeStep();
@@ -151,7 +145,7 @@ describe("SignInFlow", () => {
   it("keeps next, start, and new in hidden fields on the email and code steps", async () => {
     const next = "/hives/abc";
     render(<SignInFlow nextPath={next} startClients createAccount />);
-    const emailForm = screen.getByRole("button", { name: "Send code" }).closest("form")!;
+    const emailForm = screen.getByRole("button", { name: "Email me a code" }).closest("form")!;
     expect(hiddenValue(emailForm, "next")).toBe(next);
     expect(hiddenValue(emailForm, "start")).toBe("clients");
     expect(hiddenValue(emailForm, "new")).toBe("1");
@@ -175,20 +169,19 @@ describe("SignInFlow", () => {
 
   it("falls back to /hives for unsafe next paths in hidden fields", () => {
     render(<SignInFlow {...defaultFlowProps} nextPath="https://evil.example" />);
-    const emailForm = screen.getByRole("button", { name: "Send code" }).closest("form")!;
+    const emailForm = screen.getByRole("button", { name: "Email me a code" }).closest("form")!;
     expect(hiddenValue(emailForm, "next")).toBe("/hives");
 
     cleanup();
     render(<SignInFlow {...defaultFlowProps} nextPath="//evil.example" />);
-    const form = screen.getByRole("button", { name: "Send code" }).closest("form")!;
+    const form = screen.getByRole("button", { name: "Email me a code" }).closest("form")!;
     expect(hiddenValue(form, "next")).toBe("/hives");
   });
 
   describe("code step errors", () => {
-    const sharedCodeFailure = "That code didn't work. Check it, or send a new one.";
     const cases = [
-      { name: "wrong code", error: sharedCodeFailure },
-      { name: "expired code", error: sharedCodeFailure },
+      { name: "wrong code", error: "That code didn't work. Check it, or send a new one." },
+      { name: "expired code", error: "That code has expired. Send a new one." },
       {
         name: "too many attempts",
         error: "Too many attempts. Wait a few minutes and try again.",
@@ -217,14 +210,13 @@ describe("SignInFlow", () => {
         expect(screen.getByText(new RegExp(TEST_EMAIL.replace(".", "\\.")))).toBeTruthy();
         const verifyForm = screen.getByRole("button", { name: "Sign in" }).closest("form")!;
         expect(hiddenValue(verifyForm, "email")).toBe(TEST_EMAIL);
-        const field = codeInput.closest("div")!;
-        expect(within(field).getByRole("alert").textContent).toBe(error);
+        expect(screen.getByRole("alert").textContent).toBe(error);
         expect(document.activeElement).toBe(codeInput);
       });
     }
   });
 
-  it("disables resend for 60 seconds, then resubmits via requestSignInCodeAction", async () => {
+  it("disables resend for 30 seconds, then resubmits via requestSignInCodeAction", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       mockedRequest.mockResolvedValue({ step: "code", email: TEST_EMAIL, next: "/hives" });
@@ -235,9 +227,9 @@ describe("SignInFlow", () => {
 
       const resend = screen.getByRole("button", { name: /Send a new code/ });
       expect(resend.hasAttribute("disabled")).toBe(true);
-      expect(resend.textContent).toMatch(/\(60s\)/);
+      expect(resend.textContent).toMatch(/\(30s\)/);
 
-      await vi.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(30_000);
 
       await waitFor(() => {
         const enabled = screen.getByRole("button", { name: "Send a new code" });
@@ -257,7 +249,7 @@ describe("SignInFlow", () => {
   it('returns to the email step with the address filled when choosing "Use a different email"', async () => {
     await goToCodeStep();
     fireEvent.click(screen.getByRole("button", { name: "Use a different email" }));
-    expect(screen.getByRole("heading", { name: "Sign in", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Sign in to HiveForYou", level: 1 })).toBeTruthy();
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe(TEST_EMAIL);
   });
 });

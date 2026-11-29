@@ -7,7 +7,7 @@ import { SignInShell } from "./SignInShell";
 afterEach(cleanup);
 
 describe("SignInShell column layout (default)", () => {
-  it("has the signed-out bar, one 400px column and no about aside", () => {
+  it("has the signed-out bar, one 420px column and no about aside", () => {
     render(
       <SignInShell>
         <p>Form body</p>
@@ -16,7 +16,7 @@ describe("SignInShell column layout (default)", () => {
     expect(screen.getByTestId("signed-out-bar")).toBeTruthy();
     expect(screen.queryByRole("complementary", { name: "About HiveForYou", hidden: true })).toBeNull();
     const main = screen.getByRole("main");
-    expect(main.className).toContain("max-w-[400px]");
+    expect(main.className).toContain("max-w-[420px]");
     expect(within(main).getByText("Form body")).toBeTruthy();
   });
 

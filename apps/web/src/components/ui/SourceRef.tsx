@@ -30,23 +30,34 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
       </span>
     </>
   );
+  const printLabel = (
+    <span className="source-ref-print hidden">
+      ({display} · p.{chip.pageNumber})
+    </span>
+  );
   if (inert) {
     return (
-      <span className={REF_CLASS} title={fullTitle} data-testid="source-ref">
-        {body}
+      <span className="inline-flex max-w-full align-baseline" data-testid="source-ref">
+        <span className={`${REF_CLASS} source-ref-screen`} title={fullTitle}>
+          {body}
+        </span>
+        {printLabel}
       </span>
     );
   }
   return (
-    <button
-      type="button"
-      className={`${REF_CLASS} hover:border-blue hover:bg-blue-wash hover:text-blue-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue`}
-      title={fullTitle}
-      aria-label={`Open ${fullLabel}, page ${chip.pageNumber}`}
-      data-testid="source-ref"
-      onClick={(event) => viewer.open(chip, event.currentTarget)}
-    >
-      {body}
-    </button>
+    <span className="inline-flex max-w-full align-baseline">
+      <button
+        type="button"
+        className={`${REF_CLASS} source-ref-screen hover:border-blue hover:bg-blue-wash hover:text-blue-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue`}
+        title={fullTitle}
+        aria-label={`Open ${fullLabel}, page ${chip.pageNumber}`}
+        data-testid="source-ref"
+        onClick={(event) => viewer.open(chip, event.currentTarget)}
+      >
+        {body}
+      </button>
+      {printLabel}
+    </span>
   );
 }

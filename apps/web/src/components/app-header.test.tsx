@@ -66,7 +66,7 @@ describe("AppHeader", () => {
     pathname = `/hives/${HIVE_ID}/documents`;
     render(<AppHeader workspace={{ hiveId: HIVE_ID, hiveName: "Widget batch review", staffView: true }} account={account} />);
     const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(crumb.textContent).toContain("All hives");
+    expect(crumb.textContent).toContain("Your hives");
     expect(crumb.textContent).toContain("Widget batch review");
   });
 
@@ -123,7 +123,7 @@ describe("AppHeader", () => {
     expect(screen.getByTestId("omni")).toBeTruthy();
   });
 
-  it("puts All hives in the breadcrumb, not a filled button", () => {
+  it("puts Your hives in the breadcrumb, not a filled button", () => {
     pathname = `/hives/${HIVE_ID}/board`;
     render(
       <AppHeader
@@ -138,7 +138,7 @@ describe("AppHeader", () => {
         account={account}
       />,
     );
-    const link = screen.getByRole("link", { name: "All hives" });
+    const link = screen.getByRole("link", { name: "Your hives" });
     expect(link.getAttribute("href")).toBe("/hives");
     expect(link.className).not.toMatch(/\bbg-blue-deep/);
     expect(screen.queryByTestId("header-all-hives")).toBeNull();

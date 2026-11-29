@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 export type WorkspaceSurfaceTone = "blue" | "mist" | "paper";
 
 const HEADER: Record<WorkspaceSurfaceTone, string> = {
-  blue: "border-b border-line bg-blue-wash",
-  mist: "border-b border-line bg-mist",
-  paper: "border-b border-line bg-paper",
+  blue: "bg-paper",
+  mist: "bg-paper",
+  paper: "bg-paper",
 };
 
 /** A bordered workspace panel with one tinted header. */
@@ -31,7 +31,7 @@ export function WorkspaceSurface({
   return (
     <section
       data-testid={testId}
-      className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[12px] border border-line bg-paper ${className}`.trim()}
+      className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[20px] bg-paper shadow-paper ${className}`.trim()}
     >
       <header className={`shrink-0 px-3.5 py-2.5 ${HEADER[tone]}`}>
         <div className="flex items-baseline justify-between gap-3">

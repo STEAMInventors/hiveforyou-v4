@@ -225,10 +225,10 @@ describe("HiveHomeSidePanel", () => {
       );
 
       const aside = screen.getByTestId("hive-home-side-panel");
-      expect(aside.className).toContain("min-[1100px]:sticky");
-      expect(aside.className).toContain("min-[1100px]:self-start");
-      expect(aside.className).toContain("min-[1100px]:overflow-hidden");
-      expect(aside.className).toContain("min-[1100px]:h-[calc(100dvh-13rem)]");
+      expect(aside.className).toContain("min-[1024px]:sticky");
+      expect(aside.className).toContain("min-[1024px]:self-start");
+      expect(aside.className).toContain("min-[1024px]:overflow-hidden");
+      expect(aside.className).toContain("min-[1024px]:h-[calc(100dvh-13rem)]");
 
       const chat = screen.getByTestId("ask-chat");
       expect(chat.className).toContain("overflow-hidden");

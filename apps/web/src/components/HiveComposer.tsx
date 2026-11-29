@@ -82,31 +82,33 @@ export function HiveComposer({
         }}
       >
         <div className={`ring-brand w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : ""}`} data-front-start>
-          <div className="flex min-h-14 items-center gap-2.5 rounded-[14px] bg-paper py-1.5 pl-[18px] pr-1.5">
+          <div className="flex flex-col gap-2 rounded-[14px] bg-paper py-3 pl-[18px] pr-1.5">
             <label htmlFor={inputId} className="sr-only">
               Describe your situation
             </label>
-            <input
+            <textarea
               id={inputId}
-              type="text"
+              rows={4}
               required
               value={intentText}
               maxLength={INTENT_TEXT_MAX_LENGTH}
               aria-invalid={intentError ? true : undefined}
               aria-describedby={describedBy || undefined}
-              className="min-h-11 min-w-0 flex-1 border-0 bg-transparent p-0 text-[16px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-0 focus-visible:outline-none"
+              className="min-h-[96px] w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-0 focus-visible:outline-none"
               placeholder="Describe your situation, then add whatever documents you have"
               onChange={(event) => onIntentTextChange(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();
                   event.currentTarget.form?.requestSubmit();
                 }
               }}
             />
-            <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
-              Start
-            </button>
+            <div className="flex justify-end">
+              <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
+                Start
+              </button>
+            </div>
           </div>
         </div>
         <SelectedFileChips files={files} onRemove={onRemoveFile} busy={busy} />

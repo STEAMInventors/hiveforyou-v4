@@ -16,6 +16,7 @@ import { HiveBoardMessaging } from "@/components/hives/HiveBoardMessaging";
 import { HiveBoardPeople } from "@/components/hives/HiveBoardPeople";
 import { MyWorkPanel } from "@/components/hives/MyWorkPanel";
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
+import { BoardStateBar } from "@/components/home/BoardStateBar";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
@@ -36,7 +37,7 @@ const STUDY_LINK =
 
 function CaseIndicator({ label, value, status }: { label: string; value: string; status: ReactNode }) {
   return (
-    <div className="border-b border-line px-3.5 py-3 last:border-b-0 min-[760px]:border-b-0 min-[760px]:border-r min-[760px]:last:border-r-0">
+    <div className="px-1 py-3">
       <p className="m-0 text-meta font-semibold text-ink-3">{label}</p>
       <p className="m-0 mt-1 font-brand text-[22px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
         {value}
@@ -138,11 +139,20 @@ export function PersonalHiveBoard({
       ) : null}
 
       <section
-        className="overflow-hidden rounded-[12px] border border-line bg-paper"
+        className="rounded-[20px] bg-paper p-5 shadow-paper sm:p-6"
         data-testid="personal-case-summary"
       >
         {summary ? (
-          <div className="grid grid-cols-1 min-[760px]:grid-cols-3">
+          <div className="flex flex-col gap-4">
+            <BoardStateBar
+              counts={{
+                needs: summary.toReview,
+                changed: 0,
+                missing: summary.stillToCome,
+                checked: summary.documentsIn,
+              }}
+            />
+          <div className="grid grid-cols-1 gap-2 min-[760px]:grid-cols-3">
             <CaseIndicator
               label="Documents"
               value={String(summary.documentsIn)}
@@ -189,6 +199,7 @@ export function PersonalHiveBoard({
                 )
               }
             />
+          </div>
           </div>
         ) : (
           <p className="m-0 px-3.5 py-3 text-body text-ink-2">The case summary could not be loaded.</p>

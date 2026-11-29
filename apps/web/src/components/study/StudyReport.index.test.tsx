@@ -39,17 +39,28 @@ describe("StudyReport index and header", () => {
       />,
     );
     const root = container.querySelector("[data-testid='study-view']");
-    expect(root?.className).toContain("lg:grid-cols-[minmax(0,1fr)_240px]");
+    expect(root?.className).toContain("min-[1024px]:grid-cols-[minmax(0,860px)_220px]");
+    expect(root?.className).toContain("min-[1440px]:grid-cols-[minmax(0,920px)_220px]");
     const disclosure = screen.getByTestId("report-index-disclosure");
     const index = screen.getByTestId("report-index");
-    expect(disclosure.className).toContain("lg:hidden");
-    expect(index.className).toContain("lg:sticky");
-    expect(index.className).toContain("lg:top-[88px]");
+    expect(disclosure.className).toContain("min-[1024px]:hidden");
+    expect(disclosure.className).toContain("no-print");
+    expect(index.className).toContain("min-[1024px]:sticky");
+    expect(index.className).toContain("no-print");
     const body = root?.lastElementChild;
     expect(disclosure.compareDocumentPosition(body!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(index.compareDocumentPosition(body!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.queryByTestId("pack-reviewed-with")).toBeNull();
     expect(screen.getByTestId("report-header").textContent).not.toContain("draft");
     expect(screen.getByTestId("report-header").textContent).not.toContain("Example pack");
+
+    const printHeader = screen.getByTestId("report-print-header");
+    expect(printHeader.querySelector("[data-testid='hive-mark']")).toBeTruthy();
+    expect(printHeader.textContent).toContain("HiveForYou");
+    expect(screen.getByTestId("report-print-footer").textContent).toMatch(
+      /Prepared with HiveForYou · hiveforyou\.com · Printed /,
+    );
+    expect(container.querySelector("[data-testid='hive-left-menu']")).toBeNull();
+    expect(container.querySelector("nav.side, [data-testid='hive-menu']")).toBeNull();
   });
 });

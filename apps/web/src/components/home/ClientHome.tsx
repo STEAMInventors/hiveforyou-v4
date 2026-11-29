@@ -45,6 +45,7 @@ import {
 } from "@/lib/omni-catalog-build";
 
 import { askSuggestions } from "./ask-suggestions";
+import { BoardStateBar } from "./BoardStateBar";
 import {
   clientHomeLeadSentence,
   clientHomeOlderStudyLine,
@@ -206,10 +207,20 @@ function ClientHomeBody(props: ClientHomeProps) {
         </div>
       </div>
 
-      <h1 className="m-0 mt-[22px] font-brand text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink">
+      <h1 className="m-0 mt-[22px] font-brand text-title-sm font-semibold text-ink min-[760px]:text-title">
         {hiveTitle}
       </h1>
       <p className="m-0 mt-1.5 text-[15px] text-ink-2">{lead}</p>
+      <div className="mt-4">
+        <BoardStateBar
+          counts={{
+            needs: openItems.length,
+            changed: 0,
+            missing: missingCount,
+            checked: progress?.in ?? 0,
+          }}
+        />
+      </div>
 
       {progress && progress.total > 0 ? (
         <ProgressMeter received={progress.in} total={progress.total} fullWidth labelled />
@@ -220,7 +231,7 @@ function ClientHomeBody(props: ClientHomeProps) {
           <button
             type="button"
             data-testid="client-home-ask"
-            className="flex h-[52px] w-full items-center gap-2.5 rounded-[14px] border border-line-strong bg-paper px-3.5 text-left text-[15px] text-ink-2 shadow-lift hover:border-ink-3"
+            className="flex h-[52px] w-full items-center gap-2.5 rounded-[20px] bg-paper px-3.5 text-left text-[15px] text-ink-2 shadow-paper"
             onClick={() => chat.openChat()}
           >
             <Avatar person={{ id: "ai", name: assistantName, kind: "assistant" }} size="chat" />
@@ -232,7 +243,7 @@ function ClientHomeBody(props: ClientHomeProps) {
                 <button
                   key={text}
                   type="button"
-                  className="inline-flex h-10 items-center rounded-[9px] border border-line bg-paper px-3 text-left text-[13px] text-ink hover:bg-blue-wash min-[760px]:h-8"
+                  className="inline-flex h-10 items-center rounded-[7px] bg-paper px-3 text-left text-[13px] text-ink shadow-rest hover:bg-hover min-[760px]:h-8"
                   onClick={() => chat.openChat({ send: text })}
                 >
                   {text}
