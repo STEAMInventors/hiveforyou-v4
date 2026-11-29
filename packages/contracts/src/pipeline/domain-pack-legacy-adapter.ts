@@ -4,7 +4,8 @@
  * domainPackToLegacyPack copies a JSON source onto the Pack shape canonicalize and write already read.
  */
 import { PACK_CALCULATION_OPERATORS, PACK_REPORT_BLOCKS, DOMAIN_PACK_SOURCE_SCHEMA, type DomainPackSource, type PackDefinition, type PackOwner } from "./domain-pack-source";
-import { PACK_SCHEMA, type Pack, type PackAudience, type PackBriefObjective, type PackReportTemplate } from "./pack-contracts";
+import { normalizeGapHolderType } from "./canonical-gap-holders";
+import { PACK_SCHEMA, type Pack, type PackAudience, type PackBriefObjective, type PackReportBlockRef, type PackReportTemplate } from "./pack-contracts";
 
 const slug = (raw: string): string =>
   raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -212,6 +213,37 @@ function stringRows(rows: unknown): string[][] {
   return out;
 }
 
+/**
+ * `block <name> (<args>)` in a section template, when `<name>` is one of that section's blocks.
+ * A parenthetical that contains ":" is a pack id, not arguments.
+ */
+export function blockArgsFromTemplate(template: string, blockNames: readonly string[]): Map<string, string[]> {
+  const allowed = new Set(blockNames.map((name) => name.trim().toLowerCase()).filter((name) => name !== ""));
+  const found = new Map<string, string[]>();
+  const pattern = /block\s+([A-Za-z_]+)\s*\(([^)]*)\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(template)) !== null) {
+    const name = match[1]!.toLowerCase();
+    if (!allowed.has(name) || found.has(name) || match[2]!.includes(":")) continue;
+    found.set(
+      name,
+      match[2]!
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part !== ""),
+    );
+  }
+  return found;
+}
+
+function sectionBlocks(names: readonly string[], template: string): PackReportBlockRef[] {
+  const args = blockArgsFromTemplate(template, names);
+  return names.map((name) => ({
+    name: text(name),
+    args: args.get(text(name).toLowerCase()) ?? [],
+  }));
+}
+
 function reportOf(
   definition: Extract<PackDefinition, { kind: "report" }>,
   definedQuestionIds: ReadonlySet<string>,
@@ -226,7 +258,7 @@ function reportOf(
     sections: definition.sections.map((section, index) => ({
       order: index + 1,
       heading: text(section.heading),
-      blocks: (section.blocks ?? []).map((name) => ({ name: text(name), args: [] })),
+      blocks: sectionBlocks(section.blocks ?? [], section.templateDescription ?? ""),
       narrative: section.templateDescription ?? null,
       questionIds: questionIdsIn(section.templateDescription, definedQuestionIds),
       builtFromRaw: "",
@@ -390,15 +422,17 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
         break;
       case "document": {
         const aliases = (definition.aliases ?? []).map((alias) => text(alias).trim()).filter((alias) => alias !== "");
-        const plainLabel = text((definition as { plainLabel?: string }).plainLabel);
+        const plainLabel = text(definition.plainLabel);
         const alsoCalled = plainLabel === "" && aliases.length > 0 ? ` (also called: ${aliases.join(", ")})` : "";
         const record = definition as unknown as Record<string, unknown>;
+        const holder = text(definition.holder);
+        const holderType = normalizeGapHolderType(definition.holderType);
         documentsUsuallyNeeded.push({
           document: `${text(definition.label)}${alsoCalled}`,
           ...(plainLabel !== "" ? { plainLabel } : {}),
           ...(aliases.length > 0 ? { aliases } : {}),
-          holder: "",
-          holderType: null,
+          holder,
+          holderType,
           when: text(definition.timingDescription),
           appliesWhen: textOrNull(definition.applicabilityDescription) ?? textOrNull(record.conditionDescription),
           gapKind: "REQUESTABLE_DOCUMENT",

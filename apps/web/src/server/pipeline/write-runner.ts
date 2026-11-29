@@ -14,11 +14,14 @@ import {
   V5_CLIENT_TASK_TIMEOUT_MS,
   buildStudyView,
   enforcePackWriteOrder,
+  applyReadingGradeRewrites,
   formatReadingGradeLog,
+  offendingReadingSentences,
   packWriteInput,
   readingGrade,
   parseWriteOutput,
   stripCustomerCheckAuthority,
+  type WriteSection,
 } from "@hiveforyou/contracts";
 
 import { emitStructuredEvent } from "@/server/observability/logger";
@@ -326,25 +329,204 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
         }))
       : packOrdered.sections;
   const writeOutput = { ...packOrdered, sections };
-  const grades = writeOutput.sections.map((section) =>
-    readingGrade(section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)).join(" ")),
-  );
-  emitStructuredEvent({
-    eventName: "pipeline.write.reading_grade",
-    severity: "INFO",
-    timestamp: new Date().toISOString(),
-    component: "pipeline",
-    operation: "write",
-    stage: "WRITE",
+  const targetGrade = (packAudience === "customer" ? pack?.customerReport : pack?.professionalReport)?.readingGrade;
+  const graded = await enforceReadingGrade({
+    sections: writeOutput.sections,
+    targetGrade: typeof targetGrade === "number" ? targetGrade : null,
+    prompt,
+    payload,
+    calls,
+    planner: input.planner,
     correlationId: input.correlationId,
     audience: packAudience,
-    diagnosticField: formatReadingGradeLog(grades),
+    runId: input.runId,
+    deadlineMs: input.deadlineMs,
+    resolvePlannerTimeoutMs: input.resolvePlannerTimeoutMs,
+    clock: input.clock,
   });
+  const gradedOutput = { ...writeOutput, sections: graded.sections };
   const context: StudyViewContext = {
     ...(input.studyViewContext ?? {}),
     ...(input.intent.trim() !== "" ? { intent: input.intent.trim() } : {}),
     ...(pack && !pack.briefOnly ? { pack, reportAudience: packAudience } : {}),
   };
-  const { view, drops } = buildStudyView(input.canonicalStudy, writeOutput, input.facts, outcome.malformed, context);
+  const { view, drops } = buildStudyView(input.canonicalStudy, gradedOutput, input.facts, outcome.malformed, context);
+  if ((drops.documentRequestSentencesDropped ?? 0) > 0) {
+    emitStructuredEvent({
+      eventName: "pipeline.write.document_request_narrative",
+      severity: "INFO",
+      timestamp: new Date().toISOString(),
+      component: "pipeline",
+      operation: "write",
+      stage: "WRITE",
+      correlationId: input.correlationId,
+      audience: packAudience,
+      outputCount: drops.documentRequestSentencesDropped,
+    });
+  }
   return { ok: true, view, drops, malformed: outcome.malformed, calls };
+}
+
+function sectionSentences(sections: readonly WriteSection[]) {
+  return sections.map((section) => ({
+    heading: section.heading,
+    sentences: section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => ({ text: sentence.text, factIds: [...sentence.factIds] }))),
+  }));
+}
+
+function sectionsFromFlat(
+  original: readonly WriteSection[],
+  flat: readonly { heading: string; sentences: { text: string; factIds: string[] }[] }[],
+): WriteSection[] {
+  return original.map((section, sectionIndex) => {
+    const sentences = flat[sectionIndex]?.sentences ?? [];
+    let cursor = 0;
+    return {
+      ...section,
+      paragraphs: section.paragraphs.map((paragraph) => ({
+        sentences: paragraph.sentences.map((sentence) => {
+          const next = sentences[cursor] ?? sentence;
+          cursor += 1;
+          return { ...sentence, text: next.text, factIds: [...next.factIds] };
+        }),
+      })),
+    };
+  });
+}
+
+function readingGradeField(sections: readonly WriteSection[], rewritten: number, kept: number, when: "before" | "after"): string {
+  const grades = sections.map((section) =>
+    readingGrade(section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)).join(" ")),
+  );
+  return `${when},${formatReadingGradeLog(grades)},rewritten:${rewritten},kept:${kept}`;
+}
+
+const REWRITE_INSTRUCTION =
+  "Rewrite only these sentences at the target grade. Keep the meaning, every value and the factIds exactly.";
+
+async function enforceReadingGrade(input: {
+  sections: readonly WriteSection[];
+  targetGrade: number | null;
+  prompt: WritePrompt;
+  payload: Record<string, unknown>;
+  calls: WriteCallRecord[];
+  planner: WriteStudyInput["planner"];
+  correlationId: string;
+  audience: "customer" | "professional";
+  runId: string;
+  deadlineMs?: number;
+  resolvePlannerTimeoutMs?: () => number | "expired";
+  clock?: () => number;
+}): Promise<{ sections: WriteSection[] }> {
+  const log = (sections: readonly WriteSection[], rewritten: number, kept: number, when: "before" | "after") => {
+    emitStructuredEvent({
+      eventName: "pipeline.write.reading_grade",
+      severity: "INFO",
+      timestamp: new Date().toISOString(),
+      component: "pipeline",
+      operation: "write",
+      stage: "WRITE",
+      correlationId: input.correlationId,
+      audience: input.audience,
+      diagnosticField: readingGradeField(sections, rewritten, kept, when),
+    });
+  };
+  if (input.targetGrade == null) {
+    log(input.sections, 0, 0, "before");
+    return { sections: [...input.sections] };
+  }
+  const flat = sectionSentences(input.sections);
+  const offending = offendingReadingSentences(flat, input.targetGrade);
+  log(input.sections, 0, offending.length, "before");
+  if (offending.length === 0) return { sections: [...input.sections] };
+  const started = (input.clock ?? Date.now)();
+  const timeoutMs = plannerCallTimeoutMs(input);
+  if (timeoutMs === "expired") {
+    log(input.sections, 0, offending.length, "after");
+    return { sections: [...input.sections] };
+  }
+  try {
+    const completion = await callPlanner(input.planner, {
+      prompt: input.prompt,
+      userPayload: {
+        ...input.payload,
+        sections: input.sections,
+        rewrite: { targetGrade: input.targetGrade, sentences: offending },
+        instruction: REWRITE_INSTRUCTION,
+      },
+      correlationId: input.correlationId,
+      processingRunId: input.runId,
+      ...(timeoutMs === "default" ? {} : { timeoutMs }),
+    });
+    input.calls.push({
+      attempt: 1,
+      outcome: "ok",
+      inputTokens: completion.usage.promptTokens,
+      outputTokens: completion.usage.completionTokens,
+      latencyMs: completion.latencyMs,
+      roundTripMs: completion.roundTripMs,
+      finishReason: completion.finishReason,
+      modelAlias: completion.modelAlias,
+      resolvedModel: completion.resolvedModel,
+      errorCode: null,
+      diagnosticReason: "reading_grade_rewrite",
+    });
+    const parsed = parseRewriteSentences(completion.contentJson);
+    const applied = applyReadingGradeRewrites(flat, parsed, input.targetGrade);
+    const sections = sectionsFromFlat(input.sections, applied.sections);
+    log(sections, applied.rewritten, applied.kept, "after");
+    return { sections };
+  } catch {
+    input.calls.push({
+      attempt: 1,
+      outcome: "failed",
+      inputTokens: null,
+      outputTokens: null,
+      latencyMs: null,
+      roundTripMs: Math.max(0, (input.clock ?? Date.now)() - started),
+      finishReason: null,
+      modelAlias: null,
+      resolvedModel: null,
+      errorCode: null,
+      diagnosticReason: "reading_grade_rewrite",
+    });
+    log(input.sections, 0, offending.length, "after");
+    return { sections: [...input.sections] };
+  }
+}
+
+function parseRewriteSentences(content: unknown): { sectionHeading: string; index: number; text: string; factIds: string[] }[] {
+  if (!content || typeof content !== "object") return [];
+  const record = content as Record<string, unknown>;
+  const rewrite = record.rewrite;
+  const fromRewrite =
+    rewrite && typeof rewrite === "object" && Array.isArray((rewrite as { sentences?: unknown }).sentences)
+      ? (rewrite as { sentences: unknown[] }).sentences
+      : Array.isArray(record.sentences)
+        ? record.sentences
+        : [];
+  const direct = fromRewrite.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const text = typeof row.text === "string" ? row.text : "";
+    const sectionHeading = typeof row.sectionHeading === "string" ? row.sectionHeading : "";
+    const index = typeof row.index === "number" ? row.index : -1;
+    const factIds = Array.isArray(row.factIds) ? row.factIds.filter((id): id is string => typeof id === "string") : [];
+    if (text === "" || sectionHeading === "" || index < 0) return [];
+    return [{ sectionHeading, index, text, factIds }];
+  });
+  if (direct.length > 0) return direct;
+  const parsed = parseWriteOutput(content);
+  if (!parsed.ok) return [];
+  return parsed.value.sections.flatMap((section) => {
+    let index = 0;
+    return section.paragraphs.flatMap((paragraph) =>
+      paragraph.sentences.map((sentence) => ({
+        sectionHeading: section.heading,
+        index: index++,
+        text: sentence.text,
+        factIds: [...sentence.factIds],
+      })),
+    );
+  });
 }

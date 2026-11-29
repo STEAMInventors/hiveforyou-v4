@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { QUIET_LINK_CLASS } from "@/components/button-classes";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
+import { hiveStudyPath } from "@/lib/hive-routes";
 
 import { StudyReport } from "./StudyReport";
 import type { StudyWorkspaceSurface } from "./study-surface";
@@ -64,11 +64,11 @@ export function StudyView({
           reports stay.
         </p>
         <Link
-          href={`${hiveDocumentsPath(hiveId)}#rebuild-study-button`}
+          href={hiveStudyPath(hiveId)}
           className={QUIET_LINK_CLASS}
           data-testid="study-legacy-rebuild"
         >
-          Rebuild the study from Documents
+          Open the Study page to rebuild.
         </Link>
       </section>
     );
@@ -83,11 +83,11 @@ export function StudyView({
           happening.
         </p>
         <Link
-          href={`${hiveDocumentsPath(hiveId)}#rebuild-study-button`}
+          href={hiveStudyPath(hiveId)}
           className={QUIET_LINK_CLASS}
           data-testid="study-view-retry-documents"
         >
-          Rebuild the study from Documents
+          Open the Study page to rebuild.
         </Link>
       </section>
     );

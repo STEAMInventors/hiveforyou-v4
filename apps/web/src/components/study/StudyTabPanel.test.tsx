@@ -12,7 +12,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read-progress";
-import { STUDY_TAB_REBUILD_HINT } from "@/components/hives/study-preparation-progress";
 import { bankruptcyC13StudyOnlyFixture } from "./fixtures/bankruptcy-c13";
 import { StudyTabPanel } from "./StudyTabPanel";
 
@@ -150,10 +149,12 @@ describe("StudyTabPanel", () => {
         revisionNumber={3}
         coverageGaps={fixture.coverageGaps}
         documentPages={fixture.documentPages}
+        rebuildReasons={["DOCUMENTS_CHANGED"]}
+        documentChangeCount={2}
       />,
     );
     await screen.findByTestId("study-tab-rebuild-button");
-    expect(screen.getByText(STUDY_TAB_REBUILD_HINT)).toBeTruthy();
+    expect(screen.getByTestId("study-tab-rebuild-line").textContent).toContain("2 documents changed since this study");
     expect(screen.getByTestId("report-header").textContent).toContain("From study revision 3");
   });
 
@@ -167,6 +168,7 @@ describe("StudyTabPanel", () => {
         revisionNumber={3}
         coverageGaps={fixture.coverageGaps}
         documentPages={fixture.documentPages}
+        rebuildReasons={["ENGINE_UPDATED"]}
       />,
     );
     const button = await screen.findByTestId("study-tab-rebuild-button");
@@ -179,7 +181,7 @@ describe("StudyTabPanel", () => {
     expect(within(dialog).getByRole("heading", { name: "Getting ready…" })).toBeTruthy();
   });
 
-  it("disables Rebuild study while a preparation run is active", async () => {
+  it("replaces Rebuild study with the progress line while a preparation run is active", async () => {
     server.runStatus = "INVESTIGATING";
     render(
       <StudyTabPanel
@@ -190,10 +192,11 @@ describe("StudyTabPanel", () => {
         revisionNumber={3}
         coverageGaps={fixture.coverageGaps}
         documentPages={fixture.documentPages}
+        rebuildReasons={["DOCUMENTS_CHANGED"]}
       />,
     );
-    const button = await screen.findByTestId("study-tab-rebuild-button");
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByTestId("study-tab-rebuild-progress")).toBeTruthy();
+    expect(screen.queryByTestId("study-tab-rebuild-button")).toBeNull();
   });
 
   it("shows Rebuild study enabled after a failed preparation run", async () => {
@@ -207,18 +210,15 @@ describe("StudyTabPanel", () => {
         revisionNumber={3}
         coverageGaps={fixture.coverageGaps}
         documentPages={fixture.documentPages}
+        rebuildReasons={["LAST_FAILED"]}
       />,
     );
     const button = await screen.findByTestId("study-tab-rebuild-button");
     expect((button as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByText(STUDY_TAB_REBUILD_HINT)).toBeTruthy();
+    expect(screen.getByTestId("study-tab-rebuild-line").textContent).toContain("The last reading did not finish");
   });
 
-  it("shows a disabled Rebuild study with hint while preparation state is loading", () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => new Promise(() => undefined)),
-    );
+  it("hides Rebuild study when the accepted study is up to date", () => {
     render(
       <StudyTabPanel
         hiveId={HIVE_ID}
@@ -230,9 +230,8 @@ describe("StudyTabPanel", () => {
         documentPages={fixture.documentPages}
       />,
     );
-    const button = screen.getByTestId("study-tab-rebuild-button");
-    expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("Loading rebuild options…")).toBeTruthy();
+    expect(screen.queryByTestId("study-tab-rebuild-button")).toBeNull();
+    expect(screen.getByTestId("study-tab-rebuild-line").textContent).toContain("This study is up to date with your documents.");
   });
 
   it("shows a disabled Rebuild study when client state lacks studyRevision", async () => {
@@ -256,9 +255,8 @@ describe("StudyTabPanel", () => {
         documentPages={fixture.documentPages}
       />,
     );
-    const button = await screen.findByTestId("study-tab-rebuild-button");
-    expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("Analyze first. Rebuild starts a new revision after a study has been accepted.")).toBeTruthy();
+    expect(screen.queryByTestId("study-tab-rebuild-button")).toBeNull();
+    expect(screen.getByTestId("study-tab-rebuild-line").textContent).toContain("This study is up to date with your documents.");
   });
 
   it("refreshes the page while a run is active", async () => {
@@ -274,7 +272,7 @@ describe("StudyTabPanel", () => {
         documentPages={fixture.documentPages}
       />,
     );
-    await screen.findByText("A study is already running.");
+    await screen.findByTestId("study-tab-rebuild-progress");
     for (let attempt = 0; attempt < 5 && routerMock.refresh.mock.calls.length === 0; attempt += 1) {
       await act(async () => {
         await Promise.resolve();
@@ -284,7 +282,7 @@ describe("StudyTabPanel", () => {
     expect(routerMock.refresh).toHaveBeenCalled();
   });
 
-  it("hides the new study engine from a viewer who is not the Hive owner", async () => {
+  it("keeps a single Rebuild study control", async () => {
     render(
       <StudyTabPanel
         hiveId={HIVE_ID}
@@ -294,30 +292,13 @@ describe("StudyTabPanel", () => {
         revisionNumber={3}
         coverageGaps={fixture.coverageGaps}
         documentPages={fixture.documentPages}
+        rebuildReasons={["PACK_UPDATED"]}
+        viewerIsOwner
       />,
     );
     await screen.findByTestId("study-tab-rebuild-button");
     expect(screen.queryByTestId("study-tab-rebuild-pack-guided-button")).toBeNull();
-  });
-
-  it("posts the new study engine for the Hive owner without an environment flag", async () => {
-    render(
-      <StudyTabPanel
-        hiveId={HIVE_ID}
-        revisionFormat="canonical-study-1"
-        view={fixture.view}
-        sources={fixture.sources}
-        revisionNumber={3}
-        coverageGaps={fixture.coverageGaps}
-        documentPages={fixture.documentPages}
-        viewerIsOwner
-      />,
-    );
-    const button = await screen.findByTestId("study-tab-rebuild-pack-guided-button");
-    await act(async () => {
-      fireEvent.click(button);
-    });
-    expect(server.rebuildPosts).toHaveLength(1);
-    expect(server.rebuildPosts[0]?.studyEngine).toBe("pack-guided");
+    expect(screen.queryByTestId("study-tab-rebuild-without-checklist-button")).toBeNull();
+    expect(screen.getByTestId("study-tab-rebuild-line").textContent).toContain("A newer version of the review guide is available");
   });
 });

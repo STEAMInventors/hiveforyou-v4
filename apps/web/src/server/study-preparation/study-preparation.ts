@@ -19,6 +19,7 @@ import { loadProgressEstimateSnapshotState } from "@/server/pipeline/progress-es
 import { loadPipelineThroughput } from "@/server/pipeline/pipeline-throughput";
 
 import { type DocumentPageRpcClient } from "@/server/source-documents/document-pages-persistence";
+import { loadStudyRebuildAssessment, type StudyRebuildReadClient } from "@/server/study-preparation/study-rebuild-reasons";
 
 /**
  * Owner operations for Analyze (authenticated client). The stages themselves run server-side in
@@ -199,6 +200,34 @@ export async function startStudyPreparation(
   };
 }
 
+function hasSchema(client: StudyPreparationRpcClient): client is StudyPreparationRpcClient & StudyRebuildReadClient {
+  return typeof (client as { schema?: unknown }).schema === "function";
+}
+
+/** No run is created when the accepted study already matches the stored hive state. */
+async function refuseCurrentStudy(
+  userClient: StudyPreparationRpcClient,
+  hiveId: string,
+  correlationId: string,
+): Promise<void> {
+  if (!hasSchema(userClient)) return;
+  let assessment;
+  try {
+    assessment = await loadStudyRebuildAssessment(userClient, hiveId);
+  } catch {
+    return;
+  }
+  if (assessment.hasAcceptedStudy && assessment.reasons.length === 0) {
+    throw ownerError(
+      "INVALID_REQUEST",
+      "VALIDATION",
+      "This study is already up to date.",
+      "study_up_to_date",
+      correlationId,
+    );
+  }
+}
+
 /**
  * Starts an explicit Rebuild Study. A new request freezes the current sources and intent and
  * queues the V5 pipeline (re-extract only documents whose content changed, then re-run
@@ -215,6 +244,7 @@ export async function rebuildStudy(
   if (!validated.ok) {
     throw ownerError("INVALID_REQUEST", "VALIDATION", validated.message, validated.diagnosticReason, correlationId);
   }
+  await refuseCurrentStudy(userClient, hiveId, correlationId);
   const { data, error } = await userClient.rpc("rebuild_study", {
     p_hive_id: hiveId,
     p_request_id: validated.value.clientRequestId,

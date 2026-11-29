@@ -111,7 +111,7 @@ describe("PersonalHiveBoard", () => {
     );
     renderBoard();
     expect(screen.getByTestId("personal-case-summary").textContent).toMatch(/Study v4/);
-    expect(screen.getByRole("link", { name: "Open the study" }).getAttribute("href")).toBe(`/hives/${HIVE_ID}/findings`);
+    expect(screen.getByRole("link", { name: "Open the study" }).getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
     expect(screen.queryByText("What the documents show")).toBeNull();
     expect(screen.queryByText("Study suggestion")).toBeNull();
     expect(screen.getByText("maya-lease.pdf")).toBeTruthy();

@@ -79,6 +79,7 @@ describe("read-study briefs", () => {
       "checklist",
       "chains",
       "standingQuestions",
+      "questionOrder",
       "uploadSatisfaction",
     ]);
     expect(brief.report.sections.length).toBeGreaterThan(0);
@@ -134,6 +135,7 @@ describe("mergeReadStudyReaderOutputs", () => {
     expect(merged.raw.chains).toEqual([{ chainId: "chain:CH1", rows: [] }]);
     expect(merged.raw.uploadSatisfaction).toEqual([{ document: "A file", parts: [] }]);
     expect(merged.raw.questionOrder).toEqual(["check:T0"]);
+    expect(merged.raw.professionalQuestionOrder).toEqual(["ignored"]);
     expect(merged.raw.standingQuestions).toEqual([{ id: "question:SQ1", applies: true }]);
     expect(merged.counts.standingQuestionsDropped).toBe(2);
   });

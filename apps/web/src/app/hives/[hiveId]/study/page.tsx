@@ -5,6 +5,7 @@ import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { documentPageCounts, loadHiveOverview, workspaceStudyView } from "@/server/hives/hive-summary";
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
+import { loadStudyRebuildAssessmentFrom } from "@/server/study-preparation/study-rebuild-reasons";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 type StudyPageProps = {
@@ -38,6 +39,12 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
   }
   const revision = overview.preparation.studyRevision;
   const workspace = workspaceStudyView(overview);
+  const packVersion = overview.canonicalStudy?.packRef?.version;
+  const rebuild = await loadStudyRebuildAssessmentFrom(
+    auth.client,
+    hiveId,
+    packVersion == null ? null : String(packVersion),
+  );
   if (!revision || !workspace.view) {
     return (
       <section className="mx-auto flex w-full max-w-prose flex-col gap-3" data-testid="study-page-empty">
@@ -61,6 +68,8 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
       canonicalStudy={overview.canonicalStudy}
       referencedDocuments={overview.referencedDocuments}
       viewerIsOwner={viewerIsOwner}
+      rebuildReasons={rebuild?.reasons ?? []}
+      documentChangeCount={rebuild?.documentChangeCount ?? 0}
     />
   );
 }

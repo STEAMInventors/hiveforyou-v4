@@ -178,7 +178,7 @@ type DefinitionBase = {
 export type PackDefinition =
   | (DefinitionBase & { kind: "entity"; fields: FieldDefinition[] })
   | (DefinitionBase & { kind: "relationship"; fromEntityId: string; toEntityId: string; evidenceRequired: boolean })
-  | (DefinitionBase & { kind: "document"; aliases: string[]; appliesWhen: PackPredicate; settlesCheckIds: string[]; timingDescription?: string; applicabilityDescription?: string; plainLabel?: string })
+  | (DefinitionBase & { kind: "document"; aliases: string[]; appliesWhen: PackPredicate; settlesCheckIds: string[]; timingDescription?: string; applicabilityDescription?: string; plainLabel?: string; holder?: string; holderType?: "ASKER_OR_CLIENT" | "COUNSEL" | "THIRD_PARTY" | "COURT_RECORD" })
   | (DefinitionBase & { kind: "check"; criterion: PackPredicate; question?: string; evidenceDescription?: string; audiences?: ("customer" | "professional")[] })
   | (DefinitionBase & { kind: "calculation"; operator: PackCalculationOperator; inputFields: string[]; bindings?: PackCalculationBinding[]; state: "EXECUTABLE" | "DECLARATION_ONLY"; legacyInputs?: string; scope?: string })
   | (DefinitionBase & { kind: "chain"; links: string[] })

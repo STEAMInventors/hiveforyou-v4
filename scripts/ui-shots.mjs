@@ -57,6 +57,7 @@ const galleryPages = [
   "client-home",
   "client-home-done",
   "report",
+  "report-pro",
   "audit",
   "notes",
   "my-hives",

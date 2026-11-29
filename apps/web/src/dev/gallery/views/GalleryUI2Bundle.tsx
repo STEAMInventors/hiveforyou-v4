@@ -25,7 +25,7 @@ import { MyHivesPanel } from "@/components/hives/MyHivesPanel";
 import { ClientHome } from "@/components/home/ClientHome";
 import { HiveHome } from "@/components/home/HiveHome";
 import { StudyReport } from "@/components/study/StudyReport";
-import { GALLERY_REPORT_FIXTURE } from "../fixtures/gallery-report";
+import { GALLERY_REPORT_FIXTURE, GALLERY_REPORT_PRO_FIXTURE } from "../fixtures/gallery-report";
 import { AppShell } from "@/components/app-header";
 
 import { GalleryHiveChrome, useGalleryTitle } from "../gallery-hive-chrome";
@@ -410,6 +410,32 @@ export function GalleryReport() {
           header={{
             kind: "report",
             audience: "CUSTOMER",
+            fallbackTitle: fixture.title,
+            revisionNumber: 3,
+            writtenAt: fixture.writtenAt,
+            currentRevisionNumber: 3,
+          }}
+          coverageGaps={fixture.coverageGaps}
+          documentPages={fixture.documentPages}
+          flatInPaper
+        />
+      </article>
+    </GalleryHiveChrome>
+  );
+}
+
+export function GalleryReportPro() {
+  const fixture = GALLERY_REPORT_PRO_FIXTURE;
+  return (
+    <GalleryHiveChrome titleSlug="report-pro">
+      <article className={REPORT_PAPER} data-print="report">
+        <StudyReport
+          hiveId={GALLERY_HIVE_ID}
+          view={fixture.view}
+          sources={fixture.sources}
+          header={{
+            kind: "report",
+            audience: "PRO",
             fallbackTitle: fixture.title,
             revisionNumber: 3,
             writtenAt: fixture.writtenAt,

@@ -28,7 +28,7 @@ import { shortDocumentLabels, shortTypeChipLabels } from "@/components/study/Sou
 import { Button } from "@/components/ui/Button";
 import { MetaDot, MetaLine } from "@/components/ui/MetaLine";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
-import { hiveFindingsPath, hiveReportsPath } from "@/lib/hive-routes";
+import { hiveReportsPath, hiveStudyPath } from "@/lib/hive-routes";
 import { studyAvailability } from "@/lib/hives/study-availability";
 import {
   mergeOmniCatalog,
@@ -77,8 +77,10 @@ type DocumentsPanelProps = {
   initialPreparation?: GetStudyPreparationResponse;
   /** Owner and staff see the legacy-study notice. Clients keep the documents page sentence. */
   showLegacyRebuild?: boolean;
-  /** Authenticated Hive owner. The pack-guided rebuild control is shown only for that role. */
+  /** Authenticated Hive owner. Kept so the page can still pass it. */
   viewerIsOwner?: boolean;
+  /** Plain line when the accepted study can be rebuilt. */
+  rebuildReasonLine?: string;
 };
 
 function toLoadError(error: unknown, fallback: string): LoadError {
@@ -103,7 +105,7 @@ export function DocumentsPanel({
   topics = [],
   initialPreparation,
   showLegacyRebuild = false,
-  viewerIsOwner = false,
+  rebuildReasonLine = "",
 }: DocumentsPanelProps) {
   const router = useRouter();
   const [documents, setDocuments] = useState(initialDocuments);
@@ -159,7 +161,6 @@ export function DocumentsPanel({
       hasCanonicalView: studyView != null && analysis.state?.studyRevision?.format === "canonical-study-1",
       studyLoadError: null,
     }).kind === "older";
-  const legacyCanRebuild = Boolean(analysis.rebuildAvailability?.canRebuild) && !analysis.starting && !analysis.active;
   const eligibilityDocuments = analysis.state?.eligibility.documents ?? [];
   const readMetrics = useMemo(
     () => buildDocumentsLibraryReadMetrics(eligibilityDocuments, coverageGaps),
@@ -294,35 +295,12 @@ export function DocumentsPanel({
           </button>
         )}
         {showRebuild ? (
-          <button
-            type="button"
-            className={SECONDARY_BUTTON_CLASS}
-            disabled={!analysis.rebuildAvailability?.canRebuild || analysis.starting || busy}
-            aria-describedby="documents-rebuild-hint"
-            id="rebuild-study-button"
-            data-testid="rebuild-study-button"
-            onClick={(event) => {
-              analysis.returnFocusRef.current = event.currentTarget;
-              analysis.rebuild();
-            }}
-          >
-            Rebuild study
-          </button>
-        ) : null}
-        {showRebuild && viewerIsOwner ? (
-          <button
-            type="button"
-            className={SECONDARY_BUTTON_CLASS}
-            disabled={!analysis.rebuildAvailability?.canRebuild || analysis.starting || busy}
-            aria-describedby="documents-rebuild-hint"
-            data-testid="rebuild-pack-guided-button"
-            onClick={(event) => {
-              analysis.returnFocusRef.current = event.currentTarget;
-              analysis.rebuildPackGuided();
-            }}
-          >
-            Rebuild with the new study engine
-          </button>
+          <span className="flex flex-col items-start gap-1">
+            <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="documents-open-study">
+              Open study
+            </Link>
+            {rebuildReasonLine ? <span className="text-caption text-ink-3">{rebuildReasonLine}</span> : null}
+          </span>
         ) : null}
       </>
     ) : null;
@@ -427,19 +405,9 @@ export function DocumentsPanel({
               {rebuildHint(analysis.rebuildAvailability)}
             </p>
           ) : null}
-          <button
-            type="button"
-            className={SECONDARY_BUTTON_CLASS}
-            disabled={!legacyCanRebuild}
-            aria-describedby="documents-legacy-rebuild-hint"
-            data-testid="documents-legacy-rebuild"
-            onClick={(event) => {
-              analysis.returnFocusRef.current = event.currentTarget;
-              analysis.rebuild();
-            }}
-          >
-            Rebuild the study
-          </button>
+          <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="documents-legacy-rebuild">
+            Open study
+          </Link>
         </div>
       ) : null}
 
@@ -450,7 +418,7 @@ export function DocumentsPanel({
           <p className="m-0 text-ink-3" data-testid="rebuild-study-identity">
             {formatStudyRevisionProvenance(readStudyRevisionIdentity({ revision: acceptedRebuild }), acceptedRebuild.revisionNumber)}
           </p>
-          <Link href={hiveFindingsPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="rebuild-study-link">
+          <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="rebuild-study-link">
             Open study revision {acceptedRebuild.revisionNumber}
           </Link>
         </div>

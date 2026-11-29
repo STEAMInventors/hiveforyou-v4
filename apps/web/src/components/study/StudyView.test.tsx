@@ -134,7 +134,7 @@ describe("StudyReport", () => {
     expect(ask.textContent).toContain("2025 federal income tax return");
     expect(within(ask).getAllByTestId("source-chip").length).toBeGreaterThanOrEqual(1);
     expect(ask.textContent).toContain("Schedule D");
-    expect(ask.textContent).toContain("follow up on later");
+    expect(ask.textContent).toContain("to expect later");
     expect(screen.getByRole("heading", { name: "Later" })).toBeTruthy();
     expect(ask.textContent).toContain("Court ruling on confirmation");
     expect(document.getElementById("missing-documents")).not.toBeNull();
@@ -312,7 +312,7 @@ describe("DocumentRequestList", () => {
     );
     const row = document.querySelector('[data-row-id="X1"]');
     expect(row?.textContent?.match(/Tax return/g)).toHaveLength(1);
-    expect(row?.textContent).toContain("Who has it: Client");
+    expect(row?.textContent).toContain("Who has it: Debtor");
   });
 
   it("shows Maya's Hive with 4 ask-now, 2 later, and attaches one observation to the spine row", () => {
@@ -405,7 +405,7 @@ describe("StudyView", () => {
     expect(screen.getByTestId("study-legacy-notice")).toBeTruthy();
     expect(screen.getByTestId("accepted-study-revision").textContent).toContain("revision 4");
     expect(screen.getByTestId("study-legacy-rebuild").getAttribute("href")).toBe(
-      `/hives/${HIVE_ID}/documents#rebuild-study-button`,
+      `/hives/${HIVE_ID}/study`,
     );
     expect(screen.queryByTestId("study-view")).toBeNull();
   });
@@ -423,7 +423,7 @@ describe("StudyView", () => {
     );
     expect(screen.getByTestId("study-revision-identity").textContent).toContain("iep-initial 7");
     expect(screen.getByTestId("study-revision-identity").textContent).not.toContain("0.5.0");
-    expect(screen.getByTestId("study-legacy-rebuild").getAttribute("href")).toContain("/documents");
+    expect(screen.getByTestId("study-legacy-rebuild").getAttribute("href")).toContain("/study");
   });
 
   it("treats a revision without a format as investigation-1", () => {

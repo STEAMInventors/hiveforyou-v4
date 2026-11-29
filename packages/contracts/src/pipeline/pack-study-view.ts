@@ -1,6 +1,7 @@
 import type { CanonicalStudy } from "./canonical-study-contracts";
 import type { Pack, PackAudience, PackCheck, PackStandingQuestion } from "./pack-contracts";
-import { capCustomerQuestions, formatIsoDatesAsWords, stripCustomerCheckAuthority } from "./pack-write";
+import { capCustomerQuestions, formatIsoDatesAsWords, PROFESSIONAL_QUESTION_CAP, stripCustomerCheckAuthority } from "./pack-write";
+import { cutAtSentenceBoundary } from "./reading-grade";
 import type { PersonaCoverageItem } from "./pack-canonicalize";
 import type { StudyViewRow, StudyViewSourceRef, StudyViewValue, WriteFactRecord } from "./study-view-contracts";
 
@@ -30,9 +31,23 @@ export type PackStudyViewMeta = {
   readonly personaWho: Partial<Record<PackAudience, string>>;
 };
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function citedValueText(value: string, subject: string): string {
+  const text = value.trim();
+  if (/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(text)) return subject.trim() || text;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!iso) return value;
+  const month = Number(iso[2]);
+  const day = Number(iso[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return value;
+  return `${MONTHS[month - 1]} ${day}, ${iso[1]}`;
+}
+
 function valuesForFactIds(
   factIds: readonly string[],
   facts: ReadonlyMap<string, WriteFactRecord>,
+  display = false,
 ): StudyViewValue[] {
   const out: StudyViewValue[] = [];
   for (const factId of factIds) {
@@ -40,7 +55,7 @@ function valuesForFactIds(
     if (!fact) continue;
     out.push({
       factId: fact.id,
-      valueAsWritten: fact.valueAsWritten,
+      valueAsWritten: display ? citedValueText(fact.valueAsWritten, fact.subject) : fact.valueAsWritten,
       sourceRef: { sourceDocumentId: fact.sourceDocumentId, pageNumber: fact.pageNumber, quote: fact.quote },
     });
   }
@@ -64,21 +79,39 @@ export function buildChecklistRows(
 ): StudyViewRow[] {
   const checks = checkById(pack);
   const items = study.checklist ?? [];
-  const sortKey = (verdict: string) => (verdict === "NOT_SHOWN" || verdict === "PARTLY_SHOWN" ? 0 : 1);
-  const sorted = [...items].sort((a, b) => sortKey(a.verdict) - sortKey(b.verdict));
-  return sorted.map((item, index) => {
+  const professional = audience === "professional";
+  const visible = professional ? items.filter((item) => item.verdict !== "NOT_APPLICABLE") : items;
+  const sortKey = (verdict: string) => (verdict === "SHOWN" ? 1 : 0);
+  const sorted = [...visible].sort((a, b) => sortKey(a.verdict) - sortKey(b.verdict));
+  const rows = sorted.map((item, index) => {
     const def = checks.get(item.checkId);
-  const showIds = audience === "professional";
+    const showIds = professional;
     return {
       id: showIds ? item.checkId : `check-${index + 1}`,
-      label: def?.group ?? null,
-      statement: def?.check ?? item.checkId,
+      label: professional ? (def?.check ?? item.checkId) : (def?.group ?? null),
+      statement: professional ? (item.note || null) : (def?.check ?? item.checkId),
       status: item.verdict,
-      kind: item.note || null,
-      values: valuesForFactIds(item.factIds, facts),
-      authority: audience === "professional" && def?.authority ? def.authority : null,
+      kind: professional ? null : item.note || null,
+      values: valuesForFactIds(item.factIds, facts, professional),
+      authority: professional && def?.authority ? def.authority : null,
     };
   });
+  if (!professional) return rows;
+  const skipped = items.filter((item) => item.verdict === "NOT_APPLICABLE");
+  if (skipped.length === 0) return rows;
+  const labels = skipped.map((item) => checks.get(item.checkId)?.check ?? item.checkId);
+  return [
+    ...rows,
+    {
+      id: "not-applicable",
+      label: skipped.length === 1 ? "1 check does not apply to this case" : `${skipped.length} checks do not apply to this case`,
+      statement: labels.join("\n"),
+      kind: "not-applicable-group",
+      status: null,
+      values: [],
+      authority: null,
+    },
+  ];
 }
 
 function missingLinkLabel(pack: Pack, chainId: string, linkIndex: number): string {
@@ -107,18 +140,16 @@ export function buildChainBlockRows(
       });
       const hasMissing = missingIndex >= 0;
       const hasUnresolved = unresolvedIndex >= 0;
+      const gapIndex = hasMissing ? missingIndex : hasUnresolved ? unresolvedIndex : -1;
+      const linkName = gapIndex >= 0 ? missingLinkLabel(pack, chain.chainId, gapIndex) : "";
       const start = row.label.trim() || "This item";
-      const statement = hasMissing
-        ? `${start}: the documents do not show ${missingLinkLabel(pack, chain.chainId, missingIndex)}.`
-        : hasUnresolved
-          ? `${start}: ${missingLinkLabel(pack, chain.chainId, unresolvedIndex)} is unresolved.`
-          : `${start}: the chain is complete in these documents.`;
+      const statement = linkName !== "" ? `${start} · missing: ${linkName}` : `${start} · complete`;
       return {
         id: `${chain.chainId}-R${index + 1}`,
         label: row.label,
         statement,
-        kind: hasMissing || hasUnresolved ? "worth-asking" : "matches",
-        missing: hasMissing ? [`link-${missingIndex + 1}`] : [],
+        kind: linkName !== "" ? "worth-asking" : "matches",
+        missing: linkName !== "" ? [linkName] : [],
         values: row.links.flatMap((link) => ("factIds" in link ? valuesForFactIds(link.factIds, facts) : [])),
       };
     }),
@@ -152,18 +183,19 @@ export function buildQuestionRows(
 ): StudyViewRow[] {
   const checks = checkById(pack);
   const standing = standingQuestionById(pack);
-  const order = study.questionOrder ?? [];
+  const professionalOrder = study.professionalQuestionOrder ?? [];
+  const order = audience === "professional" && professionalOrder.length > 0 ? professionalOrder : (study.questionOrder ?? []);
   const seenText = new Set<string>();
   const rows: StudyViewRow[] = [];
   let ordinal = 0;
   for (const questionId of order) {
     const checkDef = checks.get(questionId);
     const standingDef = standing.get(questionId);
-    if (checkDef?.question) {
+    if (checkDef && (audience === "professional" || checkDef.question)) {
       const verdict = checklistVerdict(study, questionId);
       if (verdict === "SHOWN" || verdict === "NOT_APPLICABLE") continue;
       if (verdict != null && !QUESTION_VERDICTS.has(verdict)) continue;
-      const text = checkDef.question.trim();
+      const text = (audience === "professional" ? checkDef.check : checkDef.question ?? "").trim();
       const key = text.toLowerCase();
       if (text === "" || seenText.has(key)) continue;
       seenText.add(key);
@@ -266,16 +298,19 @@ export function buildUnansweredRows(
   if (!persona) return [];
   const questions = new Map(persona.lookingFor.map((q) => [q.id, q.text]));
   const coverage = (study.personaCoverage ?? []).filter((row) => row.audience === audience);
+  const limit = audience === "customer" ? 200 : 240;
   return coverage
     .filter((row) => row.status === "NOT_ANSWERABLE" || row.status === "PARTLY")
     .flatMap((row) => {
       const text = questions.get(row.questionId);
       if (!text) return [];
+      const missing = cutAtSentenceBoundary(row.missing, limit);
       return [
         {
           id: row.questionId,
           statement: text,
-          kind: row.missing || null,
+          status: row.status === "PARTLY" ? "Partly answered" : "Not answered",
+          kind: missing || null,
           values: valuesForFactIds(row.factIds, facts),
         },
       ];

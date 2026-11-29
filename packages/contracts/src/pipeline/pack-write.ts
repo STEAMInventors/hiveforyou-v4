@@ -6,6 +6,7 @@ import { STUDY_VIEW_BLOCK_NAMES } from "./study-view-contracts";
 
 /** Customer question lists stay within the pack success test. */
 export const CUSTOMER_QUESTION_CAP = 7;
+export const PROFESSIONAL_QUESTION_CAP = 10;
 const CUSTOMER_QUESTIONS_CAP = CUSTOMER_QUESTION_CAP;
 const BUILT_BLOCK_SET = new Set([
   "documents",

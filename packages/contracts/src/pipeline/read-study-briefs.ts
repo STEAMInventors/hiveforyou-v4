@@ -15,6 +15,7 @@ const PROFESSIONAL_OUTPUTS = [
   "checklist",
   "chains",
   "standingQuestions",
+  "questionOrder",
   "uploadSatisfaction",
 ] as const;
 
@@ -199,6 +200,7 @@ export function mergeReadStudyReaderOutputs(
         ? answers.professional.uploadSatisfaction
         : [],
       questionOrder: Array.isArray(answers.customer?.questionOrder) ? answers.customer.questionOrder : [],
+      professionalQuestionOrder: Array.isArray(answers.professional?.questionOrder) ? answers.professional.questionOrder : [],
       standingQuestions,
     },
     counts,

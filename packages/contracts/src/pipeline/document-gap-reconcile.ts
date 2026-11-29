@@ -42,8 +42,39 @@ function unsettledCheckIds(checklist: readonly CanonicalChecklistItem[] | undefi
 function recordReasonText(pack: Pack, checkId: string, audience: PackAudience | "professional" = "professional"): string {
   const def = checksById(pack).get(checkId);
   if (!def) return "";
-  const text = (audience === "customer" ? def.question || def.check : def.check).replace(/\s+/g, " ").trim();
+  const text = (audience === "customer" ? def.question ?? "" : def.check).replace(/\s+/g, " ").trim();
   return text;
+}
+
+/** First letter capital, for "Who has it". */
+export function capitalHolder(holder: string): string {
+  const text = holder.replace(/\s+/g, " ").trim();
+  if (text === "") return "";
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export type OtherUsefulRecord = { readonly label: string; readonly plainLabel: string };
+
+/** Pack rows that settle an unsettled check and are not already a named request. */
+export function otherUsefulPackRecords(
+  study: CanonicalStudy,
+  pack: Pack,
+  usedTitles: ReadonlySet<string>,
+): OtherUsefulRecord[] {
+  const unsettled = unsettledCheckIds(study.checklist);
+  const used = new Set([...usedTitles].map((title) => normalizeGapTitle(title)));
+  const out: OtherUsefulRecord[] = [];
+  const seen = new Set<string>();
+  for (const row of pack.documentsUsuallyNeeded) {
+    if (row.gapKind !== "REQUESTABLE_DOCUMENT") continue;
+    const key = normalizeGapTitle(row.document);
+    if (key === "" || used.has(key) || seen.has(key)) continue;
+    if (!row.settlesCheckIds.some((checkId) => unsettled.has(checkId))) continue;
+    if (documentExpectationCoverage(row.document, study).satisfied) continue;
+    seen.add(key);
+    out.push({ label: row.document.trim(), plainLabel: row.plainLabel?.trim() ?? "" });
+  }
+  return out;
 }
 
 export function recordReasonForCheck(pack: Pack, checkId: string, audience: PackAudience | "professional" = "professional"): string {
@@ -439,73 +470,42 @@ function customerHolder(
   const rowHolder = row?.holder.trim() ?? "";
   const gapHolder = gap.holder.trim();
   if (holderWasGiven(rowHolder, row?.holderType)) {
-    return { holder: rowHolder || gapHolder, holderType: row?.holderType ?? gap.holderType };
+    return { holder: capitalHolder(rowHolder || gapHolder), holderType: row?.holderType ?? gap.holderType };
   }
   if (holderWasGiven(gapHolder, gap.holderType)) {
-    return { holder: gapHolder, holderType: gap.holderType };
+    return { holder: capitalHolder(gapHolder), holderType: gap.holderType };
   }
   const issuer = anchorIssuer?.trim() ?? "";
-  if (issuer !== "") return { holder: issuer, holderType: "THIRD_PARTY" };
+  if (issuer !== "") return { holder: capitalHolder(issuer), holderType: "THIRD_PARTY" };
   return { holder: "", holderType: null };
 }
 
-function customerGapFromRow(
-  row: PackDocumentExpectation,
+function requestWhy(
   pack: Pack,
-  id: string,
   settles: readonly string[],
-  anchorIssuer: string | null,
-): CanonicalGap {
-  const held = customerHolder(
-    {
-      id,
-      statement: "",
-      relatedSpineIds: [],
-      kind: row.gapKind,
-      title: row.document,
-      why: "",
-      holder: "",
-      holderType: null,
-      when: null,
-      basisType: null,
-      relatedFactIds: [],
-    },
-    row,
-    anchorIssuer,
-  );
-  return {
-    id,
-    statement: `The case does not include: ${row.document.trim()}.`,
-    relatedSpineIds: [],
-    kind: row.gapKind,
-    title: row.document.trim(),
-    why: formatRecordReasonsForChecks(pack, settles, "customer"),
-    holder: held.holder,
-    holderType: held.holderType,
-    when: row.when.trim() !== "" ? row.when : null,
-    basisType: "USUALLY_EXPECTED",
-    relatedFactIds: [],
-    ...(settles.length > 0 ? { settlesCheckIds: [...settles] } : {}),
-  };
+  audience: PackAudience,
+  gapWhy: string,
+): string {
+  const { bullets } = recordReasonsForChecks(pack, settles, audience);
+  if (bullets.length === 0) return gapWhy;
+  if (audience === "customer") return bullets.join(" ");
+  return bullets.map((line) => `• ${line}`).join("\n");
 }
 
 /**
- * Customer request list: documents the study names, plus pack rows for unsettled checks this
- * reader’s coverage cites. Reasons come from the matched pack row.
+ * Request list: only documents the study names with kind REQUESTABLE_DOCUMENT,
+ * one card per matched pack row.
  */
 export function customerDocumentRequestGaps(
   study: CanonicalStudy,
   pack: Pack,
   anchorIssuer: string | null = null,
+  audience: PackAudience = "customer",
 ): CanonicalGap[] {
+  const verdicts = audience === "customer" ? CUSTOMER_UNSETTLED : UNSETTLED;
   const unsettled = new Set<string>();
   for (const item of study.checklist ?? []) {
-    if (CUSTOMER_UNSETTLED.has(item.verdict)) unsettled.add(item.checkId);
-  }
-  const coverageChecks = new Set<string>();
-  for (const row of study.personaCoverage ?? []) {
-    if (row.audience !== "customer") continue;
-    for (const checkId of row.checkIds) coverageChecks.add(checkId);
+    if (verdicts.has(item.verdict)) unsettled.add(item.checkId);
   }
   const out: CanonicalGap[] = [];
   const used = new Set<string>();
@@ -519,37 +519,16 @@ export function customerDocumentRequestGaps(
     if (coverage.satisfied) continue;
     const settles = row.settlesCheckIds.filter((checkId) => unsettled.has(checkId));
     const held = customerHolder(gap, row, anchorIssuer);
-    const why = formatRecordReasonsForChecks(pack, settles, "customer");
     used.add(key);
     out.push({
       ...gap,
       title: coverage.remainingTitle && coverage.remainingTitle !== row.document ? coverage.remainingTitle : row.document,
-      why: why || gap.why,
+      why: requestWhy(pack, settles, audience, gap.why),
       holder: held.holder,
       holderType: held.holderType,
       when: gap.when ?? (row.when.trim() !== "" ? row.when : null),
       ...(settles.length > 0 ? { settlesCheckIds: settles } : {}),
     });
-  }
-  let nextId = study.gaps.length + 1;
-  for (const row of pack.documentsUsuallyNeeded) {
-    if (row.gapKind !== "REQUESTABLE_DOCUMENT") continue;
-    const key = normalizeGapTitle(row.document);
-    if (used.has(key)) continue;
-    const settles = row.settlesCheckIds.filter((checkId) => unsettled.has(checkId) && coverageChecks.has(checkId));
-    if (settles.length === 0) continue;
-    if (isIntakeWhen(row.when)) continue;
-    const coverage = documentExpectationCoverage(row.document, study);
-    if (coverage.satisfied) continue;
-    used.add(key);
-    const gap = customerGapFromRow(
-      coverage.remainingTitle && coverage.remainingTitle !== row.document ? { ...row, document: coverage.remainingTitle } : row,
-      pack,
-      `X${nextId++}`,
-      settles,
-      anchorIssuer,
-    );
-    out.push(gap);
   }
   return out;
 }
