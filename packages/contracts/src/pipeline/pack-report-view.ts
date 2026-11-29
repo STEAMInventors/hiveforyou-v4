@@ -14,7 +14,7 @@ import {
   buildUnansweredRows,
   redactCustomerPackBlockRows,
 } from "./pack-study-view";
-import { CUSTOMER_QUESTION_CAP } from "./pack-write";
+import { CUSTOMER_QUESTION_CAP, PROFESSIONAL_QUESTION_CAP } from "./pack-write";
 import type { StudyViewDocumentRequestList } from "./study-view-contracts";
 import type {
   StudyViewBlock,
@@ -41,6 +41,7 @@ export type PackReportAssemblyDrops = {
   packSectionsOmitted: number;
   packBlocksSkippedNotBuilt: number;
   packBlocksUnknown: number;
+  documentRequestSentencesDropped: number;
 };
 
 const PACK_BLOCK_ALIASES: Record<string, StudyViewBlockName | "gaps" | "computed"> = {
@@ -177,9 +178,9 @@ function isCustomerQuestionSentence(text: string): boolean {
   return trimmed.endsWith("?") || /^ask\b/i.test(trimmed);
 }
 
-function capCustomerSectionQuestions(rows: readonly StudyViewRow[], narrative: readonly string[]): StudyViewRow[] {
+function capSectionQuestions(rows: readonly StudyViewRow[], narrative: readonly string[], cap: number): StudyViewRow[] {
   const narrativeQuestions = narrative.filter(isCustomerQuestionSentence).length;
-  const budget = Math.max(0, CUSTOMER_QUESTION_CAP - narrativeQuestions);
+  const budget = Math.max(0, cap - narrativeQuestions);
   const kept = [...rows];
   const dropFromEnd = (predicate: (row: StudyViewRow) => boolean) => {
     for (let index = kept.length - 1; index >= 0 && kept.length > budget; index -= 1) {
@@ -245,13 +246,38 @@ function rowsForTemplateBlock(
   }
   if (audience === "customer") {
     rows = redactCustomerPackBlockRows(canonical, rows, pack);
-    if (canonical === "questions") {
-      const narrative = narrativeSentences.map((sentence) => sentence.trim()).filter((sentence) => sentence !== "");
-      rows = rows.filter((row) => !narrative.some((sentence) => sharesMostWords(row.statement ?? row.label ?? "", sentence)));
-      rows = capCustomerSectionQuestions(rows, narrative);
-    }
+  }
+  if (canonical === "questions" && (audience === "customer" || audience === "professional")) {
+    const narrative = narrativeSentences.map((sentence) => sentence.trim()).filter((sentence) => sentence !== "");
+    rows = rows.filter((row) => !narrative.some((sentence) => sharesMostWords(row.statement ?? row.label ?? "", sentence)));
+    rows = capSectionQuestions(rows, narrative, audience === "customer" ? CUSTOMER_QUESTION_CAP : PROFESSIONAL_QUESTION_CAP);
   }
   return { name: canonical, rows };
+}
+
+function sectionHasNarrativeInstruction(template: PackReportSection): boolean {
+  return /\bnarrative\b/i.test(template.narrative ?? "");
+}
+
+function rendersDocumentRequests(template: PackReportSection): boolean {
+  return template.blocks.some((block) => block.name.trim().toLowerCase() === "gaps");
+}
+
+export function emptySectionFallback(study: CanonicalStudy): string {
+  const documents = study.documents.length;
+  const asked = study.gaps.filter((gap) => gap.kind === "REQUESTABLE_DOCUMENT").length;
+  const checklist = study.checklist ?? [];
+  const notAssessed = checklist.filter((item) => item.verdict === "NOT_ASSESSED").length;
+  const notApplicable = checklist.filter((item) => item.verdict === "NOT_APPLICABLE").length;
+  const pages = (study as CanonicalStudy & { pagesOmitted?: number }).pagesOmitted;
+  const parts = [
+    `${documents} document${documents === 1 ? "" : "s"} reviewed.`,
+    `${asked} document${asked === 1 ? "" : "s"} to ask for.`,
+    `${notAssessed} check${notAssessed === 1 ? "" : "s"} not assessed.`,
+    `${notApplicable} check${notApplicable === 1 ? "" : "s"} do not apply.`,
+  ];
+  if (typeof pages === "number" && pages > 0) parts.push(`${pages} page${pages === 1 ? "" : "s"} left out.`);
+  return parts.join(" ");
 }
 
 function narrativeForTemplate(
@@ -271,7 +297,9 @@ function narrativeForTemplate(
 }
 
 function blockHasContent(block: StudyViewPackBlock, list?: StudyViewDocumentRequestList): boolean {
-  if (block.name === "gaps" && list) return list.items.length > 0 || (list.legacyLines?.length ?? 0) > 0;
+  if (block.name === "gaps" && list) {
+    return list.items.length > 0 || (list.legacyLines?.length ?? 0) > 0 || (list.otherUsefulRecords?.length ?? 0) > 0;
+  }
   return block.rows.length > 0;
 }
 
@@ -294,6 +322,7 @@ export function assemblePackReportSections(input: {
     packSectionsOmitted: 0,
     packBlocksSkippedNotBuilt: 0,
     packBlocksUnknown: 0,
+    documentRequestSentencesDropped: 0,
   };
   const report = input.audience === "customer" ? input.pack.customerReport : input.pack.professionalReport;
   const template = report?.sections ?? [];
@@ -312,7 +341,17 @@ export function assemblePackReportSections(input: {
 
   for (const spec of [...template].sort((a, b) => a.order - b.order)) {
     const heading = normalizeHeading(spec.heading, firstName, subjectNoun);
-    const paragraphs = narrativeForTemplate(spec, writeByHeading, firstName, subjectNoun);
+    let paragraphs = narrativeForTemplate(spec, writeByHeading, firstName, subjectNoun);
+    if (rendersDocumentRequests(spec)) {
+      const sentences = paragraphs.flatMap((paragraph) => paragraph.sentences);
+      if (sentences.length > 2) {
+        drops.documentRequestSentencesDropped += sentences.length - 2;
+        paragraphs = [{ sentences: sentences.slice(0, 2) }];
+      }
+    }
+    if (sectionHasNarrativeInstruction(spec) && !sectionHasNarrative(paragraphs)) {
+      paragraphs = [{ sentences: [{ text: emptySectionFallback(input.study), factIds: [], generated: true }] }];
+    }
     const narrativeSentences = paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));
     const blocks: StudyViewPackBlock[] = [];
     let gapsList: StudyViewDocumentRequestList | undefined;

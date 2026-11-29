@@ -6,7 +6,7 @@ import {
   askNowDocumentRequestCount,
   draftRequestPlainText,
   type HolderLabelContext,
-  holderTypeLabel,
+  capitalHolder,
   parseDocumentRequestWhy,
   partitionDocumentRequests,
 } from "@hiveforyou/contracts";
@@ -21,20 +21,11 @@ type DocumentRequestListProps = {
   readonly holderContext?: HolderLabelContext;
 };
 
-function headerLine(askNow: number, askLater: number, customer: boolean): string {
+function headerLine(askNow: number, askLater: number): string {
   if (askNow === 0 && askLater === 0) return "";
-  if (customer) {
-    if (askNow > 0 && askLater > 0) {
-      return `${askNow} document${askNow === 1 ? "" : "s"} to ask for before you sign or meet, and ${askLater} record${askLater === 1 ? "" : "s"} to expect later.`;
-    }
-    if (askNow > 0) return `${askNow} document${askNow === 1 ? "" : "s"} to ask for before you sign or meet.`;
-    return `${askLater} record${askLater === 1 ? "" : "s"} to expect later.`;
-  }
-  if (askNow > 0 && askLater > 0) {
-    return `${askNow} to request from the client now and ${askLater} to follow up on later.`;
-  }
-  if (askNow > 0) return `${askNow} document${askNow === 1 ? "" : "s"} to request from the client.`;
-  return `${askLater} record${askLater === 1 ? "" : "s"} to track for later.`;
+  const now = askNow > 0 ? `${askNow} document${askNow === 1 ? "" : "s"} to ask for` : "";
+  const later = askLater > 0 ? `${askLater} record${askLater === 1 ? "" : "s"} to expect later` : "";
+  return [now, later].filter((part) => part !== "").join(", and ");
 }
 
 function BasisTag({ item }: { item: DocumentRequestItem }) {
@@ -82,8 +73,7 @@ function RequestWhy({ title, why }: { title: string; why: string }) {
   );
 }
 
-export function DocumentRequestList({ component, customer, sentenceChips, holderContext }: DocumentRequestListProps) {
-  const holderCtx: HolderLabelContext = { customer, ...holderContext };
+export function DocumentRequestList({ component, customer, sentenceChips }: DocumentRequestListProps) {
   const parts = partitionDocumentRequests(component);
   const askNow = parts.items.filter(
     (item) => item.kind === "REQUESTABLE_DOCUMENT" && item.holderType !== "COURT_RECORD",
@@ -108,7 +98,7 @@ export function DocumentRequestList({ component, customer, sentenceChips, holder
       }),
     [component.courtRecordCount, component.intakePrompts, parts.items, parts.legacyLines],
   );
-  const summary = useMemo(() => headerLine(askNowCount, askLater.length, customer), [askNowCount, askLater.length, customer]);
+  const summary = useMemo(() => headerLine(askNowCount, askLater.length), [askNowCount, askLater.length]);
 
   const toggle = useCallback((id: string) => {
     setSelected((prev) => {
@@ -119,8 +109,11 @@ export function DocumentRequestList({ component, customer, sentenceChips, holder
     });
   }, []);
 
-  const copyDraft = useCallback(async () => {
-    const text = draftRequestPlainText(parts.items, selected);
+  const copyDraft = useCallback(async (holder?: string) => {
+    const items = holder
+      ? parts.items.filter((item) => capitalHolder(item.holder) === holder)
+      : parts.items;
+    const text = draftRequestPlainText(items, selected);
     if (text === "") return;
     try {
       await navigator.clipboard.writeText(text);
@@ -130,6 +123,16 @@ export function DocumentRequestList({ component, customer, sentenceChips, holder
       setCopied(false);
     }
   }, [parts.items, selected]);
+  const holderGroups = useMemo(() => {
+    if (customer) return [];
+    const groups = new Map<string, number>();
+    for (const item of askNow) {
+      const holder = capitalHolder(item.holder);
+      if (holder === "") continue;
+      groups.set(holder, (groups.get(holder) ?? 0) + 1);
+    }
+    return [...groups.keys()];
+  }, [askNow, customer]);
 
   return (
     <div className="flex flex-col gap-5" data-testid="document-request-list" data-fallback={component.fallback ? "true" : "false"}>
@@ -159,10 +162,10 @@ export function DocumentRequestList({ component, customer, sentenceChips, holder
         </p>
       ) : null}
       {askNow.length > 0 ? (
-        <RequestGroup title="Ask now" items={askNow} listId={`${listId}-now`} interactive={interactive} selected={selected} onToggle={toggle} holderCtx={holderCtx} />
+        <RequestGroup title="Ask now" items={askNow} listId={`${listId}-now`} interactive={interactive} selected={selected} onToggle={toggle} />
       ) : null}
       {askLater.length > 0 ? (
-        <RequestGroup title="Later" items={askLater} listId={`${listId}-later`} interactive={false} selected={selected} onToggle={toggle} holderCtx={holderCtx} later />
+        <RequestGroup title="Later" items={askLater} listId={`${listId}-later`} interactive={false} selected={selected} onToggle={toggle} later />
       ) : null}
       {component.intakePrompts && component.intakePrompts.length > 0 ? (
         <section className="flex flex-col gap-2" aria-labelledby={`${listId}-intake`}>
@@ -176,16 +179,46 @@ export function DocumentRequestList({ component, customer, sentenceChips, holder
           </ul>
         </section>
       ) : null}
+      {component.otherUsefulRecords && component.otherUsefulRecords.length > 0 ? (
+        <details className="text-body text-ink-2" data-testid="other-useful-records">
+          <summary className="cursor-pointer text-small font-medium text-ink">
+            Other records sometimes useful ({component.otherUsefulRecords.length})
+          </summary>
+          <ul className="m-0 mt-2 list-none p-0">
+            {component.otherUsefulRecords.map((record) => (
+              <li key={record.label} className="py-1">
+                <span className="text-ink">{record.label}</span>
+                {record.plainLabel ? <span className="block text-small text-ink-3">{record.plainLabel}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {interactive && askNow.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-paper px-4 text-body font-medium text-ink hover:bg-mist"
-            data-action="draftRequest"
-            onClick={() => void copyDraft()}
-          >
-            {copied ? "Copied" : customer ? "Copy a request you can send" : "Copy client request"}
-          </button>
+          {customer || holderGroups.length === 0 ? (
+            <button
+              type="button"
+              className="inline-flex min-h-11 min-w-0 max-w-full items-center justify-center whitespace-normal rounded-control border border-line bg-paper px-4 text-center text-body font-medium text-ink hover:bg-mist"
+              data-action="draftRequest"
+              onClick={() => void copyDraft()}
+            >
+              {copied ? "Copied" : "Copy a request you can send"}
+            </button>
+          ) : (
+            holderGroups.map((holder) => (
+              <button
+                key={holder}
+                type="button"
+                className="inline-flex min-h-11 min-w-0 max-w-full items-center justify-center whitespace-normal rounded-control border border-line bg-paper px-4 text-center text-body font-medium text-ink hover:bg-mist"
+                data-action="draftRequest"
+                data-holder={holder}
+                onClick={() => void copyDraft(holder)}
+              >
+                {copied ? "Copied" : `Copy request to ${holder}`}
+              </button>
+            ))
+          )}
         </div>
       ) : null}
     </div>
@@ -199,7 +232,6 @@ function RequestGroup({
   interactive,
   selected,
   onToggle,
-  holderCtx,
   later = false,
 }: {
   title: string;
@@ -208,7 +240,6 @@ function RequestGroup({
   interactive: boolean;
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
-  holderCtx: HolderLabelContext;
   later?: boolean;
 }) {
   return (
@@ -236,10 +267,8 @@ function RequestGroup({
                 <>
                   <RequestWhy title={item.title} why={item.why} />
                   <BasisTag item={item} />
-                  {item.holderType ? (
-                    <span className="text-small text-ink-3">Who has it: {holderTypeLabel(item.holderType, item.holder, holderCtx)}</span>
-                  ) : item.holder ? (
-                    <span className="text-small text-ink-3">Who has it: {item.holder}</span>
+                  {capitalHolder(item.holder) ? (
+                    <span className="text-small text-ink-3">Who has it: {capitalHolder(item.holder)}</span>
                   ) : null}
                 </>
               ) : (

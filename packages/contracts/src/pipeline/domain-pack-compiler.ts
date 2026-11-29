@@ -41,7 +41,7 @@ const BLOCKS: ReadonlySet<string> = new Set(PACK_REPORT_BLOCKS);
 const DEFINITION_KEYS: Record<string, readonly string[]> = {
   entity: ["fields"],
   relationship: ["fromEntityId", "toEntityId", "evidenceRequired"],
-  document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel"],
+  document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel", "holder", "holderType"],
   check: ["criterion", "question", "evidenceDescription", "audiences"],
   calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope"],
   chain: ["links"],
@@ -361,6 +361,10 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
       if (raw.timingDescription !== undefined && typeof raw.timingDescription !== "string") issue(errors,"document_timing",path,"Invalid timing description.");
       if (raw.applicabilityDescription !== undefined && typeof raw.applicabilityDescription !== "string") issue(errors,"document_applicability",path,"Invalid applicability description.");
       if (raw.plainLabel !== undefined && !nonempty(raw.plainLabel)) issue(errors, "document_plain_label", path, "Plain label must be nonblank.");
+      if (raw.holder !== undefined && !nonempty(raw.holder)) issue(errors, "document_holder", path, "Holder must be nonblank.");
+      if (raw.holderType !== undefined && !["ASKER_OR_CLIENT", "COUNSEL", "THIRD_PARTY", "COURT_RECORD"].includes(String(raw.holderType))) {
+        issue(errors, "document_holder_type", path, "Holder type is not one of the allowed values.");
+      }
       break;
     case "check":
       validatePredicate(raw.criterion, path + ".criterion", errors);

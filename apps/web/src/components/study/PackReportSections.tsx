@@ -1,6 +1,7 @@
 "use client";
 
 import type { StudyViewBlockName, StudyViewDocumentRequestList, StudyViewPackBlock, StudyViewPackSection, StudyViewRow } from "@hiveforyou/contracts";
+import { checklistVerdictLabel } from "@hiveforyou/contracts";
 import type { ReactNode } from "react";
 
 import { DocumentRequestList } from "./DocumentRequestList";
@@ -9,6 +10,7 @@ import { EstablishTable } from "./EstablishTable";
 import { InferenceLabel } from "./InferenceLabel";
 import { ComparisonCard } from "./ComparisonCard";
 import { SourceChips, type ChipRef } from "./SourceChip";
+import { StatusBadge } from "./StatusBadge";
 import { Timeline } from "./Timeline";
 import { rowChips } from "./Timeline";
 
@@ -105,6 +107,63 @@ function customerUnansweredList(rows: readonly StudyViewRow[]): ReactNode {
   );
 }
 
+function professionalUnanswered(rows: readonly StudyViewRow[]): ReactNode {
+  if (rows.length === 0) return null;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="professional-unanswered">
+      {rows.map((row) => (
+        <li key={row.id} className="max-w-prose text-body text-ink">
+          <span className="font-medium">{row.statement}</span>
+          {row.status ? <span className="text-ink-3"> · {row.status}</span> : null}
+          {row.kind ? <span className="mt-1 block text-small text-ink-2">{row.kind}</span> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ProfessionalChecklist({ rows }: { rows: readonly StudyViewRow[] }) {
+  const applicable = rows.filter((row) => row.kind !== "not-applicable-group");
+  const skipped = rows.find((row) => row.kind === "not-applicable-group");
+  return (
+    <div className="flex flex-col gap-3" data-testid="professional-checklist">
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {applicable.map((row) => {
+          const verdict = checklistVerdictLabel(row.status);
+          return (
+            <li key={row.id} className="flex flex-col gap-1 border-b border-line pb-3" data-row-id={row.id}>
+              <span className="flex flex-wrap items-center gap-2">
+                {verdict ? <StatusBadge state="neutral" label={verdict} /> : null}
+                <span className="font-medium text-ink">{row.label}</span>
+              </span>
+              {row.statement ? <span className="max-w-prose text-body text-ink-2">{row.statement}</span> : null}
+              {row.values.length > 0 ? (
+                <span className="flex flex-wrap items-center gap-1 text-small text-ink">
+                  {row.values.map((value) => (
+                    <span key={value.factId}>{value.valueAsWritten}</span>
+                  ))}
+                  <SourceChips refs={rowChips(row)} />
+                </span>
+              ) : null}
+              {row.authority ? <span className="text-caption text-ink-3">{row.authority}</span> : null}
+            </li>
+          );
+        })}
+      </ul>
+      {skipped ? (
+        <details className="text-body text-ink-2">
+          <summary className="cursor-pointer text-small font-medium text-ink">{skipped.label}</summary>
+          <ul className="m-0 mt-2 list-disc pl-5">
+            {(skipped.statement ?? "").split("\n").filter((line) => line !== "").map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 type PackBlockRenderContext = Omit<PackReportSectionsProps, "sections">;
 
 function renderBlock(
@@ -149,8 +208,9 @@ function renderBlock(
   }
   switch (name) {
     case "spine_table":
+      return <EstablishTable rows={rows.map((row) => ({ ...row, label: row.label ?? row.statement ?? row.id }))} compact={!props.customer} observations={[]} statusMode="spine" />;
     case "checklist":
-      return <EstablishTable rows={rows.map((row) => ({ ...row, label: row.label ?? row.statement ?? row.id }))} compact={!props.customer} observations={[]} statusMode={name === "checklist" ? "checklist" : "spine"} />;
+      return <ProfessionalChecklist rows={rows} />;
     case "conflicts":
       return rows.map((row) => <ComparisonCard key={row.id} row={row} documentDate={props.documentDate} />);
     case "timeline":
@@ -159,9 +219,10 @@ function renderBlock(
       return <DocumentsTable rows={rows} unreadableIds={props.unreadableIds} pageCountFor={props.pageCountFor} />;
     case "questions":
       return questionListBlock(rows);
+    case "unanswered":
+      return professionalUnanswered(rows);
     case "terms":
     case "general_notes":
-    case "unanswered":
     case "outside_spine":
       return (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -178,7 +239,11 @@ function renderBlock(
           {rows.map((row) => (
             <li key={row.id} className="max-w-prose text-body text-ink">
               <span className="font-medium">{row.label}</span>
-              {row.missing && row.missing.length > 0 ? <span className="text-ink-3"> · not shown</span> : null}
+              {row.missing && row.missing.length > 0 ? (
+                <span className="text-ink-3"> · missing: {row.missing.join(", ")}</span>
+              ) : (
+                <span className="text-ink-3"> · complete</span>
+              )}
               <SourceChips refs={rowChips(row)} />
             </li>
           ))}
@@ -205,11 +270,11 @@ export function PackReportSections({ sections, ...props }: PackReportSectionsPro
             <p key={paragraphIndex} className="m-0 max-w-prose text-body text-ink">
               {paragraph.sentences.map((sentence, sentenceIndex) => {
                 const chips = props.sentenceChips(sentence.factIds);
-                if (chips.length === 0) return null;
+                if (!sentence.generated && chips.length === 0) return null;
                 return (
                   <span key={sentenceIndex}>
-                    <InferenceLabel />
-                    {sentence.text} <SourceChips refs={chips} />{" "}
+                    {sentence.generated ? null : <InferenceLabel />}
+                    {sentence.text} {chips.length > 0 ? <SourceChips refs={chips} /> : null}{" "}
                   </span>
                 );
               })}

@@ -12,6 +12,7 @@ import { createLiveHiveVaultUploadAdapterDeps } from "@/server/source-documents/
 import { listHiveSourceDocumentsWithV3Vault } from "@/server/source-documents/hive-vault-upload-adapter";
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { loadPackById } from "@/server/pipeline/pack-loader";
+import { loadStudyRebuildAssessmentFrom } from "@/server/study-preparation/study-rebuild-reasons";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 type DocumentsPageProps = {
@@ -65,6 +66,14 @@ export default async function DocumentsPage({ params }: DocumentsPageProps) {
       : null;
   const openItems = view ? buildFindingsOpenItems(view, canonicalStudy) : [];
   const topics = view ? buildFindingsTopics({ view, canonicalStudy, pack, openItems }).topics : [];
+  const rebuild =
+    auth.ok && canonicalStudy
+      ? await loadStudyRebuildAssessmentFrom(
+          auth.client,
+          hive.id,
+          canonicalStudy.packRef?.version == null ? null : String(canonicalStudy.packRef.version),
+        )
+      : null;
 
   return (
     <>
@@ -96,6 +105,7 @@ export default async function DocumentsPage({ params }: DocumentsPageProps) {
       initialPreparation={overview?.preparation}
       showLegacyRebuild={hive.membershipRole !== "client"}
       viewerIsOwner={hive.isOwner === true}
+      rebuildReasonLine={rebuild && rebuild.reasons.length > 0 ? rebuild.line : ""}
     />
     </>
   );

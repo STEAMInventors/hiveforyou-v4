@@ -147,7 +147,7 @@ describe("writeStudyView", () => {
     expect(result.ok).toBe(true);
     const record = spy.mock.calls.map((call) => call[0]).find((item) => item.eventName === "pipeline.write.reading_grade");
     expect(record).toMatchObject({ audience: "customer", correlationId: CORRELATION_ID });
-    expect(String(record?.diagnosticField)).toMatch(/^1:-?\d+\.\d,avg:-?\d+\.\d$/);
+    expect(String(record?.diagnosticField)).toMatch(/^before,1:-?\d+\.\d,avg:-?\d+\.\d,rewritten:\d+,kept:\d+$/);
     expect(JSON.stringify(record)).not.toContain("The fee is stated");
     spy.mockRestore();
   });

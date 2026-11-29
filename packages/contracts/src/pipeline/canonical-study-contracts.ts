@@ -121,6 +121,10 @@ export type CanonicalStudy = {
   personaCoverage?: PersonaCoverageItem[];
   standingQuestions?: CanonicalStandingQuestionItem[];
   questionOrder?: string[];
+  /** Question order from the professional reader. Absent on studies read before it was stored. */
+  professionalQuestionOrder?: string[];
+  /** Pages left out of the reading, when the run recorded a count. */
+  pagesOmitted?: number;
   studyDate?: string;
   packRef?: { id: string; version: number };
   uploadSatisfaction?: readonly UploadSatisfactionRow[];
@@ -270,6 +274,8 @@ export function parseCanonicalStudy(raw: unknown): CanonicalStudyParse {
     personaCoverage: parseOptionalPersonaCoverage(raw.personaCoverage, tally),
     standingQuestions: parseOptionalStandingQuestions(raw.standingQuestions, tally),
     questionOrder: strings(raw.questionOrder),
+    ...(strings(raw.professionalQuestionOrder).length > 0 ? { professionalQuestionOrder: strings(raw.professionalQuestionOrder) } : {}),
+    ...(typeof raw.pagesOmitted === "number" && raw.pagesOmitted > 0 ? { pagesOmitted: raw.pagesOmitted } : {}),
     studyDate: isoDate(raw.studyDate) ?? undefined,
     packRef: parsePackRef(raw.packRef, tally),
     ...(primaryPerson ? { primaryPerson } : {}),

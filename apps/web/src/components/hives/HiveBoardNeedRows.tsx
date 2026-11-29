@@ -4,6 +4,7 @@ import type { HiveBoardModel } from "@hiveforyou/contracts";
 import Link from "next/link";
 
 import { WORKSPACE_PRIMARY, WORKSPACE_SECONDARY } from "@/components/button-classes";
+import { hiveStudyPath } from "@/lib/hive-routes";
 import { STATE_LABEL } from "@/components/study/status-state";
 import { StatusDot } from "@/components/workspace/StatusDot";
 import { Card } from "@/components/workspace/Card";
@@ -21,8 +22,6 @@ function BoardNeedAction({
   hiveId,
   action,
   filled,
-  rebuildDisabled,
-  onRebuild,
 }: {
   hiveId: string;
   action: HiveBoardModel["needs"][number]["action"];
@@ -33,9 +32,9 @@ function BoardNeedAction({
   const className = filled ? WORKSPACE_PRIMARY : WORKSPACE_SECONDARY;
   if (action.kind === "rebuild_study") {
     return (
-      <button type="button" className={className} disabled={rebuildDisabled} onClick={onRebuild}>
-        {action.label}
-      </button>
+      <Link href={hiveStudyPath(hiveId)} className={className}>
+        Open study
+      </Link>
     );
   }
   const href = action.href ?? `/hives/${hiveId}/documents`;

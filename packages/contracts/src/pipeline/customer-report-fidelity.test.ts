@@ -243,7 +243,7 @@ describe("customer report fidelity", () => {
     expect(parent?.why).toContain(p3);
     expect(parent?.why).toContain(e1);
     expect(rows.some((row) => row.settlesCheckIds?.includes("check:T2"))).toBe(false);
-    expect(rows.some((row) => row.title === notice.document)).toBe(true);
+    expect(rows.some((row) => row.title === notice.document)).toBe(false);
     expect(classroom?.holder).toBe("Oakridge Unified School District");
     expect(classroom?.holderType).toBe("THIRD_PARTY");
     const omitted = customerDocumentRequestGaps(canonical, pack, null);

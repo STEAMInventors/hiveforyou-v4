@@ -21,7 +21,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { personFirstName } from "@/lib/hives/firm-board";
-import { hiveDocumentsPath, hiveFindingsPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath, hiveStudyPath } from "@/lib/hive-routes";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
 
 import {
@@ -213,7 +213,7 @@ export function PersonalHiveBoard({
             <p className="m-0 text-body text-ink-2">Your study builds once documents are read.</p>
           )}
           {summary?.hasStudy ? (
-            <Link href={hiveFindingsPath(hive.id)} className={STUDY_LINK}>
+            <Link href={hiveStudyPath(hive.id)} className={STUDY_LINK}>
               Open the study
             </Link>
           ) : (

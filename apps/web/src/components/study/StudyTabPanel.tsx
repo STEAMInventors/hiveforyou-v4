@@ -4,19 +4,20 @@ import type {
   CanonicalStudy,
   CoverageGap,
   GetStudyPreparationResponse,
+  StudyRebuildReason,
   StudyRevisionFormat,
   StudyView as StudyViewData,
   StudyViewReferencedDocument,
   StudyViewSources,
 } from "@hiveforyou/contracts";
-import { isActiveProcessingRunStatus } from "@hiveforyou/contracts";
+import { isActiveProcessingRunStatus, studyRebuildReasonLine } from "@hiveforyou/contracts";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
 import { AnalyzeModal } from "@/components/hives/AnalyzeModal";
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read-progress";
-import { STUDY_TAB_REBUILD_HINT, rebuildHint } from "@/components/hives/study-preparation-progress";
+import { preparationCopy } from "@/components/hives/study-preparation-progress";
 import { useStudyPreparation } from "@/components/hives/useStudyPreparation";
 
 import { HiveMissingDocumentsChrome } from "./HiveMissingDocumentsChrome";
@@ -35,8 +36,11 @@ type StudyTabPanelProps = {
   canonicalStudy?: CanonicalStudy | null;
   referencedDocuments?: readonly StudyViewReferencedDocument[];
   workspaceSurface?: StudyWorkspaceSurface;
-  /** Authenticated Hive owner. The pack-guided rebuild control is shown only for that role. */
+  /** Authenticated Hive owner. Kept for the page; rebuild no longer branches on it. */
   viewerIsOwner?: boolean;
+  /** Reasons already stored on the accepted revision and the hive's current documents. */
+  rebuildReasons?: readonly StudyRebuildReason[];
+  documentChangeCount?: number;
 };
 
 /**
@@ -55,7 +59,8 @@ export function StudyTabPanel({
   canonicalStudy = null,
   referencedDocuments = [],
   workspaceSurface,
-  viewerIsOwner = false,
+  rebuildReasons = [],
+  documentChangeCount = 0,
 }: StudyTabPanelProps) {
   const router = useRouter();
   const analysis = useStudyPreparation(hiveId, { initialPreparation });
@@ -64,13 +69,9 @@ export function StudyTabPanel({
   const acceptedStudyRevisionId = analysis.state?.studyRevision?.id ?? null;
   const acceptedStudyRevisionAcceptedAt = analysis.state?.studyRevision?.createdAt ?? null;
   const hasAcceptedStudy = revisionNumber > 0;
-  const rebuildAvailabilityResolved = analysis.state
-    ? analysis.state.studyRevision
-      ? analysis.rebuildAvailability
-      : ({ canRebuild: false, reason: "NO_ACCEPTED_STUDY" } as const)
-    : null;
-  const rebuildDisabled =
-    !rebuildAvailabilityResolved?.canRebuild || analysis.starting || analysis.active || !analysis.state;
+  const reasonLine = studyRebuildReasonLine(rebuildReasons, documentChangeCount);
+  const showRebuild = hasAcceptedStudy && rebuildReasons.length > 0 && !analysis.starting && !analysis.active;
+  const progressLine = analysis.starting || analysis.active ? preparationCopy(analysis.run, analysis.state?.studyRevision).title : "";
 
   useEffect(() => {
     const run = analysis.run;
@@ -96,53 +97,26 @@ export function StudyTabPanel({
 
   const revisionActions = hasAcceptedStudy ? (
     <div className="flex min-w-[12rem] flex-col items-stretch gap-1.5 sm:items-end">
-      <button
-        type="button"
-        className={SECONDARY_BUTTON_CLASS}
-        disabled={rebuildDisabled}
-        data-testid="study-tab-rebuild-button"
-        aria-describedby="study-tab-rebuild-hint"
-        onClick={(event) => {
-          analysis.returnFocusRef.current = event.currentTarget;
-          analysis.rebuild();
-        }}
-      >
-        Rebuild study
-      </button>
-      <button
-        type="button"
-        className={SECONDARY_BUTTON_CLASS}
-        disabled={rebuildDisabled}
-        data-testid="study-tab-rebuild-without-checklist-button"
-        aria-describedby="study-tab-rebuild-hint"
-        onClick={(event) => {
-          analysis.returnFocusRef.current = event.currentTarget;
-          analysis.rebuildWithoutChecklist();
-        }}
-      >
-        Rebuild without checklist
-      </button>
-      {viewerIsOwner ? (
+      {progressLine ? (
+        <p className="m-0 max-w-xs text-caption text-ink-3 sm:text-end" data-testid="study-tab-rebuild-progress">
+          {progressLine}
+        </p>
+      ) : showRebuild ? (
         <button
           type="button"
           className={SECONDARY_BUTTON_CLASS}
-          disabled={rebuildDisabled}
-          data-testid="study-tab-rebuild-pack-guided-button"
+          data-testid="study-tab-rebuild-button"
           aria-describedby="study-tab-rebuild-hint"
           onClick={(event) => {
             analysis.returnFocusRef.current = event.currentTarget;
-            analysis.rebuildPackGuided();
+            analysis.rebuild();
           }}
         >
-          Rebuild with the new study engine
+          Rebuild study
         </button>
       ) : null}
-      <p id="study-tab-rebuild-hint" className="m-0 max-w-xs text-caption text-ink-3 sm:text-end">
-        {!analysis.state
-          ? "Loading rebuild options…"
-          : rebuildAvailabilityResolved?.canRebuild
-            ? STUDY_TAB_REBUILD_HINT
-            : rebuildHint(rebuildAvailabilityResolved ?? { canRebuild: false, reason: "NO_ACCEPTED_STUDY" })}
+      <p id="study-tab-rebuild-hint" className="m-0 max-w-xs text-caption text-ink-3 sm:text-end" data-testid="study-tab-rebuild-line">
+        {progressLine ? null : reasonLine}
       </p>
     </div>
   ) : null;
@@ -156,8 +130,6 @@ export function StudyTabPanel({
         acceptedStudyRevisionId={acceptedStudyRevisionId}
         acceptedStudyRevisionAcceptedAt={acceptedStudyRevisionAcceptedAt}
         fetchDocuments
-        onRebuild={() => void analysis.rebuild()}
-        rebuilding={analysis.starting}
       />
       <StudyView
         hiveId={hiveId}

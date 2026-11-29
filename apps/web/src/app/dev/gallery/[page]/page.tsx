@@ -23,6 +23,7 @@ import {
   GalleryOmniStaffEmpty,
   GalleryOmniStaffResults,
   GalleryReport,
+  GalleryReportPro,
   GalleryShell,
 } from "@/dev/gallery/views/GalleryUI2Bundle";
 import {
@@ -73,6 +74,7 @@ const PAGES = {
   "client-home": GalleryClientHome,
   "client-home-done": GalleryClientHomeDone,
   report: GalleryReport,
+  "report-pro": GalleryReportPro,
   audit: GalleryAudit,
   notes: GalleryNotes,
   "my-hives": GalleryMyHives,

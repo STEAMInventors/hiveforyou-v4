@@ -21,6 +21,8 @@ import { bankruptcyC13Fixture } from "@/components/study/fixtures/bankruptcy-c13
 import { studyDocumentMeta } from "@/components/study/study-summary";
 
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "./document-read-progress";
+import { AnalyzeModal } from "./AnalyzeModal";
+import { AnalyzeModal } from "./AnalyzeModal";
 import { DocumentsPanel } from "./DocumentsPanel";
 
 const HIVE_ID = "11111111-1111-4111-8111-111111111111";
@@ -544,57 +546,23 @@ describe("DocumentsPanel — Analyze", () => {
     expect(server.analysisPosts).toHaveLength(1);
   });
 
-  it("rebuilds from the pages already read and links the new revision without starting Analyze", async () => {
+  it("links an accepted revision to the study page without starting a rebuild", async () => {
     server.reportStatuses = { CUSTOMER: "SUCCEEDED", PRO: "SUCCEEDED" };
     renderPanel();
-    const button = await screen.findByTestId("rebuild-study-button");
-    expect((button as HTMLButtonElement).disabled).toBe(false);
-
-    await act(async () => {
-      fireEvent.click(button);
-    });
-
-    expect(server.rebuildPosts).toHaveLength(1);
-    expect(server.rebuildPosts[0]?.studyEngine).toBeUndefined();
+    const link = await screen.findByTestId("documents-open-study");
+    expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(screen.queryByTestId("rebuild-study-button")).toBeNull();
+    expect(server.rebuildPosts).toHaveLength(0);
     expect(server.analysisPosts).toHaveLength(0);
-    const status = await screen.findByTestId("rebuild-study-status");
-    expect(status.textContent).toContain("Study revision 7 accepted.");
-    expect(status.textContent).toContain("12 verified facts");
-    expect(status.textContent).toContain("3 documents");
-    expect(status.textContent).toContain("4 checks shown");
-    expect(status.textContent).toContain("Reviewed with: Widget batch review (v2)");
-    const panelLink = within(status).getByTestId("rebuild-study-link");
-    expect(panelLink.getAttribute("href")).toBe(`/hives/${HIVE_ID}/findings`);
-    expect(panelLink.getAttribute("href")).not.toContain("/board");
-    expect(panelLink.getAttribute("href")).not.toContain("/study");
-    expect(within(status).getByTestId("rebuild-study-identity").textContent).toContain("Revision 7 accepted");
-    expect(within(status).getByTestId("rebuild-study-identity").textContent).toContain("widget-review 2");
-
-    const dialog = screen.getByTestId("analyze-modal");
-    const dialogLink = within(dialog).getByTestId("rebuild-open-study");
-    expect(dialogLink.getAttribute("href")).toBe(`/hives/${HIVE_ID}/findings`);
-    expect(dialogLink.getAttribute("href")).not.toContain("/board");
-    expect(dialogLink.getAttribute("href")).not.toContain("/study");
-    expect(within(dialog).getByTestId("rebuild-study-identity").textContent).toContain("Revision 7 accepted");
-    expect(within(dialog).getByTestId("rebuild-study-identity").textContent).toContain("widget-review 2");
   });
 
-  it("shows the new study engine to the Hive owner and leaves the default rebuild unchanged", async () => {
+  it("offers one Open study link and no second rebuild control", async () => {
     server.reportStatuses = { CUSTOMER: "SUCCEEDED", PRO: "SUCCEEDED" };
-    render(<DocumentsPanel hiveId={HIVE_ID} initialDocuments={server.documents} />);
-    await screen.findByTestId("rebuild-study-button");
-    expect(screen.queryByTestId("rebuild-pack-guided-button")).toBeNull();
-    cleanup();
-
     render(<DocumentsPanel hiveId={HIVE_ID} initialDocuments={server.documents} viewerIsOwner />);
-    const button = await screen.findByTestId("rebuild-pack-guided-button");
-    expect((button as HTMLButtonElement).disabled).toBe(false);
-    await act(async () => {
-      fireEvent.click(button);
-    });
-    expect(server.rebuildPosts).toHaveLength(1);
-    expect(server.rebuildPosts[0]?.studyEngine).toBe("pack-guided");
-    expect(server.analysisPosts).toHaveLength(0);
+    const link = await screen.findByTestId("documents-open-study");
+    expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(screen.queryByTestId("rebuild-pack-guided-button")).toBeNull();
+    expect(screen.queryByTestId("rebuild-study-button")).toBeNull();
   });
 
   it("does not offer rebuild until a study exists and the documents are already read", async () => {
@@ -607,8 +575,9 @@ describe("DocumentsPanel — Analyze", () => {
     server.unreadDocuments = 1;
     server.documents = [makeDocument(0, "SUCCEEDED"), makeDocument(1, "PENDING")];
     renderPanel();
-    const button = await screen.findByTestId("rebuild-study-button");
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    const link = await screen.findByTestId("documents-open-study");
+    expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(screen.queryByTestId("rebuild-study-button")).toBeNull();
   });
 
   it("connects the legacy notice to the Documents rebuild and shows why it is disabled", async () => {
@@ -618,54 +587,54 @@ describe("DocumentsPanel — Analyze", () => {
     server.documents = [makeDocument(0, "SUCCEEDED"), makeDocument(1, "PENDING")];
     render(<DocumentsPanel hiveId={HIVE_ID} initialDocuments={server.documents} showLegacyRebuild />);
     const notice = await screen.findByTestId("documents-legacy-rebuild");
-    expect((notice as HTMLButtonElement).disabled).toBe(true);
+    expect(notice.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
     expect(screen.getByTestId("rebuild-eligibility").textContent).toContain("Read every added document");
     expect(screen.getByTestId("canonical-study-notice")).toBeTruthy();
   });
 
-  it("shows an API failure and support reference without opening the progress dialog", async () => {
+  it("sends the legacy notice to the study page instead of starting a rebuild", async () => {
     server.reportStatuses = { CUSTOMER: "SUCCEEDED", PRO: "SUCCEEDED" };
     server.revisionNumber = 6;
-    server.rebuildFailure = {
-      message: "Could not rebuild the study. Try again.",
-      correlationId: "corr-rebuild-1",
-    };
     render(<DocumentsPanel hiveId={HIVE_ID} initialDocuments={server.documents} showLegacyRebuild />);
     const notice = await screen.findByTestId("documents-legacy-rebuild");
-    await act(async () => {
-      fireEvent.click(notice);
-    });
-    const alert = await screen.findByTestId("rebuild-start-error");
-    expect(alert.textContent).toContain("Could not rebuild the study. Try again.");
-    expect(alert.textContent).toContain("Support reference: corr-rebuild-1");
+    expect(notice.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(server.rebuildPosts).toHaveLength(0);
     expect(screen.queryByTestId("analyze-modal")).toBeNull();
-    expect(server.rebuildPosts).toHaveLength(1);
   });
 
-  it("opens the progress dialog on the rebuild run and keeps the earlier reports", async () => {
+  it("keeps the first-time Analyze button when a study already exists", async () => {
     server.reportStatuses = { CUSTOMER: "SUCCEEDED", PRO: "SUCCEEDED" };
-    server.revisionNumber = 6;
-    server.rebuildNextStatus = "EXTRACTING";
     render(<DocumentsPanel hiveId={HIVE_ID} initialDocuments={server.documents} showLegacyRebuild />);
-    const notice = await screen.findByTestId("documents-legacy-rebuild");
-    await act(async () => {
-      fireEvent.click(notice);
-    });
-    const dialog = await screen.findByTestId("analyze-modal");
-    expect(within(dialog).getByRole("heading", { name: "Extracting…" })).toBeTruthy();
-    expect(server.analysisPosts).toHaveLength(0);
-    expect(server.reportStatuses).toEqual({ CUSTOMER: "SUCCEEDED", PRO: "SUCCEEDED" });
+    expect(await screen.findByTestId("analyze-button")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Rebuild study" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rebuild the study" })).toBeNull();
+  });
 
-    server.analysisRunStatus = "CANONICALIZING";
-    await poll();
-    expect(within(screen.getByTestId("analyze-modal")).getByRole("heading", { name: "Building study…" })).toBeTruthy();
-
-    server.analysisRunStatus = "SUCCEEDED";
-    server.revisionNumber = 8;
-    await poll();
-    const done = screen.getByTestId("analyze-modal");
-    expect(within(done).getByRole("heading", { name: "Study revision accepted" })).toBeTruthy();
-    expect(within(done).queryByTestId("analyze-reports")).toBeNull();
-    expect(server.reportStatuses).toEqual({ CUSTOMER: "SUCCEEDED", PRO: "SUCCEEDED" });
+  it("opens the accepted study from the progress dialog on the study path", () => {
+    server.reportStatuses = { CUSTOMER: "SUCCEEDED", PRO: "SUCCEEDED" };
+    server.revisionNumber = 7;
+    server.preparationMode = "REBUILD";
+    const revision = studyPreparationBody().studyRevision;
+    render(
+      <AnalyzeModal
+        hiveId={HIVE_ID}
+        mode="progress"
+        action="rebuild"
+        run={analysisRun("SUCCEEDED")}
+        studyRevision={revision}
+        reportRuns={[]}
+        eligibility={null}
+        pollState="ok"
+        starting={false}
+        startError={null}
+        returnFocusRef={{ current: null }}
+        onClose={() => undefined}
+        onConfirm={() => undefined}
+        onAcknowledge={() => undefined}
+        onRetry={() => undefined}
+      />,
+    );
+    const link = screen.getByTestId("rebuild-open-study");
+    expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
   });
 });

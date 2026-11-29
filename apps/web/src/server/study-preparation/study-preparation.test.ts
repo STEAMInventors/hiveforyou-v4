@@ -1,4 +1,7 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+
+import { loadPromptCatalog, sha256Digest } from "./prompt-catalog";
 
 import {
   CORRELATION_ID,
@@ -57,6 +60,45 @@ describe("rebuildStudy", () => {
       correlationId: CORRELATION_ID,
     });
     expect(started.process).toBe(false);
+  });
+
+  it("refuses an up-to-date study before a run is created", async () => {
+    const catalog = loadPromptCatalog();
+    const prompt = sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`);
+    const intent = `sha256:${createHash("sha256").update("", "utf8").digest("hex")}`;
+    const revision = {
+      prompt_digest: prompt,
+      intent_snapshot_digest: intent,
+      processing_run_id: RUN_ID,
+      verification: { counts: { domainPackId: "widget-review", domainPackVersion: "1" } },
+      investigation: {},
+    };
+    const run = { id: RUN_ID, status: "SUCCEEDED", source_snapshot: { documents: [] } };
+    const tables: Record<string, unknown[]> = {
+      study_revisions: [revision],
+      source_documents: [],
+      intent_requests: [],
+      processing_runs: [run],
+    };
+    const rpc = vi.fn();
+    const db = {
+      rpc,
+      schema: () => ({
+        from: (name: string) => {
+          const builder = {
+            select: () => builder,
+            eq: () => builder,
+            order: () => builder,
+            limit: async () => ({ data: tables[name] ?? [], error: null }),
+          };
+          return builder;
+        },
+      }),
+    };
+    await expect(
+      rebuildStudy(db, { hiveId: HIVE_ID, rawBody: { clientRequestId: REQUEST_ID }, correlationId: CORRELATION_ID }),
+    ).rejects.toMatchObject({ safeMessage: "This study is already up to date.", diagnosticReason: "study_up_to_date" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("maps owner and document failures", async () => {

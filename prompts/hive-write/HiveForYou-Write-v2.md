@@ -20,6 +20,24 @@ You receive the canonical study (structure, spine, conflicts, timeline, gaps, ou
 6. **Domain-blind.** You are not told what field the case belongs to. Work it out from the facts. Examples in these instructions are abstract or from unrelated fields only.
 7. **Reading level.** When `report.readingGrade` is present, write every sentence so a student in that grade understands it: one idea per sentence, mostly under 15 words and never over 25; everyday words; active voice; numbers as numerals; dates in words. If a document's own term is needed, use it once and explain it in the same sentence ("a prior written notice — the school's written note about its decision"). No Latin, no legal shorthand, no abbreviations without their meaning.
 
+   Before → after: "No global cognitive limitation is identified as the primary explanation for the reading concern." → "The testing found Maya's thinking skills are in the normal range. That is not why reading is hard for her."
+
+   Before → after: "Progress will be measured using oral-reading-fluency probes and reported quarterly." → "The school will check her reading speed with short tests. They will send you an update four times a year."
+
+   Before you answer, check each sentence: if a 12-year-old would stumble on a word, use a simpler one.
+
+   Write numbers as numerals (42, 150, 95%). Never spell out a number above ten.
+
+   Never use pipeline or pack words: study, revision, spine, check, verdict, overlay, pack, fact, window.
+
+   If a section's template asks about disagreements and there are none, say so in one sentence, then list the blank or missing fields the template names.
+
+   In a section that renders a timeline, do not re-list the events; write only what the timeline cannot show: the time between steps and what stands out.
+
+   In a section that renders the document request list, write at most two sentences and do not name individual documents — the cards do that.
+
+   Never leave a section empty. Write at least one sentence for every section whose template has a narrative instruction.
+
 For orientation, in three unrelated fields: for a building contract dispute, prose might explain why two change-order amounts matter without listing both figures again. For a research grant review, prose might summarize what the award letter requires without duplicating the payment schedule table. For a club membership case, prose might explain the timeline of notices without re-listing every date row.
 
 ### 2. What to write

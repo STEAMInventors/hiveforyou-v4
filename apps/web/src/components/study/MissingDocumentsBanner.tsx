@@ -8,8 +8,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { PRIMARY_BUTTON_CLASS } from "@/components/button-classes";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath, hiveStudyPath } from "@/lib/hive-routes";
 
 const sessionKey = (hiveId: string) => `hive.missing-docs-banner.dismissed:${hiveId}`;
 
@@ -18,9 +17,10 @@ type MissingDocumentsBannerProps = {
   readonly summary: MissingDocumentsSummary;
   readonly onRebuild?: () => void;
   readonly rebuilding?: boolean;
+  readonly rebuildReasonLine?: string;
 };
 
-export function MissingDocumentsBanner({ hiveId, summary, onRebuild, rebuilding = false }: MissingDocumentsBannerProps) {
+export function MissingDocumentsBanner({ hiveId, summary, rebuildReasonLine = "" }: MissingDocumentsBannerProps) {
   const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
@@ -53,11 +53,10 @@ export function MissingDocumentsBanner({ hiveId, summary, onRebuild, rebuilding 
         <>
           <p className="m-0 text-body text-ink">New documents added — rebuild the study to include them</p>
           <div className="flex flex-wrap items-center gap-2">
-            {onRebuild ? (
-              <button type="button" className={PRIMARY_BUTTON_CLASS} data-action="rebuild-study" disabled={rebuilding} onClick={onRebuild}>
-                {rebuilding ? "Rebuilding…" : "Rebuild study"}
-              </button>
-            ) : null}
+            <Link href={hiveStudyPath(hiveId)} className="text-small font-medium text-cell underline" data-testid="missing-docs-open-study">
+              Open study
+            </Link>
+            {rebuildReasonLine ? <span className="text-small text-ink-3">{rebuildReasonLine}</span> : null}
             <button type="button" className="text-small text-ink-3 underline" onClick={dismiss}>
               Dismiss
             </button>

@@ -391,6 +391,7 @@ export function applyPackCanonicalizeOutput(
   const personaCoverage = parsePersonaCoverage(raw.personaCoverage, pack, knownFactIds, drops);
   const standingQuestions = parseStandingQuestions(raw.standingQuestions, pack, knownFactIds, drops);
   const questionOrder = parseQuestionOrder(raw.questionOrder, pack, checklist, standingQuestions);
+  const professionalQuestionOrder = parseQuestionOrder(raw.professionalQuestionOrder, pack, checklist, standingQuestions);
   const uploadSatisfaction = parseUploadSatisfaction(raw.uploadSatisfaction, pack, knownFactIds, factsByDocument, drops);
   const withPack: CanonicalStudy = {
     ...study,
@@ -399,6 +400,7 @@ export function applyPackCanonicalizeOutput(
     personaCoverage,
     standingQuestions,
     questionOrder,
+    ...(professionalQuestionOrder.length > 0 ? { professionalQuestionOrder } : {}),
     packRef,
     ...(uploadSatisfaction.length > 0 ? { uploadSatisfaction } : {}),
   };

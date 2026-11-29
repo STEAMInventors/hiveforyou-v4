@@ -22,7 +22,7 @@ import {
 import { capCustomerQuestions } from "./pack-write";
 import { assemblePackReportSections, type StudyViewPackSection } from "./pack-report-view";
 import { primarySubjectFirstName } from "./primary-subject";
-import { customerDocumentRequestGaps, documentRequestCardLines, findPackRowForModelGap, formatRecordReasonsForChecks, reconcilePackDocumentGaps } from "./document-gap-reconcile";
+import { customerDocumentRequestGaps, documentRequestCardLines, findPackRowForModelGap, otherUsefulPackRecords, reconcilePackDocumentGaps } from "./document-gap-reconcile";
 import { spineCheckAnnotation } from "./spine-check-display";
 import { displayValueForWrittenText } from "./fact-display-value";
 import {
@@ -121,6 +121,8 @@ export type StudyViewRow = {
 export type StudyViewSentence = {
   readonly text: string;
   readonly factIds: readonly string[];
+  /** Written by code when a narrative section came back empty. */
+  readonly generated?: boolean;
 };
 
 export type StudyViewSection = {
@@ -145,6 +147,8 @@ export type StudyViewDocumentRequestList = {
   readonly legacyLines?: readonly LegacyDocumentLine[];
   /** Statement-only canonical gaps; show rebuild guidance in the list chrome. */
   readonly legacyHint?: boolean;
+  /** Professional only: pack rows that settle an unsettled check and are not in the named list. */
+  readonly otherUsefulRecords?: readonly { readonly label: string; readonly plainLabel: string }[];
 };
 
 export type StudyViewComponent = StudyViewDocumentRequestList;
@@ -204,6 +208,7 @@ export type StudyViewDrops = {
   readonly packSectionsOmitted?: number;
   readonly packBlocksSkippedNotBuilt?: number;
   readonly packBlocksUnknown?: number;
+  readonly documentRequestSentencesDropped?: number;
 };
 
 export type WriteOutputParse =
@@ -571,19 +576,30 @@ export function buildStudyView(
     return { name, rows: sanitized };
   });
   const anchorIssuer = context.anchorIssuer?.trim() || null;
-  const customerGaps =
-    context.pack && packAudience === "customer"
-      ? customerDocumentRequestGaps(canonicalStudy, context.pack, anchorIssuer)
+  const namedGaps =
+    context.pack && (packAudience === "customer" || packAudience === "professional")
+      ? customerDocumentRequestGaps(canonicalStudy, context.pack, anchorIssuer, packAudience)
       : null;
-  const requestStudy = customerGaps
+  const requestStudy = namedGaps
     ? {
         ...canonicalStudy,
-        gaps: [...canonicalStudy.gaps.filter((gap) => gap.kind === "OBSERVATION"), ...customerGaps],
+        gaps: [
+          ...canonicalStudy.gaps.filter((gap) => gap.kind === "OBSERVATION" || gap.kind === "FUTURE_RECORD"),
+          ...namedGaps,
+        ],
       }
     : reconciled.study;
+  const otherUsefulRecords =
+    context.pack && packAudience === "professional"
+      ? otherUsefulPackRecords(
+          canonicalStudy,
+          context.pack,
+          new Set(namedGaps?.map((gap) => gap.title.trim().toLowerCase()) ?? []),
+        )
+      : [];
   const requestData: DocumentRequestListData = {
     ...buildDocumentRequestListData(requestStudy, referencedDocuments),
-    ...(customerGaps ? {} : reconciled.intakePrompts.length > 0 ? { intakePrompts: reconciled.intakePrompts } : {}),
+    ...(namedGaps ? {} : reconciled.intakePrompts.length > 0 ? { intakePrompts: reconciled.intakePrompts } : {}),
   };
   const structuralNote = structuralNoteFromStudy(studyForBlocks);
   const components: StudyViewComponent[] = [];
@@ -596,27 +612,7 @@ export function buildStudyView(
     (parseMalformed.component_items_forbidden ?? 0) > 0 ||
     (parseMalformed.component_actions_forbidden ?? 0) > 0 ||
     (parseMalformed.component_field_forbidden ?? 0) > 0;
-  const gapById = new Map((customerGaps ?? studyForBlocks.gaps).map((gap) => [gap.id, gap]));
-  const requestItems =
-    context.pack && packAudience === "customer"
-      ? requestData.items.map((item) => {
-          const settles = gapById.get(item.id)?.settlesCheckIds ?? [];
-          const why = settles.length > 0 ? formatRecordReasonsForChecks(context.pack!, settles, "customer") : item.why;
-          const emptyHolder = item.holder.trim() === "";
-          const defaultedToPerson = item.holderType == null || item.holderType === "ASKER_OR_CLIENT";
-          const held =
-            emptyHolder && defaultedToPerson
-              ? anchorIssuer
-                ? { holder: anchorIssuer, holderType: "THIRD_PARTY" as const }
-                : { holder: "", holderType: null }
-              : { holder: item.holder, holderType: item.holderType };
-          return {
-            ...item,
-            ...held,
-            ...(why.trim() !== "" ? { why } : {}),
-          };
-        })
-      : requestData.items;
+  const requestItems = requestData.items;
   const requestItemsNamed =
     context.pack && (packAudience === "customer" || packAudience === "professional")
       ? requestItems.map((item) => {
@@ -641,7 +637,7 @@ export function buildStudyView(
         })
       : requestItems;
 
-  if (wantsList && (requestItemsNamed.length > 0 || requestData.legacyLines.length > 0)) {
+  if (wantsList && (requestItemsNamed.length > 0 || requestData.legacyLines.length > 0 || otherUsefulRecords.length > 0)) {
     const proposal = writeComponents.find((component) => component.name === DOCUMENT_REQUEST_LIST_COMPONENT);
     let intro: StudyViewSentence | undefined;
     if (proposal?.intro && !writeFallback) {
@@ -659,6 +655,7 @@ export function buildStudyView(
       ...(writeFallback ? { fallback: true } : {}),
       ...(requestData.legacyLines.length > 0 ? { legacyLines: requestData.legacyLines, legacyHint: true } : {}),
       ...(requestData.intakePrompts && requestData.intakePrompts.length > 0 ? { intakePrompts: requestData.intakePrompts } : {}),
+      ...(otherUsefulRecords.length > 0 ? { otherUsefulRecords } : {}),
     });
   }
 
@@ -678,6 +675,7 @@ export function buildStudyView(
   let packSectionsOmitted: number | undefined;
   let packBlocksSkippedNotBuilt: number | undefined;
   let packBlocksUnknown: number | undefined;
+  let documentRequestSentencesDropped: number | undefined;
   if (context.pack && !context.pack.briefOnly && context.reportAudience) {
     const prebuilt = new Map(blocks.map((block) => [block.name, block.rows] as const));
     const firstName = primarySubjectFirstName(studyForBlocks, facts, packNameSources(context.pack));
@@ -696,6 +694,9 @@ export function buildStudyView(
     packSectionsOmitted = assembled.drops.packSectionsOmitted;
     packBlocksSkippedNotBuilt = assembled.drops.packBlocksSkippedNotBuilt;
     packBlocksUnknown = assembled.drops.packBlocksUnknown;
+    if (assembled.drops.documentRequestSentencesDropped > 0) {
+      documentRequestSentencesDropped = assembled.drops.documentRequestSentencesDropped;
+    }
   }
 
   return {
@@ -721,6 +722,7 @@ export function buildStudyView(
       ...(packSectionsOmitted !== undefined ? { packSectionsOmitted } : {}),
       ...(packBlocksSkippedNotBuilt !== undefined ? { packBlocksSkippedNotBuilt } : {}),
       ...(packBlocksUnknown !== undefined ? { packBlocksUnknown } : {}),
+      ...(documentRequestSentencesDropped !== undefined ? { documentRequestSentencesDropped } : {}),
     },
   };
 }
