@@ -1,4 +1,5 @@
 import {
+  applyPackCanonicalizeOutput,
   domainPackToLegacyPack,
   type CanonicalStudy,
   type CanonicalStudyDrops,
@@ -6,17 +7,34 @@ import {
   type GapFillLink,
   type HiveError,
   type PackCanonicalizeDrops,
-  type ProcessingRun,
+  type StageMetric,
+  READ_STUDY_CASE_PROMPT_ID,
   createHiveError,
+  mergeReadStudyReaderOutputs,
+  parseCanonicalStudy,
+  readStudyCaseBrief,
+  readStudyReaderBrief,
+  type ReadStudyMergeCounts,
 } from "@hiveforyou/contracts";
 import type { InvestigationEnginePin } from "@hiveforyou/contracts/investigation";
 import { emitStructuredEvent } from "@/server/observability/logger";
-import type { PromptCatalog } from "@/server/study-preparation/prompt-catalog";
-import type { AnalysisWorkflowDeps } from "./analysis-workflow";
-import type { CanonicalizePageStats } from "@/server/pipeline/canonicalize-runner";
 import {
-  runOneCallCanonicalize,
-  type CanonicalizeRunResult,
+  buildCanonicalizeDocuments,
+  canonicalStudyWithoutAssessment,
+  canonicalizePageStats,
+  cleanAcceptedCanonicalStudy,
+  type CanonicalizePageStats,
+} from "@/server/pipeline/canonicalize-runner";
+import { runReadStudyJobs, type ReadStudyCall, type ReadStudyPartResult } from "@/server/pipeline/read-study-jobs";
+import { PlannerJobHandoffError } from "@/server/study-preparation/planner-async-jobs";
+import { sha256Digest, type PromptCatalog } from "@/server/study-preparation/prompt-catalog";
+import type { AnalysisWorkflowDeps } from "./analysis-workflow";
+import type { CanonicalizeRunResult } from "./v5-pipeline-stages";
+import {
+  extractPlannerTimeoutMs,
+  persistReadStudyPlannerJobs,
+  type PlannerJobRef,
+  type ReadStudyJobKey,
   type V5StageOutputs,
 } from "./v5-pipeline-stages";
 
@@ -29,7 +47,16 @@ const EMPTY_DROPS = {
   personaQuestionsNotAssessed: 0,
 };
 
+const EMPTY_COUNTS: ReadStudyMergeCounts = {
+  personaCoverageDropped: 0,
+  checklistFromCustomer: 0,
+  standingQuestionsDropped: 0,
+};
+
 const EMPTY_STATS: CanonicalizePageStats = { pageChars: 0, documentsWithPages: 0, pagesOmitted: 0 };
+
+const CUSTOMER_OUTPUTS = ["personaCoverage", "checklist", "standingQuestions", "questionOrder"] as const;
+const PROFESSIONAL_OUTPUTS = ["personaCoverage", "checklist", "chains", "standingQuestions", "uploadSatisfaction"] as const;
 
 type ReadStudyDrops = typeof EMPTY_DROPS;
 
@@ -47,50 +74,44 @@ function dropCounts(
   };
 }
 
-function rejectionSummary(drops: ReadStudyDrops): string {
-  return [
+function rejectionSummary(drops: ReadStudyDrops, counts: ReadStudyMergeCounts): string {
+  const parts = [
     `unknown_fact_ids:${drops.unknownFactIds}`,
     `spine_marked_unsupported:${drops.spineMarkedUnsupported}`,
     `conflicts_dropped:${drops.conflictsDropped}`,
     `unknown_check_ids:${drops.unknownCheckIds}`,
     `checks_not_assessed:${drops.checksNotAssessed}`,
     `persona_questions_not_assessed:${drops.personaQuestionsNotAssessed}`,
-  ].join(",");
+    `coverage_dropped:${counts.personaCoverageDropped}`,
+    `checklist_customer:${counts.checklistFromCustomer}`,
+    `standing_dropped:${counts.standingQuestionsDropped}`,
+  ];
+  while (parts.join(",").length > 200 && parts.length > 6) parts.pop();
+  return parts.join(",");
 }
 
-function emitReadStudy(input: {
-  eventName:
-    | "pipeline.canonicalize.read_study_started"
-    | "pipeline.canonicalize.read_study_accepted"
-    | "pipeline.canonicalize.read_study_failed"
-    | "pipeline.canonicalize.read_study_handoff";
-  diagnosticReason: "read_study_started" | "read_study_accepted" | "read_study_failed" | "read_study_handoff";
-  correlationId: string;
-  hiveId: string;
-  processingRunId: string;
-  now: string;
-  stats: CanonicalizePageStats;
-  drops: ReadStudyDrops;
-}): void {
-  emitStructuredEvent({
-    eventName: input.eventName,
-    severity: input.diagnosticReason === "read_study_failed" ? "ERROR" : "INFO",
-    timestamp: input.now,
-    component: "pipeline",
-    operation: "canonicalize",
-    stage: "ANALYZE",
-    correlationId: input.correlationId,
-    hiveId: input.hiveId,
-    processingRunId: input.processingRunId,
-    diagnosticReason: input.diagnosticReason,
-    inputCount: input.stats.pageChars,
-    componentCount: input.stats.documentsWithPages,
-    outputCount: input.stats.pagesOmitted,
-    rejectionSummary: rejectionSummary(input.drops),
-  });
+function payloadBytes(payload: Record<string, unknown>): number {
+  return Buffer.byteLength(JSON.stringify(payload), "utf8");
 }
 
-function withReadStudyNotes(study: CanonicalStudy, pin: InvestigationEnginePin): CanonicalStudy {
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+function readerOutputsOk(content: unknown, keys: readonly string[]): { ok: true } | { ok: false; reason: string } {
+  const record = asRecord(content);
+  if (!record) return { ok: false, reason: "reader_output_not_object" };
+  for (const key of keys) {
+    if (!Array.isArray(record[key])) return { ok: false, reason: "reader_output_missing" };
+  }
+  return { ok: true };
+}
+
+function withReadStudyNotes(
+  study: CanonicalStudy,
+  pin: InvestigationEnginePin,
+  missing: readonly ("customer" | "professional")[],
+): CanonicalStudy {
   const identity = pin.packSource.identity;
   const digest = typeof pin.compiledDigest === "string" && pin.compiledDigest.trim() !== "" ? pin.compiledDigest.trim() : null;
   return {
@@ -100,18 +121,62 @@ function withReadStudyNotes(study: CanonicalStudy, pin: InvestigationEnginePin):
       `pack-id:${identity.packId}`,
       `pack-version:${identity.version}`,
       ...(digest ? [`pack-digest:${digest}`] : []),
-      "study-engine:read-study/1",
+      "study-engine:read-study/2",
+      ...missing.map((audience) => `assessment-missing:${audience}`),
     ],
   };
 }
 
+function callsOf(result: ReadStudyPartResult | undefined): ReadStudyCall[] {
+  if (!result) return [];
+  return result.ok ? result.calls : result.calls;
+}
+
 /**
- * Read-Study: one canonicalize call that sees page text and the published domain pack.
- * Rebuild of a pack-matched hive always uses this path.
+ * The verified case, with code-assigned ids, as the readers receive it.
+ * Key order is fixed so two builds of the same study are the same bytes.
+ */
+export function readStudyCaseContext(study: CanonicalStudy) {
+  return {
+    domainLabel: study.domainLabel,
+    spineSource: study.spineSource,
+    documents: study.documents.map((document) => ({
+      sourceDocumentId: document.sourceDocumentId,
+      role: document.role,
+      typeInPlainWords: document.typeInPlainWords,
+      date: document.date,
+    })),
+    spine: study.spine.map((element) => ({
+      id: element.id,
+      label: element.label,
+      status: element.status,
+      supportingFactIds: element.supportingFactIds,
+      contradictingFactIds: element.contradictingFactIds,
+      updatingFactIds: element.updatingFactIds,
+      missing: element.missing,
+    })),
+    conflicts: study.conflicts.map((conflict) => ({
+      id: conflict.id,
+      statement: conflict.statement,
+      factIds: conflict.factIds,
+    })),
+    gaps: study.gaps.map((gap) => ({
+      id: gap.id,
+      kind: gap.kind,
+      title: gap.title,
+      statement: gap.statement,
+    })),
+  };
+}
+
+/**
+ * Read-Study: the case job runs first. Code verifies that study, then the customer and professional
+ * jobs run together, each with the verified study and every page. Code merges the reader answers
+ * and runs pack apply.
  */
 export async function runReadStudy(input: {
   deps: AnalysisWorkflowDeps;
-  run: ProcessingRun;
+  run: { id: string; hiveId: string };
   extractions: readonly DocExtraction[];
   pin: InvestigationEnginePin;
   catalog: PromptCatalog;
@@ -125,21 +190,29 @@ export async function runReadStudy(input: {
   gapFillLinks?: readonly GapFillLink[];
 }): Promise<CanonicalizeRunResult> {
   const { deps, run, extractions, pin, catalog, correlationId, stageAttempt, now, clock, invocationStartedAt } = input;
-  const failed = (stats: CanonicalizePageStats, drops: ReadStudyDrops, error: HiveError): CanonicalizeRunResult => {
-    emitReadStudy({
+  const gapFillLinks = input.gapFillLinks ?? [];
+  let stats = EMPTY_STATS;
+  const failed = (drops: ReadStudyDrops, error: HiveError): CanonicalizeRunResult => {
+    emitStructuredEvent({
       eventName: "pipeline.canonicalize.read_study_failed",
-      diagnosticReason: "read_study_failed",
+      severity: "ERROR",
+      timestamp: now().toISOString(),
+      component: "pipeline",
+      operation: "canonicalize",
+      stage: "ANALYZE",
       correlationId,
       hiveId: run.hiveId,
       processingRunId: run.id,
-      now: now().toISOString(),
-      stats,
-      drops,
+      diagnosticReason: "read_study_failed",
+      inputCount: stats.pageChars,
+      componentCount: stats.documentsWithPages,
+      outputCount: stats.pagesOmitted,
+      rejectionSummary: rejectionSummary(drops, EMPTY_COUNTS),
     });
     return { ok: false, error, metric: null };
   };
   if (pin.hiveId !== run.hiveId) {
-    return failed(EMPTY_STATS, EMPTY_DROPS, createHiveError({
+    return failed(EMPTY_DROPS, createHiveError({
       errorCode: "INVALID_REQUEST",
       category: "VALIDATION",
       stage: "ANALYZE",
@@ -150,76 +223,297 @@ export async function runReadStudy(input: {
       diagnosticReason: "investigation_hive_mismatch",
     }));
   }
+
   const pack = domainPackToLegacyPack(pin.packSource);
-  let stats = EMPTY_STATS;
-  try {
-    const result = await runOneCallCanonicalize({
-      deps,
-      run,
-      extractions,
-      pack,
-      packRef: { id: pack.meta.pack, version: 1 },
-      prompt: catalog.canonicalizeV3,
-      pages: pin.pages,
-      gapFillLinks: input.gapFillLinks ?? [],
+  const documents = buildCanonicalizeDocuments(extractions, gapFillLinks, pin.pages);
+  stats = canonicalizePageStats({ documents: documents.documents, pagesOmitted: documents.pagesOmitted });
+  const personRequest = input.intentText?.trim() ? input.intentText.trim() : null;
+  const studyDate = now().toISOString().slice(0, 10);
+  const casePayload = {
+    personRequest,
+    ...readStudyCaseBrief(pack, studyDate),
+    pagesOmitted: documents.pagesOmitted,
+    documents: documents.documents,
+  };
+  const hasCustomer = pack.personas.some((persona) => persona.audience === "customer");
+  const hasProfessional = pack.personas.some((persona) => persona.audience === "professional");
+  const startedAt = now().toISOString();
+  const clearJobs = () =>
+    persistReadStudyPlannerJobs(deps.client, run.id, null, { correlationId, hiveId: run.hiveId });
+  let savedJobs: Partial<Record<ReadStudyJobKey, PlannerJobRef>> = {
+    ...(input.extractProgress?.plannerJobs?.readStudy ?? {}),
+  };
+  const persistJobs = async (map: Partial<Record<ReadStudyJobKey, PlannerJobRef>>) => {
+    savedJobs = { ...savedJobs, ...map };
+    await persistReadStudyPlannerJobs(deps.client, run.id, savedJobs, { correlationId, hiveId: run.hiveId });
+  };
+  let announced = false;
+  const announce = (customerBytes: number, professionalBytes: number) => {
+    if (announced) return;
+    announced = true;
+    emitStructuredEvent({
+      eventName: "pipeline.canonicalize.read_study_started",
+      severity: "INFO",
+      timestamp: now().toISOString(),
+      component: "pipeline",
+      operation: "canonicalize",
+      stage: "ANALYZE",
       correlationId,
-      stageAttempt,
-      now,
-      clock,
-      invocationStartedAt,
-      pendingJob: input.extractProgress?.plannerJobs?.canonicalize ?? null,
-      onPayload: (pageStats) => {
-        stats = pageStats;
-        emitReadStudy({
-          eventName: "pipeline.canonicalize.read_study_started",
-          diagnosticReason: "read_study_started",
-          correlationId,
-          hiveId: run.hiveId,
-          processingRunId: run.id,
-          now: now().toISOString(),
-          stats: pageStats,
-          drops: EMPTY_DROPS,
-        });
+      hiveId: run.hiveId,
+      processingRunId: run.id,
+      diagnosticReason: "read_study_started",
+      diagnosticField: `case:${payloadBytes(casePayload)},customer:${customerBytes},professional:${professionalBytes}`,
+      inputCount: stats.pageChars,
+      componentCount: stats.documentsWithPages,
+      outputCount: stats.pagesOmitted,
+      rejectionSummary: rejectionSummary(EMPTY_DROPS, EMPTY_COUNTS),
+    });
+  };
+
+  const emitPartFailed = (key: ReadStudyJobKey, result: ReadStudyPartResult) => {
+    if (result.ok) return;
+    emitStructuredEvent({
+      eventName: "pipeline.canonicalize.read_study_part_failed",
+      severity: "WARN",
+      timestamp: now().toISOString(),
+      component: "pipeline",
+      operation: "canonicalize",
+      stage: "ANALYZE",
+      correlationId,
+      hiveId: run.hiveId,
+      processingRunId: run.id,
+      diagnosticReason: "read_study_part_failed",
+      diagnosticField: key,
+      errorDetail: (result.error.diagnosticReason ?? "part_failed").slice(0, 480),
+      inputCount: stats.pageChars,
+      componentCount: stats.documentsWithPages,
+      outputCount: stats.pagesOmitted,
+    });
+  };
+
+  try {
+    const caseResults = await runReadStudyJobs({
+      deps,
+      parts: [{ key: "case", prompt: catalog.readStudyCase, payload: casePayload }],
+      saved: savedJobs,
+      resolveRemainingMs: () => extractPlannerTimeoutMs(clock, invocationStartedAt),
+      persist: persistJobs,
+      correlationId,
+      runId: run.id,
+      hiveId: run.hiveId,
+      parse: (_key, content) => {
+        const parsed = parseCanonicalStudy(content);
+        return parsed.ok ? { ok: true } : { ok: false, reason: parsed.reason };
       },
     });
-    if (!result.ok) {
-      if (result.error.diagnosticReason === "planner_job_handoff") {
-        emitReadStudy({
-          eventName: "pipeline.canonicalize.read_study_handoff",
-          diagnosticReason: "read_study_handoff",
-          correlationId,
-          hiveId: run.hiveId,
-          processingRunId: run.id,
-          now: now().toISOString(),
-          stats: result.pageStats,
-          drops: EMPTY_DROPS,
-        });
-        return { ok: false, error: result.error, metric: null };
-      }
-      return failed(result.pageStats, EMPTY_DROPS, result.error);
+    const caseResult = caseResults.case;
+    if (caseResult) emitPartFailed("case", caseResult);
+    if (!caseResult?.ok) {
+      announce(0, 0);
+      await clearJobs();
+      return failed(
+        EMPTY_DROPS,
+        caseResult && !caseResult.ok
+          ? caseResult.error
+          : createHiveError({
+              errorCode: "MODEL_OUTPUT_INVALID",
+              category: "MODEL",
+              stage: "MERGE",
+              retryable: false,
+              safeMessage: "The model returned an answer we couldn't use.",
+              correlationId,
+              operationId: run.id,
+              diagnosticReason: "canonicalize_unparseable_after_retry",
+            }),
+      );
     }
-    const drops = dropCounts(result.studyDrops, result.packDrops);
-    emitReadStudy({
-      eventName: "pipeline.canonicalize.read_study_accepted",
-      diagnosticReason: "read_study_accepted",
+
+    const parsed = parseCanonicalStudy(caseResult.content);
+    if (!parsed.ok) {
+      announce(0, 0);
+      await clearJobs();
+      return failed(EMPTY_DROPS, createHiveError({
+        errorCode: "MODEL_OUTPUT_INVALID",
+        category: "MODEL",
+        stage: "MERGE",
+        retryable: false,
+        safeMessage: "The model returned an answer we couldn't use.",
+        correlationId,
+        operationId: run.id,
+        diagnosticReason: parsed.reason,
+      }));
+    }
+    const knownFactIds = new Set(extractions.flatMap((extraction) => extraction.facts.map((fact) => fact.id)));
+    const cleaned = cleanAcceptedCanonicalStudy({
+      study: canonicalStudyWithoutAssessment(parsed.value),
+      knownFactIds,
+      gapFillLinks,
       correlationId,
-      hiveId: run.hiveId,
-      processingRunId: run.id,
-      now: now().toISOString(),
-      stats: result.pageStats,
-      drops,
+      runId: run.id,
     });
-    return { ok: true, study: withReadStudyNotes(result.study, pin), metric: result.metric };
-  } catch (error) {
-    emitReadStudy({
-      eventName: "pipeline.canonicalize.read_study_failed",
-      diagnosticReason: "read_study_failed",
+    const customerPayload = hasCustomer
+      ? {
+          personRequest,
+          ...readStudyReaderBrief(pack, "customer", studyDate),
+          caseStudy: readStudyCaseContext(cleaned.study),
+          pagesOmitted: documents.pagesOmitted,
+          documents: documents.documents,
+        }
+      : null;
+    const professionalPayload = hasProfessional
+      ? {
+          personRequest,
+          ...readStudyReaderBrief(pack, "professional", studyDate),
+          caseStudy: readStudyCaseContext(cleaned.study),
+          pagesOmitted: documents.pagesOmitted,
+          documents: documents.documents,
+        }
+      : null;
+    announce(
+      customerPayload ? payloadBytes(customerPayload) : 0,
+      professionalPayload ? payloadBytes(professionalPayload) : 0,
+    );
+    const readerParts = [
+      ...(customerPayload ? [{ key: "customer" as const, prompt: catalog.readStudyReader, payload: customerPayload }] : []),
+      ...(professionalPayload
+        ? [{ key: "professional" as const, prompt: catalog.readStudyReader, payload: professionalPayload }]
+        : []),
+    ];
+    const readerResults = readerParts.length > 0
+      ? await runReadStudyJobs({
+          deps,
+          parts: readerParts,
+          saved: savedJobs,
+          resolveRemainingMs: () => extractPlannerTimeoutMs(clock, invocationStartedAt),
+          persist: persistJobs,
+          correlationId,
+          runId: run.id,
+          hiveId: run.hiveId,
+          parse: (key, content) => readerOutputsOk(content, key === "customer" ? CUSTOMER_OUTPUTS : PROFESSIONAL_OUTPUTS),
+        })
+      : {};
+    for (const key of ["customer", "professional"] as const) {
+      const result = readerResults[key];
+      if (result) emitPartFailed(key, result);
+    }
+    const results = { case: caseResult, ...readerResults };
+    const customerResult = hasCustomer ? results.customer : undefined;
+    const professionalResult = hasProfessional ? results.professional : undefined;
+    const missing: ("customer" | "professional")[] = [];
+    if (hasCustomer && !customerResult?.ok) missing.push("customer");
+    if (hasProfessional && !professionalResult?.ok) missing.push("professional");
+    const merged = mergeReadStudyReaderOutputs(
+      {
+        customer: customerResult?.ok ? asRecord(customerResult.content) : null,
+        professional: professionalResult?.ok ? asRecord(professionalResult.content) : null,
+      },
+      pack,
+    );
+    const factSourceDocumentIds = new Map(
+      extractions.flatMap((extraction) => extraction.facts.map((fact) => [fact.id, extraction.documentId.toLowerCase()] as const)),
+    );
+    const applied = applyPackCanonicalizeOutput(
+      cleaned.study,
+      pack,
+      { id: pack.meta.pack, version: 1 },
+      merged.raw,
+      knownFactIds,
+      factSourceDocumentIds,
+    );
+    const study = withReadStudyNotes({ ...applied.study, studyDate }, pin, missing);
+    const drops = dropCounts(cleaned.drops, applied.drops);
+    const allCalls = [
+      ...callsOf(caseResult),
+      ...callsOf(customerResult),
+      ...callsOf(professionalResult),
+    ];
+    const promptTokens = allCalls.reduce((sum, call) => sum + (call.inputTokens ?? 0), 0);
+    const completionTokens = allCalls.reduce((sum, call) => sum + (call.outputTokens ?? 0), 0);
+    const latencies = allCalls.map((call) => call.latencyMs).filter((value): value is number => typeof value === "number");
+    const last = caseResult.call;
+    const metric: StageMetric = {
+      stage: "CANONICALIZING",
+      attempt: stageAttempt,
+      outcome: "SUCCEEDED",
+      promptId: READ_STUDY_CASE_PROMPT_ID,
+      promptDigest: sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`),
+      modelAliasRequested: last.resolvedModel,
+      resolvedModel: last.resolvedModel,
+      promptTokens,
+      completionTokens,
+      totalTokens: promptTokens + completionTokens,
+      latencyMs: latencies.length > 0 ? Math.max(...latencies) : null,
+      finishReason: last.finishReason,
+      startedAt,
+      completedAt: now().toISOString(),
+    };
+    emitStructuredEvent({
+      eventName: "pipeline.canonicalize.read_study_accepted",
+      severity: "INFO",
+      timestamp: now().toISOString(),
+      component: "pipeline",
+      operation: "canonicalize",
+      stage: "ANALYZE",
       correlationId,
       hiveId: run.hiveId,
       processingRunId: run.id,
-      now: now().toISOString(),
-      stats,
-      drops: EMPTY_DROPS,
+      diagnosticReason: "read_study_accepted",
+      inputCount: stats.pageChars,
+      componentCount: stats.documentsWithPages,
+      outputCount: stats.pagesOmitted,
+      rejectionSummary: rejectionSummary(drops, merged.counts),
+    });
+    await clearJobs();
+    return { ok: true, study, metric };
+  } catch (error) {
+    if (error instanceof PlannerJobHandoffError) {
+      announce(0, 0);
+      emitStructuredEvent({
+        eventName: "pipeline.canonicalize.read_study_handoff",
+        severity: "INFO",
+        timestamp: now().toISOString(),
+        component: "pipeline",
+        operation: "canonicalize",
+        stage: "ANALYZE",
+        correlationId,
+        hiveId: run.hiveId,
+        processingRunId: run.id,
+        diagnosticReason: "read_study_handoff",
+        inputCount: stats.pageChars,
+        componentCount: stats.documentsWithPages,
+        outputCount: stats.pagesOmitted,
+        rejectionSummary: rejectionSummary(EMPTY_DROPS, EMPTY_COUNTS),
+      });
+      return {
+        ok: false,
+        error: createHiveError({
+          errorCode: "MODEL_TIMEOUT",
+          category: "DEPENDENCY",
+          stage: "ANALYZE",
+          retryable: true,
+          safeMessage: "The analysis model is still running. It will continue on the next step.",
+          correlationId,
+          operationId: run.id,
+          diagnosticReason: "planner_job_handoff",
+        }),
+        metric: null,
+      };
+    }
+    emitStructuredEvent({
+      eventName: "pipeline.canonicalize.read_study_failed",
+      severity: "ERROR",
+      timestamp: now().toISOString(),
+      component: "pipeline",
+      operation: "canonicalize",
+      stage: "ANALYZE",
+      correlationId,
+      hiveId: run.hiveId,
+      processingRunId: run.id,
+      diagnosticReason: "read_study_failed",
+      inputCount: stats.pageChars,
+      componentCount: stats.documentsWithPages,
+      outputCount: stats.pagesOmitted,
+      rejectionSummary: rejectionSummary(EMPTY_DROPS, EMPTY_COUNTS),
     });
     throw error;
   }

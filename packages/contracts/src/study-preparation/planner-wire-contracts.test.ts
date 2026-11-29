@@ -13,6 +13,7 @@ import {
   PLANNER_MAX_OUTPUT_TOKENS,
   PIPELINE_PROMPT_IDS_V3,
   plannerCompletionAcceptsPrompt,
+  READ_STUDY_PROMPT_IDS,
   PLANNER_MAX_REQUEST_BYTES_BY_TASK,
   PLANNER_TASK_PROMPT_IDS,
   PLANNER_TASKS,
@@ -23,6 +24,15 @@ import {
 } from "./planner-wire-contracts";
 
 describe("planner tasks", () => {
+  it("accepts the read-study prompts on canonicalize only", () => {
+    expect(READ_STUDY_PROMPT_IDS).toEqual(["hive-read-study-case/1", "hive-read-study-reader/1"]);
+    for (const promptId of READ_STUDY_PROMPT_IDS) {
+      expect(plannerCompletionAcceptsPrompt("canonicalize", promptId)).toBe(true);
+      expect(plannerCompletionAcceptsPrompt("write", promptId)).toBe(false);
+      expect(plannerCompletionAcceptsPrompt("extract", promptId)).toBe(false);
+    }
+  });
+
   it("accepts hive-canonicalize/3 on canonicalize only", () => {
     expect(PIPELINE_PROMPT_IDS_V3.canonicalize).toBe("hive-canonicalize/3");
     expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-canonicalize/3")).toBe(true);

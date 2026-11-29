@@ -126,6 +126,14 @@ describe("loadPromptCatalog", () => {
     expect(canonicalizeV3.systemPrompt).toContain("not from its file name");
     expect(canonicalizeV3.systemPrompt).toContain('"schema": "hive.canonical-study/1"');
     expect(canonicalizeV3.systemPrompt).toContain("personaCoverage");
+    const { readStudyCase, readStudyReader } = loadPromptCatalog();
+    expect(readStudyCase).toMatchObject({ task: "canonicalize", id: "hive-read-study-case/1" });
+    expect(readStudyReader).toMatchObject({ task: "canonicalize", id: "hive-read-study-reader/1" });
+    expect(readStudyCase.systemPrompt).toContain(
+      "Two later calls assess the case for each reader; you do not answer reader questions or checks.",
+    );
+    expect(readStudyReader.systemPrompt).toContain("Read the pages; cite the facts.");
+    expect(readStudyCase.digest).not.toBe(readStudyReader.digest);
   });
 
   it("loads hive-write/1 as the System and Output sections", () => {
@@ -164,6 +172,8 @@ describe("buildPromptCatalog", () => {
       "hive-canonicalize/HiveForYou-Canonicalize-v1.md": [planner("hive-canonicalize/1"), "## Output", "Return JSON."].join(eol),
       "hive-canonicalize/HiveForYou-Canonicalize-v2.md": [planner("hive-canonicalize/2"), "## Output", "Return JSON."].join(eol),
       "hive-canonicalize/HiveForYou-Canonicalize-v3.md": [planner("hive-canonicalize/3"), "## Output", "Return JSON."].join(eol),
+      "hive-read-study/HiveForYou-ReadStudy-Case-v1.md": [planner("hive-read-study-case/1"), "## Output", "Return the study JSON."].join(eol),
+      "hive-read-study/HiveForYou-ReadStudy-Reader-v1.md": [planner("hive-read-study-reader/1"), "## Output", "Return the reader JSON."].join(eol),
       "hive-field-mapping/HiveForYou-Field-Mapping-v1.md": [planner("hive.field-mapping-proposal/1"), "## Output", "Return hive.field-mapping-proposal/1."].join(eol),
       "hive-domain-investigation/HiveForYou-Domain-Investigation-v1.md": [planner("hive.domain-investigation/1"), "## Output", "Return tool results."].join(eol),
       "hive-domain-investigation/HiveForYou-Domain-Investigation-v2.md": [planner("hive.domain-investigation/2"), "## Output", "Return tool results."].join(eol),

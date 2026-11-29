@@ -70,6 +70,11 @@ export const PIPELINE_PROMPT_IDS_V3 = {
   canonicalize: "hive-canonicalize/3",
 } as const;
 
+/** Read-Study split. Accepted on `canonicalize` only. `hive-canonicalize/3` stays accepted until V6-4. */
+export const READ_STUDY_CASE_PROMPT_ID = "hive-read-study-case/1";
+export const READ_STUDY_READER_PROMPT_ID = "hive-read-study-reader/1";
+export const READ_STUDY_PROMPT_IDS = [READ_STUDY_CASE_PROMPT_ID, READ_STUDY_READER_PROMPT_ID] as const;
+
 /**
  * `hive.pack-guided-canonicalize/1` is one JSON completion on task `canonicalize`.
  * Field-mapping and domain-investigation prompts stay on `study-agent-turn` and are rejected here.
@@ -84,6 +89,7 @@ export function plannerCompletionAcceptsPrompt(task: PlannerCompletionTask, prom
     return false;
   }
   if (task === "canonicalize" && promptId === PACK_GUIDED_CANONICALIZE_PROMPT_ID) return true;
+  if (task === "canonicalize" && (READ_STUDY_PROMPT_IDS as readonly string[]).includes(promptId)) return true;
   if (PLANNER_TASK_PROMPT_IDS[task] === promptId) return true;
   const second = PIPELINE_PROMPT_IDS_V2[task as keyof typeof PIPELINE_PROMPT_IDS_V2];
   if (second === promptId) return true;

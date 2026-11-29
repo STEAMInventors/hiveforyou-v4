@@ -3,8 +3,8 @@
  * legacyPackToEditableSource imports Markdown packs. It does not infer executable predicates.
  * domainPackToLegacyPack copies a JSON source onto the Pack shape canonicalize and write already read.
  */
-import { PACK_CALCULATION_OPERATORS, PACK_REPORT_BLOCKS, DOMAIN_PACK_SOURCE_SCHEMA, type DomainPackSource, type PackDefinition, type PackOwner, type PackPersonaObjective } from "./domain-pack-source";
-import { PACK_SCHEMA, type Pack, type PackAudience, type PackReportTemplate } from "./pack-contracts";
+import { PACK_CALCULATION_OPERATORS, PACK_REPORT_BLOCKS, DOMAIN_PACK_SOURCE_SCHEMA, type DomainPackSource, type PackDefinition, type PackOwner } from "./domain-pack-source";
+import { PACK_SCHEMA, type Pack, type PackAudience, type PackBriefObjective, type PackReportTemplate } from "./pack-contracts";
 
 const slug = (raw: string): string =>
   raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -202,16 +202,6 @@ function isAudience(value: unknown): value is PackAudience {
   return value === "customer" || value === "professional";
 }
 
-function objectiveLine(audience: string, objective: PackPersonaObjective): string {
-  const description = text(objective.description).trim();
-  const statement = text(objective.evidence?.expected?.statement).trim();
-  const limits = text(objective.limits).trim();
-  let line = description === "" ? `${audience} reader` : `${audience} reader — ${description}`;
-  if (statement !== "") line += ` Evidence: ${statement}`;
-  if (limits !== "") line += ` Limits: ${limits}`;
-  return line;
-}
-
 function stringRows(rows: unknown): string[][] {
   if (!Array.isArray(rows)) return [];
   const out: string[][] = [];
@@ -238,6 +228,46 @@ function reportOf(
       builtFromRaw: "",
     })),
   };
+}
+
+function reportHeadings(definitions: readonly PackDefinition[]): Map<PackAudience, Map<string, string>> {
+  const headings = new Map<PackAudience, Map<string, string>>();
+  for (const definition of definitions) {
+    if (definition.kind !== "report" || !isAudience(definition.audience)) continue;
+    const sections = new Map<string, string>();
+    for (const section of definition.sections) sections.set(section.id, text(section.heading));
+    headings.set(definition.audience, sections);
+  }
+  return headings;
+}
+
+function checkAudiences(definition: Extract<PackDefinition, { kind: "check" }>): PackAudience[] {
+  const declared = (definition.audiences ?? []).filter(
+    (audience): audience is PackAudience => audience === "customer" || audience === "professional",
+  );
+  if (definition.audiences != null && declared.length > 0) {
+    const unique: PackAudience[] = [];
+    for (const audience of declared) if (!unique.includes(audience)) unique.push(audience);
+    return unique;
+  }
+  return definition.question != null ? ["customer", "professional"] : ["professional"];
+}
+
+function personaObjectives(
+  definition: Extract<PackDefinition, { kind: "persona" }>,
+  headings: ReadonlyMap<string, string>,
+): PackBriefObjective[] {
+  return (definition.objectives ?? []).map((objective) => ({
+    id: objective.id,
+    description: text(objective.description),
+    questionIds: [...(objective.questionIds ?? [])],
+    expected: text(objective.evidence?.expected?.statement),
+    limits: text(objective.limits),
+    checkIds: (objective.definitionIds ?? []).filter((id) => id.startsWith("check:")),
+    reportSectionHeadings: (objective.reportSectionIds ?? [])
+      .map((id) => headings.get(id) ?? "")
+      .filter((heading) => heading !== ""),
+  }));
 }
 
 /** Maps a domain-pack source onto `hive.pack/2`. Entity, relationship, and unknown kinds are skipped. */
@@ -267,7 +297,8 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
   const generalNotes: Pack["generalNotes"] = [];
   let customerReport: PackReportTemplate | null = null;
   let professionalReport: PackReportTemplate | null = null;
-  const objectiveLines: string[] = [];
+  const askThePerson: Pack["askThePerson"] = [];
+  const headings = reportHeadings(definitions);
 
   for (const definition of definitions) {
     switch (definition.kind) {
@@ -279,8 +310,11 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
       case "persona": {
         const lookingFor = (definition.questionIds ?? []).flatMap((id) => {
           const question = questions.get(id);
-          return question ? [{ id: question.id, text: question.text }] : [];
+          if (!question) return [];
+          const rationale = text(question.rationale).trim();
+          return [{ id: question.id, text: question.text, ...(rationale !== "" ? { rationale } : {}) }];
         });
+        const objectives = personaObjectives(definition, headings.get(definition.audience) ?? new Map());
         personas.push({
           audience: definition.audience,
           who: text(definition.label),
@@ -292,10 +326,8 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           usefulWhen: text(definition.usefulWhen),
           leaveOut: text(definition.leaveOut),
           successTest: text(definition.successTest),
+          ...(objectives.length > 0 ? { objectives } : {}),
         });
-        for (const objective of definition.objectives ?? []) {
-          objectiveLines.push(objectiveLine(definition.audience, objective));
-        }
         break;
       }
       case "check":
@@ -306,17 +338,29 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           evidence: text(definition.evidenceDescription),
           authority: text(definition.authority?.citation),
           question: definition.question ?? null,
+          audiences: checkAudiences(definition),
         });
         break;
-      case "question":
+      case "question": {
         if (referencedQuestionIds.has(definition.id)) break;
-        standingQuestions.push({
+        const condition = text(definition.conditionDescription).trim();
+        if (condition !== "") {
+          standingQuestions.push({
+            id: definition.id,
+            audience: text(definition.audience),
+            askWhen: condition,
+            question: text(definition.text),
+          });
+          break;
+        }
+        askThePerson.push({
           id: definition.id,
           audience: text(definition.audience),
-          askWhen: text(definition.conditionDescription),
           question: text(definition.text),
+          why: text(definition.rationale),
         });
         break;
+      }
       case "chain":
         chains.push({
           id: definition.id,
@@ -391,9 +435,9 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
       status: text(source.review.status),
     },
     briefOnly: false,
-    rules: [...rules, ...objectiveLines],
+    rules,
     personas,
-    askThePerson: [],
+    askThePerson,
     checks,
     standingQuestions,
     chains,

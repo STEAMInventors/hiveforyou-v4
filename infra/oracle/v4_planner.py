@@ -77,6 +77,11 @@ PIPELINE_PROMPT_IDS_V2: dict[str, str] = {
 PIPELINE_PROMPT_IDS_V3: dict[str, str] = {
     "canonicalize": "hive-canonicalize/3",
 }
+# Read-Study split. Accepted on canonicalize only. hive-canonicalize/3 stays until V6-4.
+READ_STUDY_PROMPT_IDS = frozenset({
+    "hive-read-study-case/1",
+    "hive-read-study-reader/1",
+})
 # Pinned rebuilds use this prompt on study-agent-turn task "mapping".
 # Unpinned canonicalize stays on hive-canonicalize/1 and hive-canonicalize/2.
 FIELD_MAPPING_PROMPT_ID = "hive.field-mapping-proposal/1"
@@ -134,6 +139,8 @@ def _prompt_id_allowed(task: str, prompt_id: str) -> bool:
     if prompt_id == FIELD_MAPPING_PROMPT_ID or prompt_id in INVESTIGATION_PROMPT_IDS:
         return False
     if task == "canonicalize" and prompt_id == PACK_GUIDED_CANONICALIZE_PROMPT_ID:
+        return True
+    if task == "canonicalize" and prompt_id in READ_STUDY_PROMPT_IDS:
         return True
     if prompt_id == TASK_PROMPT_IDS.get(task):
         return True

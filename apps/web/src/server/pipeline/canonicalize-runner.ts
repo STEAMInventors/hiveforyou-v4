@@ -157,18 +157,13 @@ function pagesForDocument(
     .map((page) => ({ page: page.pageNumber, text: page.text }));
 }
 
-/** The case as sent to canonicalize: identity, compact facts, and, when supplied, page text under the character budget. */
-export function buildCanonicalizePayload(
+/** Identity, compact facts, empty fields, referenced documents, and page text under the character budget. */
+export function buildCanonicalizeDocuments(
   extractions: readonly DocExtraction[],
-  domainBrief: string | null,
   gapFillLinks: readonly GapFillLink[] = [],
-  pack: Pack | null = null,
-  studyDate: string | null = null,
   pages?: CanonicalizeDocumentPages,
 ) {
   const fillByDocument = new Map(gapFillLinks.map((link) => [link.sourceDocumentId.toLowerCase(), link.gapTitle]));
-  const dated =
-    studyDate && /^\d{4}-\d{2}-\d{2}$/.test(studyDate) ? studyDate : new Date().toISOString().slice(0, 10);
   const pagesOmitted: string[] = [];
   let pageChars = 0;
   const documents = extractions.map((extraction) => {
@@ -211,6 +206,21 @@ export function buildCanonicalizePayload(
       ...(included ? { pages: included } : {}),
     };
   });
+  return { documents, pagesOmitted: pages ? pagesOmitted : [] };
+}
+
+/** The case as sent to canonicalize: identity, compact facts, and, when supplied, page text under the character budget. */
+export function buildCanonicalizePayload(
+  extractions: readonly DocExtraction[],
+  domainBrief: string | null,
+  gapFillLinks: readonly GapFillLink[] = [],
+  pack: Pack | null = null,
+  studyDate: string | null = null,
+  pages?: CanonicalizeDocumentPages,
+) {
+  const dated =
+    studyDate && /^\d{4}-\d{2}-\d{2}$/.test(studyDate) ? studyDate : new Date().toISOString().slice(0, 10);
+  const { documents, pagesOmitted } = buildCanonicalizeDocuments(extractions, gapFillLinks, pages);
   return {
     domainBrief,
     ...(pages ? { pagesOmitted } : {}),
@@ -222,6 +232,48 @@ export function buildCanonicalizePayload(
       : {}),
     documents,
   };
+}
+
+/** Drops the reader-assessment fields before the study verifier. Read-Study applies those fields afterwards. */
+export function canonicalStudyWithoutAssessment(study: CanonicalStudy): CanonicalStudy {
+  const {
+    checklist: _checklist,
+    chains: _chains,
+    personaCoverage: _personaCoverage,
+    standingQuestions: _standingQuestions,
+    questionOrder: _questionOrder,
+    packRef: _packRef,
+    studyDate: _studyDate,
+    ...base
+  } = study;
+  return base;
+}
+
+/** Verifies a parsed study, then drops pipeline-language gaps and gaps already filled by an upload. */
+export function cleanAcceptedCanonicalStudy(input: {
+  study: CanonicalStudy;
+  knownFactIds: ReadonlySet<string>;
+  gapFillLinks: readonly GapFillLink[];
+  correlationId: string;
+  runId: string;
+}): { study: CanonicalStudy; drops: CanonicalStudyDrops } {
+  const verified = verifyCanonicalStudy(input.study, input.knownFactIds);
+  const withoutPipelineLanguage = dropPipelineLanguageGaps(verified.study);
+  if (withoutPipelineLanguage.dropped > 0) {
+    emitStructuredEvent({
+      eventName: "pipeline.canonicalize.gap_dropped",
+      severity: "WARN",
+      timestamp: new Date().toISOString(),
+      component: "pipeline",
+      operation: "canonicalize",
+      stage: "MERGE",
+      correlationId: input.correlationId,
+      processingRunId: input.runId,
+      rejectionSummary: `gap_pipeline_language:${withoutPipelineLanguage.dropped}`,
+    });
+  }
+  const withFilledGapsDropped = dropGapsFilledByUpload(withoutPipelineLanguage.study, filledGapTitles(input.gapFillLinks));
+  return { study: assignCanonicalGapHolderTypes(withFilledGapsDropped), drops: verified.drops };
 }
 
 export function canonicalizePageStats(payload: {
@@ -276,39 +328,20 @@ export async function canonicalizeCase(input: CanonicalizeInput): Promise<Canoni
       const parsed = parseCanonicalStudy(content);
       if (!parsed.ok) return parsed;
       malformed = parsed.malformed;
-      const {
-        checklist: _checklist,
-        chains: _chains,
-        personaCoverage: _personaCoverage,
-        standingQuestions: _standingQuestions,
-        questionOrder: _questionOrder,
-        packRef: _packRef,
-        studyDate: _studyDate,
-        ...base
-      } = parsed.value;
-      return { ok: true, value: base };
+      return { ok: true, value: canonicalStudyWithoutAssessment(parsed.value) };
     },
     calls,
   );
   if (!outcome.ok) return { ok: false, error: outcome.error, calls };
   const knownFactIds = new Set(input.extractions.flatMap((extraction) => extraction.facts.map((fact) => fact.id)));
-  const verified = verifyCanonicalStudy(outcome.value, knownFactIds);
-  const withoutPipelineLanguage = dropPipelineLanguageGaps(verified.study);
-  if (withoutPipelineLanguage.dropped > 0) {
-    emitStructuredEvent({
-      eventName: "pipeline.canonicalize.gap_dropped",
-      severity: "WARN",
-      timestamp: new Date().toISOString(),
-      component: "pipeline",
-      operation: "canonicalize",
-      stage: "MERGE",
-      correlationId: input.correlationId,
-      processingRunId: input.runId,
-      rejectionSummary: `gap_pipeline_language:${withoutPipelineLanguage.dropped}`,
-    });
-  }
-  const withFilledGapsDropped = dropGapsFilledByUpload(withoutPipelineLanguage.study, filledGapTitles(gapFillLinks));
-  let study = assignCanonicalGapHolderTypes(withFilledGapsDropped);
+  const cleaned = cleanAcceptedCanonicalStudy({
+    study: outcome.value,
+    knownFactIds,
+    gapFillLinks,
+    correlationId: input.correlationId,
+    runId: input.runId,
+  });
+  let study = cleaned.study;
   let packDrops: PackCanonicalizeDrops | null = null;
   if (pack && input.packRef && !pack.briefOnly && rawContent) {
     const factSourceDocumentIds = new Map(
@@ -323,7 +356,7 @@ export async function canonicalizeCase(input: CanonicalizeInput): Promise<Canoni
   return {
     ok: true,
     study,
-    drops: verified.drops,
+    drops: cleaned.drops,
     packDrops,
     malformed,
     payloadBytes: Buffer.byteLength(JSON.stringify(payload), "utf8"),

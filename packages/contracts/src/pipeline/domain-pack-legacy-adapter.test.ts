@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { CANONICAL_STUDY_SCHEMA, type CanonicalStudy } from "./canonical-study-contracts";
 import { DOMAIN_PACK_SOURCE_SCHEMA, type DomainPackSource, type PackDefinition } from "./domain-pack-source";
+import { compileDomainPack } from "./domain-pack-compiler";
 import { domainPackToLegacyPack } from "./domain-pack-legacy-adapter";
 import { PACK_SCHEMA, type Pack } from "./pack-contracts";
 import { packCanonicalizeInput } from "./pack-canonicalize";
@@ -87,7 +88,40 @@ describe("domainPackToLegacyPack", () => {
     expect(pack.meta.matches.documents).toEqual(source.applicability.documentHints);
     expect(pack.briefOnly).toBe(false);
     expect(pack.sources).toEqual([]);
-    expect(pack.askThePerson).toEqual([]);
+    expect(pack.askThePerson.map((question) => question.id)).toEqual([
+      "question:Q1",
+      "question:Q2",
+      "question:Q3",
+      "question:Q4",
+      "question:Q5",
+      "question:Q6",
+      "question:Q7",
+    ]);
+    expect(pack.standingQuestions.map((question) => question.id)).toEqual([
+      "question:SQ1",
+      "question:SQ2",
+      "question:SQ3",
+      "question:SQ4",
+      "question:SQ5",
+      "question:SQ6",
+      "question:SQ7",
+      "question:SQ8",
+    ]);
+    const customer = pack.personas.find((persona) => persona.audience === "customer");
+    const professional = pack.personas.find((persona) => persona.audience === "professional");
+    const l2 = customer?.lookingFor.find((question) => question.id === "question:customer:L2");
+    expect(l2?.rationale).toEqual(expect.stringMatching(/frequency/i));
+    expect(l2?.rationale).toEqual(expect.stringMatching(/minutes/i));
+    expect(customer?.objectives).toHaveLength(11);
+    expect(professional?.objectives).toHaveLength(14);
+    const bothAudiences = pack.checks.filter(
+      (check) => check.audiences?.includes("customer") && check.audiences?.includes("professional"),
+    );
+    const professionalOnly = pack.checks.filter(
+      (check) => check.audiences?.length === 1 && check.audiences[0] === "professional",
+    );
+    expect(bothAudiences).toHaveLength(25);
+    expect(professionalOnly).toHaveLength(42);
     expect(pack.personas.map((persona) => persona.lookingFor.length)).toEqual([5, 7]);
     expect(pack.personas.map((persona) => persona.lookingFor.map((question) => question.id))).toEqual(
       personas.map((persona) => (persona.kind === "persona" ? persona.questionIds : [])),
@@ -107,11 +141,10 @@ describe("domainPackToLegacyPack", () => {
     expect(pack.customerReport?.sections[0]?.builtFromRaw).toBe("");
     expect(pack.professionalReport?.sections.length).toBeGreaterThan(0);
     const personaQuestionIds = new Set(pack.personas.flatMap((persona) => persona.lookingFor.map((question) => question.id)));
-    const standingFromSource = ofKind("question")
-      .filter((definition) => definition.kind === "question" && !personaQuestionIds.has(definition.id))
-      .map((definition) => definition.id);
-    expect(pack.standingQuestions.map((question) => question.id)).toEqual(standingFromSource);
     for (const id of personaQuestionIds) expect(pack.standingQuestions.map((question) => question.id)).not.toContain(id);
+    for (const id of pack.askThePerson.map((question) => question.id)) {
+      expect(pack.standingQuestions.map((question) => question.id)).not.toContain(id);
+    }
     expect(pack.terms).toHaveLength(ofKind("term").length);
     expect(pack.generalNotes).toHaveLength(ofKind("note").length);
     expect(pack.computedValues).toHaveLength(ofKind("calculation").length);
@@ -119,18 +152,14 @@ describe("domainPackToLegacyPack", () => {
     expect(pack.documentsUsuallyNeeded).toHaveLength(ofKind("document").length);
     expect(pack.documentsUsuallyNeeded.every((row) => row.gapKind === "REQUESTABLE_DOCUMENT" && row.holder === "" && row.holderType === null)).toBe(true);
     expect(pack.documentsUsuallyNeeded.some((row) => row.document.includes("(also called:"))).toBe(true);
-    const objectiveCount = personas.reduce(
-      (count, persona) => count + (persona.kind === "persona" ? (persona.objectives?.length ?? 0) : 0),
-      0,
-    );
-    expect(pack.rules).toHaveLength(ofKind("guideline").length + objectiveCount);
-    expect(pack.rules.filter((rule) => rule.includes(" reader — "))).toHaveLength(objectiveCount);
+    expect(pack.rules).toHaveLength(ofKind("guideline").length);
+    expect(pack.rules.some((rule) => rule.includes(" reader — "))).toBe(false);
     expect(() => packCanonicalizeInput(pack, "2026-11-28")).not.toThrow();
     expect(() => packWriteInput(pack, "customer", emptyStudy())).not.toThrow();
     expect(() => packWriteInput(pack, "professional", emptyStudy())).not.toThrow();
-    const customer = packWriteInput(pack, "customer", emptyStudy());
-    expect(customer.reader?.lookingFor).toHaveLength(5);
-    expect(customer.report?.sections[0]?.heading).toBe("The short answer");
+    const customerWrite = packWriteInput(pack, "customer", emptyStudy());
+    expect(customerWrite.reader?.lookingFor).toHaveLength(5);
+    expect(customerWrite.report?.sections[0]?.heading).toBe("The short answer");
   });
 
   it("skips entity, relationship, workflow, and unknown kinds without throwing", () => {
@@ -161,6 +190,7 @@ describe("domainPackToLegacyPack", () => {
     expect(mapped.checks).toEqual([]);
     expect(mapped.personas).toEqual([]);
     expect(mapped.rules).toEqual([]);
+    expect(mapped.askThePerson).toEqual([]);
     expect(mapped.meta.version).toBe(1);
     expect(mapped.meta.pack).toBe("sample-pack");
   });
@@ -217,6 +247,46 @@ describe("domainPackToLegacyPack", () => {
       ["question:customer:L1", "question:customer:L3"],
       ["question:A1", "question:B3"],
       ["question:customer:L3", "question:customer:L1"],
+    ]);
+  });
+
+  it("accepts optional audiences on a check and copies them onto the pack", () => {
+    const tiny: DomainPackSource = {
+      schema: DOMAIN_PACK_SOURCE_SCHEMA,
+      identity: { packId: "audience-pack", version: "0.1.0", title: "Audiences" },
+      ownership: { scope: "PLATFORM", ownerId: "owner", authoredBy: "owner" },
+      applicability: { jurisdiction: "unspecified", verification: "UNVERIFIED" },
+      definitions: [
+        {
+          id: "check:named",
+          kind: "check",
+          label: "Named audiences",
+          criterion: { op: "REVIEW_REQUIRED" },
+          audiences: ["customer"],
+        },
+        {
+          id: "check:asked",
+          kind: "check",
+          label: "Asked",
+          criterion: { op: "REVIEW_REQUIRED" },
+          question: "What is missing?",
+        },
+        {
+          id: "check:quiet",
+          kind: "check",
+          label: "Quiet",
+          criterion: { op: "REVIEW_REQUIRED" },
+        },
+      ],
+      changes: [],
+      review: { status: "DRAFT" },
+    };
+    expect(compileDomainPack(tiny).ok).toBe(true);
+    const mapped = domainPackToLegacyPack(tiny);
+    expect(mapped.checks.map((check) => check.audiences)).toEqual([
+      ["customer"],
+      ["customer", "professional"],
+      ["professional"],
     ]);
   });
 });
