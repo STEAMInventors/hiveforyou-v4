@@ -33,7 +33,6 @@ import {
   investigationMarkAdvanced,
   investigationWindowsRemain,
   intentQuestionIds,
-  controlledVocabularyOf,
   diagnoseOutboundContent,
   diagnoseOutboundText,
   formatOutboundBoundaryField,
@@ -57,6 +56,7 @@ import {
 } from "@hiveforyou/contracts/investigation";
 import { PACK_GUIDED_STUDY_ENGINE_ID, studyEngineDiagnostic } from "./pack-guided-selection";
 import {
+  attestStaticPackProse,
   compileInvestigationPrompt,
   type CaseInvestigationSpecification,
   type EffectiveDomainPack,
@@ -124,7 +124,6 @@ function contextHead(content: string): string {
 function visibleSemantic(value: string, privacy: OutboundPrivacyBoundary): string {
   const trimmed = value.trim();
   if (trimmed === "") return "";
-  if ((privacy.packVocabulary ?? []).includes(trimmed)) return trimmed;
   if (recordStringLeaks(trimmed, privacy)) return "";
   return trimmed;
 }
@@ -289,7 +288,6 @@ export async function runInvestigationWindows(input: {
     pages: pageTexts,
     recordValues: recordRows.map((row) => row.value),
     recordOrigins: recordRows.map((row) => row.origin),
-    packVocabulary: controlledVocabularyOf(input.pack),
   };
   const factSemantics = factSemanticsOf(input.extractions, privacy);
   const deadline = input.deadline ?? startedAt + STUDY_AGENT_BUDGET.wallClockMs;
@@ -533,7 +531,11 @@ export async function runInvestigationWindows(input: {
         : "",
     });
     const boundaryMessage = "The analysis stopped before sending the record. Your earlier study is unchanged.";
-    const promptHit = diagnoseOutboundText(promptText, privacy, { windowId: window.windowId, payloadComponent: "compiled_section" });
+    const promptPrivacy: OutboundPrivacyBoundary = {
+      ...privacy,
+      staticPack: attestStaticPackProse(promptText, input.effective),
+    };
+    const promptHit = diagnoseOutboundText(promptText, promptPrivacy, { windowId: window.windowId, payloadComponent: "compiled_section" });
     if (promptHit) return stop("investigation_record_text_boundary", false, boundaryMessage, promptHit);
     const contextHit = diagnoseOutboundText(contextHead(content), privacy, { windowId: window.windowId, payloadComponent: "window_context" });
     if (contextHit) return stop("investigation_record_text_boundary", false, boundaryMessage, contextHit);

@@ -1030,7 +1030,7 @@ describe("investigation window policy", () => {
     expect(investigationToolResultLeaksRecordText(JSON.stringify({ ok: true, kind: "pages", label: "schedule" }), [{ text: pageText }], {
       recordValues: ["schedule", "North"],
       packVocabulary: ["schedule"],
-    })).toBe(false);
+    })).toBe(true);
     expect(after.value.requestBytes - before.value.requestBytes).toBeGreaterThan(0);
     expect(outboundBytes).toHaveLength(2);
     const [beforeRequest, afterRequest] = outboundBytes;

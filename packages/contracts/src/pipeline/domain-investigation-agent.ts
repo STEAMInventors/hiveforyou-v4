@@ -18,7 +18,6 @@ import type { CompiledDomainPack } from "./domain-pack-source";
 import type { DocExtraction, ExtractionFact } from "./extraction-contracts";
 import {
   containsRecordExcerpt,
-  controlledVocabularyOf,
   fieldMappingRequestLeaksRecordText,
   normalizeQuoteText,
   recordStringLeaks,
@@ -549,7 +548,6 @@ export class CoordinatedInvestigationLedger {
   private readonly shownQuestionIds = new Set<string>();
   private readonly windowQuestionIds = new Map<number, readonly string[]>();
   private corpusExamined = false;
-  private vocabulary: ReadonlySet<string> | null = null;
   private schedule: { windowCount: number; documentIds: ReadonlySet<string> } | null = null;
   private scheduleError = "The investigation has no schedule.";
   private toolCallCount = 0;
@@ -952,11 +950,6 @@ export class CoordinatedInvestigationLedger {
     return rows;
   }
 
-  private packTerms(): ReadonlySet<string> {
-    if (!this.vocabulary) this.vocabulary = new Set(controlledVocabularyOf(this.pack));
-    return this.vocabulary;
-  }
-
   private pageMatchesQuery(documentId: string, pageNumber: number, pageText: string, needle: string): boolean {
     if (needle.length >= 2 && pageText.length > 0 && normalizeQuoteText(pageText).includes(needle)) return true;
     const extraction = this.extractions.find((item) => item.documentId === documentId);
@@ -981,7 +974,7 @@ export class CoordinatedInvestigationLedger {
       const trimmed = value.trim();
       if (trimmed === "" || trimmed.length > 4000 || SEMANTIC_CONTROL.test(trimmed)) return undefined;
       if (pages.some((page) => page.text.trim() !== "" && page.text.trim() === trimmed)) return undefined;
-      if (recordStringLeaks(trimmed, { pages, recordValues, packVocabulary: [...this.packTerms()] })) return undefined;
+      if (recordStringLeaks(trimmed, { pages, recordValues })) return undefined;
       if (fieldMappingRequestLeaksRecordText({ semantic: trimmed }, pages) || containsRecordExcerpt(trimmed, pages)) return undefined;
       return trimmed;
     };

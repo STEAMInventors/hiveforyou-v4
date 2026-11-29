@@ -43,10 +43,10 @@ import {
 import { normalizeContentDigest } from "../source-documents/document-read-contracts";
 import { referencedCatalogFields, type ResolvedCatalogField } from "./investigation-field-contract";
 import {
-  controlledVocabularyOf,
   fieldMappingRequestLeaksRecordText,
   recordStringLeaks,
   type OutboundPrivacyBoundary,
+  type StaticPackAttestation,
 } from "./verify-quotes";
 import { PACK_GUIDED_OUTPUT_SCHEMA } from "./pack-guided-ids";
 import {
@@ -661,7 +661,6 @@ function admitSemanticText(value: string, boundary: OutboundPrivacyBoundary, wit
   const trimmed = value.trim();
   if (trimmed === "" || CONTROL.test(value) || value.length > FACT_VALUE_LIMIT) return undefined;
   if (boundary.pages.some((page) => page.text.trim() !== "" && page.text.trim() === trimmed)) return undefined;
-  if ((boundary.packVocabulary ?? []).includes(trimmed)) return trimmed;
   if (withheld && recordStringLeaks(trimmed, boundary)) return undefined;
   if (fieldMappingRequestLeaksRecordText({ semantic: trimmed }, boundary.pages)) return undefined;
   return trimmed;
@@ -673,11 +672,10 @@ function admitSemantics(
   pages: readonly { text: string }[] | undefined,
   withheld: boolean,
   recordValues: readonly string[],
-  packVocabulary: readonly string[],
 ): Map<string, AdmittedSemantics> {
   const admitted = new Map<string, AdmittedSemantics>();
   if (!pages) return admitted;
-  const boundary: OutboundPrivacyBoundary = { pages, recordValues: withheld ? recordValues : [], packVocabulary };
+  const boundary: OutboundPrivacyBoundary = { pages, recordValues: withheld ? recordValues : [] };
   for (const [factId, row] of semantics) {
     if (!indexedFactIds.has(factId)) continue;
     const subject = admitSemanticText(row.subject, boundary, withheld);
@@ -901,6 +899,145 @@ function untrustedPayload(text: string): unknown {
   }
 }
 
+function fencedBodies(text: string): string[] {
+  const bodies: string[] = [];
+  const fence = /<<<UNTRUSTED_DATA>>>\n([\s\S]*?)\n<<<END UNTRUSTED_DATA>>>/g;
+  for (const match of text.matchAll(fence)) bodies.push(match[1] ?? "");
+  return bodies;
+}
+
+function childPath(parent: string, key: string): string {
+  if (/^[0-9]+$/.test(key)) return `${parent}[${key}]`;
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return parent ? `${parent}.${key}` : key;
+  return parent ? `${parent}.redacted_key` : "redacted_key";
+}
+
+function lineageHolds(definition: EffectiveDefinition, provenance: ClauseProvenance): boolean {
+  if (definition.origin.packId !== provenance.packId || definition.origin.version !== provenance.version) return false;
+  const operation = definition.origin.operation === "disable" ? "replace" : definition.origin.operation;
+  return operation === provenance.operation && provenance.definitionId === definition.id;
+}
+
+function remember(into: Record<string, string>, path: string, actual: unknown, authored: string): void {
+  if (typeof actual === "string" && actual === authored) into[path] = authored;
+}
+
+function mirrorUnchanged(actual: unknown, authored: unknown, path: string, into: Record<string, string>): void {
+  if (typeof actual === "string") {
+    if (typeof authored === "string" && actual === authored) into[path] = actual;
+    return;
+  }
+  if (Array.isArray(actual)) {
+    if (!Array.isArray(authored)) return;
+    for (let index = 0; index < actual.length; index += 1) {
+      mirrorUnchanged(actual[index], authored[index], `${path}[${index}]`, into);
+    }
+    return;
+  }
+  if (!isObject(actual) || !isObject(authored)) return;
+  for (const key of Object.keys(actual)) {
+    mirrorUnchanged(actual[key], authored[key], childPath(path, key), into);
+  }
+}
+
+function attestGuidanceEntry(
+  entry: unknown,
+  prefix: string,
+  definitions: ReadonlyMap<string, EffectiveDefinition>,
+  provenanceById: ReadonlyMap<string, ClauseProvenance>,
+  into: Record<string, string>,
+): void {
+  if (!isObject(entry) || typeof entry.definitionId !== "string") return;
+  const definition = definitions.get(entry.definitionId);
+  const provenance = provenanceById.get(entry.definitionId);
+  if (!definition || !provenance || !lineageHolds(definition, provenance)) return;
+  if (entry.packId !== provenance.packId || entry.version !== provenance.version || entry.origin !== provenance.operation) return;
+  if (entry.layerRole !== provenance.layerRole) return;
+  remember(into, childPath(prefix, "definitionId"), entry.definitionId, definition.id);
+  remember(into, childPath(prefix, "kind"), entry.kind, definition.kind);
+  remember(into, childPath(prefix, "label"), entry.label, definition.label);
+  remember(into, childPath(prefix, "packId"), entry.packId, provenance.packId);
+  remember(into, childPath(prefix, "version"), entry.version, provenance.version);
+  remember(into, childPath(prefix, "origin"), entry.origin, provenance.operation);
+  remember(into, childPath(prefix, "layerRole"), entry.layerRole, provenance.layerRole);
+  if (typeof definition.authority?.kind === "string") {
+    remember(into, childPath(prefix, "authorityKind"), entry.authorityKind, definition.authority.kind);
+  }
+  if (typeof definition.authority?.citation === "string") {
+    remember(into, childPath(prefix, "authorityCitation"), entry.authorityCitation, definition.authority.citation);
+  }
+  mirrorUnchanged(entry.detail, definition, childPath(prefix, "detail"), into);
+}
+
+function attestDefinitionIds(
+  value: unknown,
+  key: string,
+  definitions: ReadonlyMap<string, EffectiveDefinition>,
+  provenanceById: ReadonlyMap<string, ClauseProvenance>,
+  into: Record<string, string>,
+): void {
+  if (!isObject(value) || !Array.isArray(value[key])) return;
+  value[key].forEach((item, index) => {
+    if (typeof item !== "string") return;
+    const definition = definitions.get(item);
+    const provenance = provenanceById.get(item);
+    if (!definition || !provenance || !lineageHolds(definition, provenance) || item !== definition.id) return;
+    into[`${key}[${index}]`] = item;
+  });
+}
+
+function attestCatalogFields(
+  value: unknown,
+  definitions: ReadonlyMap<string, EffectiveDefinition>,
+  provenanceById: ReadonlyMap<string, ClauseProvenance>,
+  into: Record<string, string>,
+): void {
+  if (!isObject(value) || !Array.isArray(value.catalogFields)) return;
+  value.catalogFields.forEach((field, index) => {
+    if (!isObject(field) || typeof field.entityId !== "string" || typeof field.fieldId !== "string") return;
+    const definition = definitions.get(field.entityId);
+    const provenance = provenanceById.get(field.entityId);
+    if (!definition || definition.kind !== "entity" || !provenance || !lineageHolds(definition, provenance)) return;
+    const prefix = `catalogFields[${index}]`;
+    remember(into, `${prefix}.entityId`, field.entityId, definition.id);
+    const match = definition.fields.find((item) => item.id === field.fieldId);
+    if (!match) return;
+    remember(into, `${prefix}.fieldId`, field.fieldId, match.id);
+    remember(into, `${prefix}.valueType`, field.valueType, match.valueType);
+  });
+}
+
+/**
+ * Paths whose characters are still the compiled definition or its provenance.
+ * A later edit, a record copy, and an unknown string are left out.
+ */
+export function attestStaticPackProse(promptText: string, pack: EffectiveDomainPack): StaticPackAttestation {
+  const definitions = new Map(pack.definitions.map((definition) => [definition.id, definition]));
+  const provenanceById = new Map(pack.provenance.map((item) => [item.definitionId, item]));
+  const fences: { index: number; values: Record<string, string> }[] = [];
+  fencedBodies(promptText).forEach((body, index) => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      return;
+    }
+    const values: Record<string, string> = {};
+    if (Array.isArray(parsed)) {
+      parsed.forEach((entry, entryIndex) => {
+        attestGuidanceEntry(entry, `[${entryIndex}]`, definitions, provenanceById, values);
+      });
+    } else if (isObject(parsed)) {
+      for (const key of ["clauseIds", "questionObligationIds", "missingDocumentIds"]) {
+        attestDefinitionIds(parsed, key, definitions, provenanceById, values);
+      }
+      attestCatalogFields(parsed, definitions, provenanceById, values);
+    }
+    if (Object.keys(values).length > 0) fences.push({ index, values });
+  });
+  return { fences };
+}
+
 export function compileInvestigationPrompt(input: CompileInvestigationPromptInput): PromptCompileResult {
   const issues: StudyContractIssue[] = [];
   if (!isObject(input)) return failure([{ code: "prompt_invalid", path: "$", message: "Expected a compilation input." }]);
@@ -999,7 +1136,6 @@ export function compileInvestigationPrompt(input: CompileInvestigationPromptInpu
       privacyPages,
       disclosure.decision === "WITHHELD",
       [...factValues.values()],
-      controlledVocabularyOf(pack.value.definitions),
     );
   }
   if (issues.length > 0 || !bound) {

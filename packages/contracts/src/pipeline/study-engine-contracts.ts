@@ -712,9 +712,11 @@ export {
   PROMPT_INPUT_TOKEN_LIMIT,
   PROMPT_REQUEST_BYTE_LIMIT,
   PROMPT_TEMPLATE_VERSION,
+  attestStaticPackProse,
   compileInvestigationPrompt,
   parsePromptCompilation,
 } from "./domain-prompt-compiler";
+export type { StaticPackAttestation } from "./verify-quotes";
 export type {
   AuthorizedDisclosurePage,
   CompileInvestigationPromptInput,

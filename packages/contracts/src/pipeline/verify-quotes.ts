@@ -242,17 +242,31 @@ export type OutboundBoundaryDiagnostic = {
   rejectedValueLength: number;
 };
 
+/**
+ * Unchanged strings from a lineage-verified Domain Pack projection.
+ * Keyed by the outbound field path inside one fenced payload.
+ * Membership of the characters in a word list is not an entry.
+ */
+export type StaticPackAttestation = {
+  fences: readonly { index: number; values: Readonly<Record<string, string>> }[];
+};
+
 export type OutboundPrivacyBoundary = {
   pages: readonly { text: string }[];
-  /** Written values and quotations. Short values count. Pack terms are not sensitive. */
+  /** Written values and quotations. Short values count. */
   recordValues?: readonly string[];
   /**
    * Origin of each `recordValues` entry, in the same order.
    * An unknown label is recorded as `record_value`. It does not change the match.
    */
   recordOrigins?: readonly string[];
-  /** Exact Domain Pack strings. They stay even when the same words appear in a record. */
+  /**
+   * Retained for callers. A matching string is not an exemption.
+   * Static pack prose is `staticPack`, and only at the path that was authored.
+   */
   packVocabulary?: readonly string[];
+  /** Verified static pack prose. Other origins stay on the record checks. */
+  staticPack?: StaticPackAttestation;
 };
 
 type OutboundHit = {
@@ -293,10 +307,6 @@ const RULE_CODE: Record<OutboundRejectionRule, string> = {
   serialized_page: "serialized_page",
 };
 
-function packSet(boundary: OutboundPrivacyBoundary): Set<string> {
-  return new Set(boundary.packVocabulary ?? []);
-}
-
 function originOf(value: string | undefined): OutboundDataOrigin {
   if (value === "page" || value === "written_value" || value === "quotation" || value === "record_value" || value === "payload_key") {
     return value;
@@ -304,29 +314,44 @@ function originOf(value: string | undefined): OutboundDataOrigin {
   return "record_value";
 }
 
-function recordNeedles(boundary: OutboundPrivacyBoundary, pack: ReadonlySet<string>): RecordNeedle[] {
+function recordNeedles(boundary: OutboundPrivacyBoundary): RecordNeedle[] {
   const needles: RecordNeedle[] = [];
   const seen = new Set<string>();
   const values = boundary.recordValues ?? [];
   for (let index = 0; index < values.length; index += 1) {
     const trimmed = values[index]!.trim();
-    if (trimmed.length < 2 || pack.has(trimmed) || seen.has(trimmed)) continue;
+    if (trimmed.length < 2 || seen.has(trimmed)) continue;
     seen.add(trimmed);
     needles.push({ value: trimmed, origin: originOf(boundary.recordOrigins?.[index]) });
   }
   return needles;
 }
 
-function stringHit(value: string, boundary: OutboundPrivacyBoundary, mode: "record" | "instruction"): OutboundHit | null {
+function attestedAt(boundary: OutboundPrivacyBoundary, fenceIndex: number): Readonly<Record<string, string>> | undefined {
+  return boundary.staticPack?.fences.find((fence) => fence.index === fenceIndex)?.values;
+}
+
+/** True only when this path is the unchanged authored string. The same characters elsewhere are not. */
+function isVerifiedStaticProse(path: string, value: string, attested: Readonly<Record<string, string>> | undefined): boolean {
+  if (!attested) return false;
+  const authored = attested[path];
+  return typeof authored === "string" && authored === value;
+}
+
+function stringHit(
+  value: string,
+  boundary: OutboundPrivacyBoundary,
+  mode: "record" | "instruction",
+  path = "",
+  attested?: Readonly<Record<string, string>>,
+): OutboundHit | null {
   const trimmed = value.trim();
-  const pack = packSet(boundary);
-  if (mode === "instruction") {
-    if (trimmed === "" || pack.has(trimmed)) return null;
-  } else if (pack.has(trimmed)) return null;
+  if (trimmed === "") return null;
+  if (isVerifiedStaticProse(path, trimmed, attested)) return null;
   if (containsRecordExcerpt(trimmed, boundary.pages)) {
     return { fieldPath: "", dataOrigin: "page", rejectionRule: "record_excerpt", rejectedValueLength: trimmed.length };
   }
-  for (const needle of recordNeedles(boundary, pack)) {
+  for (const needle of recordNeedles(boundary)) {
     if (mode === "record" && trimmed === needle.value) {
       return { fieldPath: "", dataOrigin: needle.origin, rejectionRule: "exact_record_value", rejectedValueLength: trimmed.length };
     }
@@ -343,7 +368,7 @@ function stringHit(value: string, boundary: OutboundPrivacyBoundary, mode: "reco
   return null;
 }
 
-/** True when this string is a withheld record value or a page excerpt, and not a pack term. */
+/** True when this string is a withheld record value or a page excerpt. */
 export function recordStringLeaks(value: string, boundary: OutboundPrivacyBoundary): boolean {
   return stringHit(value, boundary, "record") !== null;
 }
@@ -451,21 +476,27 @@ export function fieldMappingRequestLeaksRecordText(
   return locateForbidden(payload, "") !== null || locateSerializedPage(payload, pages, true) !== null;
 }
 
-function locateStrings(payload: unknown, boundary: OutboundPrivacyBoundary, path: string): OutboundHit | null {
+function locateStrings(
+  payload: unknown,
+  boundary: OutboundPrivacyBoundary,
+  path: string,
+  attested?: Readonly<Record<string, string>>,
+): OutboundHit | null {
   if (typeof payload === "string") {
-    const hit = stringHit(payload, boundary, "record");
-    return hit ? { ...hit, fieldPath: path || "root" } : null;
+    const fieldPath = path || "root";
+    const hit = stringHit(payload, boundary, "record", fieldPath, attested);
+    return hit ? { ...hit, fieldPath } : null;
   }
   if (Array.isArray(payload)) {
     for (let index = 0; index < payload.length; index += 1) {
-      const hit = locateStrings(payload[index], boundary, `${path}[${index}]`);
+      const hit = locateStrings(payload[index], boundary, `${path}[${index}]`, attested);
       if (hit) return hit;
     }
     return null;
   }
   if (boundaryObject(payload)) {
     for (const [key, child] of Object.entries(payload)) {
-      const hit = locateStrings(child, boundary, joinKey(path, key));
+      const hit = locateStrings(child, boundary, joinKey(path, key), attested);
       if (hit) return hit;
     }
   }
@@ -478,10 +509,11 @@ function locateOutboundPayload(payload: unknown, boundary: OutboundPrivacyBounda
     ?? locateStrings(payload, boundary, "");
 }
 
-function locateFenced(body: string, boundary: OutboundPrivacyBoundary): OutboundHit | null {
+function locateFenced(body: string, boundary: OutboundPrivacyBoundary, fenceIndex: number): OutboundHit | null {
+  const attested = attestedAt(boundary, fenceIndex);
   try {
     const parsed: unknown = JSON.parse(body);
-    return locateSerializedPage(parsed, boundary.pages, false) ?? locateStrings(parsed, boundary, "");
+    return locateSerializedPage(parsed, boundary.pages, false) ?? locateStrings(parsed, boundary, "", attested);
   } catch {
     return stringHit(body, boundary, "record");
   }
@@ -502,7 +534,7 @@ function locatePlain(text: string, boundary: OutboundPrivacyBoundary, prefix: st
         // A line that only looks like JSON stays instruction text.
       }
     }
-    const hit = stringHit(line, boundary, "instruction");
+    const hit = stringHit(line, boundary, "instruction", linePath);
     if (hit) return { ...hit, fieldPath: linePath };
   }
   return null;
@@ -516,7 +548,7 @@ function locateOutboundText(text: string, boundary: OutboundPrivacyBoundary): Ou
     const index = match.index ?? 0;
     const before = locatePlain(text.slice(cursor, index), boundary, fenceIndex === 0 ? "preamble" : `afterFence[${fenceIndex - 1}]`);
     if (before) return before;
-    const fenced = locateFenced(match[1] ?? "", boundary);
+    const fenced = locateFenced(match[1] ?? "", boundary, fenceIndex);
     if (fenced) {
       const inner = fenced.fieldPath;
       return { ...fenced, fieldPath: inner ? `fence[${fenceIndex}].${inner}` : `fence[${fenceIndex}]` };
@@ -556,7 +588,7 @@ function present(hit: OutboundHit, scope: { windowId: string; payloadComponent: 
 /**
  * Structural outbound check. Forbidden record keys are rejected.
  * A string leaks when it is a written value, a quotation, or a page excerpt.
- * An exact Domain Pack term does not leak.
+ * Verified static pack prose at its authored path does not. The same characters from a record do.
  */
 export function outboundPayloadLeaksRecord(payload: unknown, boundary: OutboundPrivacyBoundary): boolean {
   return locateOutboundPayload(payload, boundary) !== null;

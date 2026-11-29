@@ -52,7 +52,7 @@ describe("outbound boundary diagnostic", () => {
     expect(field).not.toContain(PAGE);
   });
 
-  it("still rejects a short exact value and keeps an exact pack term", () => {
+  it("still rejects a short exact value and a record copy of a pack term", () => {
     const privacy = boundary({ recordValues: [SHORT, "schedule"], recordOrigins: ["written_value", "written_value"] });
     const leaked = diagnoseOutboundPayload({ note: SHORT }, privacy, { ...SCOPE, payloadComponent: "payload" });
     expect(outboundPayloadLeaksRecord({ note: SHORT }, privacy)).toBe(true);
@@ -63,8 +63,23 @@ describe("outbound boundary diagnostic", () => {
       rejectedValueLength: SHORT.length,
     });
     expect(JSON.stringify(leaked)).not.toContain(SHORT);
-    expect(outboundPayloadLeaksRecord({ note: "schedule" }, privacy)).toBe(false);
-    expect(diagnoseOutboundPayload({ note: "schedule" }, privacy, SCOPE)).toBeNull();
+    const copied = diagnoseOutboundPayload({ note: "schedule" }, privacy, SCOPE);
+    expect(outboundPayloadLeaksRecord({ note: "schedule" }, privacy)).toBe(true);
+    expect(copied).toMatchObject({
+      fieldPath: "note",
+      dataOrigin: "written_value",
+      rejectionRule: "exact_record_value",
+      rejectedValueLength: "schedule".length,
+    });
+    expect(JSON.stringify(copied)).not.toContain("schedule");
+    const staticProse = boundary({
+      recordValues: [SHORT, "schedule"],
+      recordOrigins: ["written_value", "written_value"],
+      staticPack: { fences: [{ index: 0, values: { label: "schedule" } }] },
+    });
+    const fenced = fence({ label: "schedule" });
+    expect(outboundTextLeaksRecord(fenced, staticProse)).toBe(false);
+    expect(diagnoseOutboundText(fenced, staticProse, SCOPE)).toBeNull();
     expect(outboundTextLeaksRecord(`see ${SHORT} now`, privacy)).toBe(false);
   });
 
