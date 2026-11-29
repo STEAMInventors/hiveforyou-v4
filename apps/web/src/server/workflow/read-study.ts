@@ -59,8 +59,12 @@ function rejectionSummary(drops: ReadStudyDrops): string {
 }
 
 function emitReadStudy(input: {
-  eventName: "pipeline.canonicalize.read_study_started" | "pipeline.canonicalize.read_study_accepted" | "pipeline.canonicalize.read_study_failed";
-  diagnosticReason: "read_study_started" | "read_study_accepted" | "read_study_failed";
+  eventName:
+    | "pipeline.canonicalize.read_study_started"
+    | "pipeline.canonicalize.read_study_accepted"
+    | "pipeline.canonicalize.read_study_failed"
+    | "pipeline.canonicalize.read_study_handoff";
+  diagnosticReason: "read_study_started" | "read_study_accepted" | "read_study_failed" | "read_study_handoff";
   correlationId: string;
   hiveId: string;
   processingRunId: string;
@@ -178,7 +182,22 @@ export async function runReadStudy(input: {
         });
       },
     });
-    if (!result.ok) return failed(result.pageStats, EMPTY_DROPS, result.error);
+    if (!result.ok) {
+      if (result.error.diagnosticReason === "planner_job_handoff") {
+        emitReadStudy({
+          eventName: "pipeline.canonicalize.read_study_handoff",
+          diagnosticReason: "read_study_handoff",
+          correlationId,
+          hiveId: run.hiveId,
+          processingRunId: run.id,
+          now: now().toISOString(),
+          stats: result.pageStats,
+          drops: EMPTY_DROPS,
+        });
+        return { ok: false, error: result.error, metric: null };
+      }
+      return failed(result.pageStats, EMPTY_DROPS, result.error);
+    }
     const drops = dropCounts(result.studyDrops, result.packDrops);
     emitReadStudy({
       eventName: "pipeline.canonicalize.read_study_accepted",

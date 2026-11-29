@@ -73,7 +73,7 @@ PIPELINE_PROMPT_IDS_V2: dict[str, str] = {
     "write": "hive-write/2",
     "assistant_reply": "hive-assistant-reply/2",
 }
-# Read-Study. Accepted on canonicalize only. The output cap stays 16000.
+# Read-Study. Accepted on canonicalize only. The output cap is 32000.
 PIPELINE_PROMPT_IDS_V3: dict[str, str] = {
     "canonicalize": "hive-canonicalize/3",
 }
@@ -175,7 +175,7 @@ TASK_MAX_OUTPUT_TOKENS: dict[str, int] = {
     "intelligence": 12000,
     "plan": 12000,
     "extract": 16000,
-    "canonicalize": 16000,
+    "canonicalize": 32000,
     "write": 8000,
     "checklist_tailor": 4000,
     "assistant_reply": 1500,
@@ -206,10 +206,11 @@ TASK_MAX_SYSTEM_PROMPT_CHARS: dict[str, int] = {
 }
 MAX_SYSTEM_PROMPT_CHARS = max(TASK_MAX_SYSTEM_PROMPT_CHARS.values())
 LITELLM_TIMEOUT_SECONDS = 150.0
-# Per-task override; tasks not listed use LITELLM_TIMEOUT_SECONDS. Web client waits 270 s (10 s above these).
+# Per-task override; tasks not listed use LITELLM_TIMEOUT_SECONDS.
+# Canonicalize may run 1200 s. When it is an async job, the web worker polls and hands the run back; it does not wait this out.
 TASK_LITELLM_TIMEOUT_SECONDS: dict[str, float] = {
     "extract": 260.0,
-    "canonicalize": 600.0,
+    "canonicalize": 1200.0,
     "write": 260.0,
     "assistant_reply": 40.0,
 }

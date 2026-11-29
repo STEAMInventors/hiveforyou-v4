@@ -100,7 +100,7 @@ export const PLANNER_MAX_OUTPUT_TOKENS: Record<PlannerCompletionTask, number> = 
   domain: 4000,
   intelligence: 12000,
   extract: 16000,
-  canonicalize: 16000,
+  canonicalize: 32000,
   write: 8000,
   checklist_tailor: 4000,
   assistant_reply: 1500,

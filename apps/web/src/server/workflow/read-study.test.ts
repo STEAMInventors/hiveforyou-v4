@@ -12,7 +12,7 @@ import { MAYA_DOCS, MAYA_FILE_NAMES, MAYA_PAGES } from "@hiveforyou/contracts/te
 import { describe, expect, it, vi } from "vitest";
 
 import { loadPromptCatalog } from "@/server/study-preparation/prompt-catalog";
-import { HIVE_ID, runJson, snapshotDocument, sourceSnapshot } from "@/server/study-preparation/study-preparation.fixtures";
+import { HIVE_ID, RUN_ID, runJson, snapshotDocument, sourceSnapshot } from "@/server/study-preparation/study-preparation.fixtures";
 import * as logger from "@/server/observability/logger";
 
 import type { AnalysisWorkflowDeps } from "./analysis-workflow";
@@ -323,6 +323,7 @@ describe("Read-Study", () => {
         job_id: "job-read-study-1",
       }), { status: 202 });
     });
+    const events = vi.spyOn(logger, "emitStructuredEvent").mockImplementation(() => {});
     const rpc = vi.fn(async (fn: string, args?: { p_patch?: unknown }) => {
       if (fn === "get_doc_extractions_for_run") {
         return { data: { extractions: [{ sourceDocumentId: row.documentId, contentDigest: document.pageSetDigest, extraction: row }] }, error: null };
@@ -371,7 +372,21 @@ describe("Read-Study", () => {
       expect(result.error.safeMessage).toBe("The analysis model is still running. It will continue on the next step.");
       expect(JSON.stringify(patches)).toContain("job-read-study-1");
       expect(runInvestigationWindows).not.toHaveBeenCalled();
+      expect(events).toHaveBeenCalledWith(expect.objectContaining({
+        eventName: "pipeline.canonicalize.read_study_handoff",
+        severity: "INFO",
+        diagnosticReason: "read_study_handoff",
+        correlationId: "corr-read-study-handoff",
+        hiveId: HIVE_ID,
+        processingRunId: RUN_ID,
+        inputCount: expect.any(Number),
+        componentCount: expect.any(Number),
+        outputCount: expect.any(Number),
+        rejectionSummary: expect.stringContaining("unknown_fact_ids:0"),
+      }));
+      expect(JSON.stringify(events.mock.calls)).not.toContain("read_study_failed");
     } finally {
+      events.mockRestore();
       if (previous === undefined) delete process.env.PLANNER_ASYNC_JOBS_TASKS;
       else process.env.PLANNER_ASYNC_JOBS_TASKS = previous;
     }

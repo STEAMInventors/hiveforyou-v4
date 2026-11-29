@@ -359,6 +359,7 @@ const ALLOWED_DIAGNOSTIC_REASONS = new Set([
   "read_study_started",
   "read_study_accepted",
   "read_study_failed",
+  "read_study_handoff",
   "investigation_pack_pin_mismatch",
   "private_route_unverified",
   "field_mapping_schema_mismatch",
