@@ -28,7 +28,7 @@ describe("planner tasks", () => {
     expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-canonicalize/3")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("write", "hive-canonicalize/3")).toBe(false);
     expect(plannerCompletionAcceptsPrompt("extract", "hive-canonicalize/3")).toBe(false);
-    expect(PLANNER_MAX_OUTPUT_TOKENS.canonicalize).toBe(16000);
+    expect(PLANNER_MAX_OUTPUT_TOKENS.canonicalize).toBe(32000);
   });
 
   it("runs intent intelligence before deterministic prompt construction", () => {
@@ -52,7 +52,7 @@ describe("planner tasks", () => {
       domain: 4000,
       intelligence: 12000,
       extract: 16000,
-      canonicalize: 16000,
+      canonicalize: 32000,
       write: 8000,
       checklist_tailor: 4000,
       assistant_reply: 1500,

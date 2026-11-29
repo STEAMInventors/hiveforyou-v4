@@ -68,7 +68,7 @@ describe("loadPlannerServiceConfig", () => {
 describe("callPlanner", () => {
   it.each([
     ["extract", 270_000, 16000],
-    ["canonicalize", 270_000, 16000],
+    ["canonicalize", 270_000, 32000],
     ["write", 270_000, 8000],
     ["intent", config.timeoutMs, 4000],
     ["domain", config.timeoutMs, 4000],
