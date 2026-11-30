@@ -140,6 +140,14 @@ describe("landing composer", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it("lines the example overlay up with the textarea text", () => {
+    render(<Harness />);
+    const overlay = document.querySelector("[data-example-overlay]");
+    expect(overlay?.classList.contains("left-[18px]")).toBe(true);
+    expect(overlay?.classList.contains("right-[18px]")).toBe(true);
+    expect(overlay?.classList.contains("inset-0")).toBe(false);
+  });
+
   it("rotates the example after 35 seconds, and pauses while focused or filled", () => {
     vi.useFakeTimers();
     render(<Harness />);

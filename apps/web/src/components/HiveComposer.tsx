@@ -228,7 +228,7 @@ export function HiveComposer({
                 <div
                   aria-hidden
                   data-example-overlay
-                  className={`pointer-events-none absolute inset-0 overflow-hidden text-[16px] leading-[1.5] text-ink-3 ${
+                  className={`pointer-events-none absolute inset-y-0 left-[18px] right-[18px] overflow-hidden whitespace-pre-wrap break-words text-[16px] leading-[1.5] text-ink-3 ${
                     example.reduced ? "" : "example-fade"
                   } ${example.fading ? "opacity-0" : "opacity-100"}`}
                 >
