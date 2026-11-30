@@ -101,8 +101,46 @@ describe("signed-out front page", () => {
       .getAllByRole("heading")
       .filter((heading) => heading.tagName === "H1" || heading.tagName === "H2")
       .map((heading) => `${heading.tagName}:${heading.textContent}`);
+    const hero = heroTitle.closest("section")!;
+    expect(hero.querySelector("[class*='grid-cols-2']")).toBeNull();
+    const column = hero.firstElementChild as HTMLElement;
+    expect(column.className).toContain("max-w-[760px]");
+    expect(column.className).toContain("text-center");
+    expect(column.className).toContain("pt-10");
+    expect(column.className).toContain("min-[1024px]:pt-16");
+    const lede = screen.getByText(FRONT_PAGE_COPY.heroLede);
+    const composer = screen.getByLabelText("Describe your situation");
+    const chip = screen.getByRole("button", { name: FRONT_PAGE_COPY.tryPrompts[0]!.label });
+    const clients = screen.getByRole("button", { name: FRONT_PAGE_COPY.clientsPrompt });
+    const trust = screen.getByText(FRONT_PAGE_COPY.trust);
+    const returned = screen.getByRole("heading", { name: FRONT_PAGE_COPY.returnTitle });
+    const previewTitle = screen.getByText(HERO_PREVIEW.title);
+    const follows = (earlier: Element, later: Element) => {
+      expect(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    };
+    follows(heroTitle, lede);
+    follows(lede, composer);
+    follows(composer, chip);
+    follows(chip, clients);
+    follows(clients, trust);
+    follows(trust, returned);
+    follows(returned, previewTitle);
+    expect(lede.className).toContain("text-center");
+    expect(chip.parentElement?.className).toContain("justify-center");
+    expect(returned.className).toContain("font-brand");
+    expect(returned.className).toContain("text-[15px]");
+    expect(returned.className).toContain("font-semibold");
+    expect(returned.className).toContain("text-ink-2");
+    expect(returned.closest("section")?.className).toContain("bg-paper");
+    expect(previewTitle.closest("section")).toBe(returned.closest("section"));
+    const addButtons = screen.getAllByRole("button", { name: "Add documents" });
+    expect(addButtons).toHaveLength(1);
+    expect(addButtons[0]!.closest("[data-front-start]")).toBe(composer.closest("[data-front-start]"));
+    expect(hero.contains(addButtons[0]!)).toBe(true);
+
     expect(headings).toEqual([
       `H1:${FRONT_PAGE_COPY.heroTitle}`,
+      `H2:${FRONT_PAGE_COPY.returnTitle}`,
       `H2:${FRONT_PAGE_COPY.howTitle}`,
       `H2:${FRONT_PAGE_COPY.reportsTitle}`,
       `H2:${FRONT_PAGE_COPY.domainsTitle}`,
@@ -211,6 +249,23 @@ describe("signed-out front page", () => {
     fireEvent.keyDown(parent, { key: "ArrowRight" });
     expect(professional.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText(HERO_PREVIEW.professional[1].label)).toBeTruthy();
+  });
+
+  it("puts chosen files inside the composer", async () => {
+    published([]);
+    catalog([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ready" });
+    await renderPage();
+    const add = screen.getByRole("button", { name: "Add documents" });
+    const box = add.closest("[data-front-start]");
+    if (!box) throw new Error("Add documents is outside the composer");
+    const input = box.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input.multiple).toBe(true);
+    const file = new File(["%PDF"], "notice.pdf", { type: "application/pdf" });
+    fireEvent.change(input, { target: { files: [file] } });
+    const chips = screen.getByRole("list", { name: "Attached documents" });
+    expect(box.contains(chips)).toBe(true);
+    expect(screen.getByText("notice.pdf")).toBeTruthy();
   });
 
   it("fills the composer from a try chip", async () => {

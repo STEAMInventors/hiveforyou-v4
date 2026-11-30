@@ -5,7 +5,7 @@ import { FRONT_PAGE_COPY } from "@/content/front-page";
 /** Suggestion chips. Each one fills the composer and focuses it. */
 export function TryPrompts({ onPick }: { onPick: (text: string) => void }) {
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
       <span className="text-[14px] font-medium text-ink-2">{FRONT_PAGE_COPY.tryLabel}</span>
       {FRONT_PAGE_COPY.tryPrompts.map((chip) => (
         <button

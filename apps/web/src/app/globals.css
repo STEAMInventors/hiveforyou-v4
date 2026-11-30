@@ -369,9 +369,23 @@
     opacity: 1;
   }
 
+  /* Landing composer only: the four-colour ring stays visible, and the grey border does not. */
+  .ring-brand.ring-brand-on {
+    border-color: transparent;
+  }
+
+  .ring-brand.ring-brand-on::before {
+    opacity: 1;
+  }
+
+  .example-fade {
+    transition: opacity 300ms ease;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ring-brand,
-    .ring-brand::before {
+    .ring-brand::before,
+    .example-fade {
       transition: none;
     }
   }

@@ -63,6 +63,23 @@ export function UploadIcon() {
   );
 }
 
+function ComposerPlusIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
 function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -76,8 +93,10 @@ type AddFilesButtonProps = {
   label?: string;
   showLabel?: boolean;
   describedBy?: string;
-  /** Replaces the labelled button's styling. */
+  /** Replaces the labelled button's styling. Ignored for the icon variant. */
   className?: string;
+  /** Round + control. Same file input as the labelled button. */
+  variant?: "icon";
   "data-documents-add"?: string;
 };
 
@@ -88,9 +107,11 @@ export function AddFilesButton({
   showLabel = false,
   describedBy,
   className,
+  variant,
   "data-documents-add": dataDocumentsAdd,
 }: AddFilesButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const icon = variant === "icon";
   return (
     <>
       <input
@@ -113,19 +134,22 @@ export function AddFilesButton({
         type="button"
         disabled={disabled}
         data-documents-add={dataDocumentsAdd}
-        aria-label={showLabel ? undefined : label}
+        aria-label={icon || !showLabel ? label : undefined}
+        title={icon ? label : undefined}
         aria-describedby={describedBy}
         className={
-          className
-            ? className
-            : showLabel
-              ? "inline-flex h-10 cursor-pointer items-center gap-2 rounded-button border border-line bg-paper px-4 text-[14px] font-medium text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45"
-              : "flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent text-ink-3 transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
+          icon
+            ? "flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-paper text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45"
+            : className
+              ? className
+              : showLabel
+                ? "inline-flex h-10 cursor-pointer items-center gap-2 rounded-button border border-line bg-paper px-4 text-[14px] font-medium text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45"
+                : "flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent text-ink-3 transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
         }
         onClick={() => inputRef.current?.click()}
       >
-        {showLabel ? <UploadIcon /> : <PaperclipIcon />}
-        {showLabel ? label : null}
+        {icon ? <ComposerPlusIcon /> : showLabel ? <UploadIcon /> : <PaperclipIcon />}
+        {!icon && showLabel ? label : null}
       </button>
     </>
   );
