@@ -1,3 +1,11 @@
-# Pack 0.5.5 changes
+Copied from 0.5.4. The customer quick version stays narrative only (`blocks: []`) and its template is the three short paragraphs from the ticket: what is in place, what to look at, what to do first.
 
-Copied from 0.5.4. The customer quick version is narrative only: the unanswered block is no longer in that section. Every listed document is marked `customerRequest`. The customer and professional personas each carry a voice. Short-form rows also match when the expansion appears in the file. Two term meanings were shortened so they score at grade 8 or below. Related services: "Help besides class lessons. Speech, hand skills, or counseling are examples." Prior written notice: "A note of a school decision, including a refusal." The other term meanings were already at that grade.
+Each of the 35 documents has a `customerRequest` object. `ask` and `ifYouHaveIt` carry a priority and a why. `review-of-existing-data`, `consent-to-reevaluate`, `revocation-of-consent`, and `enrollment-record` are `{ "mode": "never" }` only.
+
+The customer and professional personas use the voices written in the ticket. The customer voice has five reassurances and five examples. The professional voice has no reassurances and three examples.
+
+Plain terms removed, because the short-form rows already cover them: extended school year, least restrictive environment, prior written notice. The authority register now points those links at `term:abbr-esy`, `term:abbr-lre`, and `term:abbr-pwn`.
+
+Meanings set as written: present levels, pull-out, standard score, and the ED short form. Related services is the 0.5.4 sentence again. Thirteen plain terms were added: annual goal, baseline, mastery, probe, accuracy, modification, push-in, eligibility, consent, procedural safeguards, grade equivalent, age equivalent, and service minutes. Words to know follow alphabetical label order.
+
+Five of those written sentences score above grade 8. They were not shortened: the prior-written-notice why (8.4), Push-in (8.4), Eligibility (10.2), ED (10.7), and Related services (11.2).

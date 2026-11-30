@@ -440,7 +440,7 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           appliesWhen: textOrNull(definition.applicabilityDescription) ?? textOrNull(record.conditionDescription),
           gapKind: "REQUESTABLE_DOCUMENT",
           settlesCheckIds: definition.settlesCheckIds ?? [],
-          ...(definition.customerRequest === true ? { customerRequest: true } : {}),
+          ...(definition.customerRequest ? { customerRequest: { ...definition.customerRequest } } : {}),
         });
         break;
       }

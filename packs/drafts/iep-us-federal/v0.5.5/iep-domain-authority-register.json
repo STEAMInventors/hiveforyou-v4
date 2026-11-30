@@ -208,7 +208,7 @@
       ],
       "relatedDefinitionIds": [
         "check:A3",
-        "term:extended-school-year"
+        "term:abbr-esy"
       ]
     },
     {
@@ -312,7 +312,7 @@
         "Retrieved from Cornell LII, which republishes the eCFR (eCFR pages seen 2026-08 to 2026-10 report Title 34 amended through 2026-07/10). eCFR is not the official legal edition; the official text is the annual CFR on govinfo.gov. Operative words quoted (<=12 words); remainder is a paraphrase checked against the fetched text, not a verbatim copy."
       ],
       "relatedDefinitionIds": [
-        "term:extended-school-year"
+        "term:abbr-esy"
       ]
     },
     {
@@ -347,7 +347,7 @@
       ],
       "relatedDefinitionIds": [
         "check:L1",
-        "term:least-restrictive-environment"
+        "term:abbr-lre"
       ]
     },
     {
@@ -4372,7 +4372,7 @@
         "check:T5",
         "check:S3",
         "document:prior-written-notice-for-evaluation-eligibility-and-placement",
-        "term:prior-written-notice",
+        "term:abbr-pwn",
         "chain:CH3",
         "chain:CH7",
         "entity:prior-written-notice"
@@ -6199,21 +6199,11 @@
       "AUTH-CFR-300.320-a-4",
       "AUTH-CFR-300.320-a-6-i"
     ],
-    "term:extended-school-year": [
-      "AUTH-CFR-300.106-a-1",
-      "AUTH-CFR-300.106-b"
-    ],
-    "term:least-restrictive-environment": [
-      "AUTH-CFR-300.114-a-2-i"
-    ],
     "term:percentile": [
       "AUTH-PROF-STANDARD-SCORE-SCALES"
     ],
     "term:present-levels": [
       "AUTH-CFR-300.320-a-1-i"
-    ],
-    "term:prior-written-notice": [
-      "AUTH-CFR-300.503-a"
     ],
     "term:pull-out": [
       "AUTH-AP-TERM-PULLOUT"
@@ -6229,6 +6219,16 @@
     ],
     "check:IM1": [
       "AUTH-AP-SERVICE-LOGS"
+    ],
+    "term:abbr-esy": [
+      "AUTH-CFR-300.106-a-1",
+      "AUTH-CFR-300.106-b"
+    ],
+    "term:abbr-lre": [
+      "AUTH-CFR-300.114-a-2-i"
+    ],
+    "term:abbr-pwn": [
+      "AUTH-CFR-300.503-a"
     ]
   },
   "notes": [

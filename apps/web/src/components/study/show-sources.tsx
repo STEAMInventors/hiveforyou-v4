@@ -22,14 +22,22 @@ function defaultOn(audience: Audience): boolean {
 export function useShowSourcesPreference(audience: Audience): { show: boolean; toggle: () => void } {
   const [show, setShow] = useState(() => defaultOn(audience));
   useEffect(() => {
-    const stored = window.localStorage.getItem(storageKey(audience));
-    if (stored === "on" || stored === "off") setShow(stored === "on");
-    else setShow(defaultOn(audience));
+    try {
+      const stored = window.localStorage.getItem(storageKey(audience));
+      if (stored === "on" || stored === "off") setShow(stored === "on");
+      else setShow(defaultOn(audience));
+    } catch {
+      setShow(defaultOn(audience));
+    }
   }, [audience]);
   const toggle = useCallback(() => {
     setShow((current) => {
       const next = !current;
-      window.localStorage.setItem(storageKey(audience), next ? "on" : "off");
+      try {
+        window.localStorage.setItem(storageKey(audience), next ? "on" : "off");
+      } catch {
+        // A blocked store cannot keep the choice. This visit still follows the click.
+      }
       return next;
     });
   }, [audience]);

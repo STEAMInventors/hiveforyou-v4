@@ -320,6 +320,29 @@ function validatePersonaObjectives(raw: unknown, path: string, errors: PackCompi
   if (!unique(ids)) issue(errors, "objective_invalid", path, "Objective IDs must be unique on a persona.");
 }
 
+function validateCustomerRequest(raw: unknown, path: string, errors: PackCompileIssue[]): void {
+  if (!isObject(raw)) {
+    issue(errors, "document_customer_request", path, "customerRequest must be an object.");
+    return;
+  }
+  const mode = raw.mode;
+  if (mode !== "ask" && mode !== "ifYouHaveIt" && mode !== "never") {
+    issue(errors, "document_customer_request", path, "customerRequest mode must be ask, ifYouHaveIt, or never.");
+    return;
+  }
+  if (mode === "never") {
+    exactKeys(raw, ["mode"], path, errors);
+    return;
+  }
+  exactKeys(raw, ["mode", "priority", "why"], path, errors);
+  if (raw.priority !== 1 && raw.priority !== 2 && raw.priority !== 3) {
+    issue(errors, "document_customer_request", path, "customerRequest priority must be 1, 2, or 3.");
+  }
+  if (!nonempty(raw.why)) {
+    issue(errors, "document_customer_request", path, "customerRequest why must be nonblank.");
+  }
+}
+
 function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue[]): raw is PackDefinition {
   if (!isObject(raw)) { issue(errors, "definition_invalid", path, "Definition must be an object."); return false; }
   if (!nonempty(raw.id) || !ID.test(raw.id) || !nonempty(raw.label) || !VALID_KINDS.has(String(raw.kind))) {
@@ -366,9 +389,7 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
       if (raw.holderType !== undefined && !["ASKER_OR_CLIENT", "COUNSEL", "THIRD_PARTY", "COURT_RECORD"].includes(String(raw.holderType))) {
         issue(errors, "document_holder_type", path, "Holder type is not one of the allowed values.");
       }
-      if (raw.customerRequest !== undefined && typeof raw.customerRequest !== "boolean") {
-        issue(errors, "document_customer_request", path, "customerRequest must be true or false.");
-      }
+      if (raw.customerRequest !== undefined) validateCustomerRequest(raw.customerRequest, path + ".customerRequest", errors);
       break;
     case "check":
       validatePredicate(raw.criterion, path + ".criterion", errors);

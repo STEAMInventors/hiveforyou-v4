@@ -656,11 +656,15 @@ export function buildStudyView(
             context.pack!,
           );
           const lines = documentRequestCardLines(row, packAudience, item.title);
+          const packOrder = row ? context.pack!.documentsUsuallyNeeded.indexOf(row) : -1;
+          const customerWhy = row?.customerRequest?.why?.trim() ?? "";
           return {
             ...item,
             title: lines.title,
             ...(lines.nameLine ? { nameLine: lines.nameLine } : {}),
-            ...(row?.customerRequest === true ? { customerRequest: true } : {}),
+            ...(row?.customerRequest ? { customerRequest: row.customerRequest } : {}),
+            ...(packOrder >= 0 ? { packOrder } : {}),
+            ...(packAudience === "customer" ? { why: customerWhy } : {}),
           };
         })
       : requestItems;

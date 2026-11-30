@@ -175,10 +175,21 @@ type DefinitionBase = {
   authority?: PackAuthority;
 };
 
+/** How a customer report treats one pack document. Absent means ask, priority 3, and no why line. */
+export type CustomerRequestMode = "ask" | "ifYouHaveIt" | "never";
+
+export type CustomerRequest = {
+  mode: CustomerRequestMode;
+  /** Required for ask and ifYouHaveIt. Omitted when mode is never. */
+  priority?: 1 | 2 | 3;
+  /** Required for ask and ifYouHaveIt. Omitted when mode is never. */
+  why?: string;
+};
+
 export type PackDefinition =
   | (DefinitionBase & { kind: "entity"; fields: FieldDefinition[] })
   | (DefinitionBase & { kind: "relationship"; fromEntityId: string; toEntityId: string; evidenceRequired: boolean })
-  | (DefinitionBase & { kind: "document"; aliases: string[]; appliesWhen: PackPredicate; settlesCheckIds: string[]; timingDescription?: string; applicabilityDescription?: string; plainLabel?: string; holder?: string; holderType?: "ASKER_OR_CLIENT" | "COUNSEL" | "THIRD_PARTY" | "COURT_RECORD"; customerRequest?: boolean })
+  | (DefinitionBase & { kind: "document"; aliases: string[]; appliesWhen: PackPredicate; settlesCheckIds: string[]; timingDescription?: string; applicabilityDescription?: string; plainLabel?: string; holder?: string; holderType?: "ASKER_OR_CLIENT" | "COUNSEL" | "THIRD_PARTY" | "COURT_RECORD"; customerRequest?: CustomerRequest })
   | (DefinitionBase & { kind: "check"; criterion: PackPredicate; question?: string; evidenceDescription?: string; audiences?: ("customer" | "professional")[] })
   | (DefinitionBase & { kind: "calculation"; operator: PackCalculationOperator; inputFields: string[]; bindings?: PackCalculationBinding[]; state: "EXECUTABLE" | "DECLARATION_ONLY"; legacyInputs?: string; scope?: string })
   | (DefinitionBase & { kind: "chain"; links: string[] })

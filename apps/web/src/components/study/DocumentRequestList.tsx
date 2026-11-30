@@ -84,7 +84,7 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
   const askLater = parts.items.filter((item) => item.kind === "FUTURE_RECORD");
   const interactive = !component.fallback;
   const listId = useId();
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(askNow.map((item) => item.id)));
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(defaultSelectedIds(customer, askNow)));
   const [copied, setCopied] = useState(false);
 
   const askNowCount = useMemo(
@@ -98,10 +98,15 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
       }),
     [component.courtRecordCount, component.intakePrompts, parts.items, parts.legacyLines],
   );
-  const summary = useMemo(
-    () => (customer ? "" : headerLine(askNowCount, askLater.length)),
-    [askNowCount, askLater.length, customer],
+  const customerAsk = useMemo(() => (customer ? sortCustomerAsk(askNow.filter((item) => customerMode(item) === "ask")) : []), [askNow, customer]);
+  const customerHave = useMemo(
+    () => (customer ? askNow.filter((item) => customerMode(item) === "ifYouHaveIt") : []),
+    [askNow, customer],
   );
+  const summary = useMemo(() => {
+    if (!customer) return headerLine(askNowCount, askLater.length);
+    return customerAsk.length > 0 ? `${Math.min(CUSTOMER_ASK_CAP, customerAsk.length)} to ask for first` : "";
+  }, [askLater.length, askNowCount, customer, customerAsk.length]);
 
   const toggle = useCallback((id: string) => {
     setSelected((prev) => {
@@ -113,9 +118,10 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
   }, []);
 
   const copyDraft = useCallback(async (holder?: string) => {
-    const items = holder
-      ? parts.items.filter((item) => capitalHolder(item.holder) === holder)
+    const source = customer
+      ? parts.items.map((item) => ({ ...item, why: customerWhy(item) }))
       : parts.items;
+    const items = holder ? source.filter((item) => capitalHolder(item.holder) === holder) : source;
     const text = draftRequestPlainText(items, selected);
     if (text === "") return;
     try {
@@ -125,7 +131,7 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
     } catch {
       setCopied(false);
     }
-  }, [parts.items, selected]);
+  }, [customer, parts.items, selected]);
   const holderGroups = useMemo(() => {
     if (customer) return [];
     const groups = new Map<string, number>();
@@ -164,9 +170,38 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
           {courtRecordCount} {courtRecordCount === 1 ? "item" : "items"}: check the court&apos;s claims register
         </p>
       ) : null}
-      {askNow.length > 0 ? (
-        <CustomerAskList
-          customer={customer}
+      {customer ? (
+        <>
+          {customerAsk.length > 0 ? (
+            <CustomerAskList
+              items={customerAsk}
+              listId={`${listId}-now`}
+              interactive={interactive}
+              selected={selected}
+              onToggle={toggle}
+            />
+          ) : null}
+          {customerHave.length > 0 ? (
+            <section className="flex flex-col gap-2" aria-labelledby={`${listId}-have`} data-testid="if-you-have-these">
+              <h4 id={`${listId}-have`} className="m-0 text-small font-semibold text-ink">
+                If you have these, add them to your hive
+              </h4>
+              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                {customerHave.map((item) => (
+                  <li key={item.id} className="rounded-input border border-line bg-paper p-3" data-row-id={item.id} data-kind={item.kind}>
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <span className="font-medium text-ink">{item.title}</span>
+                      {customerWhy(item) ? <span className="text-body text-ink-2">{customerWhy(item)}</span> : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      ) : askNow.length > 0 ? (
+        <RequestGroup
+          title="Ask now"
           items={askNow}
           listId={`${listId}-now`}
           interactive={interactive}
@@ -204,7 +239,7 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
           </ul>
         </details>
       ) : null}
-      {interactive && askNow.length > 0 ? (
+      {interactive && (customer ? customerAsk.length > 0 : askNow.length > 0) ? (
         <div className="flex flex-wrap items-center gap-3">
           {customer || holderGroups.length === 0 ? (
             <button
@@ -237,45 +272,53 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
 
 const CUSTOMER_ASK_CAP = 5;
 
-function customerAskItems(items: readonly DocumentRequestItem[]): DocumentRequestItem[] {
-  const marked = items.filter((item) => item.customerRequest === true);
-  return marked.length > 0 ? marked : [...items];
+function customerMode(item: DocumentRequestItem): "ask" | "ifYouHaveIt" | "never" {
+  const mode = item.customerRequest?.mode;
+  if (mode === "ask" || mode === "ifYouHaveIt" || mode === "never") return mode;
+  return "ask";
+}
+
+function customerPriority(item: DocumentRequestItem): number {
+  const priority = item.customerRequest?.priority;
+  return priority === 1 || priority === 2 || priority === 3 ? priority : 3;
+}
+
+function customerWhy(item: DocumentRequestItem): string {
+  return (item.customerRequest?.why ?? "").trim();
+}
+
+function sortCustomerAsk(items: readonly DocumentRequestItem[]): DocumentRequestItem[] {
+  return [...items].sort((a, b) => {
+    const mentioned = a.basis.type === "MENTIONED" ? 0 : 1;
+    const otherMentioned = b.basis.type === "MENTIONED" ? 0 : 1;
+    return mentioned - otherMentioned || customerPriority(a) - customerPriority(b) || (a.packOrder ?? Number.MAX_SAFE_INTEGER) - (b.packOrder ?? Number.MAX_SAFE_INTEGER);
+  });
+}
+
+function defaultSelectedIds(customer: boolean, items: readonly DocumentRequestItem[]): string[] {
+  if (!customer) return items.map((item) => item.id);
+  return sortCustomerAsk(items.filter((item) => customerMode(item) === "ask")).slice(0, CUSTOMER_ASK_CAP).map((item) => item.id);
 }
 
 function CustomerAskList({
-  customer,
   items,
   listId,
   interactive,
   selected,
   onToggle,
 }: {
-  customer: boolean;
   items: readonly DocumentRequestItem[];
   listId: string;
   interactive: boolean;
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
-  if (!customer) {
-    return (
-      <RequestGroup
-        title="Ask now"
-        items={items}
-        listId={listId}
-        interactive={interactive}
-        selected={selected}
-        onToggle={onToggle}
-      />
-    );
-  }
-  const listed = customerAskItems(items);
-  const first = listed.slice(0, CUSTOMER_ASK_CAP);
-  const rest = listed.slice(CUSTOMER_ASK_CAP);
+  const first = items.slice(0, CUSTOMER_ASK_CAP);
+  const rest = items.slice(CUSTOMER_ASK_CAP);
   return (
     <>
       <RequestGroup
-        title="Ask now"
+        title="Ask for these first"
         items={first}
         listId={listId}
         interactive={interactive}
@@ -285,7 +328,7 @@ function CustomerAskList({
       />
       {rest.length > 0 ? (
         <details className="text-body text-ink" data-testid="more-you-can-ask-for">
-          <summary className="cursor-pointer text-small font-medium text-ink">More you can ask for</summary>
+          <summary className="cursor-pointer text-small font-medium text-ink">More you can ask for ({rest.length})</summary>
           <div className="mt-2">
             <RequestGroup
               title="More you can ask for"
@@ -347,7 +390,7 @@ function RequestGroup({
             ) : null}
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className="font-medium text-ink">{item.title}</span>
-              {item.nameLine ? <span className="text-small text-ink-3">{item.nameLine}</span> : null}
+              {item.nameLine && !customer ? <span className="text-small text-ink-3">{item.nameLine}</span> : null}
               {!later && !customer ? (
                 <>
                   <RequestWhy title={item.title} why={item.why} />
@@ -357,9 +400,13 @@ function RequestGroup({
                   ) : null}
                 </>
               ) : !later ? (
-                capitalHolder(item.holder) ? (
-                  <span className="text-small text-ink-3">Who has it: {capitalHolder(item.holder)}</span>
-                ) : null
+                <>
+                  {customerWhy(item) ? <span className="text-body text-ink-2">{customerWhy(item)}</span> : null}
+                  {item.nameLine ? <span className="text-small text-ink-3">{item.nameLine}</span> : null}
+                  {capitalHolder(item.holder) ? (
+                    <span className="text-small text-ink-3">Who has it: {capitalHolder(item.holder)}</span>
+                  ) : null}
+                </>
               ) : (
                 <span className="text-body text-ink-2">
                   {item.when ? `Expected: ${item.when}` : showWhy(item.title, item.why) ? item.why : null}

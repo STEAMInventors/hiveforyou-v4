@@ -1723,32 +1723,77 @@
       "leaveOut": "Regulation citations; check ids; compliance verdicts; blame; legal conclusions; advice to sign or not to sign; a statement that a goal is or is not enough.",
       "successTest": "The parent can explain the eligibility decision, the goal, and the services to another adult, can say what these documents do not show, and holds seven or fewer meeting questions plus the records to request.",
       "voice": {
-        "writerRole": "HiveForYou, writing to a parent about this child's plan",
-        "address": "you, and the child by first name",
-        "stance": "calm and plain",
+        "writerRole": "an experienced special-education advocate who has sat at many IEP meetings, writing to a parent the evening before the meeting",
+        "address": "the parent as you, and the child by first name",
+        "stance": "calm, warm and steady; on the parent's side without blaming the school; honest about what is missing; never alarming",
         "order": [
-          "what these papers show",
-          "what they do not show",
-          "what to ask or do next"
+          "what is in place",
+          "what is not clear or not there yet",
+          "what to ask or ask for",
+          "a calm next step"
         ],
         "avoidWords": [
-          "simply",
-          "obviously",
-          "just"
+          "violation",
+          "violates",
+          "fails",
+          "failed",
+          "failure",
+          "deficient",
+          "deficiency",
+          "non-compliant",
+          "noncompliant",
+          "must",
+          "red flag",
+          "concerning",
+          "alarming",
+          "illegal",
+          "lacks",
+          "inadequate",
+          "denied",
+          "connected text",
+          "global",
+          "primary educational need",
+          "concurrent",
+          "probes",
+          "exclusionary"
         ],
         "preferPhrases": [
-          "These papers show",
-          "These papers do not show",
-          "Worth asking"
+          "the plan doesn't say yet",
+          "we didn't find",
+          "isn't in the papers you added",
+          "you can ask them to add",
+          "a good thing to ask about",
+          "reading a full passage",
+          "short reading checks",
+          "with her report card"
         ],
         "reassurances": [
-          "You do not have to decide anything today, {first name}.",
-          "We can take this one page at a time."
+          "Many plans are missing a detail or two at first, and you can ask for changes.",
+          "You can ask for time to read the plan before you sign.",
+          "You don't need to know the rules to ask good questions.",
+          "The meeting is the right place to ask about anything here.",
+          "Your notes about {first name} at home count, and the team has to consider them."
         ],
         "examples": [
           {
-            "before": "It is important to note that the services may possibly be too thin.",
-            "after": "The plan lists speech two times a week. These papers do not show how that time was chosen."
+            "before": "The testing found reading comprehension is also below expected classroom level. The plan has no goal for comprehension.",
+            "after": "The testing also found that understanding what she reads is hard for Maya. The plan doesn't have a goal for that yet, so it's a good thing to ask about."
+          },
+          {
+            "before": "These documents do not show a parent-concerns section.",
+            "after": "We didn't find a place where your concerns are written down. You can ask the team to add them."
+          },
+          {
+            "before": "The evaluator saw that her reading of connected text is slow and effortful with frequent pauses.",
+            "after": "When Maya reads a full passage, she reads slowly and stops often. Single words are easier for her."
+          },
+          {
+            "before": "A global thinking limitation is not the main reason for the reading concern.",
+            "after": "Her thinking skills are in the normal range for her age. That isn't what makes reading hard."
+          },
+          {
+            "before": "Progress will be measured using oral-reading-fluency probes and reported quarterly, concurrent with report periods.",
+            "after": "Her teacher will check her reading with short tests. You'll get an update four times a year, with her report card."
           }
         ]
       }
@@ -2677,31 +2722,42 @@
       "leaveOut": "Lessons in basic terms; reassurance; a conclusion with no source; an outcome prediction; the words violation, illegal, or the school must; a requirement opened only because its check exists in the pack.",
       "successTest": "The professional can prepare the meeting and a written request from the work products. Every row traces to a cited fact, a record these documents do not show, or a judgment marked for professional review.",
       "voice": {
-        "writerRole": "HiveForYou, writing to a professional who is helping the family",
-        "address": "you, and the student by first name",
-        "stance": "direct and exact",
+        "writerRole": "a senior special-education advocate writing a case memo to a colleague who will take the case",
+        "address": "a colleague, and the student by first name",
+        "stance": "direct, precise and neutral; findings first, ranked by priority; documented, inferred and not in the record kept clearly apart; no legal conclusions",
         "order": [
-          "the finding in the file",
-          "what is still open",
-          "the record to ask for"
+          "the finding",
+          "where it is documented, or that it is not in the record provided",
+          "the record to request or the point to raise"
         ],
         "avoidWords": [
-          "simply",
-          "obviously",
-          "just"
+          "it seems",
+          "it appears that",
+          "worrying",
+          "unfortunately",
+          "very",
+          "clearly"
         ],
         "preferPhrases": [
-          "The file shows",
-          "The file does not show",
-          "Ask for"
+          "not in the record provided",
+          "documented in",
+          "request",
+          "raise at the meeting",
+          "need without a goal"
         ],
-        "reassurances": [
-          "The open items below are the ones these papers leave unsettled."
-        ],
+        "reassurances": [],
         "examples": [
           {
-            "before": "Overall, the plan may possibly fall short.",
-            "after": "The evaluation names a reading need. The plan has no reading goal. Ask for the missing goal page."
+            "before": "These documents do not show consent for services.",
+            "after": "Consent for initial provision of services is not in the record provided. Request it before the meeting."
+          },
+          {
+            "before": "Reading comprehension is noted as below expected classroom level but has no goal.",
+            "after": "Comprehension below grade level is documented in the academic evaluation and the PLAAFP, with no annual goal. Need without a goal; raise at the meeting."
+          },
+          {
+            "before": "The plan does not say how many sessions per week or minutes per session.",
+            "after": "The service grid gives 150 minutes weekly without session frequency or length. Request the breakdown in writing."
           }
         ]
       }
@@ -2793,7 +2849,7 @@
       "label": "ED",
       "abbreviation": "ED",
       "expansion": "Emotional disturbance",
-      "meaning": "A special education category. It is for feelings or behavior. These make school hard.",
+      "meaning": "A special education category for feelings or behavior that make school hard.",
       "alsoWritten": [
         "EBD"
       ],
@@ -3031,58 +3087,118 @@
       ]
     },
     {
-      "id": "term:present-levels",
-      "kind": "term",
-      "label": "Present levels",
-      "meaning": "Where the child is now; the starting line for each goal"
-    },
-    {
       "id": "term:accommodation",
       "kind": "term",
       "label": "Accommodation",
       "meaning": "The same work, with a support. A change to the work itself is a different thing, called a modification."
     },
     {
-      "id": "term:pull-out",
+      "id": "term:accuracy",
       "kind": "term",
-      "label": "Pull-out",
-      "meaning": "Teaching outside the general classroom. Push-in is support inside it"
+      "label": "Accuracy",
+      "meaning": "How many words were read correctly out of all the words read aloud, shown as a percent."
     },
     {
-      "id": "term:related-services",
+      "id": "term:age-equivalent",
       "kind": "term",
-      "label": "Related services",
-      "meaning": "Help besides class lessons. Speech, hand skills, or counseling are examples."
+      "label": "Age equivalent",
+      "meaning": "A score shown as an age, like 7 years 2 months. It is easy to misread, so ask for the standard score too."
     },
     {
-      "id": "term:prior-written-notice",
+      "id": "term:annual-goal",
       "kind": "term",
-      "label": "Prior written notice",
-      "meaning": "A note of a school decision, including a refusal."
+      "label": "Annual goal",
+      "meaning": "What the team expects your child to learn in one year. Each goal should say how it will be measured."
     },
     {
-      "id": "term:least-restrictive-environment",
+      "id": "term:baseline",
       "kind": "term",
-      "label": "Least restrictive environment",
-      "meaning": "Learning with classmates who do not have a disability, as much as is right for the child."
+      "label": "Baseline",
+      "meaning": "Where your child starts on a skill. Progress is measured from this number."
     },
     {
-      "id": "term:extended-school-year",
+      "id": "term:consent",
       "kind": "term",
-      "label": "Extended school year",
-      "meaning": "Extra services during school breaks, when a child would lose skills without them."
+      "label": "Consent",
+      "meaning": "Your written permission. The school needs it before the first testing and before services start."
     },
     {
-      "id": "term:standard-score",
+      "id": "term:eligibility",
       "kind": "term",
-      "label": "Standard score",
-      "meaning": "A test score where 100 is average; most children score between 85 and 115"
+      "label": "Eligibility",
+      "meaning": "The team's decision on whether your child qualifies for special education."
+    },
+    {
+      "id": "term:grade-equivalent",
+      "kind": "term",
+      "label": "Grade equivalent",
+      "meaning": "A score shown as a grade, like 2.5. It does not mean your child can do that grade's work, so ask for the standard score too."
+    },
+    {
+      "id": "term:mastery",
+      "kind": "term",
+      "label": "Mastery",
+      "meaning": "The level your child needs to reach to meet a goal, like 3 good checks in a row."
+    },
+    {
+      "id": "term:modification",
+      "kind": "term",
+      "label": "Modification",
+      "meaning": "A change to what your child is expected to learn, like shorter or easier work. It is not the same as an accommodation."
     },
     {
       "id": "term:percentile",
       "kind": "term",
       "label": "Percentile",
       "meaning": "How many children of the same age scored the same or lower. It is not the percent of answers that were right."
+    },
+    {
+      "id": "term:present-levels",
+      "kind": "term",
+      "label": "Present levels",
+      "meaning": "Where your child is now. It is the starting line for each goal."
+    },
+    {
+      "id": "term:probe",
+      "kind": "term",
+      "label": "Probe",
+      "meaning": "A short, quick test given often to check progress on a goal."
+    },
+    {
+      "id": "term:procedural-safeguards",
+      "kind": "term",
+      "label": "Procedural safeguards",
+      "meaning": "Your rights in special education. The school has to give you a copy at least once a year."
+    },
+    {
+      "id": "term:pull-out",
+      "kind": "term",
+      "label": "Pull-out",
+      "meaning": "Teaching outside the general classroom. Push-in is help given inside it."
+    },
+    {
+      "id": "term:push-in",
+      "kind": "term",
+      "label": "Push-in",
+      "meaning": "Help given inside the general classroom."
+    },
+    {
+      "id": "term:related-services",
+      "kind": "term",
+      "label": "Related services",
+      "meaning": "Extra help such as speech therapy, occupational therapy (help with hand skills and daily tasks), or counseling."
+    },
+    {
+      "id": "term:service-minutes",
+      "kind": "term",
+      "label": "Service minutes",
+      "meaning": "How much time your child gets a service each week, like 150 minutes of reading help."
+    },
+    {
+      "id": "term:standard-score",
+      "kind": "term",
+      "label": "Standard score",
+      "meaning": "A test score where 100 is average. Most children score between 85 and 115."
     },
     {
       "id": "referenceTable:oral-reading-fluency-norms",
@@ -3206,7 +3322,7 @@
           "id": "section:the-short-answer",
           "heading": "The quick version",
           "blocks": [],
-          "templateDescription": "narrative: if check T0 is not SHOWN, say first, in one sentence, that this plan's dates have passed and the parent may need the newer one; then answer question:customer:L1 to question:customer:L3 in order, one or two sentences each, including what these documents do not establish; then the person's worries (question:Q4) if given; do not advise a signature"
+          "templateDescription": "narrative: if check T0 is not SHOWN, start with one sentence that this plan's dates have passed and the parent may need the newer one. Then three short paragraphs. 1) What is in place: the decision and the main help, in two sentences at most. 2) What to look at: the two or three most important open items from question:customer:L1 to question:customer:L3, each in one sentence that says what to ask or ask for. 3) What to do first: one sentence. Include the person's worries (question:Q4) if given. Do not repeat scores, minutes or dates that later sections give; point to the section instead. Do not advise a signature."
         },
         {
           "id": "section:what-the-school-decided",
@@ -5110,7 +5226,11 @@
       "plainLabel": "The school's written notice of its decision",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The school has to explain each decision in writing, including anything it said no to."
+      }
     },
     {
       "id": "document:procedural-safeguards-notice",
@@ -5131,7 +5251,11 @@
       "plainLabel": "The paper that explains your rights",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "It explains your rights, including what you can do if you disagree."
+      }
     },
     {
       "id": "document:signed-consent-to-evaluate",
@@ -5153,7 +5277,11 @@
       "plainLabel": "Your signed yes for the testing",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "It is your signed yes for the testing."
+      }
     },
     {
       "id": "document:consent-for-services",
@@ -5174,7 +5302,11 @@
       "plainLabel": "Your signed yes to start the services",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "Services can't start until you sign this. Ask what it covers first."
+      }
     },
     {
       "id": "document:referral-or-request-for-evaluation",
@@ -5196,7 +5328,11 @@
       "plainLabel": "The request that started the testing",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "It shows who asked for testing and why."
+      }
     },
     {
       "id": "document:exclusionary-factors-review-learning-disability",
@@ -5218,7 +5354,11 @@
       "plainLabel": "The review of other possible causes",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "It shows how the team ruled out other reasons, like missed school, before deciding."
+      }
     },
     {
       "id": "document:classroom-observation",
@@ -5238,7 +5378,11 @@
       "plainLabel": "Notes from watching your child in class",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "It shows how your child does in a real class, not just in testing."
+      }
     },
     {
       "id": "document:intervention-response-to-intervention-data",
@@ -5260,7 +5404,11 @@
       "plainLabel": "Records of extra help tried before testing",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "It shows what extra help was tried before testing, and how it went."
+      }
     },
     {
       "id": "document:parent-input-record",
@@ -5283,7 +5431,11 @@
       "plainLabel": "What you told the school about your child",
       "holder": "You",
       "holderType": "ASKER_OR_CLIENT",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ifYouHaveIt",
+        "priority": 2,
+        "why": "If you wrote down your concerns for the school, add them."
+      }
     },
     {
       "id": "document:meeting-notice-attendance-page-any-excusal-forms",
@@ -5308,7 +5460,11 @@
       "plainLabel": "The meeting invite, sign-in, and excuse forms",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "It shows who was invited to the meeting and who came."
+      }
     },
     {
       "id": "document:report-cards-state-test-results-attendance",
@@ -5330,7 +5486,11 @@
       "plainLabel": "Grades, state test scores, and attendance",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "They show how your child is doing in class over time."
+      }
     },
     {
       "id": "document:private-evaluations",
@@ -5353,7 +5513,11 @@
       "plainLabel": "Testing you got outside the school",
       "holder": "You",
       "holderType": "ASKER_OR_CLIENT",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ifYouHaveIt",
+        "priority": 2,
+        "why": "If you had testing done outside school, add it."
+      }
     },
     {
       "id": "document:progress-reports",
@@ -5374,7 +5538,11 @@
       "plainLabel": "Updates on how the goals are going",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "They show whether your child is moving toward each goal."
+      }
     },
     {
       "id": "document:service-logs",
@@ -5396,7 +5564,11 @@
       "plainLabel": "Notes of the help your child got",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "They show whether your child got the help the plan promised."
+      }
     },
     {
       "id": "document:iep",
@@ -5421,7 +5593,11 @@
       "plainLabel": "The written plan for your child's help",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "This is the plan itself."
+      }
     },
     {
       "id": "document:draft-iep",
@@ -5439,7 +5615,11 @@
       "plainLabel": "A proposed plan that is not final",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "It shows what the school proposed before the meeting."
+      }
     },
     {
       "id": "document:prior-iep",
@@ -5460,7 +5640,11 @@
       "plainLabel": "The earlier written plan",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "It lets you see what changed from the last plan."
+      }
     },
     {
       "id": "document:iep-amendment",
@@ -5483,7 +5667,11 @@
       "plainLabel": "A written change to the plan",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "It shows any change made to the plan after the meeting."
+      }
     },
     {
       "id": "document:evaluation-report",
@@ -5508,7 +5696,11 @@
       "plainLabel": "The report of your child's testing",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "It shows what the testing found."
+      }
     },
     {
       "id": "document:eligibility-determination",
@@ -5532,7 +5724,11 @@
       "plainLabel": "The decision on whether your child qualifies",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "It shows why your child qualifies."
+      }
     },
     {
       "id": "document:review-of-existing-data",
@@ -5553,7 +5749,9 @@
       "plainLabel": "A review of testing the school already has",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "never"
+      }
     },
     {
       "id": "document:consent-to-reevaluate",
@@ -5573,7 +5771,9 @@
       "plainLabel": "Your signed yes for testing again",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "never"
+      }
     },
     {
       "id": "document:revocation-of-consent",
@@ -5593,7 +5793,9 @@
       "plainLabel": "Your written choice to stop the services",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "never"
+      }
     },
     {
       "id": "document:meeting-notes",
@@ -5614,7 +5816,11 @@
       "plainLabel": "Notes from the planning meeting",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "They show what was said at the meeting, including your concerns."
+      }
     },
     {
       "id": "document:parent-communication",
@@ -5636,7 +5842,11 @@
       "plainLabel": "Emails, letters, and call notes with the school",
       "holder": "You",
       "holderType": "ASKER_OR_CLIENT",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ifYouHaveIt",
+        "priority": 3,
+        "why": "Emails or letters with the school show what was said."
+      }
     },
     {
       "id": "document:progress-monitoring-data",
@@ -5657,7 +5867,11 @@
       "plainLabel": "Charts of short progress checks over time",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "These are the short checks behind each progress report."
+      }
     },
     {
       "id": "document:transition-assessment",
@@ -5678,7 +5892,11 @@
       "plainLabel": "Notes about life after high school",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "Ask if your child is in high school or close to it. It plans for life after school."
+      }
     },
     {
       "id": "document:fba-report",
@@ -5698,7 +5916,11 @@
       "plainLabel": "A study of why a behavior happens",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "Ask if behavior came up. It explains why a behavior happens."
+      }
     },
     {
       "id": "document:bip",
@@ -5719,7 +5941,11 @@
       "plainLabel": "The plan for handling a behavior",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "Ask if behavior came up. It is the plan for helping with it."
+      }
     },
     {
       "id": "document:at-evaluation",
@@ -5739,7 +5965,11 @@
       "plainLabel": "A review of tools that can help",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "Ask only if the team talked about tools or devices to help your child."
+      }
     },
     {
       "id": "document:iee-request",
@@ -5759,7 +5989,11 @@
       "plainLabel": "A request for outside testing at the school's cost",
       "holder": "You",
       "holderType": "ASKER_OR_CLIENT",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ifYouHaveIt",
+        "priority": 3,
+        "why": "If you asked for outside testing, add your request and the reply."
+      }
     },
     {
       "id": "document:iee-report",
@@ -5780,7 +6014,11 @@
       "plainLabel": "A testing report from outside the school",
       "holder": "You",
       "holderType": "ASKER_OR_CLIENT",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ifYouHaveIt",
+        "priority": 2,
+        "why": "If you have an outside testing report, add it."
+      }
     },
     {
       "id": "document:records-request",
@@ -5800,7 +6038,11 @@
       "plainLabel": "A request to see the school file",
       "holder": "You",
       "holderType": "ASKER_OR_CLIENT",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ifYouHaveIt",
+        "priority": 3,
+        "why": "If you asked the school for records before, add the request and the reply."
+      }
     },
     {
       "id": "document:transfer-records",
@@ -5823,7 +6065,11 @@
       "plainLabel": "Papers from a previous school",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 3,
+        "why": "Ask if your child changed schools. It has the papers from the old school."
+      }
     },
     {
       "id": "document:enrollment-record",
@@ -5845,7 +6091,9 @@
       "plainLabel": "The form that shows the child is enrolled",
       "holder": "The school",
       "holderType": "THIRD_PARTY",
-      "customerRequest": true
+      "customerRequest": {
+        "mode": "never"
+      }
     },
     {
       "id": "chain:CH1",
