@@ -55,7 +55,7 @@ export const TERMS_COPY = {
   updatedLabel: "Last updated",
   importantTitle: "The most important part",
   important:
-    "HiveForYou helps you understand your paperwork. It is not a lawyer, doctor or financial advisor, and it does not give legal, medical or financial advice. Always check an answer against the page it came from before you act on it.",
+    "HiveForYou helps you understand your paperwork. It is not a lawyer, a doctor or a money expert. It does not give legal, medical or money advice. Always check an answer against its page before you act on it.",
   sections: [
     {
       title: "Your documents stay yours",
@@ -71,7 +71,7 @@ export const TERMS_COPY = {
     },
     {
       title: "Fair use",
-      text: "Don't use HiveForYou to break the law, upload someone else's private papers without permission, or try to get into hives that aren't yours.",
+      text: "Don't use HiveForYou to break the law. Don't add someone else's private papers without their OK. Don't try to get into hives that aren't yours.",
     },
     {
       title: "Paid features",

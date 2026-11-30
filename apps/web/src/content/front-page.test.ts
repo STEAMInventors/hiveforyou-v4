@@ -2,11 +2,12 @@ import { readingGrade } from "@hiveforyou/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
+  FRONT_PAGE_COPY,
+  HERO_PREVIEW,
   HOME_DOMAINS,
   exampleCaseIsListed,
   homeDomainStatus,
   professionalSavingsSentence,
-  FRONT_PAGE_COPY,
 } from "./front-page";
 import { PRIVACY_COPY, TERMS_COPY, legalContactSentence } from "./legal";
 
@@ -22,8 +23,7 @@ describe("homeDomainStatus", () => {
 });
 
 describe("exampleCaseIsListed", () => {
-  it("accepts the loader's ready status and the ok status tests pass in", () => {
-    expect(exampleCaseIsListed("ok")).toBe(true);
+  it("shows the link only when the loader status is ready", () => {
     expect(exampleCaseIsListed("ready")).toBe(true);
     expect(exampleCaseIsListed("refused")).toBe(false);
     expect(exampleCaseIsListed("invalid")).toBe(false);
@@ -51,10 +51,11 @@ function wordsIn(text: string): string[] {
   return text.match(/[A-Za-z0-9]+(?:'[A-Za-z0-9]+)?/g) ?? [];
 }
 
-/** Sentence-length copy. Short labels are not body text; the grade formula is unstable on them. */
+/** Sentence-length copy and longer lines. Short labels are not body text; the grade formula is unstable on them. */
 function bodyStrings(value: unknown, into: string[] = []): string[] {
   if (typeof value === "string") {
-    if (/[.!?]/.test(value) && wordsIn(value).length >= 5) into.push(value);
+    const words = wordsIn(value).length;
+    if ((/[.!?]/.test(value) && words >= 5) || words >= 8) into.push(value);
     return into;
   }
   if (Array.isArray(value)) {
@@ -68,26 +69,17 @@ function bodyStrings(value: unknown, into: string[] = []): string[] {
 }
 
 describe("reading grade", () => {
-  it("scores front-page and legal body sentences at grade 8 or below", () => {
-    const fairUse = TERMS_COPY.sections.find((section) => section.title === "Fair use")?.text ?? "";
-    /**
-     * Approved sentences the Flesch–Kincaid helper scores above grade 8.
-     * They stay as written: a long list of professions, a short disclaimer,
-     * and sentences that include the name HiveForYou as one word.
-     */
-    const approvedOverGrade = new Set<string>([
-      FRONT_PAGE_COPY.whoText,
-      FRONT_PAGE_COPY.reportsSub,
-      FRONT_PAGE_COPY.disclaimer,
-      TERMS_COPY.important,
-      fairUse,
-    ]);
-    const texts = [...bodyStrings(FRONT_PAGE_COPY), ...bodyStrings(HOME_DOMAINS), ...bodyStrings(PRIVACY_COPY), ...bodyStrings(TERMS_COPY)];
-    const over = texts.filter((text) => readingGrade(text) > 8);
-    expect(over.filter((text) => !approvedOverGrade.has(text))).toEqual([]);
-    expect(over.sort()).toEqual([...approvedOverGrade].sort());
-    for (const text of texts) {
-      if (!approvedOverGrade.has(text)) expect(readingGrade(text)).toBeLessThanOrEqual(8);
-    }
+  it("scores parent-facing body copy at grade 8 or below", () => {
+    const texts = [
+      ...bodyStrings(FRONT_PAGE_COPY),
+      ...bodyStrings(HOME_DOMAINS),
+      ...bodyStrings(HERO_PREVIEW.parent),
+      ...bodyStrings(PRIVACY_COPY),
+      ...bodyStrings(TERMS_COPY),
+    ];
+    const over = texts
+      .map((text) => ({ text, grade: readingGrade(text) }))
+      .filter((item) => item.grade > 8);
+    expect(over).toEqual([]);
   });
 });

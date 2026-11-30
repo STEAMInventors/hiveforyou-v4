@@ -20,6 +20,11 @@ vi.mock("@/server/firm/practice-area-options", () => ({
   loadPracticeAreaSetupOptions: () => loadPracticeAreaSetupOptions(),
 }));
 
+const readCatalogExamples = vi.fn();
+vi.mock("@/server/examples/catalog-examples", () => ({
+  readCatalogExamples: () => readCatalogExamples(),
+}));
+
 const loadExampleSnapshot = vi.fn();
 vi.mock("@/server/examples/load-example", () => ({
   loadExampleSnapshot: (...args: unknown[]) => loadExampleSnapshot(...args),
@@ -38,6 +43,7 @@ import LandingPage from "./page";
 afterEach(() => {
   cleanup();
   loadPracticeAreaSetupOptions.mockReset();
+  readCatalogExamples.mockReset();
   loadExampleSnapshot.mockReset();
 });
 
@@ -45,6 +51,10 @@ function published(packIds: readonly string[]) {
   loadPracticeAreaSetupOptions.mockReturnValue(
     packIds.map((packId) => ({ packId, label: "Published area", description: "A published area." })),
   );
+}
+
+function catalog(packIds: readonly string[]) {
+  readCatalogExamples.mockReturnValue(packIds.map((packId) => ({ packId })));
 }
 
 function card(title: string) {
@@ -61,7 +71,8 @@ async function renderPage() {
 describe("signed-out front page", () => {
   it("renders the hero, the sections in order, the footer, and one filled button", async () => {
     published([]);
-    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    catalog([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ready" });
     const { container } = render(await LandingPage());
 
     expect(screen.getByRole("heading", { level: 1, name: FRONT_PAGE_COPY.heroTitle })).toBeTruthy();
@@ -105,8 +116,9 @@ describe("signed-out front page", () => {
     expect(screen.queryByText(/measured across/)).toBeNull();
   });
 
-  it("shows Ready now only for a published pack, and Coming soon or Any document otherwise", async () => {
-    published([HOME_DOMAINS[0]!.packIds[0]!]);
+  it("shows Ready now when the catalog lists the pack, and Coming soon when catalog and options are empty", async () => {
+    published([]);
+    catalog([HOME_DOMAINS[0]!.packIds[0]!]);
     loadExampleSnapshot.mockReturnValue({ status: "refused" });
     await renderPage();
     expect(within(card(HOME_DOMAINS[0]!.title)).getByText("Ready now")).toBeTruthy();
@@ -115,16 +127,27 @@ describe("signed-out front page", () => {
     expect(within(card(HOME_DOMAINS[3]!.title)).getByText("Any document")).toBeTruthy();
     cleanup();
 
+    published([HOME_DOMAINS[0]!.packIds[0]!]);
+    catalog([]);
+    loadExampleSnapshot.mockReturnValue({ status: "refused" });
+    await renderPage();
+    expect(within(card(HOME_DOMAINS[0]!.title)).getByText("Ready now")).toBeTruthy();
+    cleanup();
+
     published([]);
+    catalog([]);
     loadExampleSnapshot.mockReturnValue({ status: "refused" });
     await renderPage();
     expect(within(card(HOME_DOMAINS[0]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(card(HOME_DOMAINS[1]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(card(HOME_DOMAINS[2]!.title)).getByText("Coming soon")).toBeTruthy();
     expect(screen.queryByText("Ready now")).toBeNull();
   });
 
-  it("links the example case when the snapshot is ok and hides it when refused", async () => {
+  it("links the example case when the snapshot is ready and hides it when refused or invalid", async () => {
     published([]);
-    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    catalog([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ready" });
     await renderPage();
     expect(loadExampleSnapshot).toHaveBeenCalledWith(HOME_DOMAINS[0]!.packIds[0]);
     const example = screen.getByRole("link", { name: FRONT_PAGE_COPY.exampleCase });
@@ -135,11 +158,17 @@ describe("signed-out front page", () => {
     loadExampleSnapshot.mockReturnValue({ status: "refused" });
     await renderPage();
     expect(screen.queryByRole("link", { name: FRONT_PAGE_COPY.exampleCase })).toBeNull();
+    cleanup();
+
+    loadExampleSnapshot.mockReturnValue({ status: "invalid" });
+    await renderPage();
+    expect(screen.queryByRole("link", { name: FRONT_PAGE_COPY.exampleCase })).toBeNull();
   });
 
   it("opens the preview on the parent view and moves to the professional view", async () => {
     published([]);
-    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    catalog([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ready" });
     await renderPage();
     const parent = screen.getByRole("tab", { name: HERO_PREVIEW.tabs[0].label });
     const professional = screen.getByRole("tab", { name: HERO_PREVIEW.tabs[1].label });
@@ -163,7 +192,8 @@ describe("signed-out front page", () => {
 
   it("fills the composer from a try chip", async () => {
     published([]);
-    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    catalog([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ready" });
     await renderPage();
     const chip = FRONT_PAGE_COPY.tryPrompts[0]!;
     fireEvent.click(screen.getByRole("button", { name: chip.label }));
@@ -172,7 +202,8 @@ describe("signed-out front page", () => {
 
   it("opens professional sign-in from Set up your practice, matching the clients link", async () => {
     published([]);
-    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    catalog([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ready" });
     await renderPage();
 
     function fields() {

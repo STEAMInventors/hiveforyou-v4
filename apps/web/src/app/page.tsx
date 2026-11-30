@@ -7,6 +7,7 @@ import {
   exampleCaseIsListed,
   resolveHomeDomains,
 } from "@/content/front-page";
+import { readCatalogExamples } from "@/server/examples/catalog-examples";
 import { loadExampleSnapshot } from "@/server/examples/load-example";
 import { loadPracticeAreaSetupOptions } from "@/server/firm/practice-area-options";
 import { signedInLandingPath } from "@/server/hives/signed-in-landing";
@@ -18,7 +19,10 @@ export default async function LandingPage() {
     redirect(await signedInLandingPath(auth));
   }
 
-  const published = new Set(loadPracticeAreaSetupOptions().map((area) => area.packId));
+  const published = new Set([
+    ...loadPracticeAreaSetupOptions().map((area) => area.packId),
+    ...readCatalogExamples().map((edition) => edition.packId),
+  ]);
   const example = loadExampleSnapshot(EXAMPLE_CASE_PACK_ID);
 
   return (

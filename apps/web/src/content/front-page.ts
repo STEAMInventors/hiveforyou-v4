@@ -94,12 +94,9 @@ export function resolveHomeDomains(publishedPackIds: ReadonlySet<string>): Resol
   }));
 }
 
-/**
- * The example route's loader reports "ready" when the snapshot can be shown.
- * Callers and tests may also pass "ok".
- */
-export function exampleCaseIsListed(status: string): boolean {
-  return status === "ok" || status === "ready";
+/** Shown when the example loader can render the case. */
+export function exampleCaseIsListed(status: "ready" | "refused" | "invalid"): boolean {
+  return status === "ready";
 }
 
 export function professionalSavingsSentence(metric: ProfessionalSavingsMetric | null): string | null {
@@ -190,10 +187,9 @@ export const FRONT_PAGE_COPY = {
   ],
   whoTitle: "Who's a professional?",
   whoText:
-    "Anyone you trust to help with your paperwork: a special-education advocate, an attorney, a bankruptcy lawyer, an elder-law expert, a social worker, a case manager or a counselor.",
+    "Anyone you trust to help with your paperwork. That could be an advocate, a lawyer, a social worker or a case manager.",
   reportsTitle: "Same documents. Two reports.",
-  reportsSub:
-    "The person living it and the professional helping them see the same facts, each written the way they need it.",
+  reportsSub: "You and your professional see the same facts. Each of you gets them written the way you need.",
   forYouTitle: "For you",
   forYouSub: "Plain words. No jargon.",
   forYou: [
@@ -251,7 +247,7 @@ export const FRONT_PAGE_COPY = {
   closingTitle: "Got paperwork? Hive it.",
   closingSub: "Start with one document. It's fine if it's messy.",
   startAHive: "Start a hive",
-  disclaimer: "Not legal, financial or medical advice.",
+  disclaimer: "We are not lawyers or doctors, and this is not advice.",
   footerHome: "What you can hive",
   footerPrivacy: "Privacy",
   footerTerms: "Terms",
