@@ -1,18 +1,20 @@
-import Link from "next/link";
-
-import { SignInHeading, SignInShell } from "@/components/auth/SignInShell";
-import { TEXT_LINK_CLASS } from "@/components/button-classes";
-import { FRONT_PAGE_COPY } from "@/content/front-page";
+import { LegalDocument } from "@/components/home/LegalDocument";
+import { TERMS_COPY } from "@/content/legal";
 
 export default function TermsPage() {
   return (
-    <SignInShell layout="plain">
-      <SignInHeading title="Terms" lede={FRONT_PAGE_COPY.disclaimer} />
-      <p className="m-0 text-center text-sm">
-        <Link href="/sign-in" className={TEXT_LINK_CLASS}>
-          Back to sign in
-        </Link>
-      </p>
-    </SignInShell>
+    <LegalDocument
+      title={TERMS_COPY.title}
+      otherHref="/privacy"
+      otherLabel="Privacy"
+      questionsFollow={TERMS_COPY.questionsFollow}
+      intro={
+        <div className="mt-8 rounded-[22px] bg-coral-wash px-5 py-5">
+          <h2 className="m-0 font-brand text-[20px] font-semibold text-ink">{TERMS_COPY.importantTitle}</h2>
+          <p className="m-0 mt-2 text-[16px] leading-[1.6] text-ink">{TERMS_COPY.important}</p>
+        </div>
+      }
+      sections={TERMS_COPY.sections}
+    />
   );
 }

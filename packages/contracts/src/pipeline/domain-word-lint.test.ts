@@ -188,6 +188,7 @@ function isExcludedPath(relativePath: string): boolean {
   if (normalized === "packages/contracts/src/pipeline/domain-pack-legacy-adapter.test.ts") return true;
   if (normalized === "packages/contracts/src/pipeline/read-study-briefs.test.ts") return true;
   if (normalized.startsWith("apps/web/src/dev/gallery/fixtures/")) return true;
+  if (normalized.startsWith("apps/web/src/content/")) return true;
   if (normalized === "apps/web/src/content/front-page.ts") return true;
   if (normalized === "apps/web/src/content/example-hive.ts") return true;
   return V5_006_LEGACY_PATH_PREFIXES.some((prefix) => normalized.startsWith(prefix));

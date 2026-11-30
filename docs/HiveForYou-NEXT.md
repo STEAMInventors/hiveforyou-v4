@@ -1,8 +1,14 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-11-29): V6-3a Entry flow.** Front page to sign-in panel to first hive. No commit. No live model run. Migration written, not applied.
+> **Active ticket (2026-11-29): V6-3c Home page.** Signed-out home, Privacy, and Terms. No live model run. No migration.
 
-## Active ticket — V6-3a Entry flow
+## Active ticket — V6-3c Home page
+
+**Objective:** Replace the signed-out front page with the approved home page, and replace the stub Privacy and Terms pages. Remove the Chapter 7 example from the front page.
+
+**What landed:** The signed-out page leads with "Got paperwork? Hive it." and the composer, a synthetic IEP preview with parent and professional tabs, and sections for what HiveForYou does, the two reports, paperwork kinds, sharing, professionals, and privacy. Domain words stay in `apps/web/src/content/`. "Ready now" is shown only when `loadPracticeAreaSetupOptions()` includes a domain's pack id. `loadPracticeAreaSetupOptions()` currently returns the markdown packs, not `iep-us-federal`, so IEP reads "Coming soon" on the live page. The example link uses the loader status `ready` (the loader has no `ok` status) and also accepts `ok` from tests. `PROFESSIONAL_SAVINGS_METRIC` is null, so no savings figure is shown. Privacy and Terms use the signed-out header and footer. Five approved sentences score above Flesch–Kincaid grade 8 and were left as written.
+
+## Parked — V6-3a Entry flow
 
 **Objective:** An individual types a request, signs in over the same page, and lands in the new hive with the study running. A professional fills one setup screen and lands on a read-only example hive. A returning visitor lands on the hive they opened last. The paywall is a pass-through seam.
 

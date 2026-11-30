@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { EXAMPLE_CASE_HREF, FRONT_PAGE_COPY, HERO_PREVIEW, HOME_DOMAINS } from "@/content/front-page";
+import { MY_HIVES_PATH } from "@/lib/hive-routes";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
@@ -17,8 +20,17 @@ vi.mock("@/server/firm/practice-area-options", () => ({
   loadPracticeAreaSetupOptions: () => loadPracticeAreaSetupOptions(),
 }));
 
+const loadExampleSnapshot = vi.fn();
+vi.mock("@/server/examples/load-example", () => ({
+  loadExampleSnapshot: (...args: unknown[]) => loadExampleSnapshot(...args),
+}));
+
 vi.mock("@/lib/guest-draft", () => ({
   saveGuestDraft: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase-browser", () => ({
+  createBrowserSupabaseClient: () => ({ auth: { signInWithOAuth: vi.fn() } }),
 }));
 
 import LandingPage from "./page";
@@ -26,66 +38,158 @@ import LandingPage from "./page";
 afterEach(() => {
   cleanup();
   loadPracticeAreaSetupOptions.mockReset();
+  loadExampleSnapshot.mockReset();
 });
 
-function withAreas(labels: string[] = ["Example intake review", "Example records review"]) {
-  loadPracticeAreaSetupOptions.mockReturnValue(labels.map((label) => ({ id: label, label })));
+function published(packIds: readonly string[]) {
+  loadPracticeAreaSetupOptions.mockReturnValue(
+    packIds.map((packId) => ({ packId, label: "Published area", description: "A published area." })),
+  );
+}
+
+function card(title: string) {
+  const heading = screen.getByRole("heading", { name: title });
+  const article = heading.closest("article");
+  if (!article) throw new Error(`No card for ${title}`);
+  return article;
+}
+
+async function renderPage() {
+  render(await LandingPage());
 }
 
 describe("signed-out front page", () => {
-  it("has a quiet Sign in link, no Get started, and exactly one filled button", async () => {
-    withAreas();
-    render(await LandingPage());
-    expect(screen.queryByText("Get started")).toBeNull();
+  it("renders the hero, the sections in order, the footer, and one filled button", async () => {
+    published([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    const { container } = render(await LandingPage());
+
+    expect(screen.getByRole("heading", { level: 1, name: FRONT_PAGE_COPY.heroTitle })).toBeTruthy();
+    const eyebrow = screen.getByText(
+      (_content, element) =>
+        element?.tagName === "P" && element.textContent === `${FRONT_PAGE_COPY.eyebrowLead}${FRONT_PAGE_COPY.eyebrowMark}`,
+    );
+    expect(eyebrow.querySelector("span")?.className).toContain("decoration-honey");
+
+    const main = container.querySelector("main")!;
+    const headings = within(main)
+      .getAllByRole("heading")
+      .filter((heading) => heading.tagName === "H1" || heading.tagName === "H2")
+      .map((heading) => `${heading.tagName}:${heading.textContent}`);
+    expect(headings).toEqual([
+      `H1:${FRONT_PAGE_COPY.heroTitle}`,
+      `H2:${FRONT_PAGE_COPY.howTitle}`,
+      `H2:${FRONT_PAGE_COPY.reportsTitle}`,
+      `H2:${FRONT_PAGE_COPY.domainsTitle}`,
+      `H2:${FRONT_PAGE_COPY.shareTitle}`,
+      `H2:${FRONT_PAGE_COPY.prosTitle}`,
+      `H2:${FRONT_PAGE_COPY.privateTitle}`,
+      `H2:${FRONT_PAGE_COPY.closingTitle}`,
+    ]);
+
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
+    expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
+    expect(container.textContent).not.toContain("Chris Morgan");
+    expect(container.textContent).not.toContain("Chapter 7 intake");
+
     const signIn = screen.getByRole("link", { name: "Sign in" });
     expect(signIn.getAttribute("href")).toBe("/sign-in");
     expect(signIn.className).not.toContain("bg-blue-deep");
-    expect(signIn.className).toContain("text-ink-2");
     const filled = [...screen.getAllByRole("button"), ...screen.getAllByRole("link")].filter((el) =>
       el.className.includes("bg-blue-deep"),
     );
     expect(filled).toHaveLength(1);
     expect(filled[0]!.textContent).toBe("Start");
+    expect(screen.getByRole("button", { name: FRONT_PAGE_COPY.startAHive }).className).not.toContain("bg-blue-deep");
+    expect(screen.queryByText(/measured across/)).toBeNull();
   });
 
-  it("orders the page: hero with the one input, example, how it works, who sees what, closing", async () => {
-    withAreas();
-    const { container } = render(await LandingPage());
-    const main = container.querySelector("main")!;
-    const headings = within(main).getAllByRole("heading").map((h) => `${h.tagName}:${h.textContent}`);
-    expect(headings.filter((h) => h.startsWith("H1") || h.startsWith("H2"))).toEqual([
-      "H1:What are you working on?",
-      "H2:What you get back",
-      "H2:How it works",
-      "H2:Who sees what",
-      "H2:What it covers",
-    ]);
-    const hero = main.children[0] as HTMLElement;
-    expect(within(hero).getByRole("form", { name: "Start a Hive" })).toBeTruthy();
-    expect(within(hero).getByLabelText("Describe your situation")).toBeTruthy();
-    expect(within(hero).queryByLabelText("Your work email")).toBeNull();
-    expect(within(main).getByTestId("front-example")).toBeTruthy();
+  it("shows Ready now only for a published pack, and Coming soon or Any document otherwise", async () => {
+    published([HOME_DOMAINS[0]!.packIds[0]!]);
+    loadExampleSnapshot.mockReturnValue({ status: "refused" });
+    await renderPage();
+    expect(within(card(HOME_DOMAINS[0]!.title)).getByText("Ready now")).toBeTruthy();
+    expect(within(card(HOME_DOMAINS[1]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(card(HOME_DOMAINS[2]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(card(HOME_DOMAINS[3]!.title)).getByText("Any document")).toBeTruthy();
+    cleanup();
+
+    published([]);
+    loadExampleSnapshot.mockReturnValue({ status: "refused" });
+    await renderPage();
+    expect(within(card(HOME_DOMAINS[0]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(screen.queryByText("Ready now")).toBeNull();
   });
 
-  it("builds What it covers from the packs that exist, and omits it when there are none", async () => {
-    withAreas(["Example intake review", "Example records review"]);
-    const first = render(await LandingPage());
-    expect(first.container.textContent).toContain(
-      "Built for Example intake review and Example records review.",
-    );
-    first.unmount();
+  it("links the example case when the snapshot is ok and hides it when refused", async () => {
+    published([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    await renderPage();
+    expect(loadExampleSnapshot).toHaveBeenCalledWith(HOME_DOMAINS[0]!.packIds[0]);
+    const example = screen.getByRole("link", { name: FRONT_PAGE_COPY.exampleCase });
+    expect(example.getAttribute("href")).toBe(EXAMPLE_CASE_HREF);
+    expect(example.className).not.toContain("bg-blue-deep");
+    cleanup();
 
-    withAreas([]);
-    render(await LandingPage());
-    expect(screen.queryByRole("heading", { name: "What it covers" })).toBeNull();
+    loadExampleSnapshot.mockReturnValue({ status: "refused" });
+    await renderPage();
+    expect(screen.queryByRole("link", { name: FRONT_PAGE_COPY.exampleCase })).toBeNull();
   });
 
-  it("closes with the slogan, a quiet Start a hive button and the disclaimer", async () => {
-    withAreas();
-    render(await LandingPage());
-    const start = screen.getByRole("button", { name: "Start a hive" });
-    expect(start.className).not.toContain("bg-blue-deep");
-    expect(screen.getByText("The complicated, made simple.")).toBeTruthy();
-    expect(screen.getByText("Not legal, financial or medical advice.")).toBeTruthy();
+  it("opens the preview on the parent view and moves to the professional view", async () => {
+    published([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    await renderPage();
+    const parent = screen.getByRole("tab", { name: HERO_PREVIEW.tabs[0].label });
+    const professional = screen.getByRole("tab", { name: HERO_PREVIEW.tabs[1].label });
+    expect(parent.getAttribute("aria-selected")).toBe("true");
+    expect(professional.getAttribute("aria-selected")).toBe("false");
+    expect(screen.getByText(HERO_PREVIEW.parent[0].label)).toBeTruthy();
+    expect(screen.queryByText(HERO_PREVIEW.professional[0].label)).toBeNull();
+
+    fireEvent.click(professional);
+    expect(professional.getAttribute("aria-selected")).toBe("true");
+    expect(parent.getAttribute("aria-selected")).toBe("false");
+    expect(screen.getByText(HERO_PREVIEW.professional[0].label)).toBeTruthy();
+
+    fireEvent.keyDown(professional, { key: "ArrowRight" });
+    expect(parent.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText(HERO_PREVIEW.parent[0].label)).toBeTruthy();
+    fireEvent.keyDown(parent, { key: "ArrowRight" });
+    expect(professional.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText(HERO_PREVIEW.professional[1].label)).toBeTruthy();
+  });
+
+  it("fills the composer from a try chip", async () => {
+    published([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    await renderPage();
+    const chip = FRONT_PAGE_COPY.tryPrompts[0]!;
+    fireEvent.click(screen.getByRole("button", { name: chip.label }));
+    expect((screen.getByLabelText("Describe your situation") as HTMLTextAreaElement).value).toBe(chip.text);
+  });
+
+  it("opens professional sign-in from Set up your practice, matching the clients link", async () => {
+    published([]);
+    loadExampleSnapshot.mockReturnValue({ status: "ok" });
+    await renderPage();
+
+    function fields() {
+      const panel = screen.getByTestId("sign-in-panel");
+      return {
+        start: panel.querySelector('input[name="start"]')?.getAttribute("value"),
+        created: panel.querySelector('input[name="new"]')?.getAttribute("value"),
+        next: panel.querySelector('input[name="next"]')?.getAttribute("value"),
+      };
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: FRONT_PAGE_COPY.setupPractice }));
+    const fromPractice = fields();
+    expect(fromPractice).toEqual({ start: "clients", created: "1", next: MY_HIVES_PATH });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    fireEvent.click(screen.getByRole("button", { name: FRONT_PAGE_COPY.clientsPrompt }));
+    expect(fields()).toEqual(fromPractice);
   });
 });

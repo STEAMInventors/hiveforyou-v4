@@ -14,7 +14,6 @@ const galleryPages = [
   // UI-3 Part G
   "front",
   "front-self",
-  "front-example-2",
   "front-panel",
   "front-panel-code",
   "professional-setup",
@@ -275,13 +274,6 @@ const conceptStates = [
     go: "front",
     async after(page) {
       await page.locator('[data-mode="self"]').click();
-    },
-  },
-  {
-    slug: "front-example-2",
-    go: "front",
-    async after(page) {
-      await page.locator('[data-exsel="2"]').click();
     },
   },
   { slug: "sign-in-email", go: "signin" },

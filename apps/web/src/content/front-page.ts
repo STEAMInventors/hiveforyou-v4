@@ -1,155 +1,258 @@
 /**
- * Front page content (DESIGN.md §3 "Front page"). Marketing copy and the synthetic example hive
- * live here, not in components. This is the one file where the domain-word guard does not apply.
+ * Signed-out home page copy. Domain words live in this file.
+ * Hive Core stays domain-agnostic.
  */
 
-export type FrontExampleDocument = {
-  role: string;
-  issuer: string;
-  kind: string;
-  pages: number;
-  meta: readonly string[];
-  lines: readonly (readonly [label: string, value: string])[];
-  /** Index into `lines` of the cited line. */
-  highlight: number;
-};
+export type HomeDomainFallback = "coming" | "any";
 
-export type FrontExampleStatement = {
-  topic: string;
+export type HomeDomain = {
+  id: string;
+  title: string;
   text: string;
-  /** Index into `documents`. */
-  document: number;
-  page: number;
+  packIds: readonly string[];
+  fallbackStatus: HomeDomainFallback;
 };
 
-export type FrontExampleContent = {
-  client: string;
-  purpose: string;
-  badge: string;
-  documentsIn: number;
-  documentsAsked: number;
-  statementsTitle: string;
-  missingTitle: string;
-  checkedLabel: string;
-  documents: readonly FrontExampleDocument[];
-  statements: readonly FrontExampleStatement[];
-  missing: readonly string[];
+export type HomeDomainStatus = "ready" | "coming" | "any";
+
+export type ResolvedHomeDomain = HomeDomain & { status: HomeDomainStatus };
+
+export type HeroPreviewTone = "coral" | "leaf" | "blue";
+
+export type HeroPreviewPoint = {
+  label: string;
+  tone: HeroPreviewTone;
+  text: string;
+  sources: readonly string[];
+  rules?: readonly string[];
 };
 
-export const FRONT_EXAMPLE: FrontExampleContent = {
-  client: "Chris Morgan",
-  purpose: "Chapter 7 intake",
-  badge: "Example · synthetic documents",
-  documentsIn: 11,
-  documentsAsked: 14,
-  statementsTitle: "What the documents show",
-  missingTitle: "Still to come",
-  checkedLabel: "Checked against the page",
-  documents: [
-    {
-      role: "Pay stub",
-      issuer: "Example Logistics Co.",
-      kind: "Earnings statement",
-      pages: 2,
-      meta: ["Employee: Chris Morgan", "Pay period 10/01/2026 – 10/14/2026", "Pay date 10/17/2026"],
-      lines: [
-        ["Regular hours", "80.00"],
-        ["Gross pay", "$2,140.00"],
-        ["Federal income tax", "$187.22"],
-        ["Social Security", "$132.68"],
-        ["Medicare", "$31.03"],
-        ["Net pay", "$1,789.07"],
-      ],
-      highlight: 1,
-    },
-    {
-      role: "Bank statement",
-      issuer: "Example Community Bank",
-      kind: "Checking account statement",
-      pages: 3,
-      meta: ["Account holder: Chris Morgan", "Statement period 09/01/2026 – 09/30/2026", "Account ending 0000"],
-      lines: [
-        ["Beginning balance", "$1,036.54"],
-        ["Deposits and credits", "$3,578.14"],
-        ["Withdrawals and debits", "$4,202.50"],
-        ["Ending balance", "$412.18"],
-      ],
-      highlight: 3,
-    },
-    {
-      role: "Auto loan statement",
-      issuer: "Example Auto Finance",
-      kind: "Monthly loan statement",
-      pages: 1,
-      meta: ["Borrower: Chris Morgan", "Statement date 10/05/2026", "Vehicle: 2019 sedan"],
-      lines: [
-        ["Payment due", "$386.00"],
-        ["Due date", "10/25/2026"],
-        ["Interest rate", "7.9%"],
-        ["Principal balance", "$9,860.40"],
-      ],
-      highlight: 3,
-    },
-  ],
-  statements: [
-    { topic: "Income", text: "Gross pay is $2,140.00 for each two-week pay period.", document: 0, page: 1 },
-    { topic: "Accounts", text: "The checking account ended September with $412.18.", document: 1, page: 1 },
-    { topic: "Debts", text: "$9,860.40 is still owed on the car loan.", document: 2, page: 1 },
-  ],
-  missing: ["October pay stubs", "2025 tax return", "Credit card statements"],
+export type ProfessionalSavingsMetric = {
+  minutes: number;
+  hours: number;
+  cases: number;
 };
 
-export const FRONT_PAGE_COPY = {
-  heroTitle: "What are you working on?",
-  heroLede:
-    "Upload the paperwork. HiveForYou reads every page, shows what's missing, and links every point to the page it came from.",
-  start: "Start",
-  addDocuments: "Add documents",
-  clientsPrompt: "Setting this up for clients?",
-  clientsStart: "Start here",
-  signIn: "Sign in",
-  exampleTitle: "What you get back",
-  exampleSub: "An example hive for a Chapter 7 intake. Click a statement to see the page it comes from.",
-  howTitle: "How it works",
-  how: [
-    {
-      title: "Ask for the documents",
-      text: "Your client gets a list of what to send, on their phone. Old, partial or out of order is fine.",
-    },
-    {
-      title: "HiveForYou reads every page",
-      text: "It says what the documents show, what changed, and what is still missing.",
-    },
-    {
-      title: "Review from the page",
-      text: "Every point opens the page it came from, highlighted. Talk with your client in the same place.",
-    },
+/** Shown only when a measured figure exists. Null renders nothing. */
+export const PROFESSIONAL_SAVINGS_METRIC: ProfessionalSavingsMetric | null = null;
+
+export const EXAMPLE_CASE_PACK_ID = "iep-us-federal";
+
+export const EXAMPLE_CASE_HREF = `/examples/${EXAMPLE_CASE_PACK_ID}`;
+
+export const DOMAIN_BADGE_LABEL: Record<HomeDomainStatus, string> = {
+  ready: "Ready now",
+  coming: "Coming soon",
+  any: "Any document",
+};
+
+export const HOME_DOMAINS: readonly HomeDomain[] = [
+  {
+    id: "iep",
+    title: "IEP reviews",
+    text: "Your child's special-education plan, checked against US federal law (IDEA Part B). Find gaps before you sign.",
+    packIds: [EXAMPLE_CASE_PACK_ID],
+    fallbackStatus: "coming",
+  },
+  {
+    id: "bankruptcy",
+    title: "Bankruptcy",
+    text: "Chapter 7 and Chapter 13 paperwork. See what your filing needs and what is still missing.",
+    packIds: [],
+    fallbackStatus: "coming",
+  },
+  {
+    id: "medicaid",
+    title: "Medicaid for an aging parent",
+    text: "Long-term care applications and letters. Know what the state is asking for, and what to send.",
+    packIds: [],
+    fallbackStatus: "coming",
+  },
+  {
+    id: "everything",
+    title: "Everything else",
+    text: "Leases, insurance letters, medical bills, school notices. A plain read, what's missing, and what to ask.",
+    packIds: [],
+    fallbackStatus: "any",
+  },
+];
+
+/** "ready" when a listed pack is published. "any" stays "any". Otherwise the fallback. */
+export function homeDomainStatus(
+  domain: Pick<HomeDomain, "packIds" | "fallbackStatus">,
+  publishedPackIds: ReadonlySet<string>,
+): HomeDomainStatus {
+  if (domain.fallbackStatus === "any") return "any";
+  if (domain.packIds.some((id) => publishedPackIds.has(id))) return "ready";
+  return domain.fallbackStatus;
+}
+
+export function resolveHomeDomains(publishedPackIds: ReadonlySet<string>): ResolvedHomeDomain[] {
+  return HOME_DOMAINS.map((domain) => ({
+    ...domain,
+    status: homeDomainStatus(domain, publishedPackIds),
+  }));
+}
+
+/**
+ * The example route's loader reports "ready" when the snapshot can be shown.
+ * Callers and tests may also pass "ok".
+ */
+export function exampleCaseIsListed(status: string): boolean {
+  return status === "ok" || status === "ready";
+}
+
+export function professionalSavingsSentence(metric: ProfessionalSavingsMetric | null): string | null {
+  if (metric == null) return null;
+  return `First review in ${metric.minutes} minutes instead of ${metric.hours} hours · measured across ${metric.cases} cases`;
+}
+
+export const HERO_PREVIEW = {
+  title: "Maya's IEP review",
+  sub: "Example hive · made-up student · 3 documents",
+  footer: "Same documents, two reports. Tap a yellow tag to open that page.",
+  tabs: [
+    { id: "parent", label: "For the parent" },
+    { id: "professional", label: "For the professional" },
   ],
-  whoTitle: "Who sees what",
-  who: [
-    { label: "Your client", text: "Their own documents, their report and their messages with your team." },
+  parent: [
     {
-      label: "Your team",
-      text: "Everything in the hive, including the questions your client asks the assistant. Team notes stay with your team.",
+      label: "What's missing",
+      tone: "coral",
+      text: "The plan says Maya gets speech help, but it never says how often.",
+      sources: ["IEP draft · page 4"],
     },
-    { label: "The assistant", text: "Answers only from the documents. It never decides anything about the case." },
-    { label: "Anyone else", text: "Nothing. A hive is visible only to the people invited to it." },
-  ],
-  coversTitle: "What it covers",
-  coversRulebook: "Each area has its own rulebook for what to ask for and what to check.",
-  slogan: "The complicated, made simple.",
-  startAHive: "Start a hive",
-  disclaimer: "Not legal, financial or medical advice.",
+    {
+      label: "What to ask",
+      tone: "leaf",
+      text: '"How many minutes of speech help will Maya get each week, and who gives it?"',
+      sources: ["IEP draft · page 4", "Speech evaluation · page 2"],
+    },
+  ] satisfies readonly HeroPreviewPoint[],
+  professional: [
+    {
+      label: "Service gap",
+      tone: "blue",
+      text: "Speech-language services are listed without frequency, location or duration. IDEA requires all three for each related service.",
+      sources: ["IEP draft · page 4"],
+      rules: ["34 CFR 300.320(a)(4), (a)(7)"],
+    },
+    {
+      label: "Suggested next step",
+      tone: "blue",
+      text: "Request a written amendment stating minutes per week before consent is signed.",
+      sources: [],
+    },
+  ] satisfies readonly HeroPreviewPoint[],
 } as const;
 
-function joinList(items: readonly string[]): string {
-  if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
-/** "What it covers" paragraph from the titles of the domain packs that exist. Null when there are none. */
-export function coveredAreasParagraph(areaTitles: readonly string[]): string | null {
-  const titles = areaTitles.map((title) => title.trim()).filter(Boolean);
-  if (titles.length === 0) return null;
-  return `Built for ${joinList(titles)}. ${FRONT_PAGE_COPY.coversRulebook}`;
-}
+export const FRONT_PAGE_COPY = {
+  signIn: "Sign in",
+  navDomains: "What you can hive",
+  navPros: "For professionals",
+  eyebrowLead: "Got paperwork? ",
+  eyebrowMark: "Hive it.",
+  heroTitle: "What are you working on?",
+  heroLede: "Add your paperwork. Get plain answers, what's missing, and what to ask.",
+  composerPlaceholder: "e.g. My son's IEP meeting is next week and I don't understand the new plan.",
+  tryLabel: "Try:",
+  tryPrompts: [
+    { label: "Review my child's IEP", text: "I want to review my child's IEP before the meeting." },
+    { label: "Sort out bankruptcy papers", text: "I'm getting my papers ready to file for bankruptcy." },
+    { label: "Medicaid for my mom", text: "I'm applying for Medicaid long-term care for my mom." },
+    { label: "Check a letter I got", text: "I got a letter and I want to know what it means and what to do." },
+  ],
+  addDocuments: "Add documents",
+  clientsPrompt: "Setting this up for clients?",
+  trust: "Private by default · Every answer shows where it came from",
+  howTitle: "What it does",
+  how: [
+    {
+      title: "Reads every page",
+      text: "Add letters, plans, forms or reports. HiveForYou reads all of them together, not one at a time.",
+    },
+    {
+      title: "Finds what's missing",
+      text: "It checks what should be there and tells you what isn't, in plain words.",
+    },
+    {
+      title: "Tells you what to ask",
+      text: "You get the questions to bring to your meeting, call or appointment.",
+    },
+    {
+      title: "Shows where it came from",
+      text: "Each answer has a tag. Tap it to open the exact page it came from.",
+    },
+    {
+      title: "Shares it with your professional",
+      text: "Invite the expert helping you. They get a detailed report from the same pages.",
+    },
+  ],
+  whoTitle: "Who's a professional?",
+  whoText:
+    "Anyone you trust to help with your paperwork: a special-education advocate, an attorney, a bankruptcy lawyer, an elder-law expert, a social worker, a case manager or a counselor.",
+  reportsTitle: "Same documents. Two reports.",
+  reportsSub:
+    "The person living it and the professional helping them see the same facts, each written the way they need it.",
+  forYouTitle: "For you",
+  forYouSub: "Plain words. No jargon.",
+  forYou: [
+    "What your papers say, at a 7th-grade reading level",
+    "What's missing, and why it matters to you",
+    "The questions to ask next",
+  ],
+  forProTitle: "For your professional",
+  forProSub: "Detailed. Checked against the rules.",
+  forPro: [
+    "Findings tied to the rule or standard they meet or miss",
+    "Gaps, conflicts and dates in one place",
+    "Every point linked to its source page",
+  ],
+  domainsTitle: "Hive any paperwork.",
+  domainsSub:
+    "Some kinds of paperwork get a full check against the rules that apply. Everything else still gets a careful, plain read.",
+  shareTitle: "Hive it. Then share it with your pro.",
+  shareText:
+    "Invite your advocate, attorney or case manager into your hive. They see the same documents and get the detailed report. No more emailing files back and forth.",
+  shareSteps: [
+    { title: "Add your papers.", text: "Your hive reads them and writes your report." },
+    { title: "Invite your pro.", text: "Send an invite by email. You choose who joins, and you can remove them." },
+    { title: "Work from the same facts.", text: "You get plain words. They get the detail." },
+  ],
+  prosEyebrow: "Are you the professional?",
+  prosTitle: "Hive your cases. Review every one the same careful way.",
+  prosText:
+    "For advocates, attorneys, bankruptcy and elder-law practices, social workers and case managers. Your client adds the papers. You start from a finished first review instead of a pile of files.",
+  prosCards: [
+    { title: "Checked against the rules", text: "Each finding names the rule or standard it meets or misses." },
+    { title: "Every point has its page", text: "Jump straight to the source line before you rely on it." },
+    {
+      title: "A report your client can read",
+      text: "They get plain words from the same facts, so you spend less time explaining.",
+    },
+    { title: "Your judgment stays in charge", text: "HiveForYou does the first read. You decide what to advise." },
+  ],
+  savingsTitle: "What you save on every case",
+  savings: [
+    { title: "The first read", text: "No more hours reading every page to find out where the case stands." },
+    { title: "Chasing documents", text: "You see what's missing on day one, so you ask for it once." },
+    {
+      title: "Explaining it twice",
+      text: "Your client already has the plain version, so your calls start further along.",
+    },
+    { title: "Missed items", text: "The same checklist runs on every case, so nothing depends on a tired Friday." },
+  ],
+  exampleCase: "See the example case",
+  setupPractice: "Set up your practice",
+  privateTitle: "Private by default",
+  privateText: "Your hive is yours. Only the people you invite can see it. We never sell your information.",
+  privacyLink: "Read our privacy promise",
+  termsLink: "Terms of use",
+  closingTitle: "Got paperwork? Hive it.",
+  closingSub: "Start with one document. It's fine if it's messy.",
+  startAHive: "Start a hive",
+  disclaimer: "Not legal, financial or medical advice.",
+  footerHome: "What you can hive",
+  footerPrivacy: "Privacy",
+  footerTerms: "Terms",
+} as const;
