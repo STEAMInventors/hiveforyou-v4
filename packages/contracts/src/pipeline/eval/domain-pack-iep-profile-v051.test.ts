@@ -77,6 +77,7 @@ describe("IEP profile draft v0.5.1", () => {
       "0.5.3 drafts/iep-us-federal/v0.5.3",
       "0.5.4 drafts/iep-us-federal/v0.5.4",
       "0.5.5 drafts/iep-us-federal/v0.5.5",
+      "0.5.6 drafts/iep-us-federal/v0.5.6",
     ]);
     for (const audience of ["customer", "professional"] as const) {
       const persona = compiledPrevious.value.definitions.find((definition) => definition.id === "persona:" + audience);

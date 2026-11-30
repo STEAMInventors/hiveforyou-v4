@@ -161,10 +161,9 @@ export function documentRequestCardLines(
 ): { title: string; nameLine?: string } {
   const official = row?.document.trim() || fallbackTitle.trim();
   const plain = row?.plainLabel?.trim() ?? "";
-  const aliases = (row?.aliases ?? []).map((alias) => alias.trim()).filter((alias) => alias !== "");
-  if (audience === "customer" && plain !== "") {
-    const firstAlias = aliases[0];
-    return { title: plain, ...(firstAlias ? { nameLine: `Ask for it by name: ${firstAlias}` } : {}) };
+  if (audience === "customer" && plain !== "" && row) {
+    const label = row.document.trim();
+    return { title: plain, ...(label !== "" ? { nameLine: `Ask for it by name: ${label}` } : {}) };
   }
   if (audience === "professional" && plain !== "") return { title: official, nameLine: plain };
   return { title: fallbackTitle.trim() || official };

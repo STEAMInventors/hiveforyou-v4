@@ -58,6 +58,28 @@ function reportSections(pack: Pack, audience: PackAudience): PackReportSection[]
   return report?.sections ?? [];
 }
 
+/** Domain packs store the template in `narrative`. Markdown packs store it in `builtFromRaw`. */
+export function sectionTemplateText(section: PackReportSection): string {
+  const raw = section.builtFromRaw.trim();
+  return raw !== "" ? raw : (section.narrative ?? "");
+}
+
+/** A section is block-only when its template does not ask for a narrative. */
+export function sectionAsksForNarrative(section: PackReportSection): boolean {
+  return /\bnarrative\b/i.test(sectionTemplateText(section));
+}
+
+/** Block-only sections are not sent to the writer. */
+export function omitBlockOnlySections<T extends { readonly sections: readonly PackReportSection[] }>(
+  report: T | null,
+): T | null {
+  if (!report) return null;
+  return {
+    ...report,
+    sections: report.sections.filter((section) => sectionAsksForNarrative(section)),
+  };
+}
+
 function sectionKey(heading: string): string {
   return heading.trim().toLowerCase();
 }
