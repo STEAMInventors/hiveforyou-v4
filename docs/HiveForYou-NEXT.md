@@ -1,8 +1,20 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-11-29): V6-2d UI polish.** Report reading measure, branded print, front-page composer, sign-in, and hive-board surfaces. No commit. No live model run. No migration.
+> **Active ticket (2026-11-29): V6-3a Entry flow.** Front page to sign-in panel to first hive. No commit. No live model run. Migration written, not applied.
 
-## Active ticket — V6-2d UI polish
+## Active ticket — V6-3a Entry flow
+
+**Objective:** An individual types a request, signs in over the same page, and lands in the new hive with the study running. A professional fills one setup screen and lands on a read-only example hive. A returning visitor lands on the hive they opened last. The paywall is a pass-through seam.
+
+**What landed:** The front page opens a sign-in panel (bottom sheet under 760px, centred dialog from 760px) for Start and for "Setting this up for clients?". Google and Microsoft use `signInWithOAuth` (`google`, `azure`, scopes `email profile openid`) and return through `/auth/callback` with the same `next` as the email path. The email step is one wording for everyone. The six-box code submits on the sixth digit. The guest draft stays in IndexedDB across that round trip. An individual with a draft skips `/welcome`: the profile is created with audience `own`, the hive is created, uploads start, and the analysis starts when uploads finish. The first name is asked inline the first time they send a message or an invitation. A professional gets one setup screen (name, firm name, practice-area chips plus Other) and then `/examples/<packId>`, or `/hives/new-client` when no chosen area has an example. The example route renders the gallery fixtures until `npm run export-example-hive` writes a synthetic snapshot. `/` reads `last_opened_hive_id` and otherwise uses the latest hive from one list call. `entitlement()` allows every feature and logs `entitlement.check`.
+
+**Migration (not applied):** `supabase/migrations/20261129180000_profiles_last_opened_hive.sql`. Run it in Supabase before the merge.
+
+**Supabase dashboard, not code:** Authentication → Providers: enable Google and Azure (Microsoft), and allow `https://<host>/auth/callback`. Authentication → Sessions: set the inactivity timeout to 30 days (2592000 seconds). The repo has no refresh or inactivity setting.
+
+**Verification (2026-11-29):** No live model. No commit. The migration was not applied. `npm run typecheck` passed in `packages/contracts` and `apps/web`. `npm run lint` — 0 errors, 39 warnings. Domain-word lint — 4 passed. `$env:NODE_OPTIONS='--max-old-space-size=8192'; npx vitest run` in `apps/web` — 225 files passed, 1 skipped, 1 failed; 1352 tests passed, 1 skipped, 1 failed. The failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. A clean `npm run build` passed, including the pack trace for editions `v0.5.0, v0.5.1, v0.5.2, v0.5.3` and `packs/examples` on `app/examples/[packId]/page`. It was run again after the hive layout was restored (the previous frame plus `RecordHiveOpen`) and passed the same way. `npm run ui:shots` wrote the front page with the panel open (email and code), the professional setup screen, and the example hive at 390 and 1280. No horizontal overflow. The script exited 1 because gallery pages log CORS when links prefetch hive routes and the sign-in redirect crosses `localhost` and `127.0.0.1`.
+
+## Parked — V6-2d UI polish
 
 **Objective:** The report reads at a comfortable measure. Save as PDF carries the HiveForYou mark and a printed date. The signed-out front page leads with the text area. A signed-in visitor lands on the hive they opened most recently. Sign-in and the hive board use the brand surfaces.
 

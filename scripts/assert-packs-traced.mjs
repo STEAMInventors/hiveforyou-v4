@@ -29,9 +29,11 @@ const ROUTE_PATH_MARKERS = [
   "api/v1/hives/[hiveId]/reports/route",
   "api/v1/hives/[hiveId]/study-preparation/rebuild/route",
   "api/v1/hives/[hiveId]/study-preparation/route",
+  "examples/[packId]/page",
 ];
 
 const packPattern = /(^|[\\/])packs([\\/]archive)?[\\/].+\.md$/i;
+const examplePattern = /(^|[\\/])packs[\\/]examples[\\/]/i;
 const assistantPromptPattern = /(^|[\\/])prompts[\\/]hive-assistant-reply[\\/]v[23]\.md$/i;
 
 /**
@@ -117,6 +119,10 @@ function traceHasPack(files) {
   return files.some((traced) => packPattern.test(traced));
 }
 
+export function traceHasExamples(files) {
+  return files.some((traced) => examplePattern.test(traced));
+}
+
 /** @param {string[]} files */
 function traceHasAssistantPrompt(files) {
   return files.some((traced) => assistantPromptPattern.test(traced));
@@ -183,6 +189,10 @@ function assertRouteTraced(marker, nftPaths, catalog, jsonNamesByDirectory) {
     console.error(
       `assert-packs-traced: prompts/hive-assistant-reply/v3.md (or v2.md) missing in trace for app/${marker}`,
     );
+    return false;
+  }
+  if (marker.startsWith("examples/") && !traceHasExamples(traced)) {
+    console.error(`assert-packs-traced: packs/examples missing from trace for app/${marker}`);
     return false;
   }
 

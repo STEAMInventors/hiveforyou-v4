@@ -84,6 +84,7 @@ export * from "./pipeline/study-view-contracts";
 export { primarySubjectFirstName } from "./pipeline/primary-subject";
 export * from "./pipeline/study-view-reference-match";
 export * from "./pipeline/write-audience";
+export * from "./entitlements/entitlement-contracts";
 export {
   checkQuote,
   type DroppedEvidence,

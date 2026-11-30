@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SignInFlow } from "@/components/auth/SignInFlow";
 import { authLinkErrorMessage } from "@/server/auth/messages";
 import { isNextNavigationError, safeNextPath } from "@/server/auth/redirects";
+import { ensureSelfProfile } from "@/lib/auth/ensure-self-profile";
 import { fetchMyProfile } from "@/lib/auth/profile";
 import { isPlausibleEmail, normalizeEmail } from "@/lib/auth/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -15,6 +16,7 @@ type PageProps = {
     error?: string;
     email?: string;
     prefill?: string;
+    provider?: string;
   }>;
 };
 
@@ -23,14 +25,20 @@ export default async function SignInPage({ searchParams }: PageProps) {
   const next = safeNextPath(params.next, "/hives");
   const startClients = params.start === "clients";
   const createAccount = params.new === "1";
-  const linkError = authLinkErrorMessage(params.error);
+  const linkError = authLinkErrorMessage(params.error, params.provider);
 
   try {
     const supabase = await createServerSupabaseClient();
     const { data: userData } = await supabase.auth.getUser();
     if (userData.user) {
       const { profile } = await fetchMyProfile(supabase);
-      redirect(profile ? next : `/welcome?next=${encodeURIComponent(next)}`);
+      if (startClients && profile?.startingView !== "clients") {
+        redirect(`/setup?next=${encodeURIComponent(next)}`);
+      }
+      if (!profile && !startClients) {
+        await ensureSelfProfile(supabase);
+      }
+      redirect(next);
     }
   } catch (error) {
     if (isNextNavigationError(error)) {

@@ -1,6 +1,7 @@
 import {
   requestSignInCodeAction as libRequestSignInCodeAction,
   setDisplayNameAction as libSetDisplayNameAction,
+  saveStartingViewAction as libSaveStartingViewAction,
   setStartingViewAction as libSetStartingViewAction,
   signOutAction as libSignOutAction,
   switchStartingViewAction as libSwitchStartingViewAction,
@@ -22,6 +23,13 @@ export async function verifySignInCodeAction(
   formData: FormData,
 ): Promise<SignInActionState> {
   return libVerifySignInCodeAction(prev, formData);
+}
+
+export async function saveStartingViewAction(
+  prev: SignInActionState,
+  formData: FormData,
+): Promise<SignInActionState> {
+  return libSaveStartingViewAction(prev, formData);
 }
 
 export async function setStartingViewAction(

@@ -15,6 +15,9 @@ import {
   type ReadDocumentResult,
 } from "@hiveforyou/contracts/document-read";
 
+import { FREE_PAGE_LIMIT } from "@hiveforyou/contracts";
+
+import { entitlement } from "@/server/entitlements/entitlement";
 import { emitStructuredEvent } from "@/server/observability/logger";
 
 export const MAX_INLINE_DB_TRANSIENT_ATTEMPTS = 3;
@@ -813,6 +816,10 @@ export async function putDocumentPagesForSource(
       diagnosticReason: mapped.diagnosticReason ?? "page_invalid",
     });
     throw mapped;
+  }
+
+  if (prepared.pageCount > FREE_PAGE_LIMIT || prepared.totalPhysicalPages > FREE_PAGE_LIMIT) {
+    await entitlement({ id: "pages" }, "pages_over_free_limit");
   }
 
   for (let attempt = 1; attempt <= MAX_INLINE_DB_TRANSIENT_ATTEMPTS; attempt += 1) {

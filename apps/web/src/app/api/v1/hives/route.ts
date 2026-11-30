@@ -1,6 +1,7 @@
 import { createHiveError } from "@hiveforyou/contracts";
 import { NextResponse } from "next/server";
 
+import { entitlement } from "@/server/entitlements/entitlement";
 import {
   createHiveViaEdge,
   listHivesViaEdge,
@@ -60,6 +61,15 @@ export const POST = withApiRoute(
         correlationId,
         diagnosticReason: auth.diagnosticReason,
       });
+    }
+
+    try {
+      const existing = await listHivesViaEdge(auth.client, correlationId);
+      if (existing.hives.length >= 1) {
+        await entitlement({ id: auth.userId }, "second_hive");
+      }
+    } catch {
+      // Counting hives is the paywall seam. A failure here still creates the hive.
     }
 
     const body = await createHiveViaEdge(auth.client, rawBody, correlationId);

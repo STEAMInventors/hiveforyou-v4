@@ -9,6 +9,7 @@ import { loadFirm } from "@/server/firm/load-firm";
 import { firmInviteSubject, renderFirmInviteEmail } from "@/server/email/invitation-templates";
 import { resolveEmailSender } from "@/server/email";
 import { generateInviteToken } from "@/server/hives/invite-token";
+import { entitlement } from "@/server/entitlements/entitlement";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -64,6 +65,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     const email = typeof record?.email === "string" ? record.email.trim().toLowerCase() : "";
     const title = typeof record?.title === "string" ? record.title.trim() : "";
     const role = typeof record?.role === "string" ? record.role.trim().toLowerCase() : "member";
+    await entitlement({ id: auth.userId }, "team_seat");
     if (!EMAIL_RE.test(email)) {
       throw createHiveError({
         errorCode: "INVALID_REQUEST",

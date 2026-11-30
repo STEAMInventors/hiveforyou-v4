@@ -44,7 +44,9 @@ import {
 } from "@/components/hives/useHiveConversation";
 import { WorkspaceError } from "@/components/workspace/WorkspaceError";
 import { SourceChipsCapped } from "@/components/study/SourceChip";
+import { CallNameField } from "@/components/account/CallNameField";
 import { assistantComposerHint, conversationComposerPlaceholder } from "@/components/hives/board-composer-copy";
+import { readBrowserNamePending } from "@/lib/auth/call-name";
 import { personFirstName } from "@/lib/hives/firm-board";
 import { hiveDocumentsPath, hiveNotesPath } from "@/lib/hive-routes";
 
@@ -428,6 +430,7 @@ export function HiveConversation({
   peopleHint = null,
   fillPanel = false,
 }: HiveConversationProps) {
+  const [askName, setAskName] = useState(false);
   const conversation = useHiveConversation({
     hiveId,
     initial,
@@ -522,12 +525,20 @@ export function HiveConversation({
     area.style.height = `${Math.min(area.scrollHeight, COMPOSER_MAX_PX)}px`;
   };
 
-  const submitDraft = () => {
+  const sendDraft = () => {
     if (conversation.send(draft)) {
       setDraft("");
       const area = textareaRef.current;
       if (area) area.style.height = "";
     }
+  };
+
+  const submitDraft = () => {
+    if (readBrowserNamePending()) {
+      setAskName(true);
+      return;
+    }
+    sendDraft();
   };
 
   const onComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -871,7 +882,16 @@ export function HiveConversation({
             sharedClosed && closedAction && (messages.length > 0 || pending.length > 0) ? (
               <div className="shrink-0 border-t border-line bg-paper px-3 py-3">{closedAction}</div>
             ) : null
-          ) : (
+          ) : askName ? (
+              <div className="shrink-0 border-t border-line bg-paper px-3 py-3">
+                <CallNameField
+                  onSaved={() => {
+                    setAskName(false);
+                    sendDraft();
+                  }}
+                />
+              </div>
+            ) : (
             <Composer
               textareaId={composerId}
               textareaLabel={assistantMode ? "Question" : "Message"}

@@ -9,7 +9,7 @@ import {
   resolveCorrelationId,
 } from "@/server/observability/correlation";
 
-const PROTECTED_PREFIXES = ["/hives", "/welcome"];
+const PROTECTED_PREFIXES = ["/hives", "/welcome", "/setup"];
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
@@ -99,10 +99,11 @@ export async function middleware(request: NextRequest) {
   if (pathname === "/sign-in" && signedIn && supabaseClient) {
     const next = safeNextPath(request.nextUrl.searchParams.get("next"), "/hives");
     const { profile, error: profileError } = await fetchMyProfile(supabaseClient);
-    if (!profileError && !profile) {
-      return redirectTo(request, `/welcome?next=${encodeURIComponent(next)}`, correlationId);
+    const startClients = request.nextUrl.searchParams.get("start") === "clients";
+    if (!profileError && startClients && profile?.startingView !== "clients") {
+      return redirectTo(request, `/setup?next=${encodeURIComponent(next)}`, correlationId);
     }
-    return redirectTo(request, profile ? next : "/hives", correlationId);
+    return redirectTo(request, next, correlationId);
   }
 
   if (pathname === "/welcome" && signedIn && supabaseClient) {

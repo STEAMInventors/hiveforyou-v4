@@ -10,6 +10,8 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { fetchMyProfile } from "@/lib/auth/profile";
+import { entitlement } from "@/server/entitlements/entitlement";
+import { listHivesViaEdge } from "@/server/hives/hive-edge-gateway";
 import { CORRELATION_HEADER } from "@/server/observability/correlation";
 import { withApiRoute, readJsonBody } from "@/server/observability/with-api-route";
 import { runNewClientFlow, type NewClientFlowInput } from "@/server/hives/new-client-service";
@@ -152,6 +154,15 @@ export async function POST(request: NextRequest): Promise<Response> {
     const raw = await readJsonBody(req, correlationId);
     const parsed = parseBody(raw, correlationId);
     parsed.clientRequestId = idempotencyKey;
+
+    try {
+      const existing = await listHivesViaEdge(auth.client, correlationId);
+      if (existing.hives.length >= 1) {
+        await entitlement({ id: auth.userId }, "second_hive");
+      }
+    } catch {
+      // Counting hives is the paywall seam. A failure here still starts the client hive.
+    }
 
     const { profile } = await fetchMyProfile(auth.client);
     const inviterName = profile?.displayName?.trim() || "Your contact";

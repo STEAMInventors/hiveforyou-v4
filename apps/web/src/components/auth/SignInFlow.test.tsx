@@ -7,6 +7,11 @@ vi.mock("@/server/auth/auth-actions", () => ({
   verifySignInCodeAction: vi.fn(),
 }));
 
+const { signInWithOAuth } = vi.hoisted(() => ({ signInWithOAuth: vi.fn() }));
+vi.mock("@/lib/supabase-browser", () => ({
+  createBrowserSupabaseClient: () => ({ auth: { signInWithOAuth } }),
+}));
+
 import {
   requestSignInCodeAction,
   verifySignInCodeAction,
@@ -93,7 +98,7 @@ describe("SignInFlow", () => {
     expect(screen.getByRole("heading", { name: "Check your email", level: 1 })).toBeTruthy();
     expect(screen.getByLabelText("Code from the email")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Use a different email" }).className).not.toContain("bg-blue-deep");
-    expect(screen.getByRole("button", { name: /Send a new code/ }).className).not.toContain("bg-blue-deep");
+    expect(screen.getByRole("button", { name: /Resend/ }).className).not.toContain("bg-blue-deep");
   });
 
   it("keeps the same sign-in title when new=1", () => {
@@ -161,7 +166,7 @@ describe("SignInFlow", () => {
     expect(hiddenValue(verifyForm, "start")).toBe("clients");
     expect(hiddenValue(verifyForm, "new")).toBe("1");
 
-    const resendForm = screen.getByRole("button", { name: /Send a new code/ }).closest("form")!;
+    const resendForm = screen.getByRole("button", { name: /Resend/ }).closest("form")!;
     expect(hiddenValue(resendForm, "next")).toBe(next);
     expect(hiddenValue(resendForm, "start")).toBe("clients");
     expect(hiddenValue(resendForm, "new")).toBe("1");
@@ -225,20 +230,20 @@ describe("SignInFlow", () => {
       fireEvent.submit(screen.getByLabelText("Email").closest("form")!);
       await waitFor(() => expect(screen.getByLabelText("Code from the email")).toBeTruthy());
 
-      const resend = screen.getByRole("button", { name: /Send a new code/ });
+      const resend = screen.getByRole("button", { name: /Resend/ });
       expect(resend.hasAttribute("disabled")).toBe(true);
       expect(resend.textContent).toMatch(/\(30s\)/);
 
       await vi.advanceTimersByTimeAsync(30_000);
 
       await waitFor(() => {
-        const enabled = screen.getByRole("button", { name: "Send a new code" });
+        const enabled = screen.getByRole("button", { name: "Resend" });
         expect(enabled.hasAttribute("disabled")).toBe(false);
       });
 
       mockedRequest.mockClear();
       mockedRequest.mockResolvedValue({ step: "code", email: TEST_EMAIL, next: "/hives" });
-      fireEvent.submit(screen.getByRole("button", { name: "Send a new code" }).closest("form")!);
+      fireEvent.submit(screen.getByRole("button", { name: "Resend" }).closest("form")!);
 
       await waitFor(() => expect(mockedRequest).toHaveBeenCalledTimes(1));
     } finally {
@@ -251,5 +256,30 @@ describe("SignInFlow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use a different email" }));
     expect(screen.getByRole("heading", { name: "Sign in to HiveForYou", level: 1 })).toBeTruthy();
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe(TEST_EMAIL);
+  });
+
+  it("asks Google and Microsoft to return through the same callback", async () => {
+    signInWithOAuth.mockResolvedValue({ error: null });
+    const first = render(<SignInFlow {...defaultFlowProps} nextPath="/hives?create=1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(1));
+    first.unmount();
+    render(<SignInFlow {...defaultFlowProps} nextPath="/hives?create=1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Microsoft" }));
+    await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(2));
+    expect(signInWithOAuth).toHaveBeenNthCalledWith(1, {
+      provider: "google",
+      options: {
+        scopes: "email profile openid",
+        redirectTo: `${window.location.origin}/auth/callback?next=%2Fhives%3Fcreate%3D1&oauth=google`,
+      },
+    });
+    expect(signInWithOAuth).toHaveBeenNthCalledWith(2, {
+      provider: "azure",
+      options: {
+        scopes: "email profile openid",
+        redirectTo: `${window.location.origin}/auth/callback?next=%2Fhives%3Fcreate%3D1&oauth=azure`,
+      },
+    });
   });
 });

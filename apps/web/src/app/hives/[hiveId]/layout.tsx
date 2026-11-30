@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { RecordHiveOpen } from "@/components/hives/RecordHiveOpen";
 import { HiveWorkspaceFrame } from "@/components/workspace/HiveWorkspaceFrame";
 import { accountMenuDetails } from "@/lib/account-shell";
 import { hiveWorkspaceStartingView } from "@/server/hives/hive-workspace-props";
@@ -32,6 +33,7 @@ export default async function HiveLayout({ children, params }: HiveLayoutProps) 
       startingView={startingView}
       correlationId={correlationId}
     >
+      <RecordHiveOpen hiveId={hiveId} />
       {children}
     </HiveWorkspaceFrame>
   );

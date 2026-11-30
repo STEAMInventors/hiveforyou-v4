@@ -1,8 +1,13 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+import { NAME_PENDING_COOKIE, NAME_SUGGESTION_COOKIE } from "./call-name";
+import { ensureSelfProfile } from "./ensure-self-profile";
+import { OPENING_COOKIE } from "./opening-hive";
 
 import { providerAuthFailure } from "./action-outcome";
 import { logAuthFailure, logAuthInfo, requestAppOrigin, requestCorrelationId } from "./action-support";
@@ -25,6 +30,7 @@ export async function requestSignInCodeAction(
 ): Promise<SignInActionState> {
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   const next = safeNextPath(String(formData.get("next") ?? ""), "/hives");
+  const startClients = String(formData.get("start") ?? "") === "clients";
   const correlationId = await requestCorrelationId();
   const route = "auth.request_sign_in_code";
 
@@ -42,7 +48,7 @@ export async function requestSignInCodeAction(
       email,
       options: {
         shouldCreateUser: true,
-        emailRedirectTo: authEmailRedirectTo(appOrigin, next),
+        emailRedirectTo: authEmailRedirectTo(appOrigin, next, { startClients }),
       },
     });
     const durationMs = Date.now() - started;
@@ -67,6 +73,7 @@ export async function verifySignInCodeAction(
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   const token = normalizeOtpToken(String(formData.get("token") ?? ""));
   const next = safeNextPath(String(formData.get("next") ?? ""), "/hives");
+  const startClients = String(formData.get("start") ?? "") === "clients";
   const correlationId = await requestCorrelationId();
   const route = "auth.verify_sign_in_code";
 
@@ -104,7 +111,52 @@ export async function verifySignInCodeAction(
   }
 
   logAuthInfo(route, correlationId, "sign_in_code_verified", Date.now() - started);
-  redirect(await resolvePostSignInPath(supabase, next));
+  if (!startClients) {
+    await ensureSelfProfile(supabase);
+  }
+  const jar = await cookies();
+  jar.set(OPENING_COOKIE, "1", { path: "/", maxAge: 120, sameSite: "lax" });
+  redirect(await resolvePostSignInPath(supabase, next, { startClients }));
+}
+
+/** Saves the starting view and name without leaving the page. */
+export async function saveStartingViewAction(
+  _prev: SignInActionState,
+  formData: FormData,
+): Promise<SignInActionState> {
+  const view = String(formData.get("startingView") ?? "").trim().toLowerCase() as StartingView;
+  const correlationId = await requestCorrelationId();
+  const route = "auth.set_starting_view";
+
+  if (view !== "own" && view !== "clients") {
+    const mapped = localAuthFailure("email_invalid", "Choose one to continue.");
+    logAuthFailure(route, correlationId, mapped);
+    return { error: mapped.message, field: "startingView" };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const started = Date.now();
+  const { error } = await supabase.rpc("set_starting_view", { p_view: view });
+  const durationMs = Date.now() - started;
+  if (error) {
+    const mapped = classifyAuthError(toAuthErrorInput(error), "sign_in");
+    logAuthFailure(route, correlationId, mapped, durationMs);
+    return { error: mapped.message, field: "startingView" };
+  }
+
+  const displayName = String(formData.get("displayName") ?? "").trim();
+  if (displayName) {
+    const nameStarted = Date.now();
+    const { error: nameError } = await supabase.rpc("set_display_name", { p_name: displayName });
+    if (nameError) {
+      const mapped = classifyAuthError(toAuthErrorInput(nameError), "sign_in");
+      logAuthFailure(route, correlationId, mapped, Date.now() - nameStarted);
+      return { error: mapped.message, field: "displayName" };
+    }
+  }
+
+  logAuthInfo(route, correlationId, "starting_view_saved", durationMs);
+  return {};
 }
 
 export async function setStartingViewAction(
@@ -171,6 +223,9 @@ export async function setDisplayNameAction(
   }
 
   logAuthInfo(route, correlationId, "display_name_saved", Date.now() - started);
+  const jar = await cookies();
+  jar.set(NAME_PENDING_COOKIE, "", { path: "/", maxAge: 0 });
+  jar.set(NAME_SUGGESTION_COOKIE, "", { path: "/", maxAge: 0 });
   return {};
 }
 

@@ -2,10 +2,13 @@ import type { Hive } from "@hiveforyou/contracts";
 import { redirect } from "next/navigation";
 
 import { MyHivesPanel } from "@/components/hives/MyHivesPanel";
-import { fetchMyProfile } from "@/lib/auth/profile";
+import { ResumeGuestDraft } from "@/components/hives/ResumeGuestDraft";
+import { ensureSelfProfile } from "@/lib/auth/ensure-self-profile";
+import { fetchMyProfile, type UserProfile } from "@/lib/auth/profile";
 import { CREATE_HIVE_PARAM, hiveHomePath } from "@/lib/hive-routes";
 import { isHiveDeletionPending } from "@/lib/hives/hive-deletion-state";
 import { requestCorrelationId } from "@/server/auth/action-support";
+import { landingPathForPracticeAreas } from "@/server/examples/catalog-examples";
 import { loadFirm } from "@/server/firm/load-firm";
 import { listHivesViaEdge } from "@/server/hives/hive-edge-gateway";
 import { type HiveSummary, loadHiveOverview } from "@/server/hives/hive-summary";
@@ -21,15 +24,23 @@ export default async function MyHivesPage({ searchParams }: MyHivesPageProps) {
     redirect("/sign-in?next=%2Fhives");
   }
 
-  const { profile, error: profileError } = await fetchMyProfile(auth.client);
-  if (profileError) {
+  const loaded = await fetchMyProfile(auth.client);
+  if (loaded.error) {
     redirect("/sign-in?next=%2Fhives");
   }
+  let profile: UserProfile | null = loaded.profile;
   if (!profile) {
-    redirect("/welcome?next=%2Fhives");
+    const created = await ensureSelfProfile(auth.client);
+    if (created.status === "failed") redirect("/sign-in?next=%2Fhives");
+    const again = await fetchMyProfile(auth.client);
+    profile = again.profile;
+    if (!profile) redirect("/sign-in?next=%2Fhives");
   }
 
   const params = await searchParams;
+  if (params[CREATE_HIVE_PARAM] === "1") {
+    return <ResumeGuestDraft />;
+  }
   const correlationId = await requestCorrelationId();
   let hives: Hive[] = [];
   let initialError: { message: string; correlationId: string } | null = null;
@@ -62,6 +73,10 @@ export default async function MyHivesPage({ searchParams }: MyHivesPageProps) {
   );
 
   const firm = profile.startingView === "clients" ? await loadFirm(auth.client) : null;
+  const live = hives.filter((hive) => !isHiveDeletionPending(hive));
+  if (profile.startingView === "clients" && live.length === 0 && !initialError) {
+    redirect(landingPathForPracticeAreas(firm?.firm?.practiceAreas ?? []));
+  }
 
   // One person, one own hive, no firm: the list adds nothing, so open the hive. `?all=1` shows the list.
   const onlyHive = hives.length === 1 ? hives[0] : null;

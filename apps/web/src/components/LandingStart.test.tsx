@@ -2,9 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams("for=self"),
 }));
 
@@ -13,13 +12,14 @@ vi.mock("@/lib/guest-draft", () => ({
   saveGuestDraft: (...args: unknown[]) => saveGuestDraft(...args),
 }));
 
-import { CREATE_HIVE_AFTER_SIGN_UP_PATH } from "@/lib/hive-routes";
+vi.mock("@/lib/supabase-browser", () => ({
+  createBrowserSupabaseClient: () => ({ auth: { signInWithOAuth: vi.fn() } }),
+}));
 
 import { LandingStart } from "./LandingStart";
 
 afterEach(() => {
   cleanup();
-  push.mockReset();
   saveGuestDraft.mockReset();
   saveGuestDraft.mockResolvedValue(undefined);
 });
@@ -30,13 +30,10 @@ describe("LandingStart", () => {
     expect(screen.getByLabelText("Describe your situation")).toBeTruthy();
     expect(screen.queryByLabelText("Your work email")).toBeNull();
     expect(screen.queryByRole("group", { name: "Who is this for" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "For my clients" })).toBeNull();
-    const clients = screen.getByRole("link", { name: "Start here" });
-    expect(clients.getAttribute("href")).toBe("/sign-in?start=clients&new=1&next=%2Fhives");
-    expect(screen.getByText(/Setting this up for your clients/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Setting this up for clients?" })).toBeTruthy();
   });
 
-  it("keeps the guest draft flow on Enter, including ?for=self", async () => {
+  it("opens the sign-in panel on Enter and keeps the draft when the panel closes", async () => {
     render(<LandingStart />);
     const input = screen.getByLabelText("Describe your situation");
     const file = new File(["%PDF"], "notice.pdf", { type: "application/pdf" });
@@ -45,7 +42,25 @@ describe("LandingStart", () => {
     fireEvent.change(input, { target: { value: "Reconcile vendor statements for Q3" } });
     fireEvent.keyDown(input, { key: "Enter" });
 
-    await vi.waitFor(() => expect(saveGuestDraft).toHaveBeenCalledTimes(1));
-    expect(push).toHaveBeenCalledWith(CREATE_HIVE_AFTER_SIGN_UP_PATH);
+    await vi.waitFor(() => expect(screen.getByTestId("sign-in-panel")).toBeTruthy());
+    expect(saveGuestDraft).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("sign-in-draft-echo").textContent).toContain("We'll start with: Reconcile vendor statements");
+    expect((input as HTMLTextAreaElement).value).toContain("Reconcile vendor statements");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("sign-in-panel")).toBeNull();
+    expect((screen.getByLabelText("Describe your situation") as HTMLTextAreaElement).value).toContain(
+      "Reconcile vendor statements",
+    );
+  });
+
+  it("opens the same panel from the clients line, with one sign-in wording", () => {
+    render(<LandingStart />);
+    fireEvent.click(screen.getByRole("button", { name: "Setting this up for clients?" }));
+    const panel = screen.getByTestId("sign-in-panel");
+    expect(panel.textContent).toContain("Continue with Google");
+    expect(panel.textContent).toContain("Continue with Microsoft");
+    expect(panel.textContent).not.toContain("Create your account");
+    expect(screen.getByRole("button", { name: "Email me a code" })).toBeTruthy();
   });
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import { OpeningHiveGate, OpeningHiveScript } from "@/components/auth/OpeningHive";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 
 import "./globals.css";
@@ -72,7 +73,11 @@ export default function RootLayout({
       lang="en"
       className={`${outfit.variable} ${dmSans.variable} ${sourceSerif.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-paper font-sans text-ink">{children}</body>
+      <body className="bg-paper font-sans text-ink">
+        <OpeningHiveScript />
+        <OpeningHiveGate />
+        {children}
+      </body>
     </html>
   );
 }

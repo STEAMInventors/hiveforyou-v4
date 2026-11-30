@@ -21,6 +21,14 @@ vi.mock("./hive-summary", () => ({
   loadHiveOverview: (...args: unknown[]) => loadHiveOverview(...args),
 }));
 
+vi.mock("@/server/firm/load-firm", () => ({
+  loadFirm: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock("@/server/examples/catalog-examples", () => ({
+  landingPathForPracticeAreas: () => "/hives/new-client",
+}));
+
 import { signedInLandingPath } from "./signed-in-landing";
 
 function hive(id: string, updatedAt: string): Hive {
@@ -46,9 +54,9 @@ beforeEach(() => {
 });
 
 describe("signedInLandingPath", () => {
-  it("sends a person with no profile to welcome", async () => {
+  it("sends a person with no profile to the start screen", async () => {
     fetchMyProfile.mockResolvedValue({ profile: null, error: null });
-    await expect(signedInLandingPath(auth)).resolves.toBe("/welcome?next=%2F");
+    await expect(signedInLandingPath(auth)).resolves.toBe("/hives");
   });
 
   it("sends a person with no hives to the start screen", async () => {
@@ -56,19 +64,26 @@ describe("signedInLandingPath", () => {
     await expect(signedInLandingPath(auth)).resolves.toBe("/hives");
   });
 
-  it("sends a person to the board of the hive opened most recently", async () => {
+  it("uses the stored marker and does not load every hive overview", async () => {
+    const older = hive("older", "2026-11-01T00:00:00.000Z");
+    const newer = hive("newer", "2026-11-10T00:00:00.000Z");
+    fetchMyProfile.mockResolvedValue({
+      profile: { id: "user-1", startingView: "own", lastOpenedHiveId: "older", lastOpenedAt: "2026-11-20T00:00:00.000Z" },
+      error: null,
+    });
+    listHivesViaEdge.mockResolvedValue({ hives: [older, newer] });
+    await expect(signedInLandingPath(auth)).resolves.toBe("/hives/older");
+    expect(loadHiveOverview).not.toHaveBeenCalled();
+    expect(listHivesViaEdge).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the latest hive from the one list call when the marker is missing", async () => {
     const older = hive("older", "2026-11-01T00:00:00.000Z");
     const newer = hive("newer", "2026-11-10T00:00:00.000Z");
     listHivesViaEdge.mockResolvedValue({ hives: [older, newer] });
-    loadHiveOverview.mockImplementation(async (_client: unknown, input: { hiveId: string }) => ({
-      summary: {
-        study:
-          input.hiveId === "older"
-            ? { acceptedAt: "2026-11-28T00:00:00.000Z" }
-            : { acceptedAt: "2026-11-12T00:00:00.000Z" },
-      },
-    }));
-    await expect(signedInLandingPath(auth)).resolves.toBe("/hives/older");
+    await expect(signedInLandingPath(auth)).resolves.toBe("/hives/newer");
+    expect(loadHiveOverview).not.toHaveBeenCalled();
+    expect(listHivesViaEdge).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to the start screen when the hive list fails", async () => {

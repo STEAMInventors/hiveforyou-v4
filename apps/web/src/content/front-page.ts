@@ -105,7 +105,7 @@ export const FRONT_PAGE_COPY = {
     "Upload the paperwork. HiveForYou reads every page, shows what's missing, and links every point to the page it came from.",
   start: "Start",
   addDocuments: "Add documents",
-  clientsPrompt: "Setting this up for your clients?",
+  clientsPrompt: "Setting this up for clients?",
   clientsStart: "Start here",
   signIn: "Sign in",
   exampleTitle: "What you get back",

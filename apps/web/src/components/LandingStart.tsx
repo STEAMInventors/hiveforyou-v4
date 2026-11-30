@@ -1,36 +1,49 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { HiveComposer } from "@/components/HiveComposer";
 import { AddFilesButton } from "@/components/hives/SourceFilePicker";
 import { QUIET_BUTTON_CLASS } from "@/components/button-classes";
 import { useHiveComposer } from "@/components/hives/useCreateHive";
+import { SignInPanel } from "@/components/auth/SignInPanel";
 import { FRONT_PAGE_COPY } from "@/content/front-page";
 import { saveGuestDraft, type GuestDraft } from "@/lib/guest-draft";
-import { CREATE_HIVE_AFTER_SIGN_UP_PATH, clientsSignInPath } from "@/lib/hive-routes";
+import { MY_HIVES_CREATE_PATH, MY_HIVES_PATH } from "@/lib/hive-routes";
+
+type PanelState = {
+  open: boolean;
+  startClients: boolean;
+  nextPath: string;
+  intentText: string;
+};
 
 /**
  * The front-page composer for everyone. `?for=self` still opens this page.
- * A quiet line leads professionals to the existing clients sign-in path.
+ * Continue and the clients line open sign-in over this page. The draft stays.
  */
-export function LandingStart() {
-  const router = useRouter();
+export function LandingStart({ initialPanel = "closed" }: { initialPanel?: "closed" | "email" | "code" }) {
+  const [panel, setPanel] = useState<PanelState>({
+    open: initialPanel !== "closed",
+    startClients: false,
+    nextPath: MY_HIVES_CREATE_PATH,
+    intentText: "",
+  });
 
-  const saveDraftAndSignUp = useCallback(
-    async (draft: GuestDraft) => {
-      try {
-        await saveGuestDraft(draft);
-      } catch {
-        // Without browser storage the visitor re-selects files after sign-up.
-      }
-      router.push(CREATE_HIVE_AFTER_SIGN_UP_PATH);
-    },
-    [router],
-  );
-  const guestComposer = useHiveComposer(saveDraftAndSignUp);
+  const saveDraftAndSignIn = useCallback(async (draft: GuestDraft) => {
+    try {
+      await saveGuestDraft(draft);
+    } catch {
+      // Without browser storage the visitor re-selects files after sign-in.
+    }
+    setPanel({
+      open: true,
+      startClients: false,
+      nextPath: MY_HIVES_CREATE_PATH,
+      intentText: draft.intentText,
+    });
+  }, []);
+  const guestComposer = useHiveComposer(saveDraftAndSignIn);
   const { composerProps } = guestComposer;
 
   return (
@@ -49,11 +62,32 @@ export function LandingStart() {
       </div>
 
       <p className="m-0 mt-4 text-[13.5px] leading-[1.5] text-ink-3">
-        {FRONT_PAGE_COPY.clientsPrompt}{" "}
-        <Link href={clientsSignInPath()} className="font-medium text-ink-2 underline decoration-line underline-offset-2 hover:text-ink">
-          {FRONT_PAGE_COPY.clientsStart}
-        </Link>
+        <button
+          type="button"
+          className="border-0 bg-transparent p-0 font-medium text-ink-2 underline decoration-line underline-offset-2 hover:text-ink"
+          onClick={() =>
+            setPanel({
+              open: true,
+              startClients: true,
+              nextPath: MY_HIVES_PATH,
+              intentText: "",
+            })
+          }
+        >
+          {FRONT_PAGE_COPY.clientsPrompt}
+        </button>
       </p>
+
+      <SignInPanel
+        open={panel.open}
+        nextPath={panel.nextPath}
+        startClients={panel.startClients}
+        createAccount={panel.startClients}
+        intentText={panel.intentText}
+        initialStep={initialPanel === "code" ? "code" : "email"}
+        initialEmail={initialPanel === "code" ? "ada@example.com" : undefined}
+        onClose={() => setPanel((current) => ({ ...current, open: false }))}
+      />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import type { GetHiveReportsResponse, ReportAudience } from "@hiveforyou/contracts";
 
+import { fetchMyProfile } from "@/lib/auth/profile";
 import { ReportsPanel } from "@/components/reports/ReportsPanel";
+import { entitlement } from "@/server/entitlements/entitlement";
 import { WorkspaceError } from "@/components/workspace/WorkspaceError";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { documentPageCounts, loadHiveOverview, type HiveSummary } from "@/server/hives/hive-summary";
@@ -55,6 +57,15 @@ export default async function ReportsPage({ params, searchParams }: ReportsPageP
   const { audience } = await searchParams;
   const hive = await loadOwnedHiveOrNotFound(hiveId, `/hives/${hiveId}/reports`);
   const correlationId = await requestCorrelationId();
+  if (audienceFromParam(audience) === "PRO") {
+    const auth = await requireAuthenticatedUser();
+    if (auth.ok) {
+      const { profile } = await fetchMyProfile(auth.client);
+      if (profile?.startingView === "own") {
+        await entitlement({ id: auth.userId }, "pro_report");
+      }
+    }
+  }
   const load = await loadReports(hive.id, correlationId);
 
   return (

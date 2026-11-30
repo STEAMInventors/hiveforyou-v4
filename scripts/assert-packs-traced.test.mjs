@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { missingCatalogJsonInTrace } from "./assert-packs-traced.mjs";
+import { missingCatalogJsonInTrace, traceHasExamples } from "./assert-packs-traced.mjs";
 
 const catalog = {
   editions: [
@@ -43,4 +43,9 @@ test("does not treat a longer edition directory as a traced match", () => {
   const traced = ["../../../../packs/drafts/iep-us-federal/v0.5.20/iep-domain-pack-source.v0.5.2.json"];
   const missing = missingCatalogJsonInTrace(catalog, jsonNamesByDirectory, traced);
   assert.ok(missing.some((catalogPath) => catalogPath.includes("/v0.5.2/")));
+});
+
+test("recognises a traced examples folder", () => {
+  assert.equal(traceHasExamples(["../../packs/examples/README.md"]), true);
+  assert.equal(traceHasExamples(["../../packs/published/domain-pack-catalog.json"]), false);
 });
