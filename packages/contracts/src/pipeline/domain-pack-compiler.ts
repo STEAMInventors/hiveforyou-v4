@@ -48,7 +48,7 @@ const DEFINITION_KEYS: Record<string, readonly string[]> = {
   question: ["audience", "text", "appliesWhen", "conditionDescription", "rationale"],
   workflow: ["steps"],
   report: ["audience", "sections", "voice", "subjectNoun", "readingGrade"],
-  term: ["meaning"],
+  term: ["meaning", "abbreviation", "alsoWritten", "expansion", "match"],
   referenceTable: ["columns", "rows"],
   persona: ["audience", "context", "questionIds", "objectives", "knows", "doesNotKnow", "decisions", "usefulWhen", "leaveOut", "successTest"],
   note: ["text", "showWhen"],
@@ -416,6 +416,21 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
       break;
     case "term":
       if (!nonempty(raw.meaning)) issue(errors, "term_invalid", path, "Meaning required.");
+      if (raw.abbreviation !== undefined && !nonempty(raw.abbreviation)) {
+        issue(errors, "term_invalid", path, "Abbreviation must be the short form as written.");
+      }
+      if (raw.abbreviation !== undefined && !nonempty(raw.expansion)) {
+        issue(errors, "term_invalid", path, "An abbreviation needs what it stands for.");
+      }
+      if (raw.expansion !== undefined && raw.abbreviation === undefined) {
+        issue(errors, "term_invalid", path, "An expansion belongs on an abbreviation.");
+      }
+      if (raw.alsoWritten !== undefined && (!strArray(raw.alsoWritten) || !raw.alsoWritten.every((item) => nonempty(item)))) {
+        issue(errors, "term_invalid", path, "Other spellings must be nonblank text.");
+      }
+      if (raw.match !== undefined && raw.match !== "word" && raw.match !== "expansion") {
+        issue(errors, "term_invalid", path, "Match is word or expansion.");
+      }
       break;
     case "referenceTable":
       if (!strArray(raw.columns) || !a(raw.rows) || !raw.rows.every((row) => a(row) &&

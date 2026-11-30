@@ -79,6 +79,7 @@ const GALLERY_PACK: Pack = {
   referenceTables: [],
   documentsUsuallyNeeded: [],
   terms: [],
+  abbreviations: [],
   generalNotes: [],
   customerReport: null,
   professionalReport: null,

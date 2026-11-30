@@ -116,7 +116,7 @@ export const INTERVAL_UNITS = ["day", "days", "week", "weeks", "month", "months"
 
 export const PACK_REPORT_BLOCKS = [
   "documents", "spine_table", "conflicts", "timeline", "outside_spine", "checklist",
-  "chains", "questions", "unanswered", "terms", "general_notes", "gaps", "computed",
+  "chains", "questions", "unanswered", "terms", "general_notes", "abbreviations", "gaps", "computed",
 ] as const;
 
 export const PACK_WORKFLOW_ACTIONS = [
@@ -185,7 +185,18 @@ export type PackDefinition =
   | (DefinitionBase & { kind: "question"; audience: "customer" | "professional" | "all"; text: string; appliesWhen: PackPredicate; conditionDescription?: string; rationale?: string })
   | (DefinitionBase & { kind: "workflow"; steps: { id: string; action: PackWorkflowAction; requiresReview: boolean }[] })
   | (DefinitionBase & { kind: "report"; audience: "customer" | "professional"; voice?: string; subjectNoun?: string; readingGrade?: number; sections: { id: string; heading: string; blocks: string[]; templateDescription?: string }[] })
-  | (DefinitionBase & { kind: "term"; meaning: string })
+  | (DefinitionBase & {
+      kind: "term";
+      meaning: string;
+      /** Short form exactly as written. Absent on a plain-language term. */
+      abbreviation?: string;
+      /** Other spellings that count as the same short form. */
+      alsoWritten?: string[];
+      /** What the short form stands for. Required when abbreviation is set. */
+      expansion?: string;
+      /** "word" matches the short form. "expansion" matches the spelled-out phrase. Default "word". */
+      match?: "word" | "expansion";
+    })
   | (DefinitionBase & { kind: "referenceTable"; columns: string[]; rows: string[][] })
   | (DefinitionBase & { kind: "persona"; audience: "customer" | "professional"; context: string; questionIds: string[]; objectives?: PackPersonaObjective[]; knows?: string; doesNotKnow?: string; decisions?: string; usefulWhen?: string; leaveOut?: string; successTest?: string })
   | (DefinitionBase & { kind: "note"; text: string; showWhen: string })

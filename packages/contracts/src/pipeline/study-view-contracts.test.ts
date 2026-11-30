@@ -119,6 +119,7 @@ describe("buildStudyView", () => {
       "unanswered",
       "terms",
       "general_notes",
+      "abbreviations",
     ]);
   });
 
@@ -136,6 +137,7 @@ describe("buildStudyView", () => {
       "unanswered",
       "terms",
       "general_notes",
+      "abbreviations",
     ]);
     expect(view.spineSource).toBe("ANCHOR");
     expect(view.intent).toBeUndefined();

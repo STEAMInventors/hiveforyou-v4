@@ -1,8 +1,18 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-11-29): V6-3d Centred hero.** Front page only. No live model run. No migration.
+> **Active ticket (2026-11-30): V6-4a Short forms table.** Both IEP reports. No live model run. No migration. No new configuration.
 
-## Active ticket — V6-3d Centred hero
+## Active ticket — V6-4a Short forms table
+
+**Objective:** Each report ends with an alphabetical table of the short forms that actually appear in this family's documents, with what each stands for. The parent version also says what it means in plain words. The table is built by code from the pack.
+
+**What landed:** Pack edition `iep-us-federal` 0.5.4 is in the catalog beside 0.5.3. A term may carry `abbreviation`, `alsoWritten`, `expansion`, and `match` (`word` or `expansion`). Those terms become `abbreviations` on the legacy pack and do not also appear in `terms`. The block name is `abbreviations`. `buildAbbreviationRows` matches a short form as a whole word (letters and digits are word characters) or, when `match` is `expansion`, the expansion case-insensitively. Rows sort with `localeCompare` numeric and base. No matches means the section is not rendered and is not sent to the writer. The customer table is Short form, Stands for, What it means. The professional table omits the meaning. Customer redaction leaves the block alone. `term:wcpm` is now the abbreviation WCPM. The other existing terms stay terms. The example hive stays on 0.5.3.
+
+**Meanings rewritten so they score grade 8 or below:** ED: "A special education category. It is for feelings or behavior. These make school hard." ID: "A special education category. It is for a child who learns more slowly than others the same age." IDEA: "The federal law. It gives a child with a disability the right to special education." MDR: "A meeting after serious school trouble. It asks if the behavior came from the disability." OHI: "A special education category. It is for a health problem, like ADHD, that makes schoolwork hard." SEA: "The office that runs public schools in your state." SLI: "A special education category. It is for trouble with speech or language."
+
+**Verification (2026-11-30):** No live model. No migration. `npm run typecheck` passed. `npm run lint` — 0 errors, 39 warnings. `npx vitest run --pool=forks` in `packages/contracts` — 115 files, 951 passed. `$env:NODE_OPTIONS='--max-old-space-size=8192'; npm test -w apps/web` — 229 files passed, 1 skipped, 1 failed; 1372 tests passed, 1 skipped, 1 failed. The failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. `npm run build` in `apps/web` passed. `assert-packs-traced` listed editions `v0.5.0, v0.5.1, v0.5.2, v0.5.3, v0.5.4` on every pack route.
+
+## Parked — V6-3d Centred hero
 
 **Objective:** The signed-out front page is one centred column: the question, a large composer, and nothing competing. The composer shows a different example request every 35 seconds. Adding documents is a + button inside the composer. Maya's example sits below the composer. The four-colour ring stays on.
 

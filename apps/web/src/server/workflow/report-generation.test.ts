@@ -2526,6 +2526,7 @@ describe("processReportRun: revision formats", () => {
           { name: "unanswered", rows: [] },
           { name: "terms", rows: [] },
           { name: "general_notes", rows: [] },
+          { name: "abbreviations", rows: [] },
         ],
       },
       writer_output: {

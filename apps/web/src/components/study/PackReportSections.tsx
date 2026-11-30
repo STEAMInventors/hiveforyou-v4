@@ -124,6 +124,47 @@ function professionalUnanswered(rows: readonly StudyViewRow[]): ReactNode {
   );
 }
 
+function expansionOf(row: StudyViewRow): string {
+  return row.values[0]?.valueAsWritten ?? "";
+}
+
+function AbbreviationTable({ rows, customer }: { rows: readonly StudyViewRow[]; customer: boolean }) {
+  if (rows.length === 0) return null;
+  const head = "border-b border-line px-3 pb-2 text-left text-caption font-semibold text-ink-3 first:pl-0 last:pr-0";
+  const cell = "border-b border-line px-3 py-2.5 align-top text-ink first:pl-0 last:pr-0";
+  return (
+    <>
+      <table className="hidden w-full border-collapse text-left text-[15px] leading-[1.45] print:table sm:table" data-testid="abbreviations-table">
+        <thead>
+          <tr>
+            <th scope="col" className={head}>Short form</th>
+            <th scope="col" className={head}>Stands for</th>
+            {customer ? <th scope="col" className={head}>What it means</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.id} className={index % 2 === 1 ? "bg-mist" : undefined}>
+              <th scope="row" className={`${cell} text-left font-semibold`}>{row.label}</th>
+              <td className={cell}>{expansionOf(row)}</td>
+              {customer ? <td className={cell}>{row.statement}</td> : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0 print:hidden sm:hidden" data-testid="abbreviations-stack">
+        {rows.map((row, index) => (
+          <li key={row.id} className={`px-3 py-2 text-[15px] leading-[1.45] text-ink ${index % 2 === 1 ? "bg-mist" : ""}`}>
+            <span className="font-semibold">{row.label}</span>
+            <span> {expansionOf(row)}</span>
+            {customer && row.statement ? <span className="mt-1 block">{row.statement}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function ProfessionalChecklist({ rows }: { rows: readonly StudyViewRow[] }) {
   const applicable = rows.filter((row) => row.kind !== "not-applicable-group");
   const skipped = rows.find((row) => row.kind === "not-applicable-group");
@@ -188,6 +229,8 @@ function renderBlock(
         return customerUnansweredList(rows);
       case "questions":
         return questionListBlock(rows);
+      case "abbreviations":
+        return <AbbreviationTable rows={rows} customer={true} />;
       case "terms":
       case "general_notes":
       case "outside_spine":
@@ -223,6 +266,8 @@ function renderBlock(
       return questionListBlock(rows);
     case "unanswered":
       return professionalUnanswered(rows);
+    case "abbreviations":
+      return <AbbreviationTable rows={rows} customer={false} />;
     case "terms":
     case "general_notes":
     case "outside_spine":

@@ -7,6 +7,7 @@
 import type { CanonicalStudy, SpineElement, SpineSource } from "./canonical-study-contracts";
 import type { Pack, PackAudience } from "./pack-contracts";
 import {
+  buildAbbreviationRows,
   buildChainBlockRows,
   buildChecklistRows,
   buildGeneralNotesRows,
@@ -68,6 +69,7 @@ export const STUDY_VIEW_BLOCK_NAMES = [
   "unanswered",
   "terms",
   "general_notes",
+  "abbreviations",
 ] as const;
 export type StudyViewBlockName = (typeof STUDY_VIEW_BLOCK_NAMES)[number];
 
@@ -470,6 +472,11 @@ function buildTermsBlock(study: CanonicalStudy, facts: ReadonlyMap<string, Write
   return buildTermsRows(context.pack, [...facts.values()]);
 }
 
+function buildAbbreviationsBlock(study: CanonicalStudy, facts: ReadonlyMap<string, WriteFactRecord>, context: StudyViewContext): StudyViewRow[] {
+  if (!context.pack) return [];
+  return buildAbbreviationRows(context.pack, [...facts.values()], "");
+}
+
 function buildGeneralNotesBlock(study: CanonicalStudy, facts: ReadonlyMap<string, WriteFactRecord>, context: StudyViewContext): StudyViewRow[] {
   if (!context.pack) return [];
   return buildGeneralNotesRows(context.pack);
@@ -490,6 +497,7 @@ const BLOCK_BUILDERS: Record<
   unanswered: buildUnansweredBlock,
   terms: buildTermsBlock,
   general_notes: buildGeneralNotesBlock,
+  abbreviations: buildAbbreviationsBlock,
 };
 
 function filterSections(

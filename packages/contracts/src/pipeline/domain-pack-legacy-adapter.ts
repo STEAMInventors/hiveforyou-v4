@@ -330,6 +330,7 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
   const referenceTables: Pack["referenceTables"] = [];
   const documentsUsuallyNeeded: Pack["documentsUsuallyNeeded"] = [];
   const terms: Pack["terms"] = [];
+  const abbreviations: Pack["abbreviations"] = [];
   const generalNotes: Pack["generalNotes"] = [];
   let customerReport: PackReportTemplate | null = null;
   let professionalReport: PackReportTemplate | null = null;
@@ -440,9 +441,24 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
         });
         break;
       }
-      case "term":
+      case "term": {
+        const abbreviation = text(definition.abbreviation).trim();
+        if (abbreviation !== "") {
+          const alsoWritten = (definition.alsoWritten ?? [])
+            .map((item) => text(item).trim())
+            .filter((item) => item !== "");
+          abbreviations.push({
+            short: abbreviation,
+            alsoWritten,
+            expansion: text(definition.expansion).trim(),
+            meaning: text(definition.meaning),
+            match: definition.match === "expansion" ? "expansion" : "word",
+          });
+          break;
+        }
         terms.push({ term: text(definition.label), plainMeaning: text(definition.meaning) });
         break;
+      }
       case "note":
         generalNotes.push({
           id: definition.id,
@@ -486,6 +502,7 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
     referenceTables,
     documentsUsuallyNeeded,
     terms,
+    abbreviations,
     generalNotes,
     customerReport,
     professionalReport,

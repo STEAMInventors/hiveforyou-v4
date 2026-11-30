@@ -81,7 +81,7 @@ function allViewValues(view: StudyView): StudyViewValue[] {
 }
 
 function factIdsFromValues(values: readonly StudyViewValue[]): string[] {
-  return [...new Set(values.map((value) => value.factId))];
+  return [...new Set(values.map((value) => value.factId).filter((id) => id !== ""))];
 }
 
 function allFactIds(row: StudyViewRow): string[] {

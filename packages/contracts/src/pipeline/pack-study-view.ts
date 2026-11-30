@@ -12,6 +12,7 @@ export const PACK_STUDY_BLOCKS = [
   "unanswered",
   "terms",
   "general_notes",
+  "abbreviations",
 ] as const;
 export type PackStudyBlockName = (typeof PACK_STUDY_BLOCKS)[number];
 
@@ -241,12 +242,82 @@ function stripCustomerRowText(text: string, authorityStrings: readonly string[])
   );
 }
 
+function escapeForMatch(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Letters and digits are word characters, so "OT" does not match "NOTE" and "504" does not match "15040". */
+function boundedPattern(text: string, flags: string): RegExp {
+  const parts = text.trim().split(/\s+/).map(escapeForMatch);
+  return new RegExp(`(?<![A-Za-z0-9])${parts.join("\\s+")}(?![A-Za-z0-9])`, flags);
+}
+
+function abbreviationHaystack(facts: readonly WriteFactRecord[], narrativeText: string): string {
+  const parts: string[] = [];
+  for (const fact of facts) parts.push(fact.quote, fact.valueAsWritten);
+  const narrative = narrativeText.trim();
+  if (narrative !== "") parts.push(narrative);
+  return parts.join("\n");
+}
+
+/**
+ * Short forms that actually appear in the file or the written report.
+ * Definitions come only from the pack. No matches means no rows.
+ */
+export function buildAbbreviationRows(
+  pack: Pack,
+  facts: readonly WriteFactRecord[],
+  narrativeText: string,
+): StudyViewRow[] {
+  const haystack = abbreviationHaystack(facts, narrativeText);
+  const matched = pack.abbreviations.filter((entry) => {
+    const expansion = entry.expansion.trim();
+    if (entry.match === "expansion") {
+      return expansion !== "" && boundedPattern(expansion, "i").test(haystack);
+    }
+    const forms = [entry.short, ...entry.alsoWritten].map((form) => form.trim()).filter((form) => form !== "");
+    return forms.some((form) => boundedPattern(form, "").test(haystack));
+  });
+  matched.sort((a, b) => a.short.localeCompare(b.short, "en", { numeric: true, sensitivity: "base" }));
+  return matched.map((entry) => ({
+    id: `abbr-${entry.short}`,
+    label: entry.short,
+    statement: entry.meaning,
+    values: [
+      {
+        factId: "",
+        valueAsWritten: entry.expansion,
+        sourceRef: { sourceDocumentId: "", pageNumber: 0, quote: "" },
+      },
+    ],
+  }));
+}
+
+/** An abbreviations-only section stays off the writer payload when nothing in the file matches. */
+export function omitUnmatchedAbbreviationSections<T extends { readonly sections: readonly { readonly blocks: readonly { readonly name: string }[] }[] }>(
+  report: T | null,
+  pack: Pack,
+  facts: readonly WriteFactRecord[],
+): T | null {
+  if (!report) return null;
+  if (buildAbbreviationRows(pack, facts, "").length > 0) return report;
+  return {
+    ...report,
+    sections: report.sections.filter(
+      (section) =>
+        section.blocks.length === 0 ||
+        section.blocks.some((block) => block.name.trim().toLowerCase() !== "abbreviations"),
+    ),
+  };
+}
+
 /** Strip pack check ids, verdict tokens, and authority strings from customer-facing block rows. */
 export function redactCustomerPackBlockRows(
   blockName: string,
   rows: readonly StudyViewRow[],
   pack: Pack,
 ): StudyViewRow[] {
+  if (blockName === "abbreviations") return [...rows];
   const authorityStrings = pack.checks.map((check) => check.authority).filter((text) => text.trim() !== "");
   const out: StudyViewRow[] = [];
   for (const row of rows) {

@@ -20,6 +20,7 @@ const BUILT_BLOCK_SET = new Set([
   "unanswered",
   "terms",
   "general_notes",
+  "abbreviations",
   "gaps",
 ]);
 

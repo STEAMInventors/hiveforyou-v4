@@ -145,6 +145,17 @@ export type PackDocumentExpectation = {
 
 export type PackTerm = { term: string; plainMeaning: string };
 
+export type PackAbbreviationMatch = "word" | "expansion";
+
+/** A short form defined by the pack. The report shows it only when the file actually uses it. */
+export type PackAbbreviation = {
+  short: string;
+  alsoWritten: string[];
+  expansion: string;
+  meaning: string;
+  match: PackAbbreviationMatch;
+};
+
 export type PackGeneralNote = { id: string; showWhen: string; text: string };
 
 export type PackReportBlockRef = { name: string; args: string[] };
@@ -183,6 +194,7 @@ export type Pack = {
   referenceTables: PackReferenceTable[];
   documentsUsuallyNeeded: PackDocumentExpectation[];
   terms: PackTerm[];
+  abbreviations: PackAbbreviation[];
   generalNotes: PackGeneralNote[];
   customerReport: PackReportTemplate | null;
   professionalReport: PackReportTemplate | null;
@@ -740,6 +752,7 @@ export function parsePackMarkdown(markdown: string): PackParse {
       referenceTables,
       documentsUsuallyNeeded,
       terms,
+      abbreviations: [],
       generalNotes,
       customerReport,
       professionalReport,

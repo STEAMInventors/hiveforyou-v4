@@ -6,6 +6,7 @@
 import type { CanonicalStudy } from "./canonical-study-contracts";
 import type { Pack, PackAudience, PackReportBlockRef, PackReportSection } from "./pack-contracts";
 import {
+  buildAbbreviationRows,
   buildChainBlockRows,
   buildChecklistRows,
   buildGeneralNotesRowsForIds,
@@ -56,6 +57,7 @@ const PACK_BLOCK_ALIASES: Record<string, StudyViewBlockName | "gaps" | "computed
   unanswered: "unanswered",
   terms: "terms",
   general_notes: "general_notes",
+  abbreviations: "abbreviations",
   gaps: "gaps",
   computed: "computed",
 };
@@ -198,6 +200,7 @@ function rowsForTemplateBlock(
   ref: PackReportBlockRef,
   section: PackReportSection,
   narrativeSentences: readonly string[],
+  reportNarrative: string,
   study: CanonicalStudy,
   facts: ReadonlyMap<string, WriteFactRecord>,
   context: StudyViewContext,
@@ -234,6 +237,8 @@ function rowsForTemplateBlock(
     rows = buildChecklistRows(study, pack, facts, context.reportAudience ?? "professional");
   } else if (canonical === "terms") {
     rows = buildTermsRows(pack, [...facts.values()]);
+  } else if (canonical === "abbreviations") {
+    rows = buildAbbreviationRows(pack, [...facts.values()], reportNarrative);
   } else {
     rows = [...(prebuilt.get(canonical) ?? [])];
     if (canonical === "spine_table") {
@@ -336,6 +341,9 @@ export function assemblePackReportSections(input: {
 
   const firstName = input.firstName ?? null;
   const subjectNoun = report?.subjectNoun ?? null;
+  const reportNarrative = input.writeSections
+    .flatMap((section) => section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)))
+    .join("\n");
   const sections: StudyViewPackSection[] = [];
   const emittedGeneralNoteIds = new Set<string>();
 
@@ -360,6 +368,7 @@ export function assemblePackReportSections(input: {
         ref,
         spec,
         narrativeSentences,
+        reportNarrative,
         input.study,
         factMap,
         input.context,

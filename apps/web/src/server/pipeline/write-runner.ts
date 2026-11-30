@@ -17,6 +17,7 @@ import {
   applyReadingGradeRewrites,
   formatReadingGradeLog,
   offendingReadingSentences,
+  omitUnmatchedAbbreviationSections,
   packWriteInput,
   readingGrade,
   parseWriteOutput,
@@ -98,6 +99,8 @@ export function buildWritePayload(
   pack: Pack | null = null,
 ) {
   const packAudience: PackAudience = reportRole === "CUSTOMER" ? "customer" : "professional";
+  const written = pack && !pack.briefOnly ? packWriteInput(pack, packAudience, canonicalStudy) : null;
+  const report = written ? omitUnmatchedAbbreviationSections(written.report, pack!, facts) : null;
   return {
     canonicalStudy,
     facts: facts.map((fact) => ({
@@ -110,10 +113,11 @@ export function buildWritePayload(
     reportRole,
     audience: audience.trim(),
     intent: intent.trim(),
-    ...(pack && !pack.briefOnly
+    ...(written
       ? {
           packInstructions: PACK_WRITE_INSTRUCTION,
-          ...packWriteInput(pack, packAudience, canonicalStudy),
+          ...written,
+          report,
         }
       : {}),
   };
