@@ -9,6 +9,7 @@
     "./study-engine": "./src/pipeline/study-engine-contracts.ts",
     "./errors/v1": "./src/errors/v1/index.ts",
     "./document-read": "./src/source-documents/document-read-contracts.ts",
+    "./writer-voice": "./src/pipeline/writer-voice.ts",
     "./testing": "./src/testing/maya-fixture.ts"
   },
   "scripts": {

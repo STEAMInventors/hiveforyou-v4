@@ -28,6 +28,7 @@ import {
   type PackOperand,
   type PackPredicate,
 } from "./domain-pack-source";
+import { validateReaderVoice } from "./writer-voice";
 
 const ID = /^[A-Za-z][A-Za-z0-9._:/-]{0,127}$/;
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -41,7 +42,7 @@ const BLOCKS: ReadonlySet<string> = new Set(PACK_REPORT_BLOCKS);
 const DEFINITION_KEYS: Record<string, readonly string[]> = {
   entity: ["fields"],
   relationship: ["fromEntityId", "toEntityId", "evidenceRequired"],
-  document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel", "holder", "holderType"],
+  document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel", "holder", "holderType", "customerRequest"],
   check: ["criterion", "question", "evidenceDescription", "audiences"],
   calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope"],
   chain: ["links"],
@@ -50,7 +51,7 @@ const DEFINITION_KEYS: Record<string, readonly string[]> = {
   report: ["audience", "sections", "voice", "subjectNoun", "readingGrade"],
   term: ["meaning", "abbreviation", "alsoWritten", "expansion", "match"],
   referenceTable: ["columns", "rows"],
-  persona: ["audience", "context", "questionIds", "objectives", "knows", "doesNotKnow", "decisions", "usefulWhen", "leaveOut", "successTest"],
+  persona: ["audience", "context", "questionIds", "objectives", "knows", "doesNotKnow", "decisions", "usefulWhen", "leaveOut", "successTest", "voice"],
   note: ["text", "showWhen"],
   guideline: ["text", "scope"],
 };
@@ -319,6 +320,29 @@ function validatePersonaObjectives(raw: unknown, path: string, errors: PackCompi
   if (!unique(ids)) issue(errors, "objective_invalid", path, "Objective IDs must be unique on a persona.");
 }
 
+function validateCustomerRequest(raw: unknown, path: string, errors: PackCompileIssue[]): void {
+  if (!isObject(raw)) {
+    issue(errors, "document_customer_request", path, "customerRequest must be an object.");
+    return;
+  }
+  const mode = raw.mode;
+  if (mode !== "ask" && mode !== "ifYouHaveIt" && mode !== "never") {
+    issue(errors, "document_customer_request", path, "customerRequest mode must be ask, ifYouHaveIt, or never.");
+    return;
+  }
+  if (mode === "never") {
+    exactKeys(raw, ["mode"], path, errors);
+    return;
+  }
+  exactKeys(raw, ["mode", "priority", "why"], path, errors);
+  if (raw.priority !== 1 && raw.priority !== 2 && raw.priority !== 3) {
+    issue(errors, "document_customer_request", path, "customerRequest priority must be 1, 2, or 3.");
+  }
+  if (!nonempty(raw.why)) {
+    issue(errors, "document_customer_request", path, "customerRequest why must be nonblank.");
+  }
+}
+
 function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue[]): raw is PackDefinition {
   if (!isObject(raw)) { issue(errors, "definition_invalid", path, "Definition must be an object."); return false; }
   if (!nonempty(raw.id) || !ID.test(raw.id) || !nonempty(raw.label) || !VALID_KINDS.has(String(raw.kind))) {
@@ -365,6 +389,7 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
       if (raw.holderType !== undefined && !["ASKER_OR_CLIENT", "COUNSEL", "THIRD_PARTY", "COURT_RECORD"].includes(String(raw.holderType))) {
         issue(errors, "document_holder_type", path, "Holder type is not one of the allowed values.");
       }
+      if (raw.customerRequest !== undefined) validateCustomerRequest(raw.customerRequest, path + ".customerRequest", errors);
       break;
     case "check":
       validatePredicate(raw.criterion, path + ".criterion", errors);
@@ -444,6 +469,11 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
         if (raw[key] !== undefined && typeof raw[key] !== "string") issue(errors,"persona_profile",path+"."+key,"Invalid profile text.");
       }
       if (raw.objectives !== undefined) validatePersonaObjectives(raw.objectives, path + ".objectives", errors);
+      if (raw.voice !== undefined) {
+        for (const voiceIssue of validateReaderVoice(raw.voice)) {
+          issue(errors, voiceIssue.code, path + ".voice", voiceIssue.message);
+        }
+      }
       break;
     case "note":
       if (!nonempty(raw.text) || !nonempty(raw.showWhen)) issue(errors, "note_invalid", path, "Note text and condition required.");

@@ -4,6 +4,7 @@
  */
 
 import type { CanonicalGap, CanonicalStudy } from "./canonical-study-contracts";
+import type { CustomerRequest } from "./domain-pack-source";
 import { type GapHolderType, inferGapHolderType } from "./canonical-gap-holders";
 import { sentenceCaseDocumentTitle } from "./gap-fill";
 import { matchReferencedDocuments } from "./study-view-reference-match";
@@ -70,6 +71,10 @@ export type DocumentRequestItem = {
   readonly holderType: GapHolderType | null;
   readonly basis: DocumentRequestBasis;
   readonly when?: string;
+  /** Set from the pack. Absent means ask, priority 3, and no why line. */
+  readonly customerRequest?: CustomerRequest;
+  /** Position in the pack's document list. Used to break ties on the customer ask list. */
+  readonly packOrder?: number;
 };
 
 export type DocumentRequestObservation = {

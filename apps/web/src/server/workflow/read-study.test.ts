@@ -13,7 +13,8 @@ import {
 import { MAYA_DOCS, MAYA_FILE_NAMES, MAYA_PAGES } from "@hiveforyou/contracts/testing";
 import { describe, expect, it, vi } from "vitest";
 
-import { loadPromptCatalog, sha256Digest } from "@/server/study-preparation/prompt-catalog";
+import { loadPromptCatalog } from "@/server/study-preparation/prompt-catalog";
+import { STUDY_ENGINE_MARKER, currentStudyEngineDigest } from "@/server/study-preparation/study-rebuild-reasons";
 import { HIVE_ID, runJson, snapshotDocument, sourceSnapshot } from "@/server/study-preparation/study-preparation.fixtures";
 import * as logger from "@/server/observability/logger";
 
@@ -321,10 +322,10 @@ describe("Read-Study", () => {
       `pack-id:${loaded.source.identity.packId}`,
       `pack-version:${loaded.source.identity.version}`,
       `pack-digest:${loaded.compiledDigest}`,
-      "study-engine:read-study/2",
+      STUDY_ENGINE_MARKER,
     ]));
     expect(result.metric?.promptId).toBe("hive-read-study-case/1");
-    expect(result.metric?.promptDigest).toBe(sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`));
+    expect(result.metric?.promptDigest).toBe(currentStudyEngineDigest());
     expect(result.metric?.latencyMs).toBe(5);
     expect(acceptanceProvenance(result.study, result.metric?.promptId ?? null)).toMatchObject({
       investigationEngine: "hive-read-study-case/1",
@@ -338,7 +339,7 @@ describe("Read-Study", () => {
       canonicalMetric: result.metric,
       catalog,
     });
-    expect(accepted.prompt_digest).toBe(sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`));
+    expect(accepted.prompt_digest).toBe(currentStudyEngineDigest());
     expect(accepted.verification.counts.verifiedFacts).toEqual(expect.any(Number));
     expect(accepted.verification.counts.verifiedFacts).toBeGreaterThan(0);
     const logged = JSON.stringify(events.mock.calls);
@@ -406,7 +407,7 @@ describe("Read-Study", () => {
     expect(result.study.personaCoverage?.some((row) => row.audience === "professional" && row.status === "ANSWERABLE")).toBe(true);
     expect(result.study.questionOrder).toContain("assessment-missing:customer");
     expect(result.study.questionOrder).not.toContain("assessment-missing:professional");
-    expect(result.study.questionOrder).toContain("study-engine:read-study/2");
+    expect(result.study.questionOrder).toContain(STUDY_ENGINE_MARKER);
   }, 20_000);
 
   it("fails the stage when the case answer cannot be used", async () => {
@@ -693,7 +694,7 @@ describe("Read-Study", () => {
 
   it("rebuilds on the newest published edition while an older note still resolves 0.5.1", async () => {
     const newest = loadNewestApprovedEdition(PUBLISHED.packId);
-    expect(newest?.source.identity.version).toBe("0.5.4");
+    expect(newest?.source.identity.version).toBe("0.5.5");
     const current = resolveStudyWritePack({
       questionOrder: [`pack-id:${PUBLISHED.packId}`, "pack-version:0.5.2"],
     });
@@ -713,6 +714,6 @@ describe("Read-Study", () => {
     });
     expect(resolved.ok).toBe(true);
     if (!resolved.ok || !resolved.pin) return;
-    expect(resolved.pin.packSource.identity.version).toBe("0.5.4");
+    expect(resolved.pin.packSource.identity.version).toBe("0.5.5");
   });
 });

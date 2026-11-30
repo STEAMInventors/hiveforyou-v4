@@ -131,5 +131,6 @@ describe("pack 0.5.4 short forms", () => {
   it("includes a short form that shows up only in the written narrative", () => {
     const rows = buildAbbreviationRows(pack, [fact("No code here.")], "The plan is an IEP.");
     expect(rows.map((row) => row.label)).toEqual(["IEP"]);
+    expect(buildAbbreviationRows(pack, [fact("Words correct per minute was forty.")], "").map((row) => row.label)).toContain("WCPM");
   });
 });

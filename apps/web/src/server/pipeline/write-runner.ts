@@ -14,16 +14,26 @@ import {
   V5_CLIENT_TASK_TIMEOUT_MS,
   buildStudyView,
   enforcePackWriteOrder,
-  applyReadingGradeRewrites,
   formatReadingGradeLog,
   offendingReadingSentences,
   omitUnmatchedAbbreviationSections,
+  packNameSources,
   packWriteInput,
+  primarySubjectFirstName,
   readingGrade,
   parseWriteOutput,
   stripCustomerCheckAuthority,
   type WriteSection,
 } from "@hiveforyou/contracts";
+import {
+  READER_VOICE_PLACEHOLDER,
+  applyVoiceRewrites,
+  compileWriterSystemPrompt,
+  dropInvalidFraming,
+  filledReassurances,
+  flagStyleSentences,
+  voiceAvoidWords,
+} from "@hiveforyou/contracts/writer-voice";
 
 import { emitStructuredEvent } from "@/server/observability/logger";
 import { callPlanner, type PlannerDeps } from "@/server/study-preparation/planner-client";
@@ -73,6 +83,17 @@ export type WriteStudyInput = CallInput & {
   readonly clock?: () => number;
 };
 
+export type WritePromptRecord = {
+  readonly id: string;
+  readonly digest: string;
+};
+
+export type WriteVoiceCounts = {
+  readonly flagged: number;
+  readonly rewritten: number;
+  readonly droppedFraming: number;
+};
+
 export type WriteStudyResult =
   | {
       ok: true;
@@ -80,8 +101,10 @@ export type WriteStudyResult =
       drops: StudyViewDrops;
       malformed: Record<string, number>;
       calls: WriteCallRecord[];
+      prompt: WritePromptRecord;
+      voice: WriteVoiceCounts;
     }
-  | { ok: false; error: HiveError; calls: WriteCallRecord[] };
+  | { ok: false; error: HiveError; calls: WriteCallRecord[]; prompt: WritePromptRecord };
 
 export const PACK_WRITE_INSTRUCTION = [
   "You are writing for the reader described under Reader. Use Situation, Knows and Does not know to choose what to explain and what to assume.",
@@ -290,9 +313,35 @@ async function callWithRetry(
   };
 }
 
+function prepareWritePrompt(input: WriteStudyInput, prompt: WritePrompt): {
+  prompt: WritePrompt;
+  reassurances: readonly string[];
+  avoidWords: readonly string[];
+} {
+  const pack = input.pack ?? null;
+  const audience: PackAudience = input.reportRole === "CUSTOMER" ? "customer" : "professional";
+  const voice = pack && !pack.briefOnly ? pack.personas.find((persona) => persona.audience === audience)?.voice : undefined;
+  if (!prompt.systemPrompt.includes(READER_VOICE_PLACEHOLDER)) {
+    return { prompt, reassurances: [], avoidWords: voiceAvoidWords(voice) };
+  }
+  const context = {
+    firstName: primarySubjectFirstName(input.canonicalStudy, input.facts, pack ? packNameSources(pack) : []),
+    audience,
+  };
+  const compiled = compileWriterSystemPrompt(prompt.systemPrompt, voice, context);
+  return {
+    prompt: { ...prompt, systemPrompt: compiled.text, digest: compiled.digest },
+    reassurances: filledReassurances(voice, context),
+    avoidWords: voiceAvoidWords(voice),
+  };
+}
+
 /** Runs `hive-write/1` once (retry only on unusable JSON), then `buildStudyView`. */
 export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudyResult> {
-  const prompt = input.prompt ?? loadPromptCatalog().write;
+  const basePrompt = input.prompt ?? loadPromptCatalog().write;
+  const prepared = prepareWritePrompt(input, basePrompt);
+  const prompt = prepared.prompt;
+  const promptRecord = { id: prompt.id, digest: prompt.digest };
   const pack = input.pack ?? null;
   const payload = buildWritePayload(
     input.canonicalStudy,
@@ -314,15 +363,16 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
     },
     calls,
   );
-  if (!outcome.ok) return { ok: false, error: outcome.error, calls };
+  if (!outcome.ok) return { ok: false, error: outcome.error, calls, prompt: promptRecord };
   const packAudience: PackAudience = input.reportRole === "CUSTOMER" ? "customer" : "professional";
   const packOrdered =
     pack && !pack.briefOnly
       ? enforcePackWriteOrder(outcome.value, pack, packAudience).output
       : outcome.value;
+  const framed = dropInvalidFraming(packOrdered.sections, prepared.reassurances);
   const sections =
     input.reportRole === "CUSTOMER"
-      ? packOrdered.sections.map((section) => ({
+      ? framed.sections.map((section) => ({
           ...section,
           paragraphs: section.paragraphs.map((paragraph) => ({
             sentences: paragraph.sentences.map((sentence) => ({
@@ -331,12 +381,14 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
             })),
           })),
         }))
-      : packOrdered.sections;
+      : framed.sections;
   const writeOutput = { ...packOrdered, sections };
   const targetGrade = (packAudience === "customer" ? pack?.customerReport : pack?.professionalReport)?.readingGrade;
   const graded = await enforceReadingGrade({
     sections: writeOutput.sections,
     targetGrade: typeof targetGrade === "number" ? targetGrade : null,
+    avoidWords: prepared.avoidWords,
+    droppedFraming: framed.dropped,
     prompt,
     payload,
     calls,
@@ -368,13 +420,27 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
       outputCount: drops.documentRequestSentencesDropped,
     });
   }
-  return { ok: true, view, drops, malformed: outcome.malformed, calls };
+  return {
+    ok: true,
+    view,
+    drops,
+    malformed: outcome.malformed,
+    calls,
+    prompt: promptRecord,
+    voice: { flagged: graded.flagged, rewritten: graded.voiceRewritten, droppedFraming: framed.dropped },
+  };
 }
 
 function sectionSentences(sections: readonly WriteSection[]) {
   return sections.map((section) => ({
     heading: section.heading,
-    sentences: section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => ({ text: sentence.text, factIds: [...sentence.factIds] }))),
+    sentences: section.paragraphs.flatMap((paragraph) =>
+      paragraph.sentences.map((sentence) => ({
+        text: sentence.text,
+        factIds: [...sentence.factIds],
+        ...(sentence.kind === "framing" ? { kind: "framing" as const } : {}),
+      })),
+    ),
   }));
 }
 
@@ -398,11 +464,19 @@ function sectionsFromFlat(
   });
 }
 
-function readingGradeField(sections: readonly WriteSection[], rewritten: number, kept: number, when: "before" | "after"): string {
+function readingGradeField(
+  sections: readonly WriteSection[],
+  rewritten: number,
+  kept: number,
+  flagged: number,
+  voiceRewritten: number,
+  droppedFraming: number,
+  when: "before" | "after",
+): string {
   const grades = sections.map((section) =>
     readingGrade(section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)).join(" ")),
   );
-  return `${when},${formatReadingGradeLog(grades)},rewritten:${rewritten},kept:${kept}`;
+  return `${when},${formatReadingGradeLog(grades)},rewritten:${rewritten},kept:${kept},flagged:${flagged},voiceRewritten:${voiceRewritten},droppedFraming:${droppedFraming}`;
 }
 
 const REWRITE_INSTRUCTION =
@@ -411,6 +485,8 @@ const REWRITE_INSTRUCTION =
 async function enforceReadingGrade(input: {
   sections: readonly WriteSection[];
   targetGrade: number | null;
+  avoidWords: readonly string[];
+  droppedFraming: number;
   prompt: WritePrompt;
   payload: Record<string, unknown>;
   calls: WriteCallRecord[];
@@ -421,8 +497,15 @@ async function enforceReadingGrade(input: {
   deadlineMs?: number;
   resolvePlannerTimeoutMs?: () => number | "expired";
   clock?: () => number;
-}): Promise<{ sections: WriteSection[] }> {
-  const log = (sections: readonly WriteSection[], rewritten: number, kept: number, when: "before" | "after") => {
+}): Promise<{ sections: WriteSection[]; flagged: number; voiceRewritten: number }> {
+  const log = (
+    sections: readonly WriteSection[],
+    rewritten: number,
+    kept: number,
+    flagged: number,
+    voiceRewritten: number,
+    when: "before" | "after",
+  ) => {
     emitStructuredEvent({
       eventName: "pipeline.write.reading_grade",
       severity: "INFO",
@@ -432,22 +515,32 @@ async function enforceReadingGrade(input: {
       stage: "WRITE",
       correlationId: input.correlationId,
       audience: input.audience,
-      diagnosticField: readingGradeField(sections, rewritten, kept, when),
+      diagnosticField: readingGradeField(sections, rewritten, kept, flagged, voiceRewritten, input.droppedFraming, when),
     });
   };
-  if (input.targetGrade == null) {
-    log(input.sections, 0, 0, "before");
-    return { sections: [...input.sections] };
-  }
   const flat = sectionSentences(input.sections);
-  const offending = offendingReadingSentences(flat, input.targetGrade);
-  log(input.sections, 0, offending.length, "before");
-  if (offending.length === 0) return { sections: [...input.sections] };
+  const styleFlagged = flagStyleSentences(flat, input.avoidWords);
+  const gradeFlagged = input.targetGrade == null ? [] : offendingReadingSentences(flat, input.targetGrade);
+  const framingAt = new Set<string>();
+  for (const section of flat) {
+    section.sentences.forEach((sentence, index) => {
+      if (sentence.kind === "framing") framingAt.add(`${section.heading}\n${index}`);
+    });
+  }
+  const byKey = new Map<string, { sectionHeading: string; index: number; text: string; factIds: readonly string[] }>();
+  for (const row of [...gradeFlagged, ...styleFlagged]) {
+    const key = `${row.sectionHeading}\n${row.index}`;
+    if (framingAt.has(key)) continue;
+    byKey.set(key, row);
+  }
+  const offending = [...byKey.values()];
+  log(input.sections, 0, offending.length, styleFlagged.length, 0, "before");
+  if (offending.length === 0) return { sections: [...input.sections], flagged: 0, voiceRewritten: 0 };
   const started = (input.clock ?? Date.now)();
   const timeoutMs = plannerCallTimeoutMs(input);
   if (timeoutMs === "expired") {
-    log(input.sections, 0, offending.length, "after");
-    return { sections: [...input.sections] };
+    log(input.sections, 0, offending.length, styleFlagged.length, 0, "after");
+    return { sections: [...input.sections], flagged: styleFlagged.length, voiceRewritten: 0 };
   }
   try {
     const completion = await callPlanner(input.planner, {
@@ -455,8 +548,13 @@ async function enforceReadingGrade(input: {
       userPayload: {
         ...input.payload,
         sections: input.sections,
-        rewrite: { targetGrade: input.targetGrade, sentences: offending },
-        instruction: REWRITE_INSTRUCTION,
+        rewrite: {
+          ...(input.targetGrade == null ? {} : { targetGrade: input.targetGrade }),
+          sentences: offending,
+        },
+        instruction: input.targetGrade == null
+          ? "Rewrite only these sentences. Keep the meaning, every value and the factIds exactly."
+          : REWRITE_INSTRUCTION,
       },
       correlationId: input.correlationId,
       processingRunId: input.runId,
@@ -476,10 +574,14 @@ async function enforceReadingGrade(input: {
       diagnosticReason: "reading_grade_rewrite",
     });
     const parsed = parseRewriteSentences(completion.contentJson);
-    const applied = applyReadingGradeRewrites(flat, parsed, input.targetGrade);
+    const applied = applyVoiceRewrites(flat, parsed, {
+      targetGrade: input.targetGrade,
+      avoidWords: input.avoidWords,
+      styleFlagged: new Set(styleFlagged.map((row) => `${row.sectionHeading}\n${row.index}`)),
+    });
     const sections = sectionsFromFlat(input.sections, applied.sections);
-    log(sections, applied.rewritten, applied.kept, "after");
-    return { sections };
+    log(sections, applied.rewritten, applied.kept, styleFlagged.length, applied.voiceRewritten, "after");
+    return { sections, flagged: styleFlagged.length, voiceRewritten: applied.voiceRewritten };
   } catch {
     input.calls.push({
       attempt: 1,
@@ -494,8 +596,8 @@ async function enforceReadingGrade(input: {
       errorCode: null,
       diagnosticReason: "reading_grade_rewrite",
     });
-    log(input.sections, 0, offending.length, "after");
-    return { sections: [...input.sections] };
+    log(input.sections, 0, offending.length, styleFlagged.length, 0, "after");
+    return { sections: [...input.sections], flagged: styleFlagged.length, voiceRewritten: 0 };
   }
 }
 

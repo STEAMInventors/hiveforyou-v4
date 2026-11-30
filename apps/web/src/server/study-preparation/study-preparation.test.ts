@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
-import { loadPromptCatalog, sha256Digest } from "./prompt-catalog";
+import { currentStudyEngineDigest } from "./study-rebuild-reasons";
 
 import {
   CORRELATION_ID,
@@ -63,8 +63,7 @@ describe("rebuildStudy", () => {
   });
 
   it("refuses an up-to-date study before a run is created", async () => {
-    const catalog = loadPromptCatalog();
-    const prompt = sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`);
+    const prompt = currentStudyEngineDigest();
     const intent = `sha256:${createHash("sha256").update("", "utf8").digest("hex")}`;
     const revision = {
       prompt_digest: prompt,

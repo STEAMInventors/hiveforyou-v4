@@ -34,6 +34,7 @@ import { ReportPrintChrome } from "./ReportPrintChrome";
 import { REPORT_GRID, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence } from "./report-layout";
 import { PackReportSections } from "./PackReportSections";
 import { type ChipRef, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
+import { ShowSourcesProvider, useShowSourcesPreference } from "./show-sources";
 import { missingItemStateForConflict } from "./missing-item-state";
 import type { StudyWorkspaceSurface } from "./study-surface";
 import { countStates, spineRowState, StateBar } from "./StateBar";
@@ -135,6 +136,7 @@ export function StudyReport({
 }: StudyReportProps) {
   const customer = header.kind === "report" && header.audience === "CUSTOMER";
   const isReport = header.kind === "report";
+  const sourcesPreference = useShowSourcesPreference(isReport ? header.audience : "PRO");
   const [detailsOpen, setDetailsOpen] = useState(!customer);
   const [pendingScroll, setPendingScroll] = useState<string | null>(null);
   const reducedMotion = usePrefersReducedMotion();
@@ -401,6 +403,7 @@ export function StudyReport({
     : [];
 
   return (
+    <ShowSourcesProvider show={isReport ? sourcesPreference.show : true}>
     <EvidenceViewerProvider
       hiveId={hiveId}
       labels={model.labels}
@@ -467,7 +470,23 @@ export function StudyReport({
           {isReport ? <ReportPrintChrome title={title} /> : null}
           {!workspaceSurface ? (
           <header className={flatInPaper ? "mb-2 flex flex-col gap-4" : `${CARD} gap-4`} data-testid="report-header">
-            {controls ? <div className="no-print flex flex-wrap items-center justify-between gap-3">{controls}</div> : null}
+            {controls || isReport ? (
+              <div className="no-print flex flex-wrap items-center justify-between gap-3">
+                {controls}
+                {isReport ? (
+                  <label className="inline-flex min-h-11 items-center gap-2 text-small text-ink">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-cell"
+                      checked={sourcesPreference.show}
+                      onChange={sourcesPreference.toggle}
+                      data-testid="show-sources"
+                    />
+                    Show sources
+                  </label>
+                ) : null}
+              </div>
+            ) : null}
             <div className="flex flex-col gap-1.5">
               <h2 className="m-0 font-brand text-title font-semibold text-ink">{title}</h2>
               {view.writtenFor ? (
@@ -579,26 +598,30 @@ export function StudyReport({
             >
               <h3 className={headingClass}>{section.heading}</h3>
               <div className={flatInPaper ? REPORT_STACK : "flex flex-col gap-3"}>
-              {section.paragraphs.map((paragraph, paragraphIndex) => (
-                <p key={paragraphIndex} className={proseClass}>
-                  {paragraph.sentences.map((sentence, sentenceIndex) => {
-                    const chips = sentenceChips(sentence.factIds);
-                    if (chips.length === 0) return null;
-                    return (
-                      <span key={sentenceIndex} data-testid="study-sentence">
-                        <InferenceLabel />
-                        {flatInPaper ? (
-                          <ReportSentence text={sentence.text} chips={<SourceChips refs={chips} />} />
-                        ) : (
-                          <>
-                            {sentence.text} <SourceChips refs={chips} />{" "}
-                          </>
-                        )}
-                      </span>
-                    );
-                  })}
+              {section.paragraphs.map((paragraph, paragraphIndex) => {
+                const shown = paragraph.sentences.filter(
+                  (sentence) => sentence.kind === "framing" || sentenceChips(sentence.factIds).length > 0,
+                );
+                if (shown.length === 0) return null;
+                const chips = shown.flatMap((sentence) => sentenceChips(sentence.factIds));
+                return (
+                <p key={paragraphIndex} className={proseClass} data-testid="report-paragraph">
+                  {shown.map((sentence, sentenceIndex) => (
+                    <span key={sentenceIndex} data-testid="study-sentence">
+                      <InferenceLabel />
+                      {flatInPaper ? (
+                        <>
+                          <ReportSentence text={sentence.text} />{" "}
+                        </>
+                      ) : (
+                        <>{sentence.text} </>
+                      )}
+                    </span>
+                  ))}
+                  {chips.length > 0 ? <> <SourceChips refs={chips} /></> : null}
                 </p>
-              ))}
+                );
+              })}
               </div>
             </section>
           ))
@@ -697,5 +720,6 @@ export function StudyReport({
         </div>
       </div>
     </EvidenceViewerProvider>
+    </ShowSourcesProvider>
   );
 }

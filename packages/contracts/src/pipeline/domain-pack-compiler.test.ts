@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parsePackMarkdown } from "./pack-contracts";
-import { legacyPackToEditableSource } from "./domain-pack-legacy-adapter";
+import { domainPackToLegacyPack, legacyPackToEditableSource } from "./domain-pack-legacy-adapter";
 import { canonicalPackJson, compileDomainPack, packDigest } from "./domain-pack-compiler";
 import { DOMAIN_PACK_SOURCE_SCHEMA, type DomainPackSource, type PackDefinition } from "./domain-pack-source";
 
@@ -234,5 +234,42 @@ describe("editable Domain Pack DP-1", () => {
     const wrongType = compileDomainPack(dated);
     expect(wrongType.ok).toBe(false);
     if (!wrongType.ok) expect(wrongType.issues.some((issue) => issue.code === "calculation_binding_type")).toBe(true);
+  });
+
+  it("accepts an optional persona voice and rejects a reassurance that contains a digit", () => {
+    const voice = {
+      writerRole: "a guide writing to the reader",
+      address: "the reader and the person the papers name",
+      stance: "calm",
+      order: ["what is known", "what to do"],
+      avoidWords: ["simply"],
+      preferPhrases: ["the papers show"],
+      reassurances: ["You can take this one page at a time, {first name}."],
+      examples: [{ before: "It is notable.", after: "The papers list it." }],
+    };
+    const source = baseSource();
+    source.definitions = source.definitions.map((definition) =>
+      definition.kind === "persona" && definition.audience === "customer" ? { ...definition, voice } : definition,
+    );
+    const compiled = compileDomainPack(source);
+    expect(compiled.ok).toBe(true);
+    const pack = domainPackToLegacyPack(source);
+    expect(pack.personas.find((persona) => persona.audience === "customer")?.voice).toEqual(voice);
+
+    const broken = structuredClone(source);
+    const persona = broken.definitions.find((definition) => definition.kind === "persona" && definition.audience === "customer");
+    if (persona?.kind !== "persona" || !persona.voice) throw new Error("voice missing");
+    persona.voice = { ...persona.voice, reassurances: ["See page 2."] };
+    const rejected = compileDomainPack(broken);
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) expect(rejected.issues.some((issue) => issue.code === "voice_reassurance_digits")).toBe(true);
+
+    const blank = structuredClone(source);
+    const again = blank.definitions.find((definition) => definition.kind === "persona" && definition.audience === "customer");
+    if (again?.kind !== "persona" || !again.voice) throw new Error("voice missing");
+    again.voice = { ...again.voice, examples: [{ before: "Ready.", after: "" }] };
+    const missingSide = compileDomainPack(blank);
+    expect(missingSide.ok).toBe(false);
+    if (!missingSide.ok) expect(missingSide.issues.some((issue) => issue.code === "voice_example")).toBe(true);
   });
 });

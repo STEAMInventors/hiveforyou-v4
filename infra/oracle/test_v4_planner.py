@@ -431,6 +431,14 @@ def test_canonicalize_accepts_read_study_prompt(client: TestClient, pipeline_ali
     assert sent["max_tokens"] == PIPELINE_MAX_OUTPUT_TOKENS["canonicalize"]
 
 
+def test_write_accepts_hive_write_v3(client: TestClient, pipeline_aliases: None) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"schema": "synthetic"}')))
+    response = post(client, pipeline_body("write", prompt_id="hive-write/3"))
+    assert response.status_code == 200
+    sent = json.loads(seen[0].content)
+    assert sent["max_tokens"] == PIPELINE_MAX_OUTPUT_TOKENS["write"]
+
+
 def test_write_rejects_read_study_prompt(client: TestClient, pipeline_aliases: None) -> None:
     seen = use_litellm(lambda _: httpx.Response(200, json=completion("{}")))
     response = post(client, pipeline_body("write", prompt_id=READ_STUDY_PROMPT_ID))

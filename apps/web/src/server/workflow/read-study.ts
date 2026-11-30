@@ -27,7 +27,8 @@ import {
 } from "@/server/pipeline/canonicalize-runner";
 import { runReadStudyJobs, type ReadStudyCall, type ReadStudyPartResult } from "@/server/pipeline/read-study-jobs";
 import { PlannerJobHandoffError } from "@/server/study-preparation/planner-async-jobs";
-import { sha256Digest, type PromptCatalog } from "@/server/study-preparation/prompt-catalog";
+import { type PromptCatalog } from "@/server/study-preparation/prompt-catalog";
+import { STUDY_ENGINE_MARKER, currentStudyEngineDigest } from "@/server/study-preparation/study-rebuild-reasons";
 import type { AnalysisWorkflowDeps } from "./analysis-workflow";
 import type { CanonicalizeRunResult } from "./v5-pipeline-stages";
 import {
@@ -121,7 +122,7 @@ function withReadStudyNotes(
       `pack-id:${identity.packId}`,
       `pack-version:${identity.version}`,
       ...(digest ? [`pack-digest:${digest}`] : []),
-      "study-engine:read-study/2",
+      STUDY_ENGINE_MARKER,
       ...missing.map((audience) => `assessment-missing:${audience}`),
     ],
   };
@@ -443,7 +444,7 @@ export async function runReadStudy(input: {
       attempt: stageAttempt,
       outcome: "SUCCEEDED",
       promptId: READ_STUDY_CASE_PROMPT_ID,
-      promptDigest: sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`),
+      promptDigest: currentStudyEngineDigest(),
       modelAliasRequested: last.resolvedModel,
       resolvedModel: last.resolvedModel,
       promptTokens,

@@ -68,9 +68,16 @@ function intentDigest(intentRows: readonly Record<string, unknown>[]): string {
   return sha256Text(body);
 }
 
-function currentReadStudyDigest(): string {
+/** Study note recorded on an accepted read. Bump when the writer engine changes. */
+export const STUDY_ENGINE_MARKER = "study-engine:read-study/3";
+
+/**
+ * Digest compared with the revision's prompt digest. Includes the writer prompt so an existing
+ * study shows ENGINE_UPDATED after the writer engine changes.
+ */
+export function currentStudyEngineDigest(): string {
   const catalog = loadPromptCatalog();
-  return sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}`);
+  return sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}:${catalog.writeV3.digest}`);
 }
 
 function nestedText(value: unknown, pathParts: readonly string[]): string {
@@ -174,7 +181,7 @@ export async function loadStudyRebuildAssessment(
       documents: frozenDocuments,
     },
     current: {
-      promptDigest: currentReadStudyDigest(),
+      promptDigest: currentStudyEngineDigest(),
       intentSnapshotDigest: intentResult.error ? null : intentDigest(rows(intentResult.data)),
       newestPackVersion: newest,
       documents: documentResult.error ? null : liveDocuments,

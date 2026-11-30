@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CANONICAL_STUDY_SCHEMA, STUDY_VIEW_SCHEMA, buildStudyView, buildStudyViewSources, type StudyView as StudyViewData } from "@hiveforyou/contracts";
 
@@ -10,6 +10,8 @@ import { mayaIepFixture } from "./fixtures/maya-iep";
 import { MAYA_REVISION_1_ANCHOR_GAP, MAYA_REVISION_1_PROGRESS_GAP, mayaRevision1Fixture } from "./fixtures/maya-revision-1";
 import { noAnchorHouseholdFixture } from "./fixtures/no-anchor-household";
 import { studyDocumentMeta, studyDocumentRequestCount, studyStateCounts } from "./study-summary";
+import { DocumentRequestList } from "./DocumentRequestList";
+import { ShowSourcesProvider } from "./show-sources";
 import { StudyReport, titleFromIntent } from "./StudyReport";
 import { StudyView } from "./StudyView";
 
@@ -157,6 +159,126 @@ describe("StudyReport", () => {
       ["Employer pay summary", "Supporting", "Feb 27, 2026", "1"],
       ["Mortgage servicer letter", "Supporting", "Apr 2, 2026", "1"],
     ]);
+  });
+
+  it("starts customer sources off, keeps professional sources on, and parks chips on the paragraph", () => {
+    window.localStorage.clear();
+    renderReport("CUSTOMER");
+    const toggle = screen.getByTestId("show-sources") as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(screen.queryAllByTestId("source-chip")).toHaveLength(0);
+    fireEvent.click(toggle);
+    expect(window.localStorage.getItem("hiveforyou.report-sources.CUSTOMER")).toBe("on");
+    const paragraph = screen.getAllByTestId("report-paragraph")[0];
+    expect(paragraph).toBeTruthy();
+    expect(paragraph?.textContent).toContain("payment. It now");
+    expect(within(paragraph!).getAllByTestId("source-chip").length).toBeGreaterThan(0);
+    for (const sentence of within(paragraph!).getAllByTestId("study-sentence")) {
+      expect(within(sentence).queryByTestId("source-chip")).toBeNull();
+    }
+    cleanup();
+    window.localStorage.clear();
+    renderReport("PRO");
+    expect((screen.getByTestId("show-sources") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getAllByTestId("source-chip").length).toBeGreaterThan(0);
+  });
+
+  it("hides the customer counts line and keeps it on the professional report", () => {
+    renderReport("CUSTOMER");
+    expect(screen.getByTestId("document-request-list").textContent).not.toMatch(/documents to ask for|to expect later/);
+    cleanup();
+    renderReport("PRO");
+    expect(screen.getByTestId("document-request-list").textContent).toMatch(/to ask for/);
+  });
+
+  it("shows five customer requests, then More you can ask for, with no rule text", () => {
+    const items = [1, 2, 3, 4, 5, 6].map((n) => ({
+      id: `D${n}`,
+      kind: "REQUESTABLE_DOCUMENT" as const,
+      title: `Paper ${n}`,
+      why: `Rule text ${n}`,
+      holder: "The office",
+      holderType: "THIRD_PARTY" as const,
+      basis: { type: n === 2 ? ("MENTIONED" as const) : ("USUALLY_EXPECTED" as const) },
+      packOrder: n,
+      customerRequest:
+        n === 1
+          ? { mode: "ask" as const, priority: 1 as const, why: "The school has to explain each decision in writing." }
+          : undefined,
+    }));
+    items.push(
+      {
+        id: "never-1",
+        kind: "REQUESTABLE_DOCUMENT" as const,
+        title: "Enrollment form",
+        why: "Rule text enrollment",
+        holder: "The office",
+        holderType: "THIRD_PARTY" as const,
+        basis: { type: "USUALLY_EXPECTED" as const },
+        customerRequest: { mode: "never" as const },
+      },
+      {
+        id: "have-doc",
+        kind: "REQUESTABLE_DOCUMENT" as const,
+        title: "Private testing report",
+        why: "Rule text private",
+        holder: "The office",
+        holderType: "THIRD_PARTY" as const,
+        basis: { type: "USUALLY_EXPECTED" as const },
+        customerRequest: { mode: "ifYouHaveIt" as const, priority: 2 as const, why: "If you had testing done outside school, add it." },
+      },
+    );
+    render(
+      <ShowSourcesProvider show={false}>
+        <DocumentRequestList
+          customer
+          sentenceChips={() => []}
+          component={{
+            name: "DocumentRequestList",
+            items,
+            courtRecordCount: 0,
+            intakePrompts: [{ id: "have-1", text: "A copy you already have" }],
+          }}
+        />
+      </ShowSourcesProvider>,
+    );
+    const list = screen.getByTestId("document-request-list");
+    expect(list.textContent).toMatch(/5 to ask for first/);
+    expect(list.textContent).not.toMatch(/documents to ask for|Rule text|Usually part of a case|Enrollment form/);
+    expect(screen.getByRole("heading", { name: "Ask for these first" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "If you have these" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "If you have these, add them to your hive" })).toBeTruthy();
+    expect(screen.getByText("If you had testing done outside school, add it.")).toBeTruthy();
+    expect(screen.getByTestId("if-you-have-these").textContent).not.toMatch(/Who has it/);
+    const first = screen.getByRole("heading", { name: "Ask for these first" }).parentElement;
+    const titles = [...(first?.querySelectorAll("li") ?? [])].map((item) => item.querySelector(".font-medium")?.textContent);
+    expect(titles[0]).toBe("Paper 2");
+    expect(titles[1]).toBe("Paper 1");
+    const more = screen.getByTestId("more-you-can-ask-for");
+    expect(more.textContent).toMatch(/More you can ask for \(1\)/);
+    expect(more.querySelector('[data-row-id="D1"]')).toBeNull();
+    expect(list.querySelector('[data-row-id="D1"]')?.textContent).toContain("Who has it: The office");
+    expect(list.querySelector('[data-row-id="D1"]')?.textContent).toContain("The school has to explain each decision in writing.");
+    const checks = screen.getAllByRole("checkbox");
+    expect(checks.filter((box) => (box as HTMLInputElement).checked)).toHaveLength(5);
+    fireEvent.click(screen.getByText("More you can ask for (1)"));
+    expect((more.querySelector("input") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("keeps the source switch usable when storage throws", () => {
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    renderReport("CUSTOMER");
+    const toggle = screen.getByTestId("show-sources") as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(() => fireEvent.click(toggle)).not.toThrow();
+    expect(toggle.checked).toBe(true);
+    getItem.mockRestore();
+    setItem.mockRestore();
   });
 
   it("collapses the tables for Customer under one disclosure and keeps them expanded for Pro", () => {
@@ -353,7 +475,7 @@ describe("DocumentRequestList", () => {
       />,
     );
     expect(screen.getByTestId("document-request-list").getAttribute("data-fallback")).toBe("true");
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Include / })).toBeNull();
   });
 });
 

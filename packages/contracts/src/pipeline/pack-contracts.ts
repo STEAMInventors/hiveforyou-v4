@@ -4,6 +4,7 @@
  */
 
 import type { CanonicalGapKind } from "./canonical-study-contracts";
+import type { CustomerRequest, ReaderVoice } from "./domain-pack-source";
 import type { GapHolderType } from "./canonical-gap-holders";
 import { normalizeGapHolderType } from "./canonical-gap-holders";
 
@@ -82,6 +83,8 @@ export type PackPersona = {
   leaveOut: string;
   successTest: string;
   objectives?: PackBriefObjective[];
+  /** Optional voice. Absent on markdown packs and on personas that do not define one. */
+  voice?: ReaderVoice;
 };
 
 export type PackIntakeQuestion = {
@@ -141,6 +144,8 @@ export type PackDocumentExpectation = {
   appliesWhen: string | null;
   gapKind: CanonicalGapKind;
   settlesCheckIds: string[];
+  /** How the customer report lists this document. Absent on older packs. */
+  customerRequest?: CustomerRequest;
 };
 
 export type PackTerm = { term: string; plainMeaning: string };

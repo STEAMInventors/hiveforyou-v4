@@ -163,8 +163,8 @@ export function documentRequestCardLines(
   const plain = row?.plainLabel?.trim() ?? "";
   const aliases = (row?.aliases ?? []).map((alias) => alias.trim()).filter((alias) => alias !== "");
   if (audience === "customer" && plain !== "") {
-    const names = [official, ...aliases].filter((name) => name !== "");
-    return { title: plain, nameLine: `Ask for it by name: ${names.join(", ")}` };
+    const firstAlias = aliases[0];
+    return { title: plain, ...(firstAlias ? { nameLine: `Ask for it by name: ${firstAlias}` } : {}) };
   }
   if (audience === "professional" && plain !== "") return { title: official, nameLine: plain };
   return { title: fallbackTitle.trim() || official };
