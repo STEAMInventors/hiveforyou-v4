@@ -5,6 +5,7 @@ import { useState } from "react";
 import { SourceRef } from "@/components/ui/SourceRef";
 
 import { useEvidenceViewer } from "./EvidenceViewer";
+import { useShowSources } from "./show-sources";
 
 export {
   type LabelledDocument,
@@ -121,8 +122,9 @@ export function SourceChip({ chip }: { chip: ChipRef; honeyStyle?: boolean }) {
 
 /** Chips for one sentence or row, de-duplicated by (document, page). */
 export function SourceChips({ refs }: { refs: readonly ChipRef[] }) {
+  const show = useShowSources();
   const chips = dedupeChipRefs(refs);
-  if (chips.length === 0) return null;
+  if (!show || chips.length === 0) return null;
   return (
     <span className="inline-flex max-w-full flex-wrap gap-1.5 align-baseline">
       {chips.map((chip) => (

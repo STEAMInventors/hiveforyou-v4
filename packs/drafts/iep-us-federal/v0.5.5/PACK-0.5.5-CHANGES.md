@@ -1,0 +1,3 @@
+# Pack 0.5.5 changes
+
+Copied from 0.5.4. The customer quick version is narrative only: the unanswered block is no longer in that section. Every listed document is marked `customerRequest`. The customer and professional personas each carry a voice. Short-form rows also match when the expansion appears in the file. Two term meanings were shortened so they score at grade 8 or below. Related services: "Help besides class lessons. Speech, hand skills, or counseling are examples." Prior written notice: "A note of a school decision, including a refusal." The other term meanings were already at that grade.

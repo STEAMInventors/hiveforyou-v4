@@ -91,24 +91,6 @@ function customerChainLists(rows: readonly StudyViewRow[]): ReactNode {
   );
 }
 
-function customerUnansweredList(rows: readonly StudyViewRow[]): ReactNode {
-  if (rows.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <h4 className={LIST_HEADING}>What the documents don&apos;t tell us</h4>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {rows.map((row) => (
-          <li key={row.id} className="max-w-prose text-body text-ink">
-            {row.statement}
-            {row.kind ? <span className="text-ink-3"> — {row.kind}</span> : null}
-            <SourceChips refs={rowChips(row)} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function professionalUnanswered(rows: readonly StudyViewRow[]): ReactNode {
   if (rows.length === 0) return null;
   return (
@@ -226,7 +208,7 @@ function renderBlock(
       case "chains":
         return customerChainLists(rows);
       case "unanswered":
-        return customerUnansweredList(rows);
+        return null;
       case "questions":
         return questionListBlock(rows);
       case "abbreviations":
@@ -315,27 +297,33 @@ export function PackReportSections({ sections, flat = false, ...props }: PackRep
         >
           <h3 className={flat ? REPORT_HEADING : SECTION_HEADING}>{section.heading}</h3>
           <div className={flat ? REPORT_STACK : "flex flex-col gap-3"}>
-          {section.paragraphs.map((paragraph, paragraphIndex) => (
-            <p key={paragraphIndex} className={prose}>
-              {paragraph.sentences.map((sentence, sentenceIndex) => {
-                const chips = props.sentenceChips(sentence.factIds);
-                if (!sentence.generated && chips.length === 0) return null;
-                const chipNode = chips.length > 0 ? <SourceChips refs={chips} /> : null;
-                return (
+          {section.paragraphs.map((paragraph, paragraphIndex) => {
+            const shown = paragraph.sentences.filter((sentence) => {
+              if (sentence.generated || sentence.kind === "framing") return true;
+              return props.sentenceChips(sentence.factIds).length > 0;
+            });
+            if (shown.length === 0) return null;
+            const chips = shown.flatMap((sentence) => props.sentenceChips(sentence.factIds));
+            return (
+            <p key={paragraphIndex} className={prose} data-testid="report-paragraph">
+              {shown.map((sentence, sentenceIndex) => (
                   <span key={sentenceIndex}>
                     {sentence.generated ? null : <InferenceLabel />}
                     {flat ? (
-                      <ReportSentence text={sentence.text} chips={chipNode} />
+                      <>
+                        <ReportSentence text={sentence.text} />{" "}
+                      </>
                     ) : (
                       <>
-                        {sentence.text} {chipNode}{" "}
+                        {sentence.text}{" "}
                       </>
                     )}
                   </span>
-                );
-              })}
+              ))}
+              {chips.length > 0 ? <> <SourceChips refs={chips} /></> : null}
             </p>
-          ))}
+            );
+          })}
           {section.blocks.map((block, blockIndex) => (
             <div key={`${section.order}-block-${blockIndex}`} className="flex min-w-0 flex-col gap-2" data-pack-block={block.name}>
               {renderBlock(

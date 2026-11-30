@@ -296,7 +296,11 @@ function narrativeForTemplate(
   if (!section) return [];
   return section.paragraphs.map((paragraph) => ({
     sentences: paragraph.sentences.map(
-      (sentence): StudyViewSentence => ({ text: sentence.text, factIds: [...sentence.factIds] }),
+      (sentence): StudyViewSentence => ({
+        text: sentence.text,
+        factIds: [...sentence.factIds],
+        ...(sentence.kind === "framing" ? { kind: "framing" as const } : {}),
+      }),
     ),
   }));
 }

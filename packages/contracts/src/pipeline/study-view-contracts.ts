@@ -56,6 +56,7 @@ export {
 export const STUDY_VIEW_SCHEMA = "hive.study-view/1";
 export const WRITE_PROMPT_ID = "hive-write/1";
 export const WRITE_PROMPT_ID_V2 = "hive-write/2";
+export const WRITE_PROMPT_ID_V3 = "hive-write/3";
 
 export const STUDY_VIEW_BLOCK_NAMES = [
   "documents",
@@ -123,6 +124,8 @@ export type StudyViewRow = {
 export type StudyViewSentence = {
   readonly text: string;
   readonly factIds: readonly string[];
+  /** Copied from an approved reassurance. The only sentence that may cite no fact. */
+  readonly kind?: "framing";
   /** Written by code when a narrative section came back empty. */
   readonly generated?: boolean;
 };
@@ -197,9 +200,15 @@ export type WriteOutput = {
   readonly components?: readonly WriteDocumentRequestListProposal[];
 };
 
+export type WriteSentence = {
+  readonly text: string;
+  readonly factIds: readonly string[];
+  readonly kind?: "framing";
+};
+
 export type WriteSection = {
   readonly heading: string;
-  readonly paragraphs: readonly { readonly sentences: readonly { readonly text: string; readonly factIds: readonly string[] }[] }[];
+  readonly paragraphs: readonly { readonly sentences: readonly WriteSentence[] }[];
 };
 
 export type StudyViewDrops = {
@@ -258,7 +267,7 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
         tally.count("paragraph_not_object");
         continue;
       }
-      const sentences: { text: string; factIds: string[] }[] = [];
+      const sentences: { text: string; factIds: string[]; kind?: "framing" }[] = [];
       for (const sentence of arr(paragraph.sentences)) {
         if (!isRecord(sentence)) {
           tally.count("sentence_not_object");
@@ -269,7 +278,9 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
           tally.count("sentence_text_missing");
           continue;
         }
-        sentences.push({ text, factIds: strings(sentence.factIds) });
+        const factIds = strings(sentence.factIds);
+        const kind = sentence.kind === "framing" ? "framing" : undefined;
+        sentences.push({ text, factIds, ...(kind ? { kind } : {}) });
       }
       if (sentences.length > 0) paragraphs.push({ sentences });
     }
@@ -512,6 +523,10 @@ function filterSections(
     for (const paragraph of section.paragraphs) {
       const sentences: StudyViewSentence[] = [];
       for (const sentence of paragraph.sentences) {
+        if (sentence.kind === "framing" && sentence.factIds.length === 0) {
+          sentences.push({ text: sentence.text, factIds: [], kind: "framing" });
+          continue;
+        }
         if (sentence.factIds.length === 0) {
           sentencesDropped += 1;
           continue;
@@ -537,7 +552,7 @@ function resolveBlockOrder(requested: readonly StudyViewBlockName[]): StudyViewB
   return [...requested, ...DEFAULT_STUDY_VIEW_BLOCK_ORDER.filter((name) => !requestedSet.has(name))];
 }
 
-function packNameSources(pack: Pack): string[] {
+export function packNameSources(pack: Pack): string[] {
   const sources: string[] = [];
   for (const term of pack.terms) sources.push(term.term);
   for (const check of pack.checks) {
@@ -641,7 +656,12 @@ export function buildStudyView(
             context.pack!,
           );
           const lines = documentRequestCardLines(row, packAudience, item.title);
-          return { ...item, title: lines.title, ...(lines.nameLine ? { nameLine: lines.nameLine } : {}) };
+          return {
+            ...item,
+            title: lines.title,
+            ...(lines.nameLine ? { nameLine: lines.nameLine } : {}),
+            ...(row?.customerRequest === true ? { customerRequest: true } : {}),
+          };
         })
       : requestItems;
 

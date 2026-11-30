@@ -28,6 +28,7 @@ import {
   type PackOperand,
   type PackPredicate,
 } from "./domain-pack-source";
+import { validateReaderVoice } from "./writer-voice";
 
 const ID = /^[A-Za-z][A-Za-z0-9._:/-]{0,127}$/;
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -41,7 +42,7 @@ const BLOCKS: ReadonlySet<string> = new Set(PACK_REPORT_BLOCKS);
 const DEFINITION_KEYS: Record<string, readonly string[]> = {
   entity: ["fields"],
   relationship: ["fromEntityId", "toEntityId", "evidenceRequired"],
-  document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel", "holder", "holderType"],
+  document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel", "holder", "holderType", "customerRequest"],
   check: ["criterion", "question", "evidenceDescription", "audiences"],
   calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope"],
   chain: ["links"],
@@ -50,7 +51,7 @@ const DEFINITION_KEYS: Record<string, readonly string[]> = {
   report: ["audience", "sections", "voice", "subjectNoun", "readingGrade"],
   term: ["meaning", "abbreviation", "alsoWritten", "expansion", "match"],
   referenceTable: ["columns", "rows"],
-  persona: ["audience", "context", "questionIds", "objectives", "knows", "doesNotKnow", "decisions", "usefulWhen", "leaveOut", "successTest"],
+  persona: ["audience", "context", "questionIds", "objectives", "knows", "doesNotKnow", "decisions", "usefulWhen", "leaveOut", "successTest", "voice"],
   note: ["text", "showWhen"],
   guideline: ["text", "scope"],
 };
@@ -365,6 +366,9 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
       if (raw.holderType !== undefined && !["ASKER_OR_CLIENT", "COUNSEL", "THIRD_PARTY", "COURT_RECORD"].includes(String(raw.holderType))) {
         issue(errors, "document_holder_type", path, "Holder type is not one of the allowed values.");
       }
+      if (raw.customerRequest !== undefined && typeof raw.customerRequest !== "boolean") {
+        issue(errors, "document_customer_request", path, "customerRequest must be true or false.");
+      }
       break;
     case "check":
       validatePredicate(raw.criterion, path + ".criterion", errors);
@@ -444,6 +448,11 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
         if (raw[key] !== undefined && typeof raw[key] !== "string") issue(errors,"persona_profile",path+"."+key,"Invalid profile text.");
       }
       if (raw.objectives !== undefined) validatePersonaObjectives(raw.objectives, path + ".objectives", errors);
+      if (raw.voice !== undefined) {
+        for (const voiceIssue of validateReaderVoice(raw.voice)) {
+          issue(errors, voiceIssue.code, path + ".voice", voiceIssue.message);
+        }
+      }
       break;
     case "note":
       if (!nonempty(raw.text) || !nonempty(raw.showWhen)) issue(errors, "note_invalid", path, "Note text and condition required.");

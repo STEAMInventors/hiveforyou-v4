@@ -70,6 +70,8 @@ export type DocumentRequestItem = {
   readonly holderType: GapHolderType | null;
   readonly basis: DocumentRequestBasis;
   readonly when?: string;
+  /** Set from the pack when this document is one the customer is asked to request. */
+  readonly customerRequest?: boolean;
 };
 
 export type DocumentRequestObservation = {

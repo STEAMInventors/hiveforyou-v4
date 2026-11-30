@@ -68,6 +68,7 @@ export const PIPELINE_PROMPT_IDS_V2 = {
 /** Read-Study canonicalize. Accepted on `canonicalize` only. */
 export const PIPELINE_PROMPT_IDS_V3 = {
   canonicalize: "hive-canonicalize/3",
+  write: "hive-write/3",
 } as const;
 
 /** Read-Study split. Accepted on `canonicalize` only. `hive-canonicalize/3` stays accepted until V6-4. */

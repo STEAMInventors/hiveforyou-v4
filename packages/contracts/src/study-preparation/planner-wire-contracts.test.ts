@@ -38,6 +38,9 @@ describe("planner tasks", () => {
     expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-canonicalize/3")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("write", "hive-canonicalize/3")).toBe(false);
     expect(plannerCompletionAcceptsPrompt("extract", "hive-canonicalize/3")).toBe(false);
+    expect(PIPELINE_PROMPT_IDS_V3.write).toBe("hive-write/3");
+    expect(plannerCompletionAcceptsPrompt("write", "hive-write/3")).toBe(true);
+    expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-write/3")).toBe(false);
     expect(PLANNER_MAX_OUTPUT_TOKENS.canonicalize).toBe(32000);
   });
 

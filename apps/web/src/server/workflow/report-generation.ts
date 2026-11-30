@@ -515,8 +515,9 @@ function writeCallsMetric(base: StageMetric, calls: readonly WriteCallRecord[]):
 }
 
 /**
- * One `hive-write/1` call (retry only on unusable JSON) for a `canonical-study-1` revision, then the
+ * One writer call (retry only on unusable JSON) for a `canonical-study-1` revision, then the
  * code-built `hive.study-view/1` is saved with its citation index, per-call metrics and drop counts.
+ * A pack write uses `hive-write/3` with the compiled voice. A write without a pack stays on `hive-write/1`.
  */
 async function processStudyViewReportRun(
   deps: ReportGenerationDeps,
@@ -541,7 +542,7 @@ async function processStudyViewReportRun(
       stage: "WRITE",
     });
     const usePack = pack != null && !pack.briefOnly;
-    const writePrompt = usePack && catalog.writeV2 ? catalog.writeV2 : catalog.write;
+    const writePrompt = usePack && catalog.writeV3 ? catalog.writeV3 : catalog.write;
     const baseMetric: StageMetric = {
       stage: "WRITING",
       attempt: claimed.attemptCount,
@@ -612,7 +613,12 @@ async function processStudyViewReportRun(
         ...(call.diagnosticReason ? { diagnosticReason: call.diagnosticReason } : {}),
       });
     }
-    metric = { ...writeCallsMetric(baseMetric, result.calls), completedAt: now().toISOString() };
+    metric = {
+      ...writeCallsMetric(baseMetric, result.calls),
+      promptId: result.prompt.id,
+      promptDigest: result.prompt.digest,
+      completedAt: now().toISOString(),
+    };
     if (!result.ok) {
       metric = { ...metric, outcome: "FAILED", errorCode: result.error.errorCode, retryable: result.error.retryable };
       throw reportError({
@@ -648,15 +654,16 @@ async function processStudyViewReportRun(
         writer_output: {
           schema: "hive.write-run/1",
           audience,
-          promptId: catalog.write.id,
-          promptDigest: catalog.write.digest,
+          promptId: result.prompt.id,
+          promptDigest: result.prompt.digest,
+          voice: result.voice,
           calls: result.calls,
           drops: result.drops,
           malformed: result.malformed,
           sources,
         },
         scenario_analysis: {},
-        writer_prompt_digest: catalog.write.digest,
+        writer_prompt_digest: result.prompt.digest,
         model_alias: metric.modelAliasRequested ?? null,
         resolved_model: lastOk?.resolvedModel ?? null,
       },

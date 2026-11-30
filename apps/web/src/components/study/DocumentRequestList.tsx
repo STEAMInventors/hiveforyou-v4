@@ -98,7 +98,10 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
       }),
     [component.courtRecordCount, component.intakePrompts, parts.items, parts.legacyLines],
   );
-  const summary = useMemo(() => headerLine(askNowCount, askLater.length), [askNowCount, askLater.length]);
+  const summary = useMemo(
+    () => (customer ? "" : headerLine(askNowCount, askLater.length)),
+    [askNowCount, askLater.length, customer],
+  );
 
   const toggle = useCallback((id: string) => {
     setSelected((prev) => {
@@ -162,7 +165,14 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
         </p>
       ) : null}
       {askNow.length > 0 ? (
-        <RequestGroup title="Ask now" items={askNow} listId={`${listId}-now`} interactive={interactive} selected={selected} onToggle={toggle} />
+        <CustomerAskList
+          customer={customer}
+          items={askNow}
+          listId={`${listId}-now`}
+          interactive={interactive}
+          selected={selected}
+          onToggle={toggle}
+        />
       ) : null}
       {askLater.length > 0 ? (
         <RequestGroup title="Later" items={askLater} listId={`${listId}-later`} interactive={false} selected={selected} onToggle={toggle} later />
@@ -170,7 +180,7 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
       {component.intakePrompts && component.intakePrompts.length > 0 ? (
         <section className="flex flex-col gap-2" aria-labelledby={`${listId}-intake`}>
           <h4 id={`${listId}-intake`} className="m-0 text-small font-semibold text-ink">
-            Worth collecting if you have them
+            {customer ? "If you have these" : "Worth collecting if you have them"}
           </h4>
           <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-body text-ink-2">
             {component.intakePrompts.map((prompt) => (
@@ -225,6 +235,75 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
   );
 }
 
+const CUSTOMER_ASK_CAP = 5;
+
+function customerAskItems(items: readonly DocumentRequestItem[]): DocumentRequestItem[] {
+  const marked = items.filter((item) => item.customerRequest === true);
+  return marked.length > 0 ? marked : [...items];
+}
+
+function CustomerAskList({
+  customer,
+  items,
+  listId,
+  interactive,
+  selected,
+  onToggle,
+}: {
+  customer: boolean;
+  items: readonly DocumentRequestItem[];
+  listId: string;
+  interactive: boolean;
+  selected: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+}) {
+  if (!customer) {
+    return (
+      <RequestGroup
+        title="Ask now"
+        items={items}
+        listId={listId}
+        interactive={interactive}
+        selected={selected}
+        onToggle={onToggle}
+      />
+    );
+  }
+  const listed = customerAskItems(items);
+  const first = listed.slice(0, CUSTOMER_ASK_CAP);
+  const rest = listed.slice(CUSTOMER_ASK_CAP);
+  return (
+    <>
+      <RequestGroup
+        title="Ask now"
+        items={first}
+        listId={listId}
+        interactive={interactive}
+        selected={selected}
+        onToggle={onToggle}
+        customer
+      />
+      {rest.length > 0 ? (
+        <details className="text-body text-ink" data-testid="more-you-can-ask-for">
+          <summary className="cursor-pointer text-small font-medium text-ink">More you can ask for</summary>
+          <div className="mt-2">
+            <RequestGroup
+              title="More you can ask for"
+              items={rest}
+              listId={`${listId}-more`}
+              interactive={interactive}
+              selected={selected}
+              onToggle={onToggle}
+              customer
+              hideHeading
+            />
+          </div>
+        </details>
+      ) : null}
+    </>
+  );
+}
+
 function RequestGroup({
   title,
   items,
@@ -233,6 +312,8 @@ function RequestGroup({
   selected,
   onToggle,
   later = false,
+  customer = false,
+  hideHeading = false,
 }: {
   title: string;
   items: readonly DocumentRequestItem[];
@@ -241,13 +322,17 @@ function RequestGroup({
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
   later?: boolean;
+  customer?: boolean;
+  hideHeading?: boolean;
 }) {
   return (
-    <section className="flex flex-col gap-2" aria-labelledby={listId}>
-      <h4 id={listId} className="m-0 flex items-center gap-2 text-small font-semibold text-ink">
-        <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-pill bg-coral" />
-        {title}
-      </h4>
+    <section className="flex flex-col gap-2" aria-labelledby={hideHeading ? undefined : listId}>
+      {hideHeading ? null : (
+        <h4 id={listId} className="m-0 flex items-center gap-2 text-small font-semibold text-ink">
+          <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-pill bg-coral" />
+          {title}
+        </h4>
+      )}
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {items.map((item) => (
           <li key={item.id} className="flex gap-3 rounded-input border border-line bg-paper p-3" data-row-id={item.id} data-kind={item.kind}>
@@ -263,7 +348,7 @@ function RequestGroup({
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className="font-medium text-ink">{item.title}</span>
               {item.nameLine ? <span className="text-small text-ink-3">{item.nameLine}</span> : null}
-              {!later ? (
+              {!later && !customer ? (
                 <>
                   <RequestWhy title={item.title} why={item.why} />
                   <BasisTag item={item} />
@@ -271,6 +356,10 @@ function RequestGroup({
                     <span className="text-small text-ink-3">Who has it: {capitalHolder(item.holder)}</span>
                   ) : null}
                 </>
+              ) : !later ? (
+                capitalHolder(item.holder) ? (
+                  <span className="text-small text-ink-3">Who has it: {capitalHolder(item.holder)}</span>
+                ) : null
               ) : (
                 <span className="text-body text-ink-2">
                   {item.when ? `Expected: ${item.when}` : showWhy(item.title, item.why) ? item.why : null}

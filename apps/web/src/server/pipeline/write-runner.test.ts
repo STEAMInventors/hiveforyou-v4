@@ -1,11 +1,13 @@
 import {
   CANONICAL_STUDY_SCHEMA,
   MIN_PLANNER_CALL_MS,
+  PACK_SCHEMA,
   PLANNER_CONTRACT_VERSION,
   PLANNER_TIMEOUT_MULTIPLIER,
   PLANNER_TIMEOUT_PADDING_MS,
   V5_CLIENT_TASK_TIMEOUT_MS,
   type CanonicalStudy,
+  type Pack,
   computePlannerCallTimeoutMs,
   defaultPipelineThroughput,
   estimateInputTokensFromUtf8Bytes,
@@ -13,6 +15,7 @@ import {
   expectedOutputTokens,
   invocationRemainingMs,
 } from "@hiveforyou/contracts";
+import { voiceSubjectName } from "@hiveforyou/contracts/writer-voice";
 import { describe, expect, it, vi } from "vitest";
 
 import * as logger from "@/server/observability/logger";
@@ -147,7 +150,9 @@ describe("writeStudyView", () => {
     expect(result.ok).toBe(true);
     const record = spy.mock.calls.map((call) => call[0]).find((item) => item.eventName === "pipeline.write.reading_grade");
     expect(record).toMatchObject({ audience: "customer", correlationId: CORRELATION_ID });
-    expect(String(record?.diagnosticField)).toMatch(/^before,1:-?\d+\.\d,avg:-?\d+\.\d,rewritten:\d+,kept:\d+$/);
+    expect(String(record?.diagnosticField)).toMatch(
+      /^before,1:-?\d+\.\d,avg:-?\d+\.\d,rewritten:\d+,kept:\d+,flagged:0,voiceRewritten:0,droppedFraming:0$/,
+    );
     expect(JSON.stringify(record)).not.toContain("The fee is stated");
     spy.mockRestore();
   });
@@ -265,5 +270,129 @@ describe("writeStudyView", () => {
     });
     expect(result).toMatchObject({ ok: false, error: { diagnosticReason: "model_output_truncated" } });
     expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("compiles the voice into both calls, drops bad framing, and rewrites a flagged sentence", async () => {
+    const name = voiceSubjectName({ firstName: null, audience: "customer" });
+    const reassurance = `Hello ${name}.`;
+    const prompt = {
+      task: "write" as const,
+      id: "hive-write/3",
+      digest: `sha256:${"a".repeat(64)}`,
+      systemPrompt: "Rules.\n{{READER_VOICE}}\nReturn JSON.",
+    };
+    const pack: Pack = {
+      schema: PACK_SCHEMA,
+      meta: {
+        pack: "example",
+        version: 1,
+        title: "Example",
+        description: "Example",
+        matches: { intent: [], documents: [] },
+        jurisdiction: "",
+        verified: "",
+        status: "",
+      },
+      briefOnly: false,
+      rules: [],
+      personas: [
+        {
+          audience: "customer",
+          who: "A reader",
+          situation: "Reading papers",
+          knows: "The papers",
+          doesNotKnow: "What is missing",
+          lookingFor: [],
+          decisions: "What to do next",
+          usefulWhen: "The papers are in",
+          leaveOut: "Nothing extra",
+          successTest: "The reader knows the next step",
+          voice: {
+            writerRole: "a guide writing to the reader",
+            address: "the reader and the person the papers name",
+            stance: "calm",
+            order: ["what is known"],
+            avoidWords: ["simply"],
+            preferPhrases: ["the papers show"],
+            reassurances: ["Hello {first name}."],
+            examples: [{ before: "It is notable.", after: "The papers list it." }],
+          },
+        },
+      ],
+      askThePerson: [],
+      checks: [],
+      standingQuestions: [],
+      chains: [],
+      computedValues: [],
+      referenceTables: [],
+      documentsUsuallyNeeded: [],
+      terms: [],
+      abbreviations: [],
+      generalNotes: [],
+      customerReport: {
+        title: "Example",
+        voice: "",
+        sections: [{ order: 1, heading: "Overview", blocks: [], narrative: null, questionIds: [], builtFromRaw: "" }],
+      },
+      professionalReport: null,
+      sources: [],
+    };
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(
+        success({
+          sections: [
+            {
+              heading: "Overview",
+              paragraphs: [
+                {
+                  sentences: [
+                    { text: reassurance, factIds: [], kind: "framing" },
+                    { text: "Not approved.", factIds: [], kind: "framing" },
+                    { text: "Please note the fee is stated.", factIds: ["F-aaaa0001-001"] },
+                  ],
+                },
+              ],
+            },
+          ],
+          blocks: ["documents"],
+        }),
+      )
+      .mockResolvedValueOnce(
+        success({
+          rewrite: {
+            sentences: [{ sectionHeading: "Overview", index: 1, text: "The fee is stated.", factIds: ["F-aaaa0001-001"] }],
+          },
+        }),
+      );
+    const result = await writeStudyView({
+      planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
+      canonicalStudy: study,
+      facts,
+      reportRole: "CUSTOMER",
+      audience: "Parent",
+      intent: "Understand the fee",
+      correlationId: CORRELATION_ID,
+      runId: RUN_ID,
+      prompt,
+      pack,
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    const first = JSON.parse((fetchFn.mock.calls[0]![1] as RequestInit).body as string) as { system_prompt: string; prompt_id: string };
+    const second = JSON.parse((fetchFn.mock.calls[1]![1] as RequestInit).body as string) as { system_prompt: string; prompt_id: string };
+    expect(first.prompt_id).toBe("hive-write/3");
+    expect(second.prompt_id).toBe("hive-write/3");
+    expect(first.system_prompt).toBe(second.system_prompt);
+    expect(first.system_prompt).toContain("## Voice");
+    expect(first.system_prompt).toContain(reassurance);
+    expect(first.system_prompt).not.toContain("{{READER_VOICE}}");
+    if (!result.ok) throw new Error("expected ok");
+    const texts = result.view.sections.flatMap((section) => section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)));
+    expect(texts).toEqual([reassurance, "The fee is stated."]);
+    expect(result.view.sections[0]?.paragraphs[0]?.sentences[0]?.kind).toBe("framing");
+    expect(result.voice).toEqual({ flagged: 1, rewritten: 1, droppedFraming: 1 });
+    expect(result.prompt.id).toBe("hive-write/3");
+    expect(result.prompt.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(result.prompt.digest).not.toBe(prompt.digest);
   });
 });

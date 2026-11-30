@@ -76,6 +76,7 @@ PIPELINE_PROMPT_IDS_V2: dict[str, str] = {
 # Read-Study. Accepted on canonicalize only. The output cap is 32000.
 PIPELINE_PROMPT_IDS_V3: dict[str, str] = {
     "canonicalize": "hive-canonicalize/3",
+    "write": "hive-write/3",
 }
 # Read-Study split. Accepted on canonicalize only. hive-canonicalize/3 stays until V6-4.
 READ_STUDY_PROMPT_IDS = frozenset({

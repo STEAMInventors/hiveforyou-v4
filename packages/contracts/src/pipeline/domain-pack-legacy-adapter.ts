@@ -87,6 +87,7 @@ export function legacyPackToEditableSource(pack: Pack, owner: PackOwner): Legacy
       audience:persona.audience,context:persona.situation,questionIds:ids,
       knows:persona.knows,doesNotKnow:persona.doesNotKnow,decisions:persona.decisions,
       usefulWhen:persona.usefulWhen,leaveOut:persona.leaveOut,successTest:persona.successTest,
+      ...(persona.voice ? { voice: persona.voice } : {}),
     });
   }
   for (const term of pack.terms) push({
@@ -364,6 +365,7 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           leaveOut: text(definition.leaveOut),
           successTest: text(definition.successTest),
           ...(objectives.length > 0 ? { objectives } : {}),
+          ...(definition.voice ? { voice: definition.voice } : {}),
         });
         break;
       }
@@ -438,6 +440,7 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           appliesWhen: textOrNull(definition.applicabilityDescription) ?? textOrNull(record.conditionDescription),
           gapKind: "REQUESTABLE_DOCUMENT",
           settlesCheckIds: definition.settlesCheckIds ?? [],
+          ...(definition.customerRequest === true ? { customerRequest: true } : {}),
         });
         break;
       }

@@ -272,11 +272,10 @@ export function buildAbbreviationRows(
   const haystack = abbreviationHaystack(facts, narrativeText);
   const matched = pack.abbreviations.filter((entry) => {
     const expansion = entry.expansion.trim();
-    if (entry.match === "expansion") {
-      return expansion !== "" && boundedPattern(expansion, "i").test(haystack);
-    }
+    const expansionHit = expansion !== "" && boundedPattern(expansion, "i").test(haystack);
+    if (entry.match === "expansion") return expansionHit;
     const forms = [entry.short, ...entry.alsoWritten].map((form) => form.trim()).filter((form) => form !== "");
-    return forms.some((form) => boundedPattern(form, "").test(haystack));
+    return forms.some((form) => boundedPattern(form, "").test(haystack)) || expansionHit;
   });
   matched.sort((a, b) => a.short.localeCompare(b.short, "en", { numeric: true, sensitivity: "base" }));
   return matched.map((entry) => ({

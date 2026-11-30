@@ -10,6 +10,8 @@ import { mayaIepFixture } from "./fixtures/maya-iep";
 import { MAYA_REVISION_1_ANCHOR_GAP, MAYA_REVISION_1_PROGRESS_GAP, mayaRevision1Fixture } from "./fixtures/maya-revision-1";
 import { noAnchorHouseholdFixture } from "./fixtures/no-anchor-household";
 import { studyDocumentMeta, studyDocumentRequestCount, studyStateCounts } from "./study-summary";
+import { DocumentRequestList } from "./DocumentRequestList";
+import { ShowSourcesProvider } from "./show-sources";
 import { StudyReport, titleFromIntent } from "./StudyReport";
 import { StudyView } from "./StudyView";
 
@@ -157,6 +159,71 @@ describe("StudyReport", () => {
       ["Employer pay summary", "Supporting", "Feb 27, 2026", "1"],
       ["Mortgage servicer letter", "Supporting", "Apr 2, 2026", "1"],
     ]);
+  });
+
+  it("starts customer sources off, keeps professional sources on, and parks chips on the paragraph", () => {
+    window.localStorage.clear();
+    renderReport("CUSTOMER");
+    const toggle = screen.getByTestId("show-sources") as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(screen.queryAllByTestId("source-chip")).toHaveLength(0);
+    fireEvent.click(toggle);
+    expect(window.localStorage.getItem("hiveforyou.report-sources.CUSTOMER")).toBe("on");
+    const paragraph = screen.getAllByTestId("report-paragraph")[0];
+    expect(paragraph).toBeTruthy();
+    expect(paragraph?.textContent).toContain("payment. It now");
+    expect(within(paragraph!).getAllByTestId("source-chip").length).toBeGreaterThan(0);
+    for (const sentence of within(paragraph!).getAllByTestId("study-sentence")) {
+      expect(within(sentence).queryByTestId("source-chip")).toBeNull();
+    }
+    cleanup();
+    window.localStorage.clear();
+    renderReport("PRO");
+    expect((screen.getByTestId("show-sources") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getAllByTestId("source-chip").length).toBeGreaterThan(0);
+  });
+
+  it("hides the customer counts line and keeps it on the professional report", () => {
+    renderReport("CUSTOMER");
+    expect(screen.getByTestId("document-request-list").textContent).not.toMatch(/to ask for|to expect later/);
+    cleanup();
+    renderReport("PRO");
+    expect(screen.getByTestId("document-request-list").textContent).toMatch(/to ask for/);
+  });
+
+  it("shows five customer requests, then More you can ask for, with no rule text", () => {
+    const items = [1, 2, 3, 4, 5, 6].map((n) => ({
+      id: `D${n}`,
+      kind: "REQUESTABLE_DOCUMENT" as const,
+      title: `Paper ${n}`,
+      why: `Rule text ${n}`,
+      holder: "The office",
+      holderType: "THIRD_PARTY" as const,
+      basis: { type: "USUALLY_EXPECTED" as const },
+      customerRequest: true,
+    }));
+    render(
+      <ShowSourcesProvider show={false}>
+        <DocumentRequestList
+          customer
+          sentenceChips={() => []}
+          component={{
+            name: "DocumentRequestList",
+            items,
+            courtRecordCount: 0,
+            intakePrompts: [{ id: "have-1", text: "A copy you already have" }],
+          }}
+        />
+      </ShowSourcesProvider>,
+    );
+    const list = screen.getByTestId("document-request-list");
+    expect(list.textContent).not.toMatch(/to ask for|Rule text|Usually part of a case/);
+    expect(screen.getByRole("heading", { name: "Ask now" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "If you have these" })).toBeTruthy();
+    const more = screen.getByTestId("more-you-can-ask-for");
+    expect(more.querySelector('[data-row-id="D6"]')).toBeTruthy();
+    expect(more.querySelector('[data-row-id="D1"]')).toBeNull();
+    expect(list.querySelector('[data-row-id="D1"]')?.textContent).toContain("Who has it: The office");
   });
 
   it("collapses the tables for Customer under one disclosure and keeps them expanded for Pro", () => {
@@ -353,7 +420,7 @@ describe("DocumentRequestList", () => {
       />,
     );
     expect(screen.getByTestId("document-request-list").getAttribute("data-fallback")).toBe("true");
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Include / })).toBeNull();
   });
 });
 

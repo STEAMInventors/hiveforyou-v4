@@ -145,6 +145,15 @@ describe("loadPromptCatalog", () => {
     expect(write.systemPrompt).toContain("spine_table");
     expect(write.systemPrompt).not.toMatch(/^## |^---$/m);
   });
+
+  it("loads hive-write/3 with a voice placeholder and the framing sentence kind", () => {
+    const { writeV3 } = loadPromptCatalog();
+    expect(writeV3).toMatchObject({ task: "write", id: "hive-write/3" });
+    expect(writeV3.systemPrompt).toContain("{{READER_VOICE}}");
+    expect(writeV3.systemPrompt).toContain('"kind": "framing"');
+    expect(writeV3.systemPrompt).toContain("Every sentence cites at least one fact id");
+    expect(writeV3.systemPrompt).toContain("Write as HiveForYou.");
+  });
 });
 
 describe("buildPromptCatalog", () => {
@@ -179,6 +188,7 @@ describe("buildPromptCatalog", () => {
       "hive-domain-investigation/HiveForYou-Domain-Investigation-v2.md": [planner("hive.domain-investigation/2"), "## Output", "Return tool results."].join(eol),
       "hive-write/HiveForYou-Write-v1.md": [planner("hive-write/1"), "## Output", "Return write JSON."].join(eol),
       "hive-write/HiveForYou-Write-v2.md": [planner("hive-write/2"), "## Output", "Return write JSON."].join(eol),
+      "hive-write/HiveForYou-Write-v3.md": [planner("hive-write/3"), "## Output", "Return write JSON."].join(eol),
     };
   };
 
