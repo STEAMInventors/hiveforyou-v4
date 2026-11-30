@@ -75,12 +75,26 @@ describe("signed-out front page", () => {
     loadExampleSnapshot.mockReturnValue({ status: "ready" });
     const { container } = render(await LandingPage());
 
-    expect(screen.getByRole("heading", { level: 1, name: FRONT_PAGE_COPY.heroTitle })).toBeTruthy();
+    const heroTitle = screen.getByRole("heading", { level: 1, name: FRONT_PAGE_COPY.heroTitle });
+    expect(heroTitle.className).toContain("text-[clamp(36px,5vw,60px)]");
+    expect(heroTitle.className).toContain("leading-[1.05]");
+    expect(heroTitle.className).toContain("tracking-[-0.025em]");
     const eyebrow = screen.getByText(
       (_content, element) =>
         element?.tagName === "P" && element.textContent === `${FRONT_PAGE_COPY.eyebrowLead}${FRONT_PAGE_COPY.eyebrowMark}`,
     );
+    expect(eyebrow.className).toContain("text-[17px]");
+    expect(eyebrow.className).toContain("text-ink-2");
     expect(eyebrow.querySelector("span")?.className).toContain("decoration-honey");
+    expect(eyebrow.querySelector("span")?.className).toContain("text-ink");
+    expect(eyebrow.compareDocumentPosition(heroTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const item of FRONT_PAGE_COPY.how) {
+      const mark = card(item.title).querySelector("svg");
+      expect(mark?.getAttribute("aria-hidden")).toBe("true");
+      expect(mark?.getAttribute("width")).toBe("22");
+      expect(mark?.parentElement?.className).toContain("h-[44px]");
+      expect(mark?.parentElement?.className).toContain("rounded-[12px]");
+    }
 
     const main = container.querySelector("main")!;
     const headings = within(main)
@@ -172,14 +186,23 @@ describe("signed-out front page", () => {
     await renderPage();
     const parent = screen.getByRole("tab", { name: HERO_PREVIEW.tabs[0].label });
     const professional = screen.getByRole("tab", { name: HERO_PREVIEW.tabs[1].label });
+    const panel = () => screen.getByRole("tabpanel");
     expect(parent.getAttribute("aria-selected")).toBe("true");
     expect(professional.getAttribute("aria-selected")).toBe("false");
+    expect(parent.getAttribute("aria-controls")).toBe("hero-preview-panel");
+    expect(professional.getAttribute("aria-controls")).toBe("hero-preview-panel");
+    expect(panel().id).toBe("hero-preview-panel");
+    expect(panel().getAttribute("aria-labelledby")).toBe(parent.id);
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
     expect(screen.getByText(HERO_PREVIEW.parent[0].label)).toBeTruthy();
     expect(screen.queryByText(HERO_PREVIEW.professional[0].label)).toBeNull();
 
     fireEvent.click(professional);
     expect(professional.getAttribute("aria-selected")).toBe("true");
     expect(parent.getAttribute("aria-selected")).toBe("false");
+    expect(panel().id).toBe("hero-preview-panel");
+    expect(panel().getAttribute("aria-labelledby")).toBe(professional.id);
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
     expect(screen.getByText(HERO_PREVIEW.professional[0].label)).toBeTruthy();
 
     fireEvent.keyDown(professional, { key: "ArrowRight" });

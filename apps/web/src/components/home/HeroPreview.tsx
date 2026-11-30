@@ -76,7 +76,7 @@ export function HeroPreview() {
               role="tab"
               id={`hero-preview-tab-${item.id}`}
               aria-selected={selected}
-              aria-controls={`hero-preview-panel-${item.id}`}
+              aria-controls="hero-preview-panel"
               tabIndex={selected ? 0 : -1}
               className={`inline-flex min-h-11 items-center rounded-pill border bg-transparent px-3 text-[14px] font-medium ${
                 selected ? "border-ink text-ink" : "border-line text-ink-2 hover:bg-mist"
@@ -99,7 +99,7 @@ export function HeroPreview() {
       </div>
       <div
         role="tabpanel"
-        id={`hero-preview-panel-${tab.id}`}
+        id="hero-preview-panel"
         aria-labelledby={`hero-preview-tab-${tab.id}`}
         className="mt-4 flex flex-col gap-4"
       >

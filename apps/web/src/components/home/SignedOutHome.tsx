@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
@@ -27,6 +28,78 @@ const BADGE_CLASS: Record<ResolvedHomeDomain["status"], string> = {
   ready: "bg-leaf-wash text-leaf-deep",
   coming: "bg-honey-wash text-honey-deep",
   any: "border border-line bg-paper text-ink",
+};
+
+function HowIcon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="h-[22px] w-[22px]"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const HOW_MARKS: Record<
+  (typeof FRONT_PAGE_COPY.how)[number]["title"],
+  { square: string; icon: ReactNode }
+> = {
+  "Reads every page": {
+    square: "bg-blue-wash text-blue-deep",
+    icon: (
+      <HowIcon>
+        <path d="M7 3h7l4 4v14H7z" />
+        <path d="M14 3v4h4" />
+        <path d="M10 12h5M10 16h5" />
+      </HowIcon>
+    ),
+  },
+  "Finds what's missing": {
+    square: "bg-coral-wash text-coral-deep",
+    icon: (
+      <HowIcon>
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4 4" />
+      </HowIcon>
+    ),
+  },
+  "Tells you what to ask": {
+    square: "bg-leaf-wash text-leaf-deep",
+    icon: (
+      <HowIcon>
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </HowIcon>
+    ),
+  },
+  "Shows where it came from": {
+    square: "bg-honey-wash text-honey-deep",
+    icon: (
+      <HowIcon>
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </HowIcon>
+    ),
+  },
+  "Shares it with your professional": {
+    square: "border border-line bg-mist text-ink",
+    icon: (
+      <HowIcon>
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3.8 19c.5-3 2.6-4.6 5.2-4.6s4.7 1.6 5.2 4.6" />
+        <circle cx="17" cy="9.2" r="2.3" />
+        <path d="M15.5 14.8c1.6.3 2.8 1.3 3.3 3.2" />
+      </HowIcon>
+    ),
+  },
 };
 
 function SetupPracticeButton() {
@@ -63,15 +136,15 @@ export function SignedOutHome({
           <section aria-labelledby="home-hero-title" className="bg-paper">
             <div className={`${HOME_WRAP} grid items-start gap-10 py-10 min-[1024px]:grid-cols-2 min-[1024px]:py-16`}>
               <div>
-                <p className="m-0 font-brand text-[clamp(32px,4.4vw,48px)] font-semibold leading-[1.12] tracking-[-0.03em] text-ink">
+                <p className="m-0 font-brand text-[17px] font-semibold text-ink-2">
                   {FRONT_PAGE_COPY.eyebrowLead}
-                  <span className="underline decoration-honey decoration-[3px] underline-offset-[6px]">
+                  <span className="text-ink underline decoration-honey decoration-[3px] underline-offset-[6px]">
                     {FRONT_PAGE_COPY.eyebrowMark}
                   </span>
                 </p>
                 <h1
                   id="home-hero-title"
-                  className="m-0 mt-4 font-brand text-[clamp(26px,3vw,36px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink"
+                  className="m-0 mt-2 font-brand text-[clamp(36px,5vw,60px)] font-semibold leading-[1.05] tracking-[-0.025em] text-ink"
                 >
                   {FRONT_PAGE_COPY.heroTitle}
                 </h1>
@@ -92,12 +165,20 @@ export function SignedOutHome({
                 {FRONT_PAGE_COPY.howTitle}
               </h2>
               <div className="mt-8 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
-                {FRONT_PAGE_COPY.how.map((card) => (
-                  <article key={card.title} className="rounded-[22px] bg-paper p-5">
-                    <h3 className={`${H3} text-ink`}>{card.title}</h3>
-                    <p className="m-0 mt-2 text-[15px] leading-[1.55] text-ink-2">{card.text}</p>
-                  </article>
-                ))}
+                {FRONT_PAGE_COPY.how.map((card) => {
+                  const mark = HOW_MARKS[card.title];
+                  return (
+                    <article key={card.title} className="rounded-[22px] bg-paper p-5">
+                      <div
+                        className={`inline-flex h-[44px] w-[44px] items-center justify-center rounded-[12px] ${mark.square}`}
+                      >
+                        {mark.icon}
+                      </div>
+                      <h3 className={`${H3} mt-3 text-ink`}>{card.title}</h3>
+                      <p className="m-0 mt-2 text-[15px] leading-[1.55] text-ink-2">{card.text}</p>
+                    </article>
+                  );
+                })}
               </div>
               <div className="mt-4 rounded-[22px] bg-paper px-5 py-5">
                 <p className="m-0 text-[15px] leading-[1.55] text-ink-2">
