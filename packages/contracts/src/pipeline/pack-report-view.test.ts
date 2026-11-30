@@ -84,7 +84,7 @@ describe("pack report view", () => {
           valueAsWritten: "0.02 mm",
           sourceDocumentId: "d1",
           pageNumber: 1,
-          quote: "tolerance 0.02 mm",
+          quote: "tolerance 0.02 mm WPM",
         },
       ],
       {},
@@ -100,6 +100,11 @@ describe("pack report view", () => {
     ]);
     const questions = view.packSections?.find((section) => section.order === 3);
     expect(questions?.blocks.some((block) => block.name === "questions" && block.rows.length > 0)).toBe(true);
+    expect(questions?.paragraphs).toEqual([]);
+    const words = view.packSections?.find((section) => section.heading === "Words used in these documents");
+    expect(words?.paragraphs).toEqual([]);
+    expect(words?.blocks.some((block) => block.name === "terms" && block.rows.length > 0)).toBe(true);
+    expect(view.packSections?.[0]?.paragraphs[0]?.sentences[0]?.text).toContain("tolerance value");
   });
 
   it("renders a narrative-only professional section with no template blocks", () => {
@@ -157,5 +162,156 @@ describe("pack report view", () => {
     expect(sections[0]!.heading).toBe("Points to raise");
     expect(sections[0]!.blocks).toHaveLength(0);
     expect(sections[0]!.paragraphs[0]!.sentences[0]!.text).toContain("evaluation timelines");
+  });
+
+  it("leaves the counts line off an empty customer narrative and on an empty professional narrative", () => {
+    const pack = loadPack();
+    const study = baseStudy();
+    study.checklist = [
+      { checkId: "T1", verdict: "NOT_ASSESSED", factIds: [], note: "" },
+      { checkId: "T2", verdict: "NOT_ASSESSED", factIds: [], note: "" },
+      { checkId: "S1", verdict: "NOT_APPLICABLE", factIds: [], note: "" },
+      { checkId: "S2", verdict: "NOT_APPLICABLE", factIds: [], note: "" },
+    ];
+    const input = {
+      pack,
+      study,
+      facts: [],
+      writeSections: [],
+      prebuilt: new Map(),
+    };
+    const customer = assemblePackReportSections({
+      ...input,
+      audience: "customer",
+      context: { pack, reportAudience: "customer" },
+    });
+    const customerText = JSON.stringify(customer.sections);
+    expect(customerText).not.toContain("checks not assessed");
+    expect(customerText).not.toContain("checks do not apply");
+    const professional = assemblePackReportSections({
+      ...input,
+      audience: "professional",
+      context: { pack, reportAudience: "professional" },
+    });
+    const professionalText = JSON.stringify(professional.sections);
+    expect(professionalText).toContain("checks not assessed");
+    expect(professionalText).toContain("checks do not apply");
+  });
+
+  it("drops writer sentences on a block-only section for both audiences", () => {
+    const pack = loadPack();
+    const facts = [
+      {
+        id: "F1",
+        subject: "Lot A",
+        attribute: "tolerance",
+        valueAsWritten: "0.02 mm",
+        sourceDocumentId: "d1",
+        pageNumber: 1,
+        quote: "tolerance 0.02 mm",
+      },
+    ];
+    for (const audience of ["customer", "professional"] as const) {
+      const heading = audience === "customer" ? "Words used in these documents" : "Checklist";
+      const assembled = assemblePackReportSections({
+        pack,
+        audience,
+        study: baseStudy(),
+        facts,
+        writeSections: [
+          {
+            heading,
+            paragraphs: [
+              {
+                sentences: [
+                  { text: "This sentence should not appear.", factIds: ["F1"] },
+                  { text: "Neither should this one.", factIds: ["F1"] },
+                ],
+              },
+            ],
+          },
+        ],
+        prebuilt: new Map(),
+        context: { pack, reportAudience: audience },
+      });
+      const section = assembled.sections.find((item) => item.heading === heading);
+      expect(section?.paragraphs.flatMap((paragraph) => paragraph.sentences) ?? [], audience).toEqual([]);
+    }
+  });
+
+  it("keeps one writer sentence before the questions and still dedupes and caps", () => {
+    for (const audience of ["customer", "professional"] as const) {
+      const pack = loadPack();
+      const report = audience === "customer" ? pack.customerReport : pack.professionalReport;
+      if (!report) throw new Error("report");
+      const questions = report.sections.find((section) => section.blocks.some((block) => block.name === "questions"));
+      const template = questions ?? {
+        order: 1,
+        heading: "Questions before you accept",
+        blocks: [{ name: "questions", args: [] }],
+        narrative: null,
+        questionIds: [],
+        builtFromRaw: "",
+      };
+      template.builtFromRaw = "narrative: one lead in. block questions";
+      template.narrative = template.builtFromRaw;
+      report.sections = [template];
+      const extras = Array.from({ length: 10 }, (_, index) => ({
+        id: `X${index}`,
+        group: "Extra",
+        check: `Professional point ${index} stays in the list`,
+        evidence: "record",
+        authority: "fixture",
+        question: `Customer point ${index} stays in the list?`,
+      }));
+      pack.checks = [...pack.checks, ...extras];
+      const ids = ["T1", "S1", ...extras.map((check) => check.id)];
+      const study = {
+        ...baseStudy(),
+        questionOrder: ids,
+        checklist: ids.map((checkId) => ({ checkId, verdict: "NOT_SHOWN" as const, factIds: [] as string[], note: "" })),
+      };
+      const lead = audience === "customer"
+        ? "Which units are missing from the log?"
+        : "Every serial in the manifest appears in the acceptance log?";
+      const assembled = assemblePackReportSections({
+        pack,
+        audience,
+        study,
+        facts: [
+          {
+            id: "F1",
+            subject: "Lot A",
+            attribute: "log",
+            valueAsWritten: "missing",
+            sourceDocumentId: "d1",
+            pageNumber: 1,
+            quote: "missing from the log",
+          },
+        ],
+        writeSections: [
+          {
+            heading: template.heading,
+            paragraphs: [
+              {
+                sentences: [
+                  { text: lead, factIds: ["F1"] },
+                  { text: "A second sentence should be dropped.", factIds: ["F1"] },
+                  { text: "A third sentence should be dropped.", factIds: ["F1"] },
+                ],
+              },
+            ],
+          },
+        ],
+        prebuilt: new Map(),
+        context: { pack, reportAudience: audience },
+      });
+      const section = assembled.sections.find((item) => item.heading === template.heading);
+      expect(section?.paragraphs.flatMap((paragraph) => paragraph.sentences).map((sentence) => sentence.text)).toEqual([lead]);
+      const rows = section?.blocks.find((block) => block.name === "questions")?.rows ?? [];
+      expect(rows.map((row) => row.statement)).not.toContain(lead.replace(/\?$/, ""));
+      expect(rows.length).toBeLessThanOrEqual(audience === "customer" ? 6 : 9);
+      expect(rows.length).toBeGreaterThan(0);
+    }
   });
 });

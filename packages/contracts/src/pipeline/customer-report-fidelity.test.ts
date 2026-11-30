@@ -168,9 +168,14 @@ describe("customer report fidelity", () => {
     const spine = blocks.find((block) => block.name === "spine_table");
     expect(spine?.rows.map((row) => row.statement)).toEqual(["Started November 12, 2024"]);
     expect(blocks.find((block) => block.name === "chains")?.rows).toEqual([]);
+    expect(customer.sections[0]?.paragraphs).toEqual([]);
     const questions = blocks.find((block) => block.name === "questions");
-    expect(questions?.rows.length).toBe(1);
-    expect(questions?.rows[0]?.values.length).toBeGreaterThan(0);
+    expect(questions?.rows.map((row) => row.statement)).toEqual([
+      "When did we approve testing, and can we have a copy?",
+      "Which units are missing from the log?",
+      "Which spec lines should I double-check before accepting?",
+    ]);
+    expect(questions?.rows[1]?.values.length).toBeGreaterThan(0);
 
     const professionalPack = {
       ...pack,

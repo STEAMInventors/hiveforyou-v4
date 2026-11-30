@@ -224,8 +224,10 @@ describe("pack 0.5.3", () => {
     expect(rows[0]?.status).toBe("Partly answered");
     expect(rows[0]?.kind?.endsWith(".")).toBe(true);
     expect(rows[0]?.kind).not.toContain("…");
-    const heading = pack.professionalReport?.sections.find((section) => section.blocks.some((block) => block.name === "gaps"))?.heading;
-    if (!heading) throw new Error("gaps section");
+    const gapsSection = pack.professionalReport?.sections.find((section) => section.blocks.some((block) => block.name === "gaps"));
+    if (!gapsSection) throw new Error("gaps section");
+    gapsSection.builtFromRaw = `narrative: name each record. ${gapsSection.builtFromRaw}`;
+    const heading = gapsSection.heading;
     const assembled = assemblePackReportSections({
       pack,
       audience: "professional",

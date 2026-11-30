@@ -15,7 +15,7 @@ import {
   buildUnansweredRows,
   redactCustomerPackBlockRows,
 } from "./pack-study-view";
-import { CUSTOMER_QUESTION_CAP, PROFESSIONAL_QUESTION_CAP } from "./pack-write";
+import { CUSTOMER_QUESTION_CAP, PROFESSIONAL_QUESTION_CAP, sectionAsksForNarrative } from "./pack-write";
 import type { StudyViewDocumentRequestList } from "./study-view-contracts";
 import type {
   StudyViewBlock,
@@ -260,8 +260,17 @@ function rowsForTemplateBlock(
   return { name: canonical, rows };
 }
 
-function sectionHasNarrativeInstruction(template: PackReportSection): boolean {
-  return /\bnarrative\b/i.test(template.narrative ?? "");
+function isQuestionsSection(template: PackReportSection): boolean {
+  return template.blocks.some((block) => block.name.trim().toLowerCase() === "questions");
+}
+
+function keepSentences(
+  paragraphs: StudyViewSection["paragraphs"],
+  count: number,
+): StudyViewSection["paragraphs"] {
+  const sentences = paragraphs.flatMap((paragraph) => paragraph.sentences);
+  if (sentences.length <= count) return paragraphs;
+  return [{ sentences: sentences.slice(0, count) }];
 }
 
 function rendersDocumentRequests(template: PackReportSection): boolean {
@@ -354,14 +363,19 @@ export function assemblePackReportSections(input: {
   for (const spec of [...template].sort((a, b) => a.order - b.order)) {
     const heading = normalizeHeading(spec.heading, firstName, subjectNoun);
     let paragraphs = narrativeForTemplate(spec, writeByHeading, firstName, subjectNoun);
-    if (rendersDocumentRequests(spec)) {
+    const asksForNarrative = sectionAsksForNarrative(spec);
+    if (!asksForNarrative) {
+      paragraphs = [];
+    } else if (isQuestionsSection(spec)) {
+      paragraphs = keepSentences(paragraphs, 1);
+    } else if (rendersDocumentRequests(spec)) {
       const sentences = paragraphs.flatMap((paragraph) => paragraph.sentences);
       if (sentences.length > 2) {
         drops.documentRequestSentencesDropped += sentences.length - 2;
         paragraphs = [{ sentences: sentences.slice(0, 2) }];
       }
     }
-    if (sectionHasNarrativeInstruction(spec) && !sectionHasNarrative(paragraphs)) {
+    if (asksForNarrative && input.audience !== "customer" && !sectionHasNarrative(paragraphs)) {
       paragraphs = [{ sentences: [{ text: emptySectionFallback(input.study), factIds: [], generated: true }] }];
     }
     const narrativeSentences = paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));

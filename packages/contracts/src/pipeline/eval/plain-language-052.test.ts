@@ -90,7 +90,7 @@ describe("pack 0.5.2 plain language", () => {
     expect(notice?.document.includes("(also called:")).toBe(false);
     const customer = documentRequestCardLines(notice, "customer", notice?.document ?? "");
     expect(customer.title).toBe(notice?.plainLabel);
-    expect(customer.nameLine).toBe(notice?.aliases?.[0] ? `Ask for it by name: ${notice.aliases[0]}` : undefined);
+    expect(customer.nameLine).toBe(notice?.document ? `Ask for it by name: ${notice.document}` : undefined);
     const professional = documentRequestCardLines(notice, "professional", notice?.document ?? "");
     expect(professional.title).toBe(notice?.document);
     expect(professional.nameLine).toBe(notice?.plainLabel);

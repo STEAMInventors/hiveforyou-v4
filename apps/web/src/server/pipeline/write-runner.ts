@@ -16,6 +16,7 @@ import {
   enforcePackWriteOrder,
   formatReadingGradeLog,
   offendingReadingSentences,
+  omitBlockOnlySections,
   omitUnmatchedAbbreviationSections,
   packNameSources,
   packWriteInput,
@@ -123,7 +124,9 @@ export function buildWritePayload(
 ) {
   const packAudience: PackAudience = reportRole === "CUSTOMER" ? "customer" : "professional";
   const written = pack && !pack.briefOnly ? packWriteInput(pack, packAudience, canonicalStudy) : null;
-  const report = written ? omitUnmatchedAbbreviationSections(written.report, pack!, facts) : null;
+  const report = written
+    ? omitBlockOnlySections(omitUnmatchedAbbreviationSections(written.report, pack!, facts))
+    : null;
   return {
     canonicalStudy,
     facts: facts.map((fact) => ({

@@ -91,6 +91,47 @@ const sentPayload = (fetchFn: ReturnType<typeof vi.fn>, call: number) =>
   JSON.parse((fetchFn.mock.calls[call]![1] as RequestInit).body as string) as { user_payload: Record<string, unknown>; task: string; prompt_id: string };
 
 describe("buildWritePayload", () => {
+  it("leaves block-only sections out of the writer payload for both audiences", () => {
+    const pack = {
+      schema: PACK_SCHEMA,
+      briefOnly: false,
+      personas: [],
+      abbreviations: [],
+      rules: [],
+      checks: [],
+      standingQuestions: [],
+      chains: [],
+      computedValues: [],
+      referenceTables: [],
+      documentsUsuallyNeeded: [],
+      terms: [],
+      generalNotes: [],
+      meta: { id: "widget-review", version: 2, title: "Widget", description: "" },
+      customerReport: {
+        title: "Customer",
+        voice: "",
+        sections: [
+          { order: 1, heading: "The short answer", blocks: [], narrative: "narrative: say what is in place", questionIds: [], builtFromRaw: "" },
+          { order: 2, heading: "Words to know", blocks: [{ name: "terms", args: [] }], narrative: "block terms", questionIds: [], builtFromRaw: "" },
+        ],
+      },
+      professionalReport: {
+        title: "Professional",
+        voice: "",
+        sections: [
+          { order: 1, heading: "The main points", blocks: [], narrative: "narrative: the finding", questionIds: [], builtFromRaw: "" },
+          { order: 2, heading: "Abbreviations", blocks: [{ name: "abbreviations", args: [] }], narrative: "block abbreviations", questionIds: [], builtFromRaw: "" },
+        ],
+      },
+    } as Pack;
+    const customer = buildWritePayload(study, facts, "CUSTOMER", "A parent", "Understand the file", pack);
+    const professional = buildWritePayload(study, facts, "PRO", "A colleague", "Review the file", pack);
+    const headings = (payload: ReturnType<typeof buildWritePayload>) =>
+      ((payload.report as { sections?: { heading: string }[] } | null)?.sections ?? []).map((section) => section.heading);
+    expect(headings(customer)).toEqual(["The short answer"]);
+    expect(headings(professional)).toEqual(["The main points"]);
+  });
+
   it("sends canonical study and compact fact snippets without source document ids in facts", () => {
     const payload = buildWritePayload(study, facts, "CUSTOMER", "  A parent ", "  Understand fees ");
     expect(payload.reportRole).toBe("CUSTOMER");

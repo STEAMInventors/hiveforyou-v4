@@ -1,8 +1,18 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-11-30): V6-4b report shape.** Sources switch, paragraph chips, customer document list, and pack 0.5.5. No live model run. No migration.
+> **Active ticket (2026-11-30): V6-4c parent report polish.** No counts line for parents, block-only sections, questions as a list, document labels on customer cards, and pack 0.5.6. No live model run. No migration.
 
-## Active ticket — V6-4b report shape
+## Active ticket — V6-4c parent report polish
+
+**Objective:** The parent report drops the counts line, the pasted plan wording in the help section, questions run together, repeated definitions, and the short form used in place of a document's name. Pack `iep-us-federal` 0.5.6 is published the same way as 0.5.5.
+
+**What landed:** An empty customer narrative section shows its blocks, or is left out when it has none. The professional report still shows the counts line. A section whose template does not contain "narrative" is left out of the writer payload, and any sentences returned under that heading are dropped, for both audiences. A questions section keeps at most one writer sentence and renders the pack questions as a numbered list. Customer cards say "Ask for it by name" with the document label. Edition 0.5.6 uses the ticket's quick-version template, a narrative-only help section, and the added avoid-words and prefer-phrases. The professional sections are unchanged from 0.5.5.
+
+**Left as written, above grade 8:** prefer-phrase "reading help from a special education teacher" (9.1). Avoid-words consecutive (32.0), present-level baseline (13.1), oral-reading-fluency (9.2), report periods (8.8), specialized reading instruction (17.0), and main educational need (13.1). The two new templates score 6.1 and 7.2.
+
+**Verification (2026-11-30):** No live model. No migration. `npm run typecheck` passed. `npm run lint` — 0 errors, 39 warnings. `npx vitest run --pool=forks` in `packages/contracts` — 115 files passed, 3 failed; 964 passed, 3 failed. One failure was the markdown customer section list, updated for block-only sections and re-run (1 passed). The other two were 5000 ms timeouts; re-run alone they passed (9 tests across the three files). `$env:NODE_OPTIONS='--max-old-space-size=8192'; npm test -w apps/web` — 221 files passed, 1 skipped, 10 failed; 1369 tests passed, 3 skipped, 10 failed. Nine of those were load timeouts. Re-run alone, `read-study` (8), `investigation-rebuild` (18), and `investigation-window-runner` (2) passed. `pack-guided-rebuild`, `investigation-window-acceptance`, and `investigation-resource-authorization` passed in a smaller batch. The remaining assertion failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. `npm run build` in `apps/web` passed. `assert-packs-traced` listed editions `v0.5.0` through `v0.5.6` on every pack route.
+
+## Parked — V6-4b report shape
 
 **Objective:** The customer report starts with sources off. The professional report starts with sources on. The choice is remembered, and print follows it. Source chips sit on the paragraph and use the short name. The customer report drops the counts line and the unanswered block. The customer document list is the pack's customer requests, five at a time, with "More you can ask for" and "If you have these", and no rule text. Short forms also match their expansion. Pack `iep-us-federal` 0.5.5 is published the same way as 0.5.4.
 

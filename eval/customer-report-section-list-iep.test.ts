@@ -138,7 +138,18 @@ describe("special-ed-l001 customer report sections", () => {
     console.log("Customer report sections (special-ed-l001):\n" + withCounts.map((h) => `  ${h}`).join("\n"));
     console.log(`packSectionsOmitted: ${drops.packSectionsOmitted}`);
 
-    expect(headings.length).toBe(9);
-    expect(drops.packSectionsOmitted).toBe(0);
+    expect(headings).toEqual([
+      "1. The short answer",
+      "2. What the school decided",
+      "3. What Maya will get",
+      "5. Questions to ask before you sign",
+      "6. What to ask the school for",
+      "7. What signing means",
+      "8. What happens next",
+    ]);
+    expect(drops.packSectionsOmitted).toBe(2);
+    const questions = view.packSections?.find((section) => section.heading === "Questions to ask before you sign");
+    expect(questions?.paragraphs).toEqual([]);
+    expect(questions?.blocks.some((block) => block.name === "questions" && block.rows.length > 0)).toBe(true);
   });
 });
