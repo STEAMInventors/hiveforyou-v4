@@ -12,7 +12,7 @@ export function FrontStartButton({ label }: { label: string }) {
         const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
         window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
         document
-          .querySelector<HTMLInputElement>('[data-front-start] input:not([type="file"])')
+          .querySelector<HTMLElement>('[data-front-start] textarea, [data-front-start] input:not([type="file"])')
           ?.focus({ preventScroll: true });
       }}
     >

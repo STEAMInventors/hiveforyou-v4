@@ -21,7 +21,7 @@ describe("white page background", () => {
 
   it("uses a mist page behind paper cards in the hive workspace", () => {
     const workspace = readFileSync(path.join(__dirname, "workspace/WorkspaceShell.tsx"), "utf8");
-    const landing = readFileSync(path.join(__dirname, "../app/page.tsx"), "utf8");
+    const landing = readFileSync(path.join(__dirname, "home/SignedOutHome.tsx"), "utf8");
     const newClient = readFileSync(path.join(__dirname, "hives/NewClientHiveForm.tsx"), "utf8");
     expect(workspace).toContain("hv-main flex min-w-0 flex-1 flex-col bg-mist");
     expect(landing).toContain("bg-paper");

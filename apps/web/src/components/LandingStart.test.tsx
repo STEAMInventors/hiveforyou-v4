@@ -16,7 +16,16 @@ vi.mock("@/lib/supabase-browser", () => ({
   createBrowserSupabaseClient: () => ({ auth: { signInWithOAuth: vi.fn() } }),
 }));
 
+import { FrontSignInProvider } from "./home/FrontSignInProvider";
 import { LandingStart } from "./LandingStart";
+
+function renderStart() {
+  return render(
+    <FrontSignInProvider>
+      <LandingStart />
+    </FrontSignInProvider>,
+  );
+}
 
 afterEach(() => {
   cleanup();
@@ -26,7 +35,7 @@ afterEach(() => {
 
 describe("LandingStart", () => {
   it("renders the composer for everyone and no email field", () => {
-    render(<LandingStart />);
+    renderStart();
     expect(screen.getByLabelText("Describe your situation")).toBeTruthy();
     expect(screen.queryByLabelText("Your work email")).toBeNull();
     expect(screen.queryByRole("group", { name: "Who is this for" })).toBeNull();
@@ -34,7 +43,7 @@ describe("LandingStart", () => {
   });
 
   it("opens the sign-in panel on Enter and keeps the draft when the panel closes", async () => {
-    render(<LandingStart />);
+    renderStart();
     const input = screen.getByLabelText("Describe your situation");
     const file = new File(["%PDF"], "notice.pdf", { type: "application/pdf" });
     const landingPicker = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -55,7 +64,7 @@ describe("LandingStart", () => {
   });
 
   it("opens the same panel from the clients line, with one sign-in wording", () => {
-    render(<LandingStart />);
+    renderStart();
     fireEvent.click(screen.getByRole("button", { name: "Setting this up for clients?" }));
     const panel = screen.getByTestId("sign-in-panel");
     expect(panel.textContent).toContain("Continue with Google");

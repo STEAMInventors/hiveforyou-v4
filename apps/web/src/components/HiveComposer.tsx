@@ -25,6 +25,8 @@ export type HiveComposerProps = {
   /** The intent is already saved with the Hive and can no longer change. */
   intentLocked?: boolean;
   presentation?: "default" | "landing";
+  /** Landing page only. The signed-in composer keeps its own placeholder. */
+  placeholder?: string;
   onIntentTextChange: (value: string) => void;
   onAudienceChange?: (value: string) => void;
   onAddFiles: (files: File[]) => void;
@@ -42,6 +44,7 @@ export function HiveComposer({
   busy = false,
   intentLocked = false,
   presentation = "default",
+  placeholder = "Describe your situation, then add whatever documents you have",
   onIntentTextChange,
   onAudienceChange,
   onAddFiles,
@@ -95,7 +98,7 @@ export function HiveComposer({
               aria-invalid={intentError ? true : undefined}
               aria-describedby={describedBy || undefined}
               className="min-h-[96px] w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-0 focus-visible:outline-none"
-              placeholder="Describe your situation, then add whatever documents you have"
+              placeholder={placeholder}
               onChange={(event) => onIntentTextChange(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
