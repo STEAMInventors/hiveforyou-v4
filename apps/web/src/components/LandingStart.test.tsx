@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { COMPOSER_EXAMPLE_INTERVAL_MS, FRONT_PAGE_COPY } from "@/content/front-page";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -31,6 +33,7 @@ afterEach(() => {
   cleanup();
   saveGuestDraft.mockReset();
   saveGuestDraft.mockResolvedValue(undefined);
+  vi.useRealTimers();
 });
 
 describe("LandingStart", () => {
@@ -61,6 +64,30 @@ describe("LandingStart", () => {
     expect((screen.getByLabelText("Describe your situation") as HTMLTextAreaElement).value).toContain(
       "Reconcile vendor statements",
     );
+  });
+
+  it("does not submit the example when the box is empty", () => {
+    renderStart();
+    const input = screen.getByLabelText("Describe your situation") as HTMLTextAreaElement;
+    expect(input.value).toBe("");
+    expect(input.placeholder.startsWith("e.g. ")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(screen.getByText("Describe what you're trying to get done.")).toBeTruthy();
+    expect(screen.queryByTestId("sign-in-panel")).toBeNull();
+    expect(input.value).toBe("");
+  });
+
+  it("does not rotate the example after a try chip is picked", () => {
+    vi.useFakeTimers();
+    renderStart();
+    const input = screen.getByLabelText("Describe your situation") as HTMLTextAreaElement;
+    const before = input.placeholder;
+    fireEvent.click(screen.getByRole("button", { name: FRONT_PAGE_COPY.tryPrompts[0]!.label }));
+    act(() => {
+      vi.advanceTimersByTime(COMPOSER_EXAMPLE_INTERVAL_MS * 2);
+    });
+    expect(input.value).toBe(FRONT_PAGE_COPY.tryPrompts[0]!.text);
+    expect(input.placeholder).toBe(before);
   });
 
   it("opens the same panel from the clients line, with one sign-in wording", () => {

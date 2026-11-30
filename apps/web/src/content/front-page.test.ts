@@ -2,6 +2,7 @@ import { readingGrade } from "@hiveforyou/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
+  COMPOSER_EXAMPLES,
   FRONT_PAGE_COPY,
   HERO_PREVIEW,
   HOME_DOMAINS,
@@ -69,6 +70,13 @@ function bodyStrings(value: unknown, into: string[] = []): string[] {
 }
 
 describe("reading grade", () => {
+  it("scores each composer example at grade 8 or below", () => {
+    const over = COMPOSER_EXAMPLES.map((text) => ({ text, grade: readingGrade(text) })).filter(
+      (item) => item.grade > 8,
+    );
+    expect(over).toEqual([]);
+  });
+
   it("scores parent-facing body copy at grade 8 or below", () => {
     const texts = [
       ...bodyStrings(FRONT_PAGE_COPY),

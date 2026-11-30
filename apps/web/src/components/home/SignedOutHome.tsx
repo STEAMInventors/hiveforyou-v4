@@ -134,28 +134,36 @@ export function SignedOutHome({
         </SignedOutHeader>
         <main className="flex flex-1 flex-col">
           <section aria-labelledby="home-hero-title" className="bg-paper">
-            <div className={`${HOME_WRAP} grid items-start gap-10 py-10 min-[1024px]:grid-cols-2 min-[1024px]:py-16`}>
-              <div>
-                <p className="m-0 font-brand text-[17px] font-semibold text-ink-2">
-                  {FRONT_PAGE_COPY.eyebrowLead}
-                  <span className="text-ink underline decoration-honey decoration-[3px] underline-offset-[6px]">
-                    {FRONT_PAGE_COPY.eyebrowMark}
-                  </span>
-                </p>
-                <h1
-                  id="home-hero-title"
-                  className="m-0 mt-2 font-brand text-[clamp(36px,5vw,60px)] font-semibold leading-[1.05] tracking-[-0.025em] text-ink"
-                >
-                  {FRONT_PAGE_COPY.heroTitle}
-                </h1>
-                <p className="m-0 mt-3 max-w-[520px] text-[17px] leading-[1.55] text-ink-2">{FRONT_PAGE_COPY.heroLede}</p>
-                <LandingStart />
-                <p className="m-0 mt-4 flex items-start gap-2 text-[14px] leading-[1.45] text-ink-2">
-                  <LockIcon className="mt-0.5 h-4 w-4 text-leaf" />
-                  <span>{FRONT_PAGE_COPY.trust}</span>
-                </p>
+            <div className="mx-auto w-full max-w-[760px] px-4 pb-10 pt-10 text-center min-[1024px]:px-8 min-[1024px]:pt-16">
+              <p className="m-0 text-center font-brand text-[17px] font-semibold text-ink-2">
+                {FRONT_PAGE_COPY.eyebrowLead}
+                <span className="text-ink underline decoration-honey decoration-[3px] underline-offset-[6px]">
+                  {FRONT_PAGE_COPY.eyebrowMark}
+                </span>
+              </p>
+              <h1
+                id="home-hero-title"
+                className="m-0 mt-2 text-center font-brand text-[clamp(36px,5vw,60px)] font-semibold leading-[1.05] tracking-[-0.025em] text-ink"
+              >
+                {FRONT_PAGE_COPY.heroTitle}
+              </h1>
+              <p className="m-0 mt-3 text-center text-[17px] leading-[1.55] text-ink-2">{FRONT_PAGE_COPY.heroLede}</p>
+              <LandingStart />
+              <p className="m-0 mt-4 text-center text-[14px] leading-[1.45] text-ink-2">
+                <LockIcon className="mr-2 inline-block h-4 w-4 align-[-2px] text-leaf" />
+                {FRONT_PAGE_COPY.trust}
+              </p>
+            </div>
+          </section>
+
+          <section aria-labelledby="home-return-title" className="bg-paper">
+            <div className="mx-auto w-full max-w-[760px] px-4 pb-16 text-center min-[1024px]:px-8 min-[1024px]:pb-20">
+              <h2 id="home-return-title" className="m-0 font-brand text-[15px] font-semibold text-ink-2">
+                {FRONT_PAGE_COPY.returnTitle}
+              </h2>
+              <div className="mt-4 text-left">
+                <HeroPreview />
               </div>
-              <HeroPreview />
             </div>
           </section>
 

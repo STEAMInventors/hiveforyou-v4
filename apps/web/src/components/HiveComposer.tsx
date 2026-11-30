@@ -1,7 +1,7 @@
 "use client";
 
 import { INTENT_AUDIENCE_MAX_LENGTH, INTENT_TEXT_MAX_LENGTH } from "@hiveforyou/contracts";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { CreateHiveFailure } from "@/components/hives/create-hive-flow";
 import { PRIMARY_BUTTON_CLASS } from "@/components/button-classes";
@@ -10,6 +10,95 @@ import {
   MAX_FILES_PER_BATCH,
   type SelectedSourceFile,
 } from "@/components/hives/source-file-upload";
+import { COMPOSER_EXAMPLE_INTERVAL_MS, COMPOSER_EXAMPLES, FRONT_PAGE_COPY } from "@/content/front-page";
+
+const EXAMPLE_FADE_MS = 300;
+
+function exampleAt(index: number): string {
+  return COMPOSER_EXAMPLES[index] ?? COMPOSER_EXAMPLES[0];
+}
+
+/** Rotates the landing example. The server and the first client render stay on index 0. */
+function useLandingExample(active: boolean, paused: boolean) {
+  const [index, setIndex] = useState(0);
+  const [overlayIndex, setOverlayIndex] = useState(0);
+  const [fading, setFading] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const indexRef = useRef(0);
+  const reducedRef = useRef(false);
+  reducedRef.current = reduced;
+
+  useEffect(() => {
+    if (!active) return;
+    const next = Math.floor(Math.random() * COMPOSER_EXAMPLES.length);
+    indexRef.current = next;
+    setIndex(next);
+    setOverlayIndex(next);
+  }, [active]);
+
+  useEffect(() => {
+    if (!active || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = () => setReduced(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [active]);
+
+  useEffect(() => {
+    if (!active || paused) {
+      setFading(false);
+      setOverlayIndex(indexRef.current);
+      return;
+    }
+    let interval = 0;
+    let fadeTimer = 0;
+
+    const advance = () => {
+      if (document.hidden) return;
+      const next = (indexRef.current + 1) % COMPOSER_EXAMPLES.length;
+      indexRef.current = next;
+      setIndex(next);
+      if (reducedRef.current) {
+        setOverlayIndex(next);
+        setFading(false);
+        return;
+      }
+      setFading(true);
+      window.clearTimeout(fadeTimer);
+      fadeTimer = window.setTimeout(() => {
+        setOverlayIndex(next);
+        setFading(false);
+      }, EXAMPLE_FADE_MS);
+    };
+
+    const arm = () => {
+      window.clearInterval(interval);
+      if (document.hidden) return;
+      interval = window.setInterval(advance, COMPOSER_EXAMPLE_INTERVAL_MS);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        window.clearInterval(interval);
+        window.clearTimeout(fadeTimer);
+        setFading(false);
+      } else {
+        arm();
+      }
+    };
+
+    arm();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(fadeTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [active, paused]);
+
+  return { index, overlayIndex, fading, reduced };
+}
 
 const COUNTER_THRESHOLD = INTENT_TEXT_MAX_LENGTH - 200;
 
@@ -25,8 +114,6 @@ export type HiveComposerProps = {
   /** The intent is already saved with the Hive and can no longer change. */
   intentLocked?: boolean;
   presentation?: "default" | "landing";
-  /** Landing page only. The signed-in composer keeps its own placeholder. */
-  placeholder?: string;
   onIntentTextChange: (value: string) => void;
   onAudienceChange?: (value: string) => void;
   onAddFiles: (files: File[]) => void;
@@ -44,7 +131,6 @@ export function HiveComposer({
   busy = false,
   intentLocked = false,
   presentation = "default",
-  placeholder = "Describe your situation, then add whatever documents you have",
   onIntentTextChange,
   onAudienceChange,
   onAddFiles,
@@ -57,6 +143,9 @@ export function HiveComposer({
   const intentErrorId = useId();
   const filesErrorId = useId();
   const [dragActive, setDragActive] = useState(false);
+  const [exampleFocused, setExampleFocused] = useState(false);
+  const examplePaused = exampleFocused || intentText.length > 0;
+  const example = useLandingExample(presentation === "landing", examplePaused);
   const canAddFiles = !busy && files.length < MAX_FILES_PER_BATCH;
   const invalid = Boolean(intentError || filesError);
 
@@ -84,37 +173,87 @@ export function HiveComposer({
           }
         }}
       >
-        <div className={`ring-brand w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : ""}`} data-front-start>
-          <div className="flex flex-col gap-2 rounded-[14px] bg-paper py-3 pl-[18px] pr-1.5">
-            <label htmlFor={inputId} className="sr-only">
-              Describe your situation
-            </label>
-            <textarea
-              id={inputId}
-              rows={4}
-              required
-              value={intentText}
-              maxLength={INTENT_TEXT_MAX_LENGTH}
-              aria-invalid={intentError ? true : undefined}
-              aria-describedby={describedBy || undefined}
-              className="min-h-[96px] w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-0 focus-visible:outline-none"
-              placeholder={placeholder}
-              onChange={(event) => onIntentTextChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-            />
-            <div className="flex justify-end">
+        <div
+          className={`ring-brand w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : "ring-brand-on"}`}
+          data-front-start
+          onDragOver={(event) => {
+            if (!canAddFiles) return;
+            event.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setDragActive(false);
+            }
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragActive(false);
+            const dropped = Array.from(event.dataTransfer.files);
+            if (canAddFiles && dropped.length > 0) {
+              onAddFiles(dropped);
+            }
+          }}
+        >
+          <div
+            className={`flex flex-col gap-2 rounded-[14px] py-3 ${dragActive ? "bg-blue-wash" : "bg-paper"}`}
+          >
+            <div className="relative px-[18px]">
+              <label htmlFor={inputId} className="sr-only">
+                Describe your situation
+              </label>
+              <textarea
+                id={inputId}
+                rows={5}
+                required
+                value={intentText}
+                maxLength={INTENT_TEXT_MAX_LENGTH}
+                aria-invalid={intentError ? true : undefined}
+                aria-describedby={describedBy || undefined}
+                className={`min-h-[120px] w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink focus:outline-none focus:ring-0 focus-visible:outline-none ${
+                  examplePaused ? "placeholder:text-ink-3" : "placeholder:text-transparent"
+                }`}
+                placeholder={`e.g. ${exampleAt(example.index)}`}
+                onFocus={() => setExampleFocused(true)}
+                onBlur={() => setExampleFocused(false)}
+                onChange={(event) => onIntentTextChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
+              />
+              {examplePaused ? null : (
+                <div
+                  aria-hidden
+                  data-example-overlay
+                  className={`pointer-events-none absolute inset-y-0 left-[18px] right-[18px] overflow-hidden whitespace-pre-wrap break-words text-[16px] leading-[1.5] text-ink-3 ${
+                    example.reduced ? "" : "example-fade"
+                  } ${example.fading ? "opacity-0" : "opacity-100"}`}
+                >
+                  {`e.g. ${exampleAt(example.overlayIndex)}`}
+                </div>
+              )}
+            </div>
+            {files.length > 0 ? (
+              <div className="px-[18px]">
+                <SelectedFileChips files={files} onRemove={onRemoveFile} busy={busy} />
+              </div>
+            ) : null}
+            <div className="flex items-center justify-between gap-2 pl-1.5 pr-1.5">
+              <AddFilesButton
+                variant="icon"
+                label={FRONT_PAGE_COPY.addDocuments}
+                disabled={!canAddFiles}
+                onAdd={onAddFiles}
+              />
               <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
                 Start
               </button>
             </div>
           </div>
         </div>
-        <SelectedFileChips files={files} onRemove={onRemoveFile} busy={busy} />
         {intentError ? (
           <p id={intentErrorId} className="m-0 text-center text-[14px] text-coral-deep" role="alert">
             {intentError}

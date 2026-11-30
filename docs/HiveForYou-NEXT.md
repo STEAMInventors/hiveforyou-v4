@@ -1,8 +1,16 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-11-29): V6-3c Home page.** Signed-out home, Privacy, and Terms. No live model run. No migration.
+> **Active ticket (2026-11-29): V6-3d Centred hero.** Front page only. No live model run. No migration.
 
-## Active ticket — V6-3c Home page
+## Active ticket — V6-3d Centred hero
+
+**Objective:** The signed-out front page is one centred column: the question, a large composer, and nothing competing. The composer shows a different example request every 35 seconds. Adding documents is a + button inside the composer. Maya's example sits below the composer. The four-colour ring stays on.
+
+**What landed:** The hero is one column, max 760px. Order is the "Got paperwork? Hive it." line, "What are you working on?", the lede, the composer, centred Try chips, the clients link, and the trust line. "What you get back" follows on the same white background, with the unchanged preview. The landing composer keeps Start on the right and a round + on the left. That + uses the same file input as Add documents. Chosen files sit inside the box. Dragging a file over the box washes it blue. `ring-brand-on` keeps the four-colour ring visible and the grey border transparent; a refused intent still uses the coral ring. The signed-in composer (`presentation="default"`) is unchanged. The six example requests are in `apps/web/src/content/front-page.ts`. The placeholder starts at index 0 on the server and a random index after mount. It fades to the next example every 35 seconds, pauses while the box is focused or has text, pauses after a Try chip, pauses while the tab is hidden, and skips the fade when motion is reduced. An empty Start still shows the existing validation message. The examples scored 3.2, 4.4, 3.3, 2.3, 4.5, and 1.3, all grade 8 or below, so none were rewritten.
+
+**Verification (2026-11-29):** No live model. No migration. `npm run typecheck` passed. `npm run lint` — 0 errors, 39 warnings. `$env:NODE_OPTIONS='--max-old-space-size=8192'; npm test -w apps/web` — 226 files passed, 1 skipped, 3 failed; 1368 tests passed, 1 skipped, 3 failed. `domain-mapping-investigation-schedule.test.ts` is the same failure as on main. `investigation-window-runner.test.ts` and `wording-to-review.test.ts` timed out at 5000 ms inside the full suite; run alone they passed (5 tests). The front page was opened at 1440px and 390px. No horizontal overflow at 390px.
+
+## Parked — V6-3c Home page
 
 **Objective:** Replace the signed-out front page with the approved home page, and replace the stub Privacy and Terms pages. Remove the Chapter 7 example from the front page.
 

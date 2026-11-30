@@ -143,6 +143,19 @@ export const HERO_PREVIEW = {
   ] satisfies readonly HeroPreviewPoint[],
 } as const;
 
+/** How long each example request stays in the landing composer before the next one. */
+export const COMPOSER_EXAMPLE_INTERVAL_MS = 35_000;
+
+/** Example requests. The landing composer shows one at a time. None of these is submitted. */
+export const COMPOSER_EXAMPLES = [
+  "My son's IEP meeting is next Tuesday. I want to know if his speech services are written down the way the law says, and what to ask.",
+  "We're thinking about filing Chapter 7 bankruptcy. Here are my pay stubs and bank statements. What's missing before we see a lawyer?",
+  "My mom needs nursing home care and we're applying for Medicaid. What does the state want from us, and what haven't we sent yet?",
+  "My landlord sent a notice about my lease. What does it mean, and what are my options?",
+  "My insurance denied my daughter's therapy. Why did they say no, and how do I appeal?",
+  "I got a hospital bill that looks too high. What am I being charged for, and what should I ask?",
+] as const;
+
 export const FRONT_PAGE_COPY = {
   signIn: "Sign in",
   navDomains: "What you can hive",
@@ -151,7 +164,7 @@ export const FRONT_PAGE_COPY = {
   eyebrowMark: "Hive it.",
   heroTitle: "What are you working on?",
   heroLede: "Add your paperwork. Get plain answers, what's missing, and what to ask.",
-  composerPlaceholder: "e.g. My son's IEP meeting is next week and I don't understand the new plan.",
+  returnTitle: "What you get back",
   tryLabel: "Try:",
   tryPrompts: [
     { label: "Review my child's IEP", text: "I want to review my child's IEP before the meeting." },
