@@ -2849,7 +2849,7 @@
       "label": "ED",
       "abbreviation": "ED",
       "expansion": "Emotional disturbance",
-      "meaning": "A special education category for feelings or behavior that make school hard.",
+      "meaning": "A category for feelings or behavior that make school hard.",
       "alsoWritten": [
         "EBD"
       ],
@@ -3126,7 +3126,7 @@
       "id": "term:eligibility",
       "kind": "term",
       "label": "Eligibility",
-      "meaning": "The team's decision on whether your child qualifies for special education."
+      "meaning": "The team's decision about whether your child can get this kind of help at school."
     },
     {
       "id": "term:grade-equivalent",
@@ -3180,13 +3180,13 @@
       "id": "term:push-in",
       "kind": "term",
       "label": "Push-in",
-      "meaning": "Help given inside the general classroom."
+      "meaning": "Help your child gets inside their usual class."
     },
     {
       "id": "term:related-services",
       "kind": "term",
       "label": "Related services",
-      "meaning": "Extra help such as speech therapy, occupational therapy (help with hand skills and daily tasks), or counseling."
+      "meaning": "Extra help besides teaching, like speech therapy, help with hand skills, or counseling."
     },
     {
       "id": "term:service-minutes",
@@ -5229,7 +5229,7 @@
       "customerRequest": {
         "mode": "ask",
         "priority": 1,
-        "why": "The school has to explain each decision in writing, including anything it said no to."
+        "why": "The school has to explain each decision in writing. That includes anything it said no to."
       }
     },
     {

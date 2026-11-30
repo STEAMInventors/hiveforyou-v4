@@ -84,49 +84,35 @@ describe("pack 0.5.5", () => {
     expect(labels).toEqual(sorted);
   });
 
-  it("keeps term meanings and short-form meanings at grade 8 or below, except the ticket sentences that score higher", () => {
-    const keptOverGrade = new Map<string, string>([
-      ["Related services", "Extra help such as speech therapy, occupational therapy (help with hand skills and daily tasks), or counseling."],
-      ["Push-in", "Help given inside the general classroom."],
-      ["Eligibility", "The team's decision on whether your child qualifies for special education."],
-      ["ED", "A special education category for feelings or behavior that make school hard."],
-      ["prior-written-notice why", "The school has to explain each decision in writing, including anything it said no to."],
+  it("keeps term meanings, short-form meanings, and document whys at grade 8 or below", () => {
+    const written = new Map<string, string>([
+      ["Related services", "Extra help besides teaching, like speech therapy, help with hand skills, or counseling."],
+      ["Push-in", "Help your child gets inside their usual class."],
+      ["Eligibility", "The team's decision about whether your child can get this kind of help at school."],
+      ["ED", "A category for feelings or behavior that make school hard."],
+      ["prior-written-notice why", "The school has to explain each decision in writing. That includes anything it said no to."],
     ]);
-    const over: string[] = [];
     for (const term of pack.terms) {
-      const grade = readingGrade(term.plainMeaning);
-      if (grade > 8) over.push(term.term);
-      else expect(grade, term.term).toBeLessThanOrEqual(8);
+      expect(readingGrade(term.plainMeaning), term.term).toBeLessThanOrEqual(8);
     }
     for (const row of pack.abbreviations) {
-      const grade = readingGrade(row.meaning);
-      if (grade > 8) over.push(row.short);
-      else expect(grade, row.short).toBeLessThanOrEqual(8);
+      expect(readingGrade(row.meaning), row.short).toBeLessThanOrEqual(8);
     }
     const documents = source.definitions.filter((row): row is Extract<PackDefinition, { kind: "document" }> => row.kind === "document");
     const notice = documents.find((document) => document.id === "document:prior-written-notice-for-evaluation-eligibility-and-placement");
     for (const document of documents) {
       const why = document.customerRequest?.why;
       if (!why) continue;
-      if (readingGrade(why) > 8) over.push(`${document.id} why`);
+      expect(readingGrade(why), `${document.id} why`).toBeLessThanOrEqual(8);
     }
     const customer = pack.personas.find((row) => row.audience === "customer");
     for (const line of customer?.voice?.reassurances ?? []) {
       expect(readingGrade(line.replace(/\{first name\}/g, "Maya")), line).toBeLessThanOrEqual(8);
     }
-    expect(over.sort()).toEqual(
-      [
-        "ED",
-        "Eligibility",
-        "Push-in",
-        "Related services",
-        "document:prior-written-notice-for-evaluation-eligibility-and-placement why",
-      ].sort(),
-    );
-    expect(notice?.customerRequest?.why).toBe(keptOverGrade.get("prior-written-notice why"));
-    expect(pack.terms.find((term) => term.term === "Related services")?.plainMeaning).toBe(keptOverGrade.get("Related services"));
-    expect(pack.terms.find((term) => term.term === "Push-in")?.plainMeaning).toBe(keptOverGrade.get("Push-in"));
-    expect(pack.terms.find((term) => term.term === "Eligibility")?.plainMeaning).toBe(keptOverGrade.get("Eligibility"));
-    expect(pack.abbreviations.find((row) => row.short === "ED")?.meaning).toBe(keptOverGrade.get("ED"));
+    expect(notice?.customerRequest?.why).toBe(written.get("prior-written-notice why"));
+    expect(pack.terms.find((term) => term.term === "Related services")?.plainMeaning).toBe(written.get("Related services"));
+    expect(pack.terms.find((term) => term.term === "Push-in")?.plainMeaning).toBe(written.get("Push-in"));
+    expect(pack.terms.find((term) => term.term === "Eligibility")?.plainMeaning).toBe(written.get("Eligibility"));
+    expect(pack.abbreviations.find((row) => row.short === "ED")?.meaning).toBe(written.get("ED"));
   });
 });

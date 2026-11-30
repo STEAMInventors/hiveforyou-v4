@@ -6,6 +6,12 @@ The customer and professional personas use the voices written in the ticket. The
 
 Plain terms removed, because the short-form rows already cover them: extended school year, least restrictive environment, prior written notice. The authority register now points those links at `term:abbr-esy`, `term:abbr-lre`, and `term:abbr-pwn`.
 
-Meanings set as written: present levels, pull-out, standard score, and the ED short form. Related services is the 0.5.4 sentence again. Thirteen plain terms were added: annual goal, baseline, mastery, probe, accuracy, modification, push-in, eligibility, consent, procedural safeguards, grade equivalent, age equivalent, and service minutes. Words to know follow alphabetical label order.
+Meanings set as written: present levels, pull-out, and standard score. Thirteen plain terms were added: annual goal, baseline, mastery, probe, accuracy, modification, push-in, eligibility, consent, procedural safeguards, grade equivalent, age equivalent, and service minutes. Words to know follow alphabetical label order.
 
-Five of those written sentences score above grade 8. They were not shortened: the prior-written-notice why (8.4), Push-in (8.4), Eligibility (10.2), ED (10.7), and Related services (11.2).
+Five sentences that scored above grade 8 were replaced. Each new sentence scores at grade 8 or below:
+
+- prior-written-notice why (4.5): The school has to explain each decision in writing. That includes anything it said no to.
+- Push-in (2.3): Help your child gets inside their usual class.
+- Eligibility (5.2): The team's decision about whether your child can get this kind of help at school.
+- ED (7.2): A category for feelings or behavior that make school hard.
+- Related services (7.6): Extra help besides teaching, like speech therapy, help with hand skills, or counseling.
