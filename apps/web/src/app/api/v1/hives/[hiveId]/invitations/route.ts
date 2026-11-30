@@ -6,6 +6,7 @@ import { CORRELATION_HEADER } from "@/server/observability/correlation";
 import { withApiRoute } from "@/server/observability/with-api-route";
 import { generateInviteToken } from "@/server/hives/invite-token";
 import { sendInvitationEmail } from "@/server/hives/send-invitation-email";
+import { entitlement } from "@/server/entitlements/entitlement";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 type RouteContext = { params: Promise<{ hiveId: string }> };
@@ -111,6 +112,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     }
 
     const role = roleRaw as HiveInvitationRole;
+    await entitlement({ id: auth.userId }, role === "client" ? "client_invite" : "team_seat");
     const { token, tokenHash } = generateInviteToken();
 
     const { data, error } = await auth.client.rpc("create_invitation", {

@@ -2,6 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { ensureSelfProfile } from "@/lib/auth/ensure-self-profile";
+import { NAME_PENDING_COOKIE, NAME_SUGGESTION_COOKIE } from "@/lib/auth/call-name";
+import { OPENING_COOKIE } from "@/lib/auth/opening-hive";
 import { resolvePostSignInPath } from "@/lib/auth/post-sign-in";
 import { getPublicSupabaseConfig } from "@/lib/supabase-config";
 import { logAuthFailure, logAuthInfo } from "@/server/auth/action-support";
@@ -28,10 +31,11 @@ function safeProviderCode(value: string | null): string | undefined {
   return sanitizeDiagnostic(normalized) === normalized ? normalized : undefined;
 }
 
-function failureRedirect(appOrigin: string, next: string, errorCode: string): URL {
+function failureRedirect(appOrigin: string, next: string, errorCode: string, provider?: string | null): URL {
   const destination = new URL("/sign-in", appOrigin);
   destination.searchParams.set("error", errorCode);
   destination.searchParams.set("next", next);
+  if (provider) destination.searchParams.set("provider", provider);
   return destination;
 }
 
@@ -47,12 +51,14 @@ export async function GET(request: Request) {
   const safeOtpType = safeEmailOtpType(otpTypeParam);
   const nextParam = requestUrl.searchParams.get("next");
   const next = safeNextPath(nextParam, "/hives");
+  const startClients = requestUrl.searchParams.get("start") === "clients";
+  const oauthProvider = requestUrl.searchParams.get("oauth");
   const providerCode =
     safeProviderCode(requestUrl.searchParams.get("error_code")) ??
     safeProviderCode(requestUrl.searchParams.get("error"));
 
   const sendFailure = (errorCode: string) => {
-    const destination = failureRedirect(appOrigin, next, errorCode);
+    const destination = failureRedirect(appOrigin, next, errorCode, oauthProvider);
     const redirect = NextResponse.redirect(destination);
     redirect.headers.set(CORRELATION_HEADER, correlationId);
     return redirect;
@@ -62,6 +68,11 @@ export async function GET(request: Request) {
   const hasTokenHash = Boolean(tokenHash && safeOtpType);
 
   if (!hasPkceCode && !hasTokenHash) {
+    if (providerCode === "access_denied" || providerCode === "user_cancelled") {
+      const mapped = classifyAuthError({ code: providerCode, status: 400 }, "callback");
+      logAuthFailure("authCallback", correlationId, mapped);
+      return sendFailure("provider_cancelled");
+    }
     if (providerCode === "otp_expired") {
       logAuthFailure("authCallback", correlationId, {
         kind: "link_expired",
@@ -155,8 +166,34 @@ export async function GET(request: Request) {
 
   logAuthInfo("authCallback", correlationId, "session_exchanged", Date.now() - started);
 
-  const destination = await resolvePostSignInPath(supabase, next);
+  if (oauthProvider) {
+    const { data: userData } = await supabase.auth.getUser();
+    const address = userData.user?.email?.trim() ?? "";
+    if (!address) {
+      await supabase.auth.signOut();
+      return sendFailure("provider_email_missing");
+    }
+  }
+
+  let createdProfile: { suggestion: string } | null = null;
+  if (!startClients) {
+    const ensured = await ensureSelfProfile(supabase);
+    if (ensured.status === "created") createdProfile = { suggestion: ensured.suggestion };
+  }
+
+  const destination = await resolvePostSignInPath(supabase, next, { startClients });
   response = NextResponse.redirect(new URL(destination, appOrigin));
+  response.cookies.set(OPENING_COOKIE, "1", { path: "/", maxAge: 120, sameSite: "lax" });
+  if (createdProfile) {
+    response.cookies.set(NAME_PENDING_COOKIE, "1", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+    if (createdProfile.suggestion) {
+      response.cookies.set(NAME_SUGGESTION_COOKIE, encodeURIComponent(createdProfile.suggestion), {
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+        sameSite: "lax",
+      });
+    }
+  }
   response.headers.set(CORRELATION_HEADER, correlationId);
   return response;
 }

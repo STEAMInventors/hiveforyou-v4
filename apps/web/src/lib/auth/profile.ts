@@ -8,6 +8,8 @@ export type UserProfile = {
   displayName: string | null;
   createdAt: string;
   updatedAt: string;
+  lastOpenedHiveId: string | null;
+  lastOpenedAt: string | null;
 };
 
 function isStartingView(value: unknown): value is StartingView {
@@ -31,12 +33,19 @@ export function parseUserProfile(data: unknown): UserProfile | null {
     typeof row.displayName === "string" && row.displayName.trim()
       ? row.displayName.trim()
       : null;
+  const lastOpenedHiveId =
+    typeof row.lastOpenedHiveId === "string" && row.lastOpenedHiveId.trim()
+      ? row.lastOpenedHiveId.trim()
+      : null;
+  const lastOpenedAt = typeof row.lastOpenedAt === "string" && row.lastOpenedAt.trim() ? row.lastOpenedAt : null;
   return {
     userId: row.userId,
     startingView: row.startingView,
     displayName,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    lastOpenedHiveId,
+    lastOpenedAt,
   };
 }
 

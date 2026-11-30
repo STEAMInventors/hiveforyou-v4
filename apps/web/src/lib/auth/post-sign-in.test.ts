@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { resolvePostSignInPath } from "./post-sign-in";
 
 describe("resolvePostSignInPath", () => {
-  it("sends new users to welcome and returning users to next", async () => {
+  it("keeps next for a person with no profile and for a returning person", async () => {
     const supabase = {
       rpc: vi
         .fn()
@@ -19,18 +19,16 @@ describe("resolvePostSignInPath", () => {
         }),
     };
 
-    await expect(resolvePostSignInPath(supabase as never, "/hives?create=1")).resolves.toBe(
-      "/welcome?next=%2Fhives%3Fcreate%3D1",
-    );
+    await expect(resolvePostSignInPath(supabase as never, "/hives?create=1")).resolves.toBe("/hives?create=1");
     await expect(resolvePostSignInPath(supabase as never, "/hives")).resolves.toBe("/hives");
   });
 
-  it("preserves next on the welcome path for new users", async () => {
+  it("sends the clients path to setup until the profile is for clients", async () => {
     const supabase = {
       rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
     };
-    await expect(resolvePostSignInPath(supabase as never, "/hives/x")).resolves.toBe(
-      "/welcome?next=%2Fhives%2Fx",
+    await expect(resolvePostSignInPath(supabase as never, "/hives", { startClients: true })).resolves.toBe(
+      "/setup?next=%2Fhives",
     );
   });
 

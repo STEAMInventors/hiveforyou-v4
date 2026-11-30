@@ -542,6 +542,20 @@
     background-color: var(--paper);
     box-shadow: 0 0 0 32px var(--paper);
   }
+
+  .hive-opening-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-outfit), sans-serif;
+  }
 }
 
 @page {

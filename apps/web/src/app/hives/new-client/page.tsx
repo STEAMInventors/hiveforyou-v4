@@ -18,7 +18,7 @@ export default async function NewClientHivePage({ searchParams }: NewClientPageP
   }
   const { profile } = await fetchMyProfile(auth.client);
   if (!profile) {
-    redirect("/welcome?next=%2Fhives%2Fnew-client");
+    redirect("/setup?next=%2Fhives%2Fnew-client");
   }
 
   const params = await searchParams;

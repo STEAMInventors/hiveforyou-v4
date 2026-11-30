@@ -8,6 +8,7 @@ describe("middleware", () => {
     expect(isProtectedPath("/hives")).toBe(true);
     expect(isProtectedPath("/hives/123/documents")).toBe(true);
     expect(isProtectedPath("/welcome")).toBe(true);
+    expect(isProtectedPath("/setup")).toBe(true);
     expect(isProtectedPath("/")).toBe(false);
     expect(isProtectedPath("/sign-in")).toBe(false);
     expect(isProtectedPath("/login")).toBe(false);

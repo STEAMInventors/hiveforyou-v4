@@ -13,6 +13,8 @@ export const AUTH_LINK_ERROR_CODES = [
   "link_unavailable",
   "link_rate_limited",
   "otp_expired",
+  "provider_cancelled",
+  "provider_email_missing",
 ] as const;
 
 export type AuthLinkErrorCode = (typeof AUTH_LINK_ERROR_CODES)[number];
@@ -21,7 +23,10 @@ export function isAuthLinkErrorCode(value: string | null | undefined): value is 
   return AUTH_LINK_ERROR_CODES.includes(value as AuthLinkErrorCode);
 }
 
-export function authLinkErrorMessage(code: string | null | undefined): string | null {
+export function authLinkErrorMessage(
+  code: string | null | undefined,
+  provider?: string | null,
+): string | null {
   if (!isAuthLinkErrorCode(code)) {
     return null;
   }
@@ -37,5 +42,11 @@ export function authLinkErrorMessage(code: string | null | undefined): string | 
       return "We couldn't verify that link because the account service is unavailable. Try again in a few minutes.";
     case "link_rate_limited":
       return "Too many attempts to open that link. Wait a few minutes and try again.";
+    case "provider_cancelled":
+      return "Sign-in was cancelled. You can try again.";
+    case "provider_email_missing": {
+      const name = provider === "google" ? "Google" : provider === "azure" || provider === "microsoft" ? "Microsoft" : "that provider";
+      return `We couldn't get an email address from ${name}. Use your email instead.`;
+    }
   }
 }

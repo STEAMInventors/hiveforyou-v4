@@ -249,7 +249,7 @@ export async function runCreateHiveFlow(
   }
 
   const registered = Array.from(states.values()).filter((state) => state === "registered").length;
-  if (allSettled && registered > 0) {
+  if (input.files.length === 0 || (allSettled && registered > 0)) {
     return { ok: true, hive };
   }
   return {

@@ -3,7 +3,9 @@
 import type { Hive } from "@hiveforyou/contracts";
 import { useCallback, useEffect, useId, useState } from "react";
 
+import { CallNameField } from "@/components/account/CallNameField";
 import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/button-classes";
+import { readBrowserNamePending } from "@/lib/auth/call-name";
 
 type PersonRow = {
   userId?: string;
@@ -79,6 +81,7 @@ export function HiveBoardPeople({
   const [email, setEmail] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askName, setAskName] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<{ userId: string; label: string } | null>(null);
   const nameId = useId();
   const emailId = useId();
@@ -122,6 +125,10 @@ export function HiveBoardPeople({
   };
 
   const sendInvite = async () => {
+    if (readBrowserNamePending()) {
+      setAskName(true);
+      return;
+    }
     const trimmedName = name.trim();
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedName || !trimmedEmail.includes("@")) {
@@ -374,6 +381,16 @@ export function HiveBoardPeople({
               <p className="mt-2 text-small text-coral-deep" role="alert">
                 {err}
               </p>
+            ) : null}
+            {askName ? (
+              <div className="mt-4">
+                <CallNameField
+                  onSaved={() => {
+                    setAskName(false);
+                    void sendInvite();
+                  }}
+                />
+              </div>
             ) : null}
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" className={PRIMARY_BUTTON_CLASS} disabled={busy} onClick={() => void sendInvite()}>

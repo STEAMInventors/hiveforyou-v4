@@ -10,12 +10,28 @@ type SignInCodeInputProps = {
   id: string;
   error?: string | null;
   name?: string;
+  /** Called once when all six digits are present (type or paste). */
+  onComplete?: (code: string) => void;
 };
 
 /** Six digit boxes. Typing advances; paste fills from the focused box. */
-export function SignInCodeInput({ id, error, name = "token" }: SignInCodeInputProps) {
+export function SignInCodeInput({ id, error, name = "token", onComplete }: SignInCodeInputProps) {
   const [digits, setDigits] = useState<string[]>(() => Array.from({ length: LENGTH }, () => ""));
   const refs = useRef<Array<HTMLInputElement | null>>([]);
+  const onCompleteRef = useRef(onComplete);
+  const submittedCode = useRef("");
+  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    const code = digits.join("");
+    if (code.length < LENGTH) {
+      submittedCode.current = "";
+      return;
+    }
+    if (submittedCode.current === code) return;
+    submittedCode.current = code;
+    onCompleteRef.current?.(code);
+  }, [digits]);
 
   useEffect(() => {
     if (error) refs.current[0]?.focus();

@@ -17,6 +17,7 @@ const PACK_TRACE_GLOBS = [
   "../../packs/archive/*.md",
   "../../packs/drafts/*/v*/**/*",
   "../../packs/published/**/*",
+  "../../packs/examples/**/*",
 ] as const;
 
 const nextConfig: NextConfig = {

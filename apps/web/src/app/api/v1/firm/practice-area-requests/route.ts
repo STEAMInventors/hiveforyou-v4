@@ -9,6 +9,7 @@ import { mapFirmRpcError } from "@/server/firm/map-firm-rpc-error";
 import { CORRELATION_HEADER } from "@/server/observability/correlation";
 import { emitStructuredEvent } from "@/server/observability/logger";
 import { withApiRoute, readJsonBody } from "@/server/observability/with-api-route";
+import { entitlement } from "@/server/entitlements/entitlement";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 const BODY_MAX = 2000;
@@ -41,6 +42,8 @@ export async function POST(request: NextRequest): Promise<Response> {
         diagnosticReason: "invalid_idempotency_key",
       });
     }
+
+    await entitlement({ id: auth.userId }, "custom_pack");
 
     const raw = await readJsonBody(req, correlationId);
     const record = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;

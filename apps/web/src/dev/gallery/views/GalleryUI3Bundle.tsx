@@ -9,7 +9,9 @@ import { HiveMarkGraphic } from "@/components/HiveMarkGraphic";
 import { LandingStart } from "@/components/LandingStart";
 import { SignedOutBar } from "@/components/SignedOutBar";
 import { PRIMARY_BUTTON_CLASS, QUIET_LINK_CLASS, SIGNED_OUT_SIGN_IN_CLASS } from "@/components/button-classes";
+import { ProfessionalSetupForm } from "@/components/auth/ProfessionalSetupForm";
 import { SignInFlow } from "@/components/auth/SignInFlow";
+import { ExampleHive } from "@/components/examples/ExampleHive";
 import { SignInCodeInput } from "@/components/auth/SignInCodeInput";
 import { SIGN_IN_CODE_TTL_MINUTES } from "@/components/auth/SignInFlow";
 import { SignInHeading, SignInShell } from "@/components/auth/SignInShell";
@@ -121,7 +123,13 @@ function GalleryHivesShell({
   );
 }
 
-function LandingPageSections({ example }: { example?: ReactNode }) {
+function LandingPageSections({
+  example,
+  initialPanel = "closed",
+}: {
+  example?: ReactNode;
+  initialPanel?: "closed" | "email" | "code";
+}) {
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <SignedOutBar>
@@ -143,7 +151,7 @@ function LandingPageSections({ example }: { example?: ReactNode }) {
           </h1>
           <p className="m-0 mt-4 max-w-[560px] text-[17px] leading-[1.55] text-ink-2">{FRONT_PAGE_COPY.heroLede}</p>
           <Suspense fallback={null}>
-            <LandingStart />
+            <LandingStart initialPanel={initialPanel} />
           </Suspense>
         </section>
 
@@ -318,6 +326,36 @@ export function GalleryFrontSelf() {
 export function GalleryFrontExample2() {
   useGalleryTitle("front-example-2");
   return <LandingPageSections example={<FrontExample example={FRONT_EXAMPLE} initialSelectedIndex={2} />} />;
+}
+
+export function GalleryFrontPanel() {
+  useGalleryTitle("front-panel");
+  return <LandingPageSections initialPanel="email" />;
+}
+
+export function GalleryFrontPanelCode() {
+  useGalleryTitle("front-panel-code");
+  return <LandingPageSections initialPanel="code" />;
+}
+
+export function GalleryProfessionalSetup() {
+  useGalleryTitle("professional-setup");
+  return (
+    <div className="min-h-dvh bg-paper px-4 py-12">
+      <div className="mx-auto w-full max-w-[560px]">
+        <ProfessionalSetupForm
+          defaultName="Maya"
+          practiceAreaOptions={[{ packId: "area-one", label: "Area one", description: "A practice area." }]}
+          editions={[{ packId: "area-one", example: "sample-pack", practiceAreas: ["area-one"] }]}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function GalleryExampleHive() {
+  useGalleryTitle("example-hive");
+  return <ExampleHive packId="sample-pack" title="Example" pages={[]} />;
 }
 
 export function GallerySignInEmail() {

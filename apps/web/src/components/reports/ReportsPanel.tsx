@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { A2uiView } from "@/components/a2ui/A2uiView";
+import { checkEntitlementAction } from "@/server/entitlements/entitlement-action";
 import { COMPACT_PRIMARY_BUTTON_CLASS, COMPACT_SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read-progress";
 import { ProgressElapsed } from "@/components/hives/progress-elapsed";
@@ -140,7 +141,9 @@ export function ReportsPanel({
   }
 
   const printReport = () => {
-    window.print();
+    void checkEntitlementAction("export_pdf").finally(() => {
+      window.print();
+    });
   };
 
   const runActive = !!run && isActiveReportRunStatus(run.status);

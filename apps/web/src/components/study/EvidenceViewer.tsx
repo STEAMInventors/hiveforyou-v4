@@ -138,8 +138,16 @@ export function EvidenceViewerOpenOverride({
   return <EvidenceViewerContext.Provider value={value}>{children}</EvidenceViewerContext.Provider>;
 }
 
+export type SnapshotPage = {
+  text?: string | null;
+  src?: string | null;
+  mimeType?: string | null;
+};
+
 type EvidenceViewerProviderProps = {
   hiveId: string;
+  /** When set, page chips open these pages and never call the hive APIs. */
+  snapshotPages?: ReadonlyMap<string, SnapshotPage>;
   labels: ReadonlyMap<string, string>;
   chipLabels?: ReadonlyMap<string, string>;
   pageCountFor?: (sourceDocumentId: string) => number | undefined;
@@ -234,6 +242,7 @@ export function EvidenceViewerProvider({
   coverageGaps = [],
   clientFirstName = null,
   staffOnFirmHive = false,
+  snapshotPages,
   children,
 }: EvidenceViewerProviderProps) {
   const router = useRouter();
@@ -430,6 +439,18 @@ export function EvidenceViewerProvider({
 
   useEffect(() => {
     if (!chip || unreadableProblem) return;
+    const snapshot = snapshotPages?.get(chipMapKey(chip.sourceDocumentId, pageNumber));
+    if (snapshotPages) {
+      setLoadError(snapshot ? null : "That page isn't in this example.");
+      setLoadErrorCorrelationId(null);
+      setSignedUrl(snapshot?.src ?? null);
+      setPageText(snapshot?.text ?? null);
+      setPageMime(snapshot?.mimeType ?? null);
+      setVaultMime(null);
+      setHighlightStatus(null);
+      setNeighborPageText(null);
+      return;
+    }
     let cancelled = false;
     (async () => {
       setLoadError(null);
@@ -519,7 +540,7 @@ export function EvidenceViewerProvider({
     return () => {
       cancelled = true;
     };
-  }, [chip, hiveId, pageNumber, totalPages, unreadableProblem, reloadNonce]);
+  }, [chip, hiveId, pageNumber, totalPages, unreadableProblem, reloadNonce, snapshotPages]);
 
   const highlightStatusLine = useMemo(() => {
     if (!highlightStatus) return null;
