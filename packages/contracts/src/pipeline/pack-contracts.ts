@@ -178,6 +178,36 @@ export type PackReportSection = {
   paragraphStyle?: PackReportParagraphStyle;
   /** Omitted means this section may not contain general advice. */
   allowsGeneral?: boolean;
+  /** Pack definition ids a judgment in this section may rest on. Omitted means no judgments. */
+  judgmentBasis?: string[];
+  /** Topics the questions block would have rendered. Present only when the template names a question menu. */
+  questionMenu?: readonly { readonly id: string; readonly text: string }[];
+};
+
+export type PackBasisKind = "calculation" | "check" | "chain" | "note" | "referenceTable";
+
+/** Label and description of a definition a judgment may cite. */
+export type PackBasisLabel = {
+  id: string;
+  kind: PackBasisKind;
+  label: string;
+  description: string;
+};
+
+export type PackJudgmentLabel = {
+  name: string;
+  min?: number;
+  max?: number;
+  words: string[];
+};
+
+/** A pack rule that picks the words a judgment may use from calculation results. */
+export type PackJudgmentRule = {
+  id: string;
+  label: string;
+  basis: string[];
+  compute: string;
+  labels: PackJudgmentLabel[];
 };
 
 export type PackReportTemplate = {
@@ -210,6 +240,10 @@ export type Pack = {
   customerReport: PackReportTemplate | null;
   professionalReport: PackReportTemplate | null;
   sources: string[];
+  /** Definitions a judgment basis may name. Absent on packs compiled before judgments. */
+  basisLabels?: PackBasisLabel[];
+  /** Direction rules. Absent on packs compiled before judgments. */
+  judgmentRules?: PackJudgmentRule[];
 };
 
 export type PackParse =

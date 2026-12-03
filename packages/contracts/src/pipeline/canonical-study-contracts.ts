@@ -129,6 +129,8 @@ export type CanonicalStudy = {
   packRef?: { id: string; version: number };
   uploadSatisfaction?: readonly UploadSatisfactionRow[];
   primaryPerson?: PrimaryPerson;
+  /** Computed calculation results, keyed by pack definition id. Absent when none were published. */
+  calculations?: { id: string; value: string }[];
 };
 
 export type CanonicalStudyParse =
@@ -279,9 +281,33 @@ export function parseCanonicalStudy(raw: unknown): CanonicalStudyParse {
     studyDate: isoDate(raw.studyDate) ?? undefined,
     packRef: parsePackRef(raw.packRef, tally),
     ...(primaryPerson ? { primaryPerson } : {}),
+    ...parseCalculations(raw.calculations, tally),
   };
   if (raw.spineSource !== undefined && value.spineSource === null) tally.count("spine_source_invalid");
   return { ok: true, value, malformed: tally.counts };
+}
+
+function parseCalculations(raw: unknown, tally: Tally): { calculations: { id: string; value: string }[] } | Record<string, never> {
+  if (raw == null) return {};
+  if (!Array.isArray(raw)) {
+    tally.count("calculations_not_array");
+    return {};
+  }
+  const calculations: { id: string; value: string }[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) {
+      tally.count("calculation_not_object");
+      continue;
+    }
+    const id = str(item.id);
+    const value = str(item.value);
+    if (id === "" || value === "") {
+      tally.count("calculation_incomplete");
+      continue;
+    }
+    calculations.push({ id, value });
+  }
+  return calculations.length > 0 ? { calculations } : {};
 }
 
 function parsePrimaryPerson(raw: unknown, tally: Tally): PrimaryPerson | undefined {

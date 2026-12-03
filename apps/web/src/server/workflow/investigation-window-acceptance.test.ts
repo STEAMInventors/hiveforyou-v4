@@ -198,6 +198,7 @@ describe("synthetic Maya accepted study", () => {
       "PUBLISHED:0.5.5",
       "PUBLISHED:0.5.6",
       "PUBLISHED:0.5.7",
+      "PUBLISHED:0.5.8",
     ]);
     const { pages, extractions } = corpus();
     expect(extractions.flatMap((extraction) => extraction.facts).length).toBeGreaterThan(0);
@@ -207,8 +208,8 @@ describe("synthetic Maya accepted study", () => {
     }, ROOT);
     expect(published.status).toBe("selected");
     if (published.status !== "selected") return;
-    expect(published.pack.candidate.version).toBe("0.5.7");
-    expect(published.pack.source.identity.version).toBe("0.5.7");
+    expect(published.pack.candidate.version).toBe("0.5.8");
+    expect(published.pack.source.identity.version).toBe("0.5.8");
     expect(loadSyntheticMayaProfilePack(published.pack, ROOT)).toBeNull();
     const profile = published.pack;
 
@@ -334,7 +335,7 @@ describe("synthetic Maya accepted study", () => {
         expect(result.ok).toBe(false);
         if (!result.ok) {
           expect(result.error.diagnosticReason).toBe("investigation_resource_paused");
-          expect(result.error.safeMessage).toContain("0.5.7");
+          expect(result.error.safeMessage).toContain("0.5.8");
           expect(result.error.safeMessage).toContain("CANONICALIZING");
           expect(result.error.safeMessage).toContain("windows complete");
           expect(result.error.safeMessage).toContain("investigation_resource_paused");
@@ -358,12 +359,12 @@ describe("synthetic Maya accepted study", () => {
     expect(accepted?.ok, accepted && !accepted.ok ? accepted.error.diagnosticReason : "").toBe(true);
     if (!accepted?.ok) return;
     expect(accepted.study.schema).toBe("hive.canonical-study/1");
-    expect(accepted.study.questionOrder).toEqual(expect.arrayContaining(["pack-version:0.5.7"]));
+    expect(accepted.study.questionOrder).toEqual(expect.arrayContaining(["pack-version:0.5.8"]));
     expect(accepted.study.questionOrder?.some((item) => item === "pack-version:0.5.0")).toBe(false);
     const coverage = accepted.study.personaCoverage ?? [];
     expect(coverage.some((item) => item.audience === "customer")).toBe(true);
     expect(coverage.some((item) => item.audience === "professional")).toBe(true);
-    expect(catalog.editions.map((edition) => edition.version)).toEqual(["0.5.0", "0.5.1", "0.5.2", "0.5.3", "0.5.4", "0.5.5", "0.5.6", "0.5.7"]);
+    expect(catalog.editions.map((edition) => edition.version)).toEqual(["0.5.0", "0.5.1", "0.5.2", "0.5.3", "0.5.4", "0.5.5", "0.5.6", "0.5.7", "0.5.8"]);
 
     const prepared = prepareInvestigationStudy({
       packSource: profile!.source,

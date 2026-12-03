@@ -15,7 +15,7 @@ import {
   buildUnansweredRows,
   redactCustomerPackBlockRows,
 } from "./pack-study-view";
-import { CUSTOMER_QUESTION_CAP, PROFESSIONAL_QUESTION_CAP, sectionAsksForNarrative } from "./pack-write";
+import { CUSTOMER_QUESTION_CAP, PROFESSIONAL_QUESTION_CAP, sectionAsksForNarrative, sectionTemplateText } from "./pack-write";
 import type { StudyViewDocumentRequestList } from "./study-view-contracts";
 import type {
   StudyViewBlock,
@@ -38,6 +38,8 @@ export type StudyViewPackSection = {
   readonly documentRequestList?: StudyViewDocumentRequestList;
   /** Omitted on views saved before paragraph styles. Those render as plain paragraphs. */
   readonly paragraphStyle?: "plain" | "numbered" | "list";
+  /** Pack definition ids a judgment in this section may rest on. Omitted means no judgments. */
+  readonly judgmentBasis?: readonly string[];
 };
 
 export type PackReportAssemblyDrops = {
@@ -229,8 +231,7 @@ function rowsForTemplateBlock(
   if (canonical === "chains") {
     rows = filterChainRows(study, pack, facts, ref.args);
   } else if (canonical === "general_notes") {
-    const ids = expandIdArgs(ref.args);
-    rows = buildGeneralNotesRowsForIds(pack, ids);
+    rows = buildGeneralNotesRowsForIds(pack, noteIdsInTemplate(section));
   } else if (canonical === "questions") {
     rows = [...buildQuestionRows(study, pack, facts, context.reportAudience ?? "professional")];
   } else if (canonical === "unanswered") {
@@ -296,11 +297,21 @@ export function emptySectionFallback(study: CanonicalStudy): string {
   return parts.join(" ");
 }
 
+function noteIdsInTemplate(section: PackReportSection): string[] {
+  const named = sectionTemplateText(section).match(/\bnote:[A-Za-z0-9]+\b/gi) ?? [];
+  if (named.length > 0) return [...new Set(named)];
+  const args = section.blocks
+    .filter((block) => block.name.trim().toLowerCase() === "general_notes")
+    .flatMap((block) => block.args.map((arg) => arg.trim()).filter((arg) => arg !== ""));
+  return [...new Set(args)];
+}
+
 function narrativeForTemplate(
   template: PackReportSection,
   writeByHeading: ReadonlyMap<string, WriteSection>,
   firstName: string | null,
   subjectNoun: string | null,
+  labels: ReadonlyMap<string, string>,
 ): StudyViewSection["paragraphs"] {
   const heading = normalizeHeading(template.heading, firstName, subjectNoun);
   const section = writeByHeading.get(sectionKey(heading)) ?? writeByHeading.get(sectionKey(template.heading));
@@ -310,7 +321,10 @@ function narrativeForTemplate(
       (sentence): StudyViewSentence => ({
         text: sentence.text,
         factIds: [...sentence.factIds],
-        ...(sentence.kind === "framing" || sentence.kind === "general" ? { kind: sentence.kind } : {}),
+        ...(sentence.kind === "framing" || sentence.kind === "general" || sentence.kind === "judgment" ? { kind: sentence.kind } : {}),
+        ...(sentence.kind === "judgment" && sentence.basis && sentence.basis.length > 0
+          ? { basis: sentence.basis.map((id) => ({ id, label: labels.get(id) ?? id })) }
+          : {}),
       }),
     ),
   }));
@@ -356,6 +370,7 @@ export function assemblePackReportSections(input: {
 
   const firstName = input.firstName ?? null;
   const subjectNoun = report?.subjectNoun ?? null;
+  const basisLabels = new Map((input.pack.basisLabels ?? []).map((row) => [row.id, row.label]));
   const reportNarrative = input.writeSections
     .flatMap((section) => section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)))
     .join("\n");
@@ -364,7 +379,7 @@ export function assemblePackReportSections(input: {
 
   for (const spec of [...template].sort((a, b) => a.order - b.order)) {
     const heading = normalizeHeading(spec.heading, firstName, subjectNoun);
-    let paragraphs = narrativeForTemplate(spec, writeByHeading, firstName, subjectNoun);
+    let paragraphs = narrativeForTemplate(spec, writeByHeading, firstName, subjectNoun, basisLabels);
     const asksForNarrative = sectionAsksForNarrative(spec);
     if (!asksForNarrative) {
       paragraphs = [];
@@ -425,6 +440,7 @@ export function assemblePackReportSections(input: {
       paragraphs,
       blocks,
       paragraphStyle: spec.paragraphStyle ?? "plain",
+      ...(spec.judgmentBasis ? { judgmentBasis: [...spec.judgmentBasis] } : {}),
       ...(gapsList ? { documentRequestList: gapsList } : {}),
     });
   }

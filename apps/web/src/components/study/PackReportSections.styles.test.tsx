@@ -83,4 +83,45 @@ describe("report paragraph styles", () => {
     expect(off.queryByTestId("general-advice-chip")).toBeNull();
     expect(off.getByText("Ask for the draft.")).toBeTruthy();
   });
+
+  it("shows Our read and Assessment with sources off, and basis chips only with sources on", () => {
+    const judged: StudyViewPackSection = {
+      order: 1,
+      heading: "The short answer",
+      paragraphs: [
+        {
+          sentences: [
+            {
+              text: "The goal keeps the gap the same.",
+              factIds: ["F-1"],
+              kind: "judgment",
+              basis: [{ id: "referenceTable:oral-reading-fluency-norms", label: "Oral reading fluency norms" }],
+            },
+          ],
+        },
+      ],
+      blocks: [],
+    };
+    const off = render(
+      <ShowSourcesProvider show={false}>
+        <PackReportSections sections={[judged]} {...props} />
+      </ShowSourcesProvider>,
+    );
+    const label = off.getByTestId("judgment-label");
+    expect(label.textContent).toBe("Our read");
+    expect(label.className).not.toContain("source-ref-screen");
+    expect(off.queryByTestId("basis-chip")).toBeNull();
+    cleanup();
+
+    const on = render(
+      <ShowSourcesProvider show>
+        <PackReportSections sections={[judged]} {...props} customer={false} />
+      </ShowSourcesProvider>,
+    );
+    expect(on.getByTestId("judgment-label").textContent).toBe("Assessment");
+    const chip = on.getByTestId("basis-chip");
+    expect(chip.textContent).toContain("Oral reading fluency norms");
+    expect(chip.querySelector("a")).toBeNull();
+    expect(chip.querySelector(".source-ref-print")?.textContent).toContain("Oral reading fluency norms");
+  });
 });

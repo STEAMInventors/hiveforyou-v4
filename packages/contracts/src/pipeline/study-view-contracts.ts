@@ -124,8 +124,10 @@ export type StudyViewRow = {
 export type StudyViewSentence = {
   readonly text: string;
   readonly factIds: readonly string[];
-  /** Framing is an approved reassurance. General is advice with no fact about this case. */
-  readonly kind?: "framing" | "general";
+  /** Framing is an approved reassurance. General is advice with no fact about this case. Judgment is the writer's read. */
+  readonly kind?: "framing" | "general" | "judgment";
+  /** Pack definitions the judgment rests on, with the definition label for the chip. */
+  readonly basis?: readonly { readonly id: string; readonly label: string }[];
   /** Written by code when a narrative section came back empty. */
   readonly generated?: boolean;
 };
@@ -203,7 +205,9 @@ export type WriteOutput = {
 export type WriteSentence = {
   readonly text: string;
   readonly factIds: readonly string[];
-  readonly kind?: "framing" | "general";
+  readonly kind?: "framing" | "general" | "judgment";
+  /** Pack definition ids. Present when kind is judgment. */
+  readonly basis?: readonly string[];
 };
 
 export type WriteSection = {
@@ -267,7 +271,7 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
         tally.count("paragraph_not_object");
         continue;
       }
-      const sentences: { text: string; factIds: string[]; kind?: "framing" | "general" }[] = [];
+      const sentences: WriteSentence[] = [];
       for (const sentence of arr(paragraph.sentences)) {
         if (!isRecord(sentence)) {
           tally.count("sentence_not_object");
@@ -279,8 +283,9 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
           continue;
         }
         const factIds = strings(sentence.factIds);
-        const kind = sentence.kind === "framing" || sentence.kind === "general" ? sentence.kind : undefined;
-        sentences.push({ text, factIds, ...(kind ? { kind } : {}) });
+        const kind = sentence.kind === "framing" || sentence.kind === "general" || sentence.kind === "judgment" ? sentence.kind : undefined;
+        const basis = kind === "judgment" ? strings(sentence.basis) : undefined;
+        sentences.push({ text, factIds, ...(kind ? { kind } : {}), ...(basis ? { basis } : {}) });
       }
       if (sentences.length > 0) paragraphs.push({ sentences });
     }
@@ -511,9 +516,18 @@ const BLOCK_BUILDERS: Record<
   abbreviations: buildAbbreviationsBlock,
 };
 
+function sentenceBasis(
+  basis: readonly string[] | undefined,
+  labels: ReadonlyMap<string, string>,
+): { id: string; label: string }[] | undefined {
+  if (!basis || basis.length === 0) return undefined;
+  return basis.map((id) => ({ id, label: labels.get(id) ?? id }));
+}
+
 function filterSections(
   sections: readonly WriteSection[],
   knownFactIds: ReadonlySet<string>,
+  labels: ReadonlyMap<string, string>,
 ): { sections: StudyViewSection[]; sentencesDropped: number; unknownFactIdsStripped: number } {
   let sentencesDropped = 0;
   let unknownFactIdsStripped = 0;
@@ -529,6 +543,17 @@ function filterSections(
         }
         if (sentence.kind === "general" && sentence.factIds.length === 0) {
           sentences.push({ text: sentence.text, factIds: [], kind: "general" });
+          continue;
+        }
+        if (sentence.kind === "judgment") {
+          const kept = sentence.factIds.filter((id) => knownFactIds.has(id));
+          unknownFactIdsStripped += sentence.factIds.length - kept.length;
+          if (kept.length === 0) {
+            sentencesDropped += 1;
+            continue;
+          }
+          const basis = sentenceBasis(sentence.basis, labels);
+          sentences.push({ text: sentence.text, factIds: kept, kind: "judgment", ...(basis ? { basis } : {}) });
           continue;
         }
         if (sentence.factIds.length === 0) {
@@ -583,7 +608,8 @@ export function buildStudyView(
 ): { view: StudyView; drops: StudyViewDrops } {
   const factMap = new Map(facts.map((fact) => [fact.id, fact]));
   const knownFactIds = new Set(factMap.keys());
-  const { sections, sentencesDropped, unknownFactIdsStripped } = filterSections(writeOutput.sections, knownFactIds);
+  const basisLabels = new Map((context.pack?.basisLabels ?? []).map((row) => [row.id, row.label]));
+  const { sections, sentencesDropped, unknownFactIdsStripped } = filterSections(writeOutput.sections, knownFactIds, basisLabels);
   const order = resolveBlockOrder(writeOutput.blocks);
   const unknownBlockNamesIgnored =
     (parseMalformed.block_name_unknown ?? 0) + (parseMalformed.block_name_deprecated ?? 0);

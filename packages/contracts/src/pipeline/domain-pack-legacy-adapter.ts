@@ -265,6 +265,7 @@ function reportOf(
       builtFromRaw: "",
       ...(section.paragraphStyle ? { paragraphStyle: section.paragraphStyle } : {}),
       ...(section.allowsGeneral === true ? { allowsGeneral: true } : {}),
+      ...(Array.isArray(section.judgmentBasis) ? { judgmentBasis: [...section.judgmentBasis] } : {}),
     })),
   };
 }
@@ -335,6 +336,8 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
   const terms: Pack["terms"] = [];
   const abbreviations: Pack["abbreviations"] = [];
   const generalNotes: Pack["generalNotes"] = [];
+  const basisLabels: NonNullable<Pack["basisLabels"]> = [];
+  const judgmentRules: NonNullable<Pack["judgmentRules"]> = [];
   let customerReport: PackReportTemplate | null = null;
   let professionalReport: PackReportTemplate | null = null;
   const askThePerson: Pack["askThePerson"] = [];
@@ -381,6 +384,7 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           question: definition.question ?? null,
           audiences: checkAudiences(definition),
         });
+        basisLabels.push({ id: definition.id, kind: "check", label: text(definition.label), description: text(definition.evidenceDescription) });
         break;
       case "question": {
         if (referencedQuestionIds.has(definition.id)) break;
@@ -408,6 +412,12 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           label: text(definition.label),
           links: Array.isArray(definition.links) ? definition.links.map((link) => text(link)) : [],
         });
+        basisLabels.push({
+          id: definition.id,
+          kind: "chain",
+          label: text(definition.label),
+          description: (definition.links ?? []).map((link) => text(link)).join("; "),
+        });
         break;
       case "calculation":
         computedValues.push({
@@ -417,12 +427,24 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           inputs: definition.legacyInputs ?? (definition.inputFields ?? []).join(", "),
           per: text(definition.scope),
         });
+        basisLabels.push({
+          id: definition.id,
+          kind: "calculation",
+          label: text(definition.label),
+          description: text(definition.legacyInputs) || (definition.inputFields ?? []).map((field) => text(field)).join(", "),
+        });
         break;
       case "referenceTable":
         referenceTables.push({
           name: text(definition.label),
           headers: Array.isArray(definition.columns) ? definition.columns.map((column) => text(column)) : [],
           rows: stringRows(definition.rows),
+        });
+        basisLabels.push({
+          id: definition.id,
+          kind: "referenceTable",
+          label: text(definition.label),
+          description: (definition.columns ?? []).map((column) => text(column)).join(", "),
         });
         break;
       case "document": {
@@ -470,6 +492,21 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           showWhen: text(definition.showWhen),
           text: text(definition.text),
         });
+        basisLabels.push({ id: definition.id, kind: "note", label: text(definition.label), description: text(definition.text) });
+        break;
+      case "judgmentRule":
+        judgmentRules.push({
+          id: definition.id,
+          label: text(definition.label),
+          basis: [...definition.basis],
+          compute: text(definition.compute),
+          labels: definition.labels.map((label) => ({
+            name: text(label.name),
+            ...(label.min !== undefined ? { min: label.min } : {}),
+            ...(label.max !== undefined ? { max: label.max } : {}),
+            words: label.words.map((word) => text(word)),
+          })),
+        });
         break;
       case "report":
         if (!isAudience(definition.audience)) break;
@@ -512,5 +549,7 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
     customerReport,
     professionalReport,
     sources: [],
+    basisLabels,
+    judgmentRules,
   };
 }

@@ -1003,7 +1003,7 @@ function readDefinitions(raw: unknown, issues: StudyContractIssue[]): EffectiveD
     return null;
   }
   const definitions: EffectiveDefinition[] = [];
-  const kinds = new Set(["persona", "report", "term", "note", "guideline", "referenceTable", "entity", "chain", "workflow", "relationship", "document", "check", "calculation", "question"]);
+  const kinds = new Set(["persona", "report", "term", "note", "guideline", "referenceTable", "entity", "chain", "workflow", "relationship", "document", "check", "calculation", "question", "judgmentRule"]);
   for (const [index, item] of raw.entries()) {
     const path = "$.definitions[" + index + "]";
     if (!isObject(item) || !validId(item.id) || typeof item.kind !== "string" || typeof item.label !== "string" || !isObject(item.origin)) {

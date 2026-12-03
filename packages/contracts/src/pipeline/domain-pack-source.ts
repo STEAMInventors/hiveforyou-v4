@@ -186,6 +186,14 @@ export type CustomerRequest = {
   why?: string;
 };
 
+/** One band of a judgment rule. A value matches when min <= value < max. An absent bound is open. */
+export type JudgmentRuleLabel = {
+  name: string;
+  min?: number;
+  max?: number;
+  words: string[];
+};
+
 export type PackDefinition =
   | (DefinitionBase & { kind: "entity"; fields: FieldDefinition[] })
   | (DefinitionBase & { kind: "relationship"; fromEntityId: string; toEntityId: string; evidenceRequired: boolean })
@@ -195,7 +203,8 @@ export type PackDefinition =
   | (DefinitionBase & { kind: "chain"; links: string[] })
   | (DefinitionBase & { kind: "question"; audience: "customer" | "professional" | "all"; text: string; appliesWhen: PackPredicate; conditionDescription?: string; rationale?: string })
   | (DefinitionBase & { kind: "workflow"; steps: { id: string; action: PackWorkflowAction; requiresReview: boolean }[] })
-  | (DefinitionBase & { kind: "report"; audience: "customer" | "professional"; voice?: string; subjectNoun?: string; readingGrade?: number; sections: { id: string; heading: string; blocks: string[]; templateDescription?: string; paragraphStyle?: ReportParagraphStyle; allowsGeneral?: boolean }[] })
+  | (DefinitionBase & { kind: "report"; audience: "customer" | "professional"; voice?: string; subjectNoun?: string; readingGrade?: number; sections: { id: string; heading: string; blocks: string[]; templateDescription?: string; paragraphStyle?: ReportParagraphStyle; allowsGeneral?: boolean; judgmentBasis?: string[] }[] })
+  | (DefinitionBase & { kind: "judgmentRule"; basis: string[]; compute: string; labels: JudgmentRuleLabel[] })
   | (DefinitionBase & {
       kind: "term";
       meaning: string;

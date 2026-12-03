@@ -343,6 +343,7 @@ def test_health_reveals_no_secrets(client: TestClient, monkeypatch: pytest.Monke
         "writer": "harvester",
         "checklist_tailor": "sorter",
         "assistant_reply": "heavy_lifter",
+        "judgment_check": "harvester",
         **PIPELINE_ALIASES,
     }
     assert data["task_aliases_configured"] is True
@@ -429,6 +430,33 @@ def test_canonicalize_accepts_read_study_prompt(client: TestClient, pipeline_ali
     assert response.status_code == 200
     sent = json.loads(seen[0].content)
     assert sent["max_tokens"] == PIPELINE_MAX_OUTPUT_TOKENS["canonicalize"]
+
+
+def test_write_accepts_hive_write_v5(client: TestClient, pipeline_aliases: None) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"schema": "synthetic"}')))
+    response = post(client, pipeline_body("write", prompt_id="hive-write/5"))
+    assert response.status_code == 200
+    sent = json.loads(seen[0].content)
+    assert sent["max_tokens"] == 16000
+
+
+def test_judgment_check_accepts_its_prompt(client: TestClient) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"judgments": []}')))
+    response = post(
+        client,
+        body(
+            task="judgment_check",
+            prompt_id="hive-judgment-check/1",
+            user_payload={"task": "judgment_check"},
+            max_output_tokens=2000,
+        ),
+    )
+    assert response.status_code == 200
+    assert response.json()["model_alias"] == "harvester"
+    sent = json.loads(seen[0].content)
+    assert sent["max_tokens"] == 2000
+    assert sent["model"] == "harvester"
+    assert v4_planner.TASK_LITELLM_TIMEOUT_SECONDS["judgment_check"] == 90.0
 
 
 def test_write_accepts_hive_write_v4(client: TestClient, pipeline_aliases: None) -> None:
@@ -573,6 +601,7 @@ def test_completion_caps_mirror_the_wire_contract() -> None:
         "plan": 12000,
         "checklist_tailor": 4000,
         "assistant_reply": 1500,
+        "judgment_check": 2000,
         **PIPELINE_MAX_OUTPUT_TOKENS,
     }
 
