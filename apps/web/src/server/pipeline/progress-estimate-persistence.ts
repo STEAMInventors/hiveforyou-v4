@@ -218,6 +218,9 @@ export async function refreshReportRunProgressEstimateInWorker(
   },
 ): Promise<void> {
   const nowMs = (input.clock ?? Date.now)();
+  if (typeof input.reportRun.estimateFingerprint === "string" && input.reportRun.estimateFingerprint.startsWith("write-job:")) {
+    return;
+  }
   if (!isActiveReportRunStatus(input.reportRun.status)) {
     await persistReportRunProgressEstimate(client, {
       reportRunId: input.reportRun.id,

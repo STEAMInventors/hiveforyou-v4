@@ -154,6 +154,15 @@ describe("loadPromptCatalog", () => {
     expect(writeV3.systemPrompt).toContain("Every sentence cites at least one fact id");
     expect(writeV3.systemPrompt).toContain("Write as HiveForYou.");
   });
+
+  it("loads hive-write/4 with general advice and no domain words", () => {
+    const { writeV4 } = loadPromptCatalog();
+    expect(writeV4).toMatchObject({ task: "write", id: "hive-write/4" });
+    expect(writeV4.systemPrompt).toContain('"kind": "general"');
+    expect(writeV4.systemPrompt).toContain("allowsGeneral");
+    expect(writeV4.systemPrompt).toContain("paragraphStyle");
+    expect(writeV4.systemPrompt).not.toMatch(/\bstudent\b/i);
+  });
 });
 
 describe("buildPromptCatalog", () => {
@@ -189,6 +198,7 @@ describe("buildPromptCatalog", () => {
       "hive-write/HiveForYou-Write-v1.md": [planner("hive-write/1"), "## Output", "Return write JSON."].join(eol),
       "hive-write/HiveForYou-Write-v2.md": [planner("hive-write/2"), "## Output", "Return write JSON."].join(eol),
       "hive-write/HiveForYou-Write-v3.md": [planner("hive-write/3"), "## Output", "Return write JSON."].join(eol),
+      "hive-write/HiveForYou-Write-v4.md": [planner("hive-write/4"), "## Output", "Return write JSON."].join(eol),
     };
   };
 

@@ -78,6 +78,10 @@ PIPELINE_PROMPT_IDS_V3: dict[str, str] = {
     "canonicalize": "hive-canonicalize/3",
     "write": "hive-write/3",
 }
+# Parent-plan write. Accepted on write only. hive-write/3 and hive-write/2 stay accepted.
+PIPELINE_PROMPT_IDS_V4: dict[str, str] = {
+    "write": "hive-write/4",
+}
 # Read-Study split. Accepted on canonicalize only. hive-canonicalize/3 stays until V6-4.
 READ_STUDY_PROMPT_IDS = frozenset({
     "hive-read-study-case/1",
@@ -147,7 +151,9 @@ def _prompt_id_allowed(task: str, prompt_id: str) -> bool:
         return True
     if PIPELINE_PROMPT_IDS_V2.get(task) == prompt_id:
         return True
-    return PIPELINE_PROMPT_IDS_V3.get(task) == prompt_id
+    if PIPELINE_PROMPT_IDS_V3.get(task) == prompt_id:
+        return True
+    return PIPELINE_PROMPT_IDS_V4.get(task) == prompt_id
 
 
 def _payload_schema(payload: dict[str, Any]) -> str | None:
@@ -184,7 +190,7 @@ TASK_MAX_OUTPUT_TOKENS: dict[str, int] = {
     "plan": 12000,
     "extract": 16000,
     "canonicalize": 32000,
-    "write": 8000,
+    "write": 16000,
     "checklist_tailor": 4000,
     "assistant_reply": 1500,
 }
@@ -219,7 +225,7 @@ LITELLM_TIMEOUT_SECONDS = 150.0
 TASK_LITELLM_TIMEOUT_SECONDS: dict[str, float] = {
     "extract": 260.0,
     "canonicalize": 1200.0,
-    "write": 260.0,
+    "write": 600.0,
     "assistant_reply": 40.0,
 }
 

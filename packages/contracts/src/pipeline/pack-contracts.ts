@@ -165,6 +165,8 @@ export type PackGeneralNote = { id: string; showWhen: string; text: string };
 
 export type PackReportBlockRef = { name: string; args: string[] };
 
+export type PackReportParagraphStyle = "plain" | "numbered" | "list";
+
 export type PackReportSection = {
   order: number;
   heading: string;
@@ -172,6 +174,10 @@ export type PackReportSection = {
   narrative: string | null;
   questionIds: string[];
   builtFromRaw: string;
+  /** Omitted means plain paragraphs. */
+  paragraphStyle?: PackReportParagraphStyle;
+  /** Omitted means this section may not contain general advice. */
+  allowsGeneral?: boolean;
 };
 
 export type PackReportTemplate = {

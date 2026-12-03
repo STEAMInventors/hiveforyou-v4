@@ -124,8 +124,8 @@ export type StudyViewRow = {
 export type StudyViewSentence = {
   readonly text: string;
   readonly factIds: readonly string[];
-  /** Copied from an approved reassurance. The only sentence that may cite no fact. */
-  readonly kind?: "framing";
+  /** Framing is an approved reassurance. General is advice with no fact about this case. */
+  readonly kind?: "framing" | "general";
   /** Written by code when a narrative section came back empty. */
   readonly generated?: boolean;
 };
@@ -203,7 +203,7 @@ export type WriteOutput = {
 export type WriteSentence = {
   readonly text: string;
   readonly factIds: readonly string[];
-  readonly kind?: "framing";
+  readonly kind?: "framing" | "general";
 };
 
 export type WriteSection = {
@@ -267,7 +267,7 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
         tally.count("paragraph_not_object");
         continue;
       }
-      const sentences: { text: string; factIds: string[]; kind?: "framing" }[] = [];
+      const sentences: { text: string; factIds: string[]; kind?: "framing" | "general" }[] = [];
       for (const sentence of arr(paragraph.sentences)) {
         if (!isRecord(sentence)) {
           tally.count("sentence_not_object");
@@ -279,7 +279,7 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
           continue;
         }
         const factIds = strings(sentence.factIds);
-        const kind = sentence.kind === "framing" ? "framing" : undefined;
+        const kind = sentence.kind === "framing" || sentence.kind === "general" ? sentence.kind : undefined;
         sentences.push({ text, factIds, ...(kind ? { kind } : {}) });
       }
       if (sentences.length > 0) paragraphs.push({ sentences });
@@ -525,6 +525,10 @@ function filterSections(
       for (const sentence of paragraph.sentences) {
         if (sentence.kind === "framing" && sentence.factIds.length === 0) {
           sentences.push({ text: sentence.text, factIds: [], kind: "framing" });
+          continue;
+        }
+        if (sentence.kind === "general" && sentence.factIds.length === 0) {
+          sentences.push({ text: sentence.text, factIds: [], kind: "general" });
           continue;
         }
         if (sentence.factIds.length === 0) {

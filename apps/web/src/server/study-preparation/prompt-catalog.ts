@@ -45,6 +45,7 @@ const DOMAIN_INVESTIGATION_PROMPT_V2_FILE = "hive-domain-investigation/HiveForYo
 const WRITE_PROMPT_FILE = "hive-write/HiveForYou-Write-v1.md";
 const WRITE_PROMPT_V2_FILE = "hive-write/HiveForYou-Write-v2.md";
 const WRITE_PROMPT_V3_FILE = "hive-write/HiveForYou-Write-v3.md";
+const WRITE_PROMPT_V4_FILE = "hive-write/HiveForYou-Write-v4.md";
 
 export type PlannerPrompt = {
   readonly task: PlannerCompletionTask;
@@ -92,6 +93,7 @@ export type PromptCatalog = {
   readonly write: WritePrompt;
   readonly writeV2: WritePrompt;
   readonly writeV3: WritePrompt;
+  readonly writeV4: WritePrompt;
   readonly studyTemplate: { readonly id: string; readonly version: string; readonly digest: string; readonly text: string };
   readonly outputSchema: { readonly digest: string; readonly text: string };
   readonly writer: WriterPrompt;
@@ -215,6 +217,8 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
   readPromptId(writeV2File, "hive-write/2");
   const writeV3File = normalize(readText(WRITE_PROMPT_V3_FILE));
   readPromptId(writeV3File, "hive-write/3");
+  const writeV4File = normalize(readText(WRITE_PROMPT_V4_FILE));
+  readPromptId(writeV4File, "hive-write/4");
   return {
     planner,
     extract: {
@@ -289,6 +293,12 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
       id: "hive-write/3",
       digest: sha256Digest(writeV3File),
       systemPrompt: `${extractSection(writeV3File, "System")}\n\n${extractSection(writeV3File, "Output", true)}`,
+    },
+    writeV4: {
+      task: "write",
+      id: "hive-write/4",
+      digest: sha256Digest(writeV4File),
+      systemPrompt: `${extractSection(writeV4File, "System")}\n\n${extractSection(writeV4File, "Output", true)}`,
     },
     writer: {
       task: "writer",

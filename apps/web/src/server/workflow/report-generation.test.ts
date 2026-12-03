@@ -48,6 +48,10 @@ import {
 import { describe, expect, it, vi } from "vitest";
 
 import { emitStructuredEvent } from "@/server/observability/logger";
+import {
+  PLANNER_JOB_POLL_HTTP_TIMEOUT_MS,
+  PLANNER_JOB_SUBMIT_TIMEOUT_MS,
+} from "@/server/study-preparation/planner-async-jobs";
 import { loadPromptCatalog } from "@/server/study-preparation/prompt-catalog";
 import { UNKNOWN_AUDIENCE } from "@/server/study-preparation/study-preparation.fixtures";
 
@@ -2434,8 +2438,36 @@ const WRITE_ANSWER = {
 
 function writePlanner() {
   const requests: { url: string; body: { task: string; prompt_id: string; user_payload: Record<string, unknown> } }[] = [];
+  let jobs = 0;
   const fetchFn = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-    requests.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+    const target = String(url);
+    if (target.includes("/v1/jobs/") && !init?.body) {
+      const jobId = target.split("/v1/jobs/")[1] ?? "write-job";
+      return new Response(
+        JSON.stringify({
+          contract_version: "planner-job@1",
+          job_id: jobId,
+          status: "succeeded",
+          latency_ms: 12000,
+          result: {
+            task: "write",
+            model_alias: "harvester",
+            resolved_model: "model-w",
+            content_json: WRITE_ANSWER,
+            usage: { prompt_tokens: 4000, completion_tokens: 800, total_tokens: 4800 },
+            latency_ms: 12000,
+            finish_reason: "stop",
+          },
+        }),
+        { status: 200 },
+      );
+    }
+    const body = JSON.parse(String(init?.body)) as { task: string; prompt_id: string; user_payload: Record<string, unknown> };
+    requests.push({ url: target, body });
+    if (target.endsWith("/v1/jobs")) {
+      jobs += 1;
+      return new Response(JSON.stringify({ contract_version: "planner-job@1", job_id: `write-job-${jobs}` }), { status: 202 });
+    }
     return new Response(
       JSON.stringify({
         contract_version: PLANNER_CONTRACT_VERSION,
@@ -2714,7 +2746,7 @@ describe("processReportRun: revision formats", () => {
     });
   });
 
-  it("aborts the write HTTP call at least 30s before the 300s route limit", async () => {
+  it("keeps each write HTTP call at the job submit or poll cap, inside the 300s route limit", async () => {
     const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
     const longText = "The notice states a fee of $10.00. ".repeat(1_500);
     const largeInputs = {
@@ -2724,20 +2756,24 @@ describe("processReportRun: revision formats", () => {
     const db = fakeDatabase("CUSTOMER", { nowMs: () => 1_000, inputsOverrides: largeInputs });
     const model = writePlanner();
     try {
-      await processReportRun(
-        {
-          client: db.client,
-          planner: model.deps,
-          clock: () => 1_000,
-          invocationStartedAt: 0,
-          loadCatalog: () => loadPromptCatalog(),
-        },
-        REPORT_RUN_ID,
-      );
+      await expect(
+        processReportRun(
+          {
+            client: db.client,
+            planner: model.deps,
+            clock: () => 1_000,
+            invocationStartedAt: 0,
+            loadCatalog: () => loadPromptCatalog(),
+          },
+          REPORT_RUN_ID,
+        ),
+      ).resolves.toBe("SUCCEEDED");
       const budgets = timeoutSpy.mock.calls.map((call) => Number(call[0]));
       expect(budgets.length).toBeGreaterThan(0);
+      expect(Math.max(...budgets)).toBe(PLANNER_JOB_SUBMIT_TIMEOUT_MS);
+      expect(budgets).toContain(PLANNER_JOB_POLL_HTTP_TIMEOUT_MS);
       expect(Math.max(...budgets)).toBeLessThanOrEqual(270_000);
-      expect(Math.max(...budgets)).toBeGreaterThan(200_000);
+      expect(model.requests[0]!.url).toContain("/v1/jobs");
     } finally {
       timeoutSpy.mockRestore();
     }

@@ -13,6 +13,10 @@ export const READER_VOICE_PLACEHOLDER = "{{READER_VOICE}}";
 export const FRAMING_PER_SECTION = 1;
 export const FRAMING_PER_REPORT = 3;
 
+/** General advice: three sentences per section, eight in the whole report. */
+export const GENERAL_PER_SECTION = 3;
+export const GENERAL_PER_REPORT = 8;
+
 /**
  * Unnamed-subject fallbacks. The professional phrase is the noun the writer contract requires
  * when the study does not name a person. Domain-word lint skips this file for that phrase.
@@ -50,7 +54,7 @@ export type CompiledWriterPrompt = {
 export type VoiceSentence = {
   readonly text: string;
   readonly factIds: readonly string[];
-  readonly kind?: "framing";
+  readonly kind?: "framing" | "general";
 };
 
 export type VoiceGradeSection = {
@@ -109,6 +113,7 @@ function renderVoice(voice: ReaderVoice, context: WriterVoiceContext): string {
   const avoid = voiceAvoidWords(voice);
   const prefer = cleanedList(voice.preferPhrases);
   const reassurances = filledReassurances(voice, context);
+  const guidance = cleanedList(voice.guidance ?? []);
   const examples = voice.examples.flatMap((example) => {
     const before = stripPackHeadingLines(example.before);
     const after = stripPackHeadingLines(example.after);
@@ -127,6 +132,10 @@ function renderVoice(voice: ReaderVoice, context: WriterVoiceContext): string {
     "These examples show the voice. Never copy their facts:",
     ...examples,
   ];
+  if (guidance.length > 0) {
+    lines.push("General advice you may use or adapt (only in sections that allow general advice):");
+    lines.push(...guidance);
+  }
   return lines.join("\n");
 }
 
@@ -156,6 +165,11 @@ function voiceTextList(value: unknown): boolean {
   return Array.isArray(value) && value.every((item) => voiceText(item));
 }
 
+/** A written range such as "2 or 3" is allowed. Any other digit is not. */
+function guidanceHasStrayDigits(line: string): boolean {
+  return /\d/.test(line.replace(/\b\d+\s+or\s+\d+\b/gi, ""));
+}
+
 /** Compile-time checks. Every string is non-empty, examples have both sides, reassurances have no digits. */
 export function validateReaderVoice(raw: unknown): VoiceIssue[] {
   const issues: VoiceIssue[] = [];
@@ -163,7 +177,7 @@ export function validateReaderVoice(raw: unknown): VoiceIssue[] {
     issues.push({ code: "voice_invalid", message: "Voice must be an object." });
     return issues;
   }
-  const allowed = ["writerRole", "address", "stance", "order", "avoidWords", "preferPhrases", "reassurances", "examples"];
+  const allowed = ["writerRole", "address", "stance", "order", "avoidWords", "preferPhrases", "reassurances", "guidance", "examples"];
   for (const key of Object.keys(raw)) {
     if (!allowed.includes(key)) issues.push({ code: "unknown_field", message: "Field is not part of the voice contract: " + key });
   }
@@ -178,6 +192,24 @@ export function validateReaderVoice(raw: unknown): VoiceIssue[] {
       if (typeof line === "string" && /\d/.test(line)) {
         issues.push({ code: "voice_reassurance_digits", message: "A reassurance cannot contain a digit." });
       }
+    }
+  }
+  if (raw.guidance !== undefined) {
+    if (!Array.isArray(raw.guidance)) {
+      issues.push({ code: "voice_guidance", message: "Voice guidance must be a list of strings." });
+    } else {
+      raw.guidance.forEach((line, index) => {
+        if (!voiceText(line)) {
+          issues.push({ code: "voice_guidance", message: "Voice guidance " + index + " must be non-empty text." });
+          return;
+        }
+        if (typeof line === "string" && /\{first name\}/i.test(line)) {
+          issues.push({ code: "voice_guidance", message: "Voice guidance cannot name the subject." });
+        }
+        if (typeof line === "string" && guidanceHasStrayDigits(line)) {
+          issues.push({ code: "voice_guidance", message: "Voice guidance cannot contain a digit except a written range." });
+        }
+      });
     }
   }
   if (!Array.isArray(raw.examples)) {
@@ -233,6 +265,82 @@ export function dropInvalidFraming<T extends { readonly paragraphs: readonly { r
     return { ...section, paragraphs };
   });
   return { sections: next, dropped };
+}
+
+const MONTH_NAMES =
+  "january|february|march|april|may|june|july|august|september|october|november|december";
+const DATE_IN_SENTENCE = new RegExp(
+  `\\b(?:${MONTH_NAMES})\\b\\s+\\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b|\\b\\d{4}-\\d{2}-\\d{2}\\b`,
+  "i",
+);
+
+export type GeneralAdviceFact = {
+  readonly quote: string;
+  readonly valueAsWritten: string;
+};
+
+function digitSequences(text: string): string[] {
+  return text.replace(/,/g, "").match(/\d+/g) ?? [];
+}
+
+function namesSubject(text: string, firstName: string | null): boolean {
+  const name = firstName?.trim() ?? "";
+  if (name === "") return false;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escaped}\\b`, "i").test(text);
+}
+
+export type GeneralDropResult<T extends { readonly paragraphs: readonly { readonly sentences: readonly VoiceSentence[] }[] }> = {
+  readonly sections: T[];
+  readonly kept: number;
+  readonly dropped: number;
+};
+
+/**
+ * Drops a general sentence when the section does not allow it, it names the subject,
+ * it contains a number from the facts, it contains a date, it cites a fact, or it is past the caps.
+ */
+export function dropInvalidGeneral<T extends { readonly paragraphs: readonly { readonly sentences: readonly VoiceSentence[] }[] }>(
+  sections: readonly T[],
+  input: {
+    readonly allowsGeneral: readonly boolean[];
+    readonly firstName: string | null;
+    readonly facts: readonly GeneralAdviceFact[];
+  },
+): GeneralDropResult<T> {
+  const factNumbers = new Set(input.facts.flatMap((fact) => [...digitSequences(fact.quote), ...digitSequences(fact.valueAsWritten)]));
+  let reportKept = 0;
+  let kept = 0;
+  let dropped = 0;
+  const next = sections.map((section, sectionIndex) => {
+    const allowed = input.allowsGeneral[sectionIndex] === true;
+    let sectionKept = 0;
+    const paragraphs = section.paragraphs.flatMap((paragraph) => {
+      const sentences = paragraph.sentences.filter((sentence) => {
+        if (sentence.kind !== "general") return true;
+        const numbers = digitSequences(sentence.text);
+        const invalid =
+          !allowed ||
+          sentence.factIds.length > 0 ||
+          namesSubject(sentence.text, input.firstName) ||
+          numbers.some((number) => factNumbers.has(number)) ||
+          DATE_IN_SENTENCE.test(sentence.text) ||
+          sectionKept >= GENERAL_PER_SECTION ||
+          reportKept >= GENERAL_PER_REPORT;
+        if (invalid) {
+          dropped += 1;
+          return false;
+        }
+        sectionKept += 1;
+        reportKept += 1;
+        kept += 1;
+        return true;
+      });
+      return sentences.length > 0 ? [{ ...paragraph, sentences }] : [];
+    });
+    return { ...section, paragraphs };
+  });
+  return { sections: next, kept, dropped };
 }
 
 function forMatch(text: string): string {

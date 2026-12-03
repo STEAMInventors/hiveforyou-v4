@@ -12,6 +12,7 @@ import {
   PLANNER_CONTRACT_VERSION,
   PLANNER_MAX_OUTPUT_TOKENS,
   PIPELINE_PROMPT_IDS_V3,
+  PIPELINE_PROMPT_IDS_V4,
   plannerCompletionAcceptsPrompt,
   READ_STUDY_PROMPT_IDS,
   PLANNER_MAX_REQUEST_BYTES_BY_TASK,
@@ -41,6 +42,9 @@ describe("planner tasks", () => {
     expect(PIPELINE_PROMPT_IDS_V3.write).toBe("hive-write/3");
     expect(plannerCompletionAcceptsPrompt("write", "hive-write/3")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-write/3")).toBe(false);
+    expect(PIPELINE_PROMPT_IDS_V4.write).toBe("hive-write/4");
+    expect(plannerCompletionAcceptsPrompt("write", "hive-write/4")).toBe(true);
+    expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-write/4")).toBe(false);
     expect(PLANNER_MAX_OUTPUT_TOKENS.canonicalize).toBe(32000);
   });
 
@@ -66,7 +70,7 @@ describe("planner tasks", () => {
       intelligence: 12000,
       extract: 16000,
       canonicalize: 32000,
-      write: 8000,
+      write: 16000,
       checklist_tailor: 4000,
       assistant_reply: 1500,
     });

@@ -365,7 +365,7 @@ PIPELINE_ALIAS_ENV = {
     "write": "PLANNER_WRITE_LITELLM_ALIAS",
 }
 PIPELINE_ALIASES = {"extract": "harvester", "canonicalize": "heavy_lifter", "write": "harvester"}
-PIPELINE_MAX_OUTPUT_TOKENS = {"extract": 16000, "canonicalize": 32000, "write": 8000}
+PIPELINE_MAX_OUTPUT_TOKENS = {"extract": 16000, "canonicalize": 32000, "write": 16000}
 PIPELINE_MAX_REQUEST_BYTES = {"extract": 1536 * 1024, "canonicalize": 2048 * 1024, "write": 1024 * 1024}
 
 
@@ -429,6 +429,22 @@ def test_canonicalize_accepts_read_study_prompt(client: TestClient, pipeline_ali
     assert response.status_code == 200
     sent = json.loads(seen[0].content)
     assert sent["max_tokens"] == PIPELINE_MAX_OUTPUT_TOKENS["canonicalize"]
+
+
+def test_write_accepts_hive_write_v4(client: TestClient, pipeline_aliases: None) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"schema": "synthetic"}')))
+    response = post(client, pipeline_body("write", prompt_id="hive-write/4"))
+    assert response.status_code == 200
+    sent = json.loads(seen[0].content)
+    assert sent["max_tokens"] == PIPELINE_MAX_OUTPUT_TOKENS["write"]
+    assert sent["max_tokens"] == 16000
+
+
+def test_write_rejects_hive_write_v4_on_canonicalize(client: TestClient, pipeline_aliases: None) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion("{}")))
+    response = post(client, pipeline_body("canonicalize", prompt_id="hive-write/4"))
+    assert response.status_code == 400
+    assert seen == []
 
 
 def test_write_accepts_hive_write_v3(client: TestClient, pipeline_aliases: None) -> None:
@@ -563,7 +579,7 @@ def test_completion_caps_mirror_the_wire_contract() -> None:
 
 @pytest.mark.parametrize(
     ("task", "expected_read_timeout"),
-    [("extract", 260.0), ("canonicalize", 1200.0), ("write", 260.0), ("intent", 150.0), ("domain", 150.0), ("intelligence", 150.0), ("plan", 150.0)],
+    [("extract", 260.0), ("canonicalize", 1200.0), ("write", 600.0), ("intent", 150.0), ("domain", 150.0), ("intelligence", 150.0), ("plan", 150.0)],
 )
 def test_completion_uses_the_per_task_litellm_timeout(
     client: TestClient, pipeline_aliases: None, task: str, expected_read_timeout: float

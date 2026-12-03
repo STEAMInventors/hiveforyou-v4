@@ -37,7 +37,9 @@
       "investigationPromptId": "hive.domain-investigation/2",
       "directory": "drafts/iep-us-federal/v0.5.3",
       "example": "iep-us-federal",
-      "practiceAreas": ["iep-initial"]
+      "practiceAreas": [
+        "iep-initial"
+      ]
     },
     {
       "domain": "special-education",
@@ -65,6 +67,15 @@
       "approval": "APPROVED",
       "investigationPromptId": "hive.domain-investigation/2",
       "directory": "drafts/iep-us-federal/v0.5.6"
+    },
+    {
+      "domain": "special-education",
+      "packId": "iep-us-federal",
+      "version": "0.5.7",
+      "publication": "PUBLISHED",
+      "approval": "APPROVED",
+      "investigationPromptId": "hive.domain-investigation/2",
+      "directory": "drafts/iep-us-federal/v0.5.7"
     }
   ]
 }

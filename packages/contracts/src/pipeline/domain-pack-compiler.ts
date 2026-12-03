@@ -431,8 +431,10 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
       if (!["customer","professional"].includes(String(raw.audience)) || !a(raw.sections) ||
           !raw.sections.every((s) => isObject(s) && nonempty(s.id) && nonempty(s.heading) && strArray(s.blocks) &&
             s.blocks.every((b: string) => BLOCKS.has(b)) &&
-            (s.templateDescription === undefined || typeof s.templateDescription === "string"))) issue(errors, "report_invalid", path, "Report sections must use allowlisted blocks.");
-      else raw.sections.forEach((s, i) => exactKeys(s as ObjectMap, ["id","heading","blocks","templateDescription"], path + ".sections[" + i + "]", errors));
+            (s.templateDescription === undefined || typeof s.templateDescription === "string") &&
+            (s.paragraphStyle === undefined || s.paragraphStyle === "plain" || s.paragraphStyle === "numbered" || s.paragraphStyle === "list") &&
+            (s.allowsGeneral === undefined || typeof s.allowsGeneral === "boolean"))) issue(errors, "report_invalid", path, "Report sections must use allowlisted blocks.");
+      else raw.sections.forEach((s, i) => exactKeys(s as ObjectMap, ["id","heading","blocks","templateDescription","paragraphStyle","allowsGeneral"], path + ".sections[" + i + "]", errors));
       if (raw.voice !== undefined && typeof raw.voice !== "string") issue(errors,"report_voice",path,"Invalid report voice.");
       if (raw.subjectNoun !== undefined && !nonempty(raw.subjectNoun)) issue(errors, "report_subject_noun", path, "Subject noun must be nonblank.");
       if (raw.readingGrade !== undefined && (!Number.isInteger(raw.readingGrade) || (raw.readingGrade as number) < 1 || (raw.readingGrade as number) > 16)) {

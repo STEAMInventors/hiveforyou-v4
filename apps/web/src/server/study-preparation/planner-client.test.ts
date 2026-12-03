@@ -69,7 +69,7 @@ describe("callPlanner", () => {
   it.each([
     ["extract", 270_000, 16000],
     ["canonicalize", 270_000, 32000],
-    ["write", 270_000, 8000],
+    ["write", 270_000, 16000],
     ["intent", config.timeoutMs, 4000],
     ["domain", config.timeoutMs, 4000],
     ["intelligence", config.timeoutMs, 12000],

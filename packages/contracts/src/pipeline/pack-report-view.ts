@@ -36,6 +36,8 @@ export type StudyViewPackSection = {
   readonly paragraphs: StudyViewSection["paragraphs"];
   readonly blocks: readonly StudyViewPackBlock[];
   readonly documentRequestList?: StudyViewDocumentRequestList;
+  /** Omitted on views saved before paragraph styles. Those render as plain paragraphs. */
+  readonly paragraphStyle?: "plain" | "numbered" | "list";
 };
 
 export type PackReportAssemblyDrops = {
@@ -308,7 +310,7 @@ function narrativeForTemplate(
       (sentence): StudyViewSentence => ({
         text: sentence.text,
         factIds: [...sentence.factIds],
-        ...(sentence.kind === "framing" ? { kind: "framing" as const } : {}),
+        ...(sentence.kind === "framing" || sentence.kind === "general" ? { kind: sentence.kind } : {}),
       }),
     ),
   }));
@@ -422,6 +424,7 @@ export function assemblePackReportSections(input: {
       heading,
       paragraphs,
       blocks,
+      paragraphStyle: spec.paragraphStyle ?? "plain",
       ...(gapsList ? { documentRequestList: gapsList } : {}),
     });
   }

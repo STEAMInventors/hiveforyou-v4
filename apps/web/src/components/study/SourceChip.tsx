@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { SOURCE_REF_CLASS } from "@/components/ui/source-ref-look";
 import { SourceRef } from "@/components/ui/SourceRef";
 
 import { useEvidenceViewer } from "./EvidenceViewer";
@@ -116,6 +117,18 @@ export function SourceChip({ chip }: { chip: ChipRef; honeyStyle?: boolean }) {
   return (
     <span data-testid="source-chip" className="inline-flex max-w-full align-baseline">
       <SourceRef chip={chip} />
+    </span>
+  );
+}
+
+/** Shown beside a general-advice sentence only while Show sources is on. It is not a document link. */
+export function GeneralAdviceChip() {
+  const show = useShowSources();
+  if (!show) return null;
+  return (
+    <span data-testid="general-advice-chip" className={`${SOURCE_REF_CLASS} ml-1 align-baseline`}>
+      <span className="source-ref-screen">General advice</span>
+      <span className="source-ref-print hidden">(General advice)</span>
     </span>
   );
 }
