@@ -3,6 +3,8 @@ import {
   MIN_PLANNER_CALL_MS,
   PACK_SCHEMA,
   PLANNER_CONTRACT_VERSION,
+  PLANNER_JOB_CONTRACT_VERSION,
+  PLANNER_MAX_OUTPUT_TOKENS,
   PLANNER_TIMEOUT_MULTIPLIER,
   PLANNER_TIMEOUT_PADDING_MS,
   V5_CLIENT_TASK_TIMEOUT_MS,
@@ -81,14 +83,83 @@ const success = (content: unknown) =>
     { status: 200 },
   );
 
-const failure = (status: number, errorCode: string, reason: string) =>
-  new Response(
-    JSON.stringify({ contract_version: "planner-error@1", error_code: errorCode, retryable: false, diagnostic_reason: reason }),
-    { status },
-  );
+const sentPayload = (fetchFn: ReturnType<typeof vi.fn>, call: number) => postBodies(fetchFn)[call]!;
 
-const sentPayload = (fetchFn: ReturnType<typeof vi.fn>, call: number) =>
-  JSON.parse((fetchFn.mock.calls[call]![1] as RequestInit).body as string) as { user_payload: Record<string, unknown>; task: string; prompt_id: string };
+function postBodies(fetchFn: ReturnType<typeof vi.fn>) {
+  return fetchFn.mock.calls
+    .filter((call) => typeof (call[1] as RequestInit | undefined)?.body === "string")
+    .map(
+      (call) =>
+        JSON.parse((call[1] as RequestInit).body as string) as {
+          user_payload: Record<string, unknown>;
+          task: string;
+          prompt_id: string;
+          max_output_tokens: number;
+          system_prompt: string;
+        },
+    );
+}
+
+function pollSucceeded(jobId: string, content: unknown) {
+  return new Response(
+    JSON.stringify({
+      contract_version: PLANNER_JOB_CONTRACT_VERSION,
+      job_id: jobId,
+      status: "succeeded",
+      latency_ms: 12000,
+      result: {
+        task: "write",
+        model_alias: "harvester",
+        resolved_model: "model-w",
+        content_json: content,
+        usage: { prompt_tokens: 4000, completion_tokens: 800, total_tokens: 4800 },
+        latency_ms: 12000,
+        finish_reason: "stop",
+      },
+    }),
+    { status: 200 },
+  );
+}
+
+function submitted(jobId: string) {
+  return new Response(JSON.stringify({ contract_version: PLANNER_JOB_CONTRACT_VERSION, job_id: jobId }), { status: 202 });
+}
+
+/** One write is a job submit plus an immediate successful poll. Extra values are synchronous rewrite calls. */
+function writeFetch(jobs: readonly unknown[], sync: readonly unknown[] = []) {
+  const queued: { id: string; content: unknown }[] = [];
+  let syncIndex = 0;
+  return vi.fn(async (url: string | URL | Request) => {
+    const target = String(url);
+    if (target.endsWith("/v1/jobs")) {
+      const id = `job-${queued.length + 1}`;
+      queued.push({ id, content: jobs[queued.length] ?? jobs.at(-1) });
+      return submitted(id);
+    }
+    if (target.includes("/v1/jobs/")) {
+      const id = decodeURIComponent(target.split("/v1/jobs/")[1] ?? "");
+      const job = queued.find((item) => item.id === id);
+      return pollSucceeded(id, job?.content ?? jobs[0]);
+    }
+    return success(sync[syncIndex++] ?? sync.at(-1));
+  });
+}
+
+function failedJob(errorCode: string, reason: string) {
+  return vi.fn(async (url: string | URL | Request) => {
+    const target = String(url);
+    if (target.endsWith("/v1/jobs")) return submitted("job-fail");
+    return new Response(
+      JSON.stringify({
+        contract_version: PLANNER_JOB_CONTRACT_VERSION,
+        job_id: "job-fail",
+        status: "failed",
+        error: { error_code: errorCode, retryable: true, diagnostic_reason: reason },
+      }),
+      { status: 200 },
+    );
+  });
+}
 
 describe("buildWritePayload", () => {
   it("leaves block-only sections out of the writer payload for both audiences", () => {
@@ -146,7 +217,7 @@ describe("buildWritePayload", () => {
 
 describe("writeStudyView", () => {
   it("records tokens, latency, finish reason and resolved model on success", async () => {
-    const fetchFn = vi.fn().mockResolvedValueOnce(success(writeAnswer));
+    const fetchFn = writeFetch([writeAnswer]);
     const result = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
       canonicalStudy: study,
@@ -157,8 +228,14 @@ describe("writeStudyView", () => {
       correlationId: CORRELATION_ID,
       runId: RUN_ID,
     });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-    expect(sentPayload(fetchFn, 0)).toMatchObject({ task: "write", prompt_id: "hive-write/1" });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(String(fetchFn.mock.calls[0]![0])).toMatch(/\/v1\/jobs$/);
+    expect(sentPayload(fetchFn, 0)).toMatchObject({
+      task: "write",
+      prompt_id: "hive-write/1",
+      max_output_tokens: PLANNER_MAX_OUTPUT_TOKENS.write,
+    });
+    expect(PLANNER_MAX_OUTPUT_TOKENS.write).toBe(16000);
     if (!result.ok) throw new Error("expected ok");
     expect(result.view.sections[0]!.heading).toBe("Overview");
     expect(result.view.intent).toBe("Understand the fee");
@@ -177,7 +254,7 @@ describe("writeStudyView", () => {
 
   it("logs the reading grade of each written section without the words", async () => {
     const spy = vi.spyOn(logger, "emitStructuredEvent").mockImplementation(() => {});
-    const fetchFn = vi.fn().mockResolvedValueOnce(success(writeAnswer));
+    const fetchFn = writeFetch([writeAnswer]);
     const result = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
       canonicalStudy: study,
@@ -199,7 +276,7 @@ describe("writeStudyView", () => {
   });
 
   it("retries unusable output once with the reason appended", async () => {
-    const fetchFn = vi.fn().mockResolvedValueOnce(success("not json")).mockResolvedValueOnce(success(writeAnswer));
+    const fetchFn = writeFetch(["not json", writeAnswer]);
     const result = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
       canonicalStudy: study,
@@ -219,7 +296,7 @@ describe("writeStudyView", () => {
   it("starts a report-style write when deadline and computed timeout allow it", async () => {
     const invocationStartedAt = 0;
     const clock = () => 1_000;
-    const fetchFn = vi.fn().mockResolvedValueOnce(success(writeAnswer));
+    const fetchFn = writeFetch([writeAnswer]);
     const writePayload = buildWritePayload(study, facts, "CUSTOMER", "Parent", "Understand the fee");
     const writeThroughput = defaultPipelineThroughput("write");
     const expectedWriteOutput = expectedOutputTokens(
@@ -260,7 +337,7 @@ describe("writeStudyView", () => {
         }),
     });
     expect(result.ok).toBe(true);
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
   it("does not start a write call when resolvePlannerTimeoutMs is expired", async () => {
@@ -282,7 +359,7 @@ describe("writeStudyView", () => {
   });
 
   it("does not retry on timeout", async () => {
-    const fetchFn = vi.fn().mockResolvedValueOnce(failure(504, "MODEL_TIMEOUT", "litellm_timeout"));
+    const fetchFn = failedJob("MODEL_TIMEOUT", "litellm_timeout");
     const result = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
       canonicalStudy: study,
@@ -294,11 +371,11 @@ describe("writeStudyView", () => {
       runId: RUN_ID,
     });
     expect(result).toMatchObject({ ok: false, error: { errorCode: "MODEL_TIMEOUT" } });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
   it("does not retry on truncation", async () => {
-    const fetchFn = vi.fn().mockResolvedValueOnce(failure(502, "MODEL_OUTPUT_INVALID", "model_output_truncated"));
+    const fetchFn = failedJob("MODEL_OUTPUT_INVALID", "model_output_truncated");
     const result = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
       canonicalStudy: study,
@@ -310,7 +387,7 @@ describe("writeStudyView", () => {
       runId: RUN_ID,
     });
     expect(result).toMatchObject({ ok: false, error: { diagnosticReason: "model_output_truncated" } });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
   it("compiles the voice into both calls, drops bad framing, and rewrites a flagged sentence", async () => {
@@ -378,10 +455,9 @@ describe("writeStudyView", () => {
       professionalReport: null,
       sources: [],
     };
-    const fetchFn = vi
-      .fn()
-      .mockResolvedValueOnce(
-        success({
+    const fetchFn = writeFetch(
+      [
+        {
           sections: [
             {
               heading: "Overview",
@@ -397,15 +473,16 @@ describe("writeStudyView", () => {
             },
           ],
           blocks: ["documents"],
-        }),
-      )
-      .mockResolvedValueOnce(
-        success({
+        },
+      ],
+      [
+        {
           rewrite: {
             sentences: [{ sectionHeading: "Overview", index: 1, text: "The fee is stated.", factIds: ["F-aaaa0001-001"] }],
           },
-        }),
-      );
+        },
+      ],
+    );
     const result = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
       canonicalStudy: study,
@@ -418,9 +495,9 @@ describe("writeStudyView", () => {
       prompt,
       pack,
     });
-    expect(fetchFn).toHaveBeenCalledTimes(2);
-    const first = JSON.parse((fetchFn.mock.calls[0]![1] as RequestInit).body as string) as { system_prompt: string; prompt_id: string };
-    const second = JSON.parse((fetchFn.mock.calls[1]![1] as RequestInit).body as string) as { system_prompt: string; prompt_id: string };
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+    const first = sentPayload(fetchFn, 0);
+    const second = sentPayload(fetchFn, 1);
     expect(first.prompt_id).toBe("hive-write/3");
     expect(second.prompt_id).toBe("hive-write/3");
     expect(first.system_prompt).toBe(second.system_prompt);
@@ -431,9 +508,114 @@ describe("writeStudyView", () => {
     const texts = result.view.sections.flatMap((section) => section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)));
     expect(texts).toEqual([reassurance, "The fee is stated."]);
     expect(result.view.sections[0]?.paragraphs[0]?.sentences[0]?.kind).toBe("framing");
-    expect(result.voice).toEqual({ flagged: 1, rewritten: 1, droppedFraming: 1 });
+    expect(result.voice).toEqual({ flagged: 1, rewritten: 1, droppedFraming: 1, generalKept: 0, generalDropped: 0 });
     expect(result.prompt.id).toBe("hive-write/3");
     expect(result.prompt.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(result.prompt.digest).not.toBe(prompt.digest);
+  });
+
+  it("hands the write job back when time runs out after it is submitted", async () => {
+    let checks = 0;
+    const fetchFn = writeFetch([writeAnswer]);
+    const result = await writeStudyView({
+      planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
+      canonicalStudy: study,
+      facts,
+      reportRole: "CUSTOMER",
+      audience: "Parent",
+      intent: "Understand the fee",
+      correlationId: CORRELATION_ID,
+      runId: RUN_ID,
+      resolvePlannerTimeoutMs: () => {
+        checks += 1;
+        return checks === 1 ? 60_000 : "expired";
+      },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.handoffJobId).toBe("job-1");
+    expect(result.error.errorCode).toBe("MODEL_TIMEOUT");
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("resumes a write job instead of submitting another call", async () => {
+    const fetchFn = vi.fn(async () => pollSucceeded("job-kept", writeAnswer));
+    const result = await writeStudyView({
+      planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
+      canonicalStudy: study,
+      facts,
+      reportRole: "CUSTOMER",
+      audience: "Parent",
+      intent: "Understand the fee",
+      correlationId: CORRELATION_ID,
+      runId: RUN_ID,
+      resumeJobId: "job-kept",
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(String(fetchFn.mock.calls[0]![0])).toContain("/v1/jobs/job-kept");
+    expect(result.ok).toBe(true);
+  });
+
+  it("keeps general advice in a section that allows it and drops it otherwise", async () => {
+    const advice = "Ask for a copy of the draft before the meeting.";
+    const pack = {
+      schema: PACK_SCHEMA,
+      meta: { pack: "example", version: 1, title: "Example", description: "Example", matches: { intent: [], documents: [] }, jurisdiction: "", verified: "", status: "" },
+      briefOnly: false,
+      rules: [],
+      personas: [],
+      askThePerson: [],
+      checks: [],
+      standingQuestions: [],
+      chains: [],
+      computedValues: [],
+      referenceTables: [],
+      documentsUsuallyNeeded: [],
+      terms: [],
+      abbreviations: [],
+      generalNotes: [],
+      customerReport: {
+        title: "Example",
+        voice: "",
+        sections: [
+          { order: 1, heading: "Overview", blocks: [], narrative: "narrative: the finding", questionIds: [], builtFromRaw: "", allowsGeneral: true },
+          { order: 2, heading: "Later", blocks: [], narrative: "narrative: the rest", questionIds: [], builtFromRaw: "" },
+        ],
+      },
+      professionalReport: null,
+      sources: [],
+    } as Pack;
+    const answer = {
+      sections: [
+        {
+          heading: "Overview",
+          paragraphs: [{ sentences: [{ text: advice, factIds: [], kind: "general" }, { text: "The fee is stated.", factIds: ["F-aaaa0001-001"] }] }],
+        },
+        {
+          heading: "Later",
+          paragraphs: [{ sentences: [{ text: advice, factIds: [], kind: "general" }, { text: "The amount is written.", factIds: ["F-aaaa0001-001"] }] }],
+        },
+      ],
+      blocks: [],
+    };
+    const fetchFn = writeFetch([answer]);
+    const result = await writeStudyView({
+      planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
+      canonicalStudy: study,
+      facts,
+      reportRole: "CUSTOMER",
+      audience: "Parent",
+      intent: "Understand the fee",
+      correlationId: CORRELATION_ID,
+      runId: RUN_ID,
+      pack,
+    });
+    if (!result.ok) throw new Error("expected ok");
+    const texts = result.view.packSections?.map((section) => section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)));
+    expect(texts?.[0]).toEqual([advice, "The fee is stated."]);
+    expect(texts?.[1]).toEqual(["The amount is written."]);
+    expect(result.view.packSections?.[0]?.paragraphs[0]?.sentences[0]?.kind).toBe("general");
+    expect(result.voice.generalKept).toBe(1);
+    expect(result.voice.generalDropped).toBe(1);
   });
 });

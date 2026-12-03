@@ -56,7 +56,10 @@ import {
 
 import { emitStructuredEvent } from "@/server/observability/logger";
 import { resolveStudyWritePack } from "@/server/pipeline/pack-loader";
-import { refreshReportRunProgressEstimateInWorker } from "@/server/pipeline/progress-estimate-persistence";
+import {
+  persistReportRunProgressEstimate,
+  refreshReportRunProgressEstimateInWorker,
+} from "@/server/pipeline/progress-estimate-persistence";
 import { loadPipelineThroughput } from "@/server/pipeline/pipeline-throughput";
 import {
   buildWritePayload,
@@ -517,18 +520,45 @@ function writeCallsMetric(base: StageMetric, calls: readonly WriteCallRecord[]):
 /**
  * One writer call (retry only on unusable JSON) for a `canonical-study-1` revision, then the
  * code-built `hive.study-view/1` is saved with its citation index, per-call metrics and drop counts.
- * A pack write uses `hive-write/3` with the compiled voice. A write without a pack stays on `hive-write/1`.
+ * A pack write uses `hive-write/4` with the compiled voice. A write without a pack stays on `hive-write/1`.
+ * The model call is an async planner job. Its id is kept on the run so a later claim can resume it.
  */
+const WRITE_JOB_FINGERPRINT_PREFIX = "write-job:";
+
+function writeJobIdFromFingerprint(fingerprint: string | null | undefined): string | null {
+  if (!fingerprint?.startsWith(WRITE_JOB_FINGERPRINT_PREFIX)) return null;
+  const id = fingerprint.slice(WRITE_JOB_FINGERPRINT_PREFIX.length).trim();
+  return id !== "" ? id : null;
+}
+
+async function rememberWriteJob(
+  client: ReportGenerationDeps["client"],
+  reportRunId: string,
+  jobId: string | null,
+): Promise<void> {
+  try {
+    await persistReportRunProgressEstimate(client, {
+      reportRunId,
+      estimatedCompletionAtMs: jobId === null ? null : Date.now() + 600_000,
+      estimateFingerprint: jobId === null ? null : WRITE_JOB_FINGERPRINT_PREFIX + jobId,
+    });
+  } catch {
+    // A missing estimate RPC must not lose the report. The next claim starts a new job.
+  }
+}
+
 async function processStudyViewReportRun(
   deps: ReportGenerationDeps,
   claimed: ReportRun,
   payload: Record<string, unknown> | null,
   startedAt: number,
+  resumeWriteJobId: string | null,
 ): Promise<ReportRunStatus | null> {
   const now = deps.now ?? (() => new Date());
   const { correlationId, id: reportRunId, audience } = claimed;
   let current: ReportRunStatus = "WRITING";
   let metric: StageMetric | null = null;
+  let handoffJobId: string | null = null;
   try {
     const inputs = studyViewInputsFrom(payload, audience);
     const catalog = (deps.loadCatalog ?? loadPromptCatalog)();
@@ -542,7 +572,7 @@ async function processStudyViewReportRun(
       stage: "WRITE",
     });
     const usePack = pack != null && !pack.briefOnly;
-    const writePrompt = usePack && catalog.writeV3 ? catalog.writeV3 : catalog.write;
+    const writePrompt = usePack && catalog.writeV4 ? catalog.writeV4 : catalog.write;
     const baseMetric: StageMetric = {
       stage: "WRITING",
       attempt: claimed.attemptCount,
@@ -589,6 +619,8 @@ async function processStudyViewReportRun(
           taskMaxMs: V5_CLIENT_TASK_TIMEOUT_MS,
           remainingInvocationMs: invocationRemainingMs(clock(), invocationStartedAt),
         }),
+      resumeJobId: resumeWriteJobId,
+      onPlannerJobSubmitted: (jobId) => rememberWriteJob(deps.client, reportRunId, jobId),
     });
     for (const call of result.calls) {
       emitStructuredEvent({
@@ -620,6 +652,7 @@ async function processStudyViewReportRun(
       completedAt: now().toISOString(),
     };
     if (!result.ok) {
+      handoffJobId = result.handoffJobId ?? null;
       metric = { ...metric, outcome: "FAILED", errorCode: result.error.errorCode, retryable: result.error.retryable };
       throw reportError({
         errorCode: result.error.errorCode,
@@ -627,7 +660,11 @@ async function processStudyViewReportRun(
         retryable: result.error.retryable,
         safeMessage: result.error.errorCode === "MODEL_OUTPUT_INVALID" ? MODEL_OUTPUT_MESSAGE : result.error.safeMessage,
         correlationId,
-        ...(result.error.diagnosticReason ? { diagnosticReason: result.error.diagnosticReason } : {}),
+        ...(handoffJobId
+          ? { diagnosticReason: "planner_job_handoff" }
+          : result.error.diagnosticReason
+            ? { diagnosticReason: result.error.diagnosticReason }
+            : {}),
       });
     }
     metric = { ...metric, outcome: "SUCCEEDED" };
@@ -680,10 +717,13 @@ async function processStudyViewReportRun(
         rounds: result.calls.length,
       });
     }
+    await rememberWriteJob(deps.client, reportRunId, null);
     return done?.status ?? "SUCCEEDED";
   } catch (error) {
     const hiveError = isHiveError(error) ? error : unexpectedReportFailure(correlationId, error);
-    return failReportRun(deps, claimed, current, hiveError, metric, startedAt);
+    const status = await failReportRun(deps, claimed, current, hiveError, metric, startedAt);
+    if (handoffJobId) await rememberWriteJob(deps.client, reportRunId, handoffJobId);
+    return status;
   }
 }
 
@@ -1347,10 +1387,13 @@ export async function processReportRun(deps: ReportGenerationDeps, reportRunId: 
   const claimed = normalizeReportRun(claim?.reportRun);
   if (claim?.claimed !== true || !claimed) return claimed?.status ?? null;
 
-  await refreshReportRunProgressEstimateInWorker(deps.client, {
-    reportRun: claimed,
-    clock: deps.clock,
-  }).catch(() => null);
+  const resumeWriteJobId = writeJobIdFromFingerprint(claimed.estimateFingerprint);
+  if (!resumeWriteJobId) {
+    await refreshReportRunProgressEstimateInWorker(deps.client, {
+      reportRun: claimed,
+      clock: deps.clock,
+    }).catch(() => null);
+  }
 
   const clock = deps.clock ?? Date.now;
   const startedAt = clock();
@@ -1371,7 +1414,7 @@ export async function processReportRun(deps: ReportGenerationDeps, reportRunId: 
   try {
     const payload = await rpc(deps.client, "get_report_generation_inputs", { p_report_run_id: reportRunId });
     if (isCanonicalStudyRevision(payload)) {
-      return await processStudyViewReportRun(deps, claimed, payload, startedAt);
+      return await processStudyViewReportRun(deps, claimed, payload, startedAt, resumeWriteJobId);
     }
     const inputs = generationInputsFrom(payload);
     const audience = claimed.audience;

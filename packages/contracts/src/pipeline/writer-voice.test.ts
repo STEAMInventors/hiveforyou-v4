@@ -5,7 +5,9 @@ import {
   applyVoiceRewrites,
   compileWriterSystemPrompt,
   dropInvalidFraming,
+  dropInvalidGeneral,
   flagStyleSentences,
+  validateReaderVoice,
   voiceSubjectName,
 } from "./writer-voice";
 
@@ -121,5 +123,123 @@ describe("framing and style checks", () => {
     expect(rejected.voiceRewritten).toBe(0);
     expect(rejected.kept).toBe(1);
     expect(rejected.sections[0]?.sentences[0]?.text).toBe("Please note the fee.");
+  });
+});
+
+const advice = (text: string, factIds: string[] = []) => ({
+  heading: "Notes",
+  paragraphs: [{ sentences: [{ text, factIds, kind: "general" as const }] }],
+});
+
+describe("general advice", () => {
+  const facts = [{ quote: "The fee is 42 dollars.", valueAsWritten: "42" }];
+
+  it("keeps advice in a section that allows it", () => {
+    const dropped = dropInvalidGeneral([advice("Ask for a copy before the meeting.")], {
+      allowsGeneral: [true],
+      firstName: "Maya",
+      facts,
+    });
+    expect(dropped.kept).toBe(1);
+    expect(dropped.dropped).toBe(0);
+    expect(dropped.sections[0]?.paragraphs).toHaveLength(1);
+  });
+
+  it("drops advice when the section does not allow it, when it names the subject, when it uses a fact number or a date, and past the caps", () => {
+    const blocked = dropInvalidGeneral([advice("Ask for a copy before the meeting.")], {
+      allowsGeneral: [false],
+      firstName: "Maya",
+      facts,
+    });
+    expect(blocked.dropped).toBe(1);
+    expect(blocked.sections[0]?.paragraphs).toEqual([]);
+
+    const named = dropInvalidGeneral([advice("Ask what Maya needs.")], {
+      allowsGeneral: [true],
+      firstName: "Maya",
+      facts,
+    });
+    expect(named.dropped).toBe(1);
+
+    const numbered = dropInvalidGeneral([advice("Ask about the 42.")], {
+      allowsGeneral: [true],
+      firstName: "Maya",
+      facts,
+    });
+    expect(numbered.dropped).toBe(1);
+
+    const dated = dropInvalidGeneral([advice("Ask before November 12.")], {
+      allowsGeneral: [true],
+      firstName: "Maya",
+      facts,
+    });
+    expect(dated.dropped).toBe(1);
+    expect(dropInvalidGeneral([advice("The form is dated 11/12/2024.")], { allowsGeneral: [true], firstName: null, facts: [] }).dropped).toBe(1);
+    expect(dropInvalidGeneral([advice("The form is dated 2024-11-12.")], { allowsGeneral: [true], firstName: null, facts: [] }).dropped).toBe(1);
+
+    const many = dropInvalidGeneral(
+      [
+        {
+          heading: "Notes",
+          paragraphs: [
+            {
+              sentences: [
+                { text: "Ask for the draft.", factIds: [], kind: "general" as const },
+                { text: "Bring a friend.", factIds: [], kind: "general" as const },
+                { text: "Take notes.", factIds: [], kind: "general" as const },
+                { text: "Read it at home.", factIds: [], kind: "general" as const },
+              ],
+            },
+          ],
+        },
+      ],
+      { allowsGeneral: [true], firstName: null, facts: [] },
+    );
+    expect(many.kept).toBe(3);
+    expect(many.dropped).toBe(1);
+
+    const comma = dropInvalidGeneral([advice("Ask about 1200.")], {
+      allowsGeneral: [true],
+      firstName: null,
+      facts: [{ quote: "The total is 1,200.", valueAsWritten: "1,200" }],
+    });
+    expect(comma.dropped).toBe(1);
+
+    const across = Array.from({ length: 3 }, (_, index) => ({
+      heading: "Part " + index,
+      paragraphs: [
+        {
+          sentences: [
+            { text: "Ask for the draft " + index + "a.", factIds: [], kind: "general" as const },
+            { text: "Bring a friend " + index + "b.", factIds: [], kind: "general" as const },
+            { text: "Take notes " + index + "c.", factIds: [], kind: "general" as const },
+          ],
+        },
+      ],
+    }));
+    const reportCap = dropInvalidGeneral(across, { allowsGeneral: [true, true, true], firstName: null, facts: [] });
+    expect(reportCap.kept).toBe(8);
+    expect(reportCap.dropped).toBe(1);
+  });
+
+  it("style-checks a general sentence and renders guidance only when the list has lines", () => {
+    const flagged = flagStyleSentences(
+      [{ heading: "Notes", sentences: [{ text: "Please note this.", factIds: [], kind: "general" }] }],
+      [],
+    );
+    expect(flagged).toHaveLength(1);
+    const withGuidance = { ...voice, guidance: ["Ask for a copy before the meeting."] };
+    const compiled = compileWriterSystemPrompt("{{READER_VOICE}}", withGuidance, { firstName: null, audience: "customer" });
+    expect(compiled.text).toContain("General advice you may use or adapt (only in sections that allow general advice):");
+    expect(compiled.text).toContain("Ask for a copy before the meeting.");
+    const empty = compileWriterSystemPrompt("{{READER_VOICE}}", { ...voice, guidance: [] }, { firstName: null, audience: "customer" });
+    expect(empty.text).not.toContain("General advice you may use or adapt");
+  });
+
+  it("rejects guidance that names the subject or contains a stray digit, and allows a written range", () => {
+    expect(validateReaderVoice({ ...voice, guidance: ["Ask about {first name}."] }).map((issue) => issue.code)).toContain("voice_guidance");
+    expect(validateReaderVoice({ ...voice, guidance: ["Ask for 15 copies."] }).map((issue) => issue.code)).toContain("voice_guidance");
+    expect(validateReaderVoice({ ...voice, guidance: ["Bring 2 or 3 questions."] })).toEqual([]);
+    expect(validateReaderVoice({ ...voice, guidance: [] })).toEqual([]);
   });
 });

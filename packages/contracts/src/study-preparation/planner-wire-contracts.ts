@@ -71,6 +71,11 @@ export const PIPELINE_PROMPT_IDS_V3 = {
   write: "hive-write/3",
 } as const;
 
+/** Parent-plan write. Accepted on `write` only. `hive-write/3` and `hive-write/2` stay accepted. */
+export const PIPELINE_PROMPT_IDS_V4 = {
+  write: "hive-write/4",
+} as const;
+
 /** Read-Study split. Accepted on `canonicalize` only. `hive-canonicalize/3` stays accepted until V6-4. */
 export const READ_STUDY_CASE_PROMPT_ID = "hive-read-study-case/1";
 export const READ_STUDY_READER_PROMPT_ID = "hive-read-study-reader/1";
@@ -95,7 +100,9 @@ export function plannerCompletionAcceptsPrompt(task: PlannerCompletionTask, prom
   const second = PIPELINE_PROMPT_IDS_V2[task as keyof typeof PIPELINE_PROMPT_IDS_V2];
   if (second === promptId) return true;
   const third = PIPELINE_PROMPT_IDS_V3[task as keyof typeof PIPELINE_PROMPT_IDS_V3];
-  return third === promptId;
+  if (third === promptId) return true;
+  const fourth = PIPELINE_PROMPT_IDS_V4[task as keyof typeof PIPELINE_PROMPT_IDS_V4];
+  return fourth === promptId;
 }
 
 /** Independent Writer semantic review (`study-agent-turn@1`, tool-free JSON completion on `task: "writer"`). */
@@ -108,7 +115,7 @@ export const PLANNER_MAX_OUTPUT_TOKENS: Record<PlannerCompletionTask, number> = 
   intelligence: 12000,
   extract: 16000,
   canonicalize: 32000,
-  write: 8000,
+  write: 16000,
   checklist_tailor: 4000,
   assistant_reply: 1500,
 };

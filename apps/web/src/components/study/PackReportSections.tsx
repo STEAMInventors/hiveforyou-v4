@@ -10,7 +10,7 @@ import { DocumentsTable } from "./DocumentsTable";
 import { EstablishTable } from "./EstablishTable";
 import { InferenceLabel } from "./InferenceLabel";
 import { ComparisonCard } from "./ComparisonCard";
-import { SourceChips, type ChipRef } from "./SourceChip";
+import { GeneralAdviceChip, SourceChips, type ChipRef } from "./SourceChip";
 import { StatusBadge } from "./StatusBadge";
 import { Timeline } from "./Timeline";
 import { rowChips } from "./Timeline";
@@ -283,6 +283,75 @@ function renderBlock(
   }
 }
 
+function renderParagraphs(
+  section: StudyViewPackSection,
+  prose: string,
+  flat: boolean,
+  props: Omit<PackReportSectionsProps, "sections" | "flat">,
+) {
+  const style = section.paragraphStyle ?? "plain";
+  const items = section.paragraphs.flatMap((paragraph, paragraphIndex) => {
+    const shown = paragraph.sentences.filter((sentence) => {
+      if (sentence.generated || sentence.kind === "framing" || sentence.kind === "general") return true;
+      return props.sentenceChips(sentence.factIds).length > 0;
+    });
+    if (shown.length === 0) return [];
+    const chips = shown.flatMap((sentence) => props.sentenceChips(sentence.factIds));
+    const general = shown.some((sentence) => sentence.kind === "general");
+    const body = (
+      <>
+        {shown.map((sentence, sentenceIndex) => (
+          <span key={sentenceIndex}>
+            {sentence.generated ? null : <InferenceLabel />}
+            {flat ? (
+              <>
+                <ReportSentence text={sentence.text} />{" "}
+              </>
+            ) : (
+              <>{sentence.text} </>
+            )}
+          </span>
+        ))}
+        {chips.length > 0 ? (
+          <>
+            {" "}
+            <SourceChips refs={chips} />
+          </>
+        ) : null}
+        {general ? <GeneralAdviceChip /> : null}
+      </>
+    );
+    if (style === "plain") {
+      return [
+        <p key={paragraphIndex} className={prose} data-testid="report-paragraph">
+          {body}
+        </p>,
+      ];
+    }
+    return [
+      <li key={paragraphIndex} className={prose} data-testid="report-paragraph">
+        {body}
+      </li>,
+    ];
+  });
+  if (items.length === 0) return null;
+  if (style === "numbered") {
+    return (
+      <ol className="m-0 list-decimal space-y-3 pl-6" data-testid="report-numbered">
+        {items}
+      </ol>
+    );
+  }
+  if (style === "list") {
+    return (
+      <ul className="m-0 list-disc space-y-3 pl-6" data-testid="report-list">
+        {items}
+      </ul>
+    );
+  }
+  return items;
+}
+
 export function PackReportSections({ sections, flat = false, ...props }: PackReportSectionsProps) {
   const prose = flat ? REPORT_PROSE : "m-0 max-w-prose text-body text-ink";
   return (
@@ -297,33 +366,7 @@ export function PackReportSections({ sections, flat = false, ...props }: PackRep
         >
           <h3 className={flat ? REPORT_HEADING : SECTION_HEADING}>{section.heading}</h3>
           <div className={flat ? REPORT_STACK : "flex flex-col gap-3"}>
-          {section.paragraphs.map((paragraph, paragraphIndex) => {
-            const shown = paragraph.sentences.filter((sentence) => {
-              if (sentence.generated || sentence.kind === "framing") return true;
-              return props.sentenceChips(sentence.factIds).length > 0;
-            });
-            if (shown.length === 0) return null;
-            const chips = shown.flatMap((sentence) => props.sentenceChips(sentence.factIds));
-            return (
-            <p key={paragraphIndex} className={prose} data-testid="report-paragraph">
-              {shown.map((sentence, sentenceIndex) => (
-                  <span key={sentenceIndex}>
-                    {sentence.generated ? null : <InferenceLabel />}
-                    {flat ? (
-                      <>
-                        <ReportSentence text={sentence.text} />{" "}
-                      </>
-                    ) : (
-                      <>
-                        {sentence.text}{" "}
-                      </>
-                    )}
-                  </span>
-              ))}
-              {chips.length > 0 ? <> <SourceChips refs={chips} /></> : null}
-            </p>
-            );
-          })}
+          {renderParagraphs(section, prose, flat, props)}
           {section.blocks.map((block, blockIndex) => (
             <div key={`${section.order}-block-${blockIndex}`} className="flex min-w-0 flex-col gap-2" data-pack-block={block.name}>
               {renderBlock(

@@ -12,7 +12,7 @@ import {
   StudyViewSourceRef,
   StudyViewSources,
 } from "@hiveforyou/contracts";
-import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
 import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { itemMatchesShowFilter } from "@/lib/missing-show-filter";
@@ -33,7 +33,7 @@ import { ReportFooter } from "./ReportFooter";
 import { ReportPrintChrome } from "./ReportPrintChrome";
 import { REPORT_GRID, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence } from "./report-layout";
 import { PackReportSections } from "./PackReportSections";
-import { type ChipRef, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
+import { type ChipRef, GeneralAdviceChip, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
 import { ShowSourcesProvider, useShowSourcesPreference } from "./show-sources";
 import { missingItemStateForConflict } from "./missing-item-state";
 import type { StudyWorkspaceSurface } from "./study-surface";
@@ -140,7 +140,7 @@ export function StudyReport({
   const [detailsOpen, setDetailsOpen] = useState(!customer);
   const [pendingScroll, setPendingScroll] = useState<string | null>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const detailsId = useId();
+  const detailsId = `study-details-${hiveId}`;
 
   const pageCountFor = useCallback(
     (id: string) => documentPages?.[id] ?? documentPages?.[id.toLowerCase()],
@@ -600,10 +600,14 @@ export function StudyReport({
               <div className={flatInPaper ? REPORT_STACK : "flex flex-col gap-3"}>
               {section.paragraphs.map((paragraph, paragraphIndex) => {
                 const shown = paragraph.sentences.filter(
-                  (sentence) => sentence.kind === "framing" || sentenceChips(sentence.factIds).length > 0,
+                  (sentence) =>
+                    sentence.kind === "framing" ||
+                    sentence.kind === "general" ||
+                    sentenceChips(sentence.factIds).length > 0,
                 );
                 if (shown.length === 0) return null;
                 const chips = shown.flatMap((sentence) => sentenceChips(sentence.factIds));
+                const general = shown.some((sentence) => sentence.kind === "general");
                 return (
                 <p key={paragraphIndex} className={proseClass} data-testid="report-paragraph">
                   {shown.map((sentence, sentenceIndex) => (
@@ -619,6 +623,7 @@ export function StudyReport({
                     </span>
                   ))}
                   {chips.length > 0 ? <> <SourceChips refs={chips} /></> : null}
+                  {general ? <GeneralAdviceChip /> : null}
                 </p>
                 );
               })}

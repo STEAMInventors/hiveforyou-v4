@@ -31,12 +31,14 @@ import {
   applyVoiceRewrites,
   compileWriterSystemPrompt,
   dropInvalidFraming,
+  dropInvalidGeneral,
   filledReassurances,
   flagStyleSentences,
   voiceAvoidWords,
 } from "@hiveforyou/contracts/writer-voice";
 
 import { emitStructuredEvent } from "@/server/observability/logger";
+import { PlannerJobHandoffError } from "@/server/study-preparation/planner-async-jobs";
 import { callPlanner, type PlannerDeps } from "@/server/study-preparation/planner-client";
 import { type WritePrompt, loadPromptCatalog } from "@/server/study-preparation/prompt-catalog";
 
@@ -82,6 +84,9 @@ export type WriteStudyInput = CallInput & {
   readonly deadlineMs?: number;
   readonly resolvePlannerTimeoutMs?: () => number | "expired";
   readonly clock?: () => number;
+  /** Resume a write job from an earlier invocation instead of starting another model call. */
+  readonly resumeJobId?: string | null;
+  readonly onPlannerJobSubmitted?: (jobId: string) => Promise<void>;
 };
 
 export type WritePromptRecord = {
@@ -93,6 +98,8 @@ export type WriteVoiceCounts = {
   readonly flagged: number;
   readonly rewritten: number;
   readonly droppedFraming: number;
+  readonly generalKept: number;
+  readonly generalDropped: number;
 };
 
 export type WriteStudyResult =
@@ -105,7 +112,7 @@ export type WriteStudyResult =
       prompt: WritePromptRecord;
       voice: WriteVoiceCounts;
     }
-  | { ok: false; error: HiveError; calls: WriteCallRecord[]; prompt: WritePromptRecord };
+  | { ok: false; error: HiveError; calls: WriteCallRecord[]; prompt: WritePromptRecord; handoffJobId?: string };
 
 export const PACK_WRITE_INSTRUCTION = [
   "You are writing for the reader described under Reader. Use Situation, Knows and Does not know to choose what to explain and what to assume.",
@@ -239,9 +246,14 @@ async function callWithRetry(
     deadlineMs?: number;
     resolvePlannerTimeoutMs?: () => number | "expired";
     clock?: () => number;
+    resumeJobId?: string | null;
+    onPlannerJobSubmitted?: (jobId: string) => Promise<void>;
   },
   calls: WriteCallRecord[],
-): Promise<{ ok: true; value: WriteOutput; malformed: Record<string, number> } | { ok: false; error: HiveError }> {
+): Promise<
+  | { ok: true; value: WriteOutput; malformed: Record<string, number> }
+  | { ok: false; error: HiveError; handoffJobId?: string }
+> {
   const clock = input.clock ?? Date.now;
   let parseError: string | null = null;
   for (const attempt of [1, 2] as const) {
@@ -258,6 +270,15 @@ async function callWithRetry(
         userPayload,
         correlationId: input.correlationId,
         processingRunId: input.runId,
+        forceAsyncJob: true,
+        asyncJob: {
+          ...(attempt === 1 && input.resumeJobId ? { resumeJobId: input.resumeJobId } : {}),
+          resolveRemainingMs: () => {
+            const timeout = plannerCallTimeoutMs(input);
+            return timeout === "default" ? Number.POSITIVE_INFINITY : timeout;
+          },
+          ...(input.onPlannerJobSubmitted ? { onJobSubmitted: input.onPlannerJobSubmitted } : {}),
+        },
         ...(timeoutMs === "default" ? {} : { timeoutMs }),
       });
       const parsed = parseWriteOutput(completion.contentJson);
@@ -277,6 +298,10 @@ async function callWithRetry(
       if (parsed.ok) return { ok: true, value: parsed.value, malformed: parsed.malformed };
       parseError = parsed.message;
     } catch (error) {
+      if (error instanceof PlannerJobHandoffError) {
+        calls.push(failedCall(attempt, "MODEL_TIMEOUT", "planner_job_handoff", Math.max(0, clock() - started)));
+        return { ok: false, error: timeoutError(input.correlationId, input.runId), handoffJobId: error.jobId };
+      }
       const hiveError = asHiveError(error);
       if (!hiveError) throw error;
       const reason = hiveError.diagnosticReason ?? "";
@@ -363,19 +388,37 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
       deadlineMs: input.deadlineMs,
       resolvePlannerTimeoutMs: input.resolvePlannerTimeoutMs,
       clock: input.clock,
+      resumeJobId: input.resumeJobId,
+      onPlannerJobSubmitted: input.onPlannerJobSubmitted,
     },
     calls,
   );
-  if (!outcome.ok) return { ok: false, error: outcome.error, calls, prompt: promptRecord };
+  if (!outcome.ok) {
+    return {
+      ok: false,
+      error: outcome.error,
+      calls,
+      prompt: promptRecord,
+      ...(outcome.handoffJobId ? { handoffJobId: outcome.handoffJobId } : {}),
+    };
+  }
   const packAudience: PackAudience = input.reportRole === "CUSTOMER" ? "customer" : "professional";
   const packOrdered =
     pack && !pack.briefOnly
       ? enforcePackWriteOrder(outcome.value, pack, packAudience).output
       : outcome.value;
   const framed = dropInvalidFraming(packOrdered.sections, prepared.reassurances);
+  const reportSections = [...(packAudience === "customer" ? pack?.customerReport?.sections ?? [] : pack?.professionalReport?.sections ?? [])].sort(
+    (left, right) => left.order - right.order,
+  );
+  const general = dropInvalidGeneral(framed.sections, {
+    allowsGeneral: reportSections.map((section) => section.allowsGeneral === true),
+    firstName: primarySubjectFirstName(input.canonicalStudy, input.facts, pack ? packNameSources(pack) : []),
+    facts: input.facts,
+  });
   const sections =
     input.reportRole === "CUSTOMER"
-      ? framed.sections.map((section) => ({
+      ? general.sections.map((section) => ({
           ...section,
           paragraphs: section.paragraphs.map((paragraph) => ({
             sentences: paragraph.sentences.map((sentence) => ({
@@ -384,7 +427,7 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
             })),
           })),
         }))
-      : framed.sections;
+      : general.sections;
   const writeOutput = { ...packOrdered, sections };
   const targetGrade = (packAudience === "customer" ? pack?.customerReport : pack?.professionalReport)?.readingGrade;
   const graded = await enforceReadingGrade({
@@ -430,7 +473,13 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
     malformed: outcome.malformed,
     calls,
     prompt: promptRecord,
-    voice: { flagged: graded.flagged, rewritten: graded.voiceRewritten, droppedFraming: framed.dropped },
+    voice: {
+      flagged: graded.flagged,
+      rewritten: graded.voiceRewritten,
+      droppedFraming: framed.dropped,
+      generalKept: general.kept,
+      generalDropped: general.dropped,
+    },
   };
 }
 
@@ -441,7 +490,7 @@ function sectionSentences(sections: readonly WriteSection[]) {
       paragraph.sentences.map((sentence) => ({
         text: sentence.text,
         factIds: [...sentence.factIds],
-        ...(sentence.kind === "framing" ? { kind: "framing" as const } : {}),
+        ...(sentence.kind === "framing" || sentence.kind === "general" ? { kind: sentence.kind } : {}),
       })),
     ),
   }));

@@ -69,7 +69,7 @@ function intentDigest(intentRows: readonly Record<string, unknown>[]): string {
 }
 
 /** Study note recorded on an accepted read. Bump when the writer engine changes. */
-export const STUDY_ENGINE_MARKER = "study-engine:read-study/3";
+export const STUDY_ENGINE_MARKER = "study-engine:read-study/4";
 
 /**
  * Digest compared with the revision's prompt digest. Includes the writer prompt so an existing
@@ -77,7 +77,7 @@ export const STUDY_ENGINE_MARKER = "study-engine:read-study/3";
  */
 export function currentStudyEngineDigest(): string {
   const catalog = loadPromptCatalog();
-  return sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}:${catalog.writeV3.digest}`);
+  return sha256Digest(`${catalog.readStudyCase.digest}:${catalog.readStudyReader.digest}:${catalog.writeV4.digest}`);
 }
 
 function nestedText(value: unknown, pathParts: readonly string[]): string {

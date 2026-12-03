@@ -349,4 +349,10 @@ describe("domain-word lint (D-053)", () => {
     },
     120_000,
   );
+
+  it("keeps hive-write/4 free of domain words", () => {
+    const text = readFileSync(join(ROOT, "prompts/hive-write/HiveForYou-Write-v4.md"), "utf8");
+    const hits = DOMAIN_TERMS.filter((term) => term.pattern.test(text)).map((term) => term.label);
+    expect(hits).toEqual([]);
+  });
 });

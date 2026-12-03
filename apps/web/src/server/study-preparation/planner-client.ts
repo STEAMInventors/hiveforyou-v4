@@ -308,9 +308,11 @@ export async function callPlanner(
     /** Overrides the per-task HTTP abort. Write passes the time left before the function deadline. */
     readonly timeoutMs?: number;
     readonly asyncJob?: PlannerAsyncJobOptions;
+    /** Write always uses a job, so a long model call is not one HTTP request. */
+    readonly forceAsyncJob?: boolean;
   },
 ): Promise<PlannerCallResult> {
-  if (plannerTaskUsesAsyncJobs(input.prompt.task)) {
+  if (input.forceAsyncJob || plannerTaskUsesAsyncJobs(input.prompt.task)) {
     const started = Date.now();
     const resolveRemainingMs =
       input.asyncJob?.resolveRemainingMs ??

@@ -195,7 +195,7 @@ export type PackDefinition =
   | (DefinitionBase & { kind: "chain"; links: string[] })
   | (DefinitionBase & { kind: "question"; audience: "customer" | "professional" | "all"; text: string; appliesWhen: PackPredicate; conditionDescription?: string; rationale?: string })
   | (DefinitionBase & { kind: "workflow"; steps: { id: string; action: PackWorkflowAction; requiresReview: boolean }[] })
-  | (DefinitionBase & { kind: "report"; audience: "customer" | "professional"; voice?: string; subjectNoun?: string; readingGrade?: number; sections: { id: string; heading: string; blocks: string[]; templateDescription?: string }[] })
+  | (DefinitionBase & { kind: "report"; audience: "customer" | "professional"; voice?: string; subjectNoun?: string; readingGrade?: number; sections: { id: string; heading: string; blocks: string[]; templateDescription?: string; paragraphStyle?: ReportParagraphStyle; allowsGeneral?: boolean }[] })
   | (DefinitionBase & {
       kind: "term";
       meaning: string;
@@ -212,6 +212,9 @@ export type PackDefinition =
   | (DefinitionBase & { kind: "persona"; audience: "customer" | "professional"; context: string; questionIds: string[]; objectives?: PackPersonaObjective[]; knows?: string; doesNotKnow?: string; decisions?: string; usefulWhen?: string; leaveOut?: string; successTest?: string; voice?: ReaderVoice })
   | (DefinitionBase & { kind: "note"; text: string; showWhen: string })
   | (DefinitionBase & { kind: "guideline"; text: string; scope: "INVESTIGATION" | "REPORTING" | "GENERAL" });
+
+/** How narrative paragraphs are laid out. Omitted means plain paragraphs. */
+export type ReportParagraphStyle = "plain" | "numbered" | "list";
 
 /** How one reader should sound. Optional on a persona. Pack text is data, not instructions. */
 export type ReaderVoiceExample = { before: string; after: string };
@@ -231,6 +234,8 @@ export type ReaderVoice = {
   preferPhrases: string[];
   /** The only uncited sentences allowed. May contain `{first name}`. */
   reassurances: string[];
+  /** General advice the writer may use or adapt. Optional. An empty list renders nothing. */
+  guidance?: string[];
   examples: ReaderVoiceExample[];
 };
 

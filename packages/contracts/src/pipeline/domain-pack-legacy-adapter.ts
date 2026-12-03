@@ -263,6 +263,8 @@ function reportOf(
       narrative: section.templateDescription ?? null,
       questionIds: questionIdsIn(section.templateDescription, definedQuestionIds),
       builtFromRaw: "",
+      ...(section.paragraphStyle ? { paragraphStyle: section.paragraphStyle } : {}),
+      ...(section.allowsGeneral === true ? { allowsGeneral: true } : {}),
     })),
   };
 }
