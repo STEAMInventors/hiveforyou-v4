@@ -1,8 +1,18 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-03): V7-1 parent report as a plan.** Four-part parent report, guarded general advice, writer prompt v4, Opus-ready write limits, and pack 0.5.7. No live model run. No migration.
+> **Active ticket (2026-12-04): V7-2c goal judgment.** Goal-gap calculations read the written grade and the date's season. Pack 0.5.9 adds the ranking note. A leftover customer dash becomes a comma. The short version does not repeat the judgment. The judgment label copies with a colon. No live model run. No migration.
 
-## Active ticket — V7-1 parent report as a plan
+## Active ticket — V7-2c goal judgment
+
+**Objective:** calculation:C8 and calculation:C9 get a value when the file gives the grade, the number, and the date. Open items have a ranking basis. A customer sentence that still contains an em dash or a spaced en dash is rewritten in code. The short version's judgment and its second paragraph do not make the same point. "Our read" and "Assessment" stay separated from the sentence when the paragraph is copied.
+
+**What landed:** Pack `iep-us-federal` 0.5.9 is published the same way as 0.5.8. C8 and C9 are executable. The row is the one written grade (`Grade 2`, `2nd grade`, or the row key). The column is the season of the date: winter is December–February, spring is March–June, fall is August–November. July has no window. When several columns share a season, the one that shares a token with the calculation's legacy inputs is used. A case-singleton field is read only when the case has exactly one instance of that entity. `note:N10` is on the four named judgment bases. The what's-missing and short-version templates use the ticket's sentences. After the style rewrite, a remaining customer dash pair becomes commas and a single dash becomes a comma and a space. The count is `voice.dashesReplaced`. The professional report is unchanged. The judgment label includes a visually hidden `: `.
+
+**C8 and C9:** Production revision 13 could not be read from here. On pack 0.5.8 both calculations are declaration-only, so they have no value. The accepted L001 field map holds the baseline 42 and the target 75, and does not hold the grade or either date, so both stay empty. The L001 pages do contain `Grade:` then `2`, the baseline dated 2024-10-18, and target date 2025-11-11. Those dates are both fall. Grade 2 fall is 50, so those page values compute C8 as -8 and C9 as 25. A missing grade or date, or a blank cell, leaves the calculation empty.
+
+**Verification (2026-12-04):** No live model. No migration. `npm run typecheck` passed. `npm run lint` — 0 errors, 39 warnings. `npx vitest run --pool=forks` in `packages/contracts` — 125 files, 1005 passed. `$env:NODE_OPTIONS='--max-old-space-size=8192'; npm test -w apps/web` — 231 files passed, 1 skipped, 1 failed; 1391 tests passed, 1 skipped, 1 failed. The failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main.
+
+## Parked — V7-1 parent report as a plan
 
 **Objective:** The parent report reads as a plan for the meeting: what happened, what the testing found and what the plan gives, what is missing, and what to do before the meeting, at the meeting, and before signing. General advice is allowed only in the two sections that say so, and a code guard drops any general sentence that carries a fact about this case. Pack writes use `hive-write/4`. The write model call is an async planner job. Pack `iep-us-federal` 0.5.7 is published the same way as 0.5.6.
 

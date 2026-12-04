@@ -518,6 +518,7 @@ describe("writeStudyView", () => {
       judgmentDropped: [],
       repeatedDropped: 0,
       emptySections: [],
+      dashesReplaced: 0,
     });
     expect(result.prompt.id).toBe("hive-write/3");
     expect(result.prompt.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
@@ -695,6 +696,96 @@ describe("writeStudyView", () => {
     const texts = result.view.packSections?.[0]?.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));
     expect(texts).toEqual(["The fee is stated."]);
     expect(texts?.join(" ")).not.toContain("\u2014");
+  });
+
+  it("replaces a customer dash the rewrite leaves behind and leaves a professional dash in place", async () => {
+    const aside = "Several papers \u2014 like a notice \u2014 are missing";
+    const single = "No program is named \u2014 ask for it";
+    const sections = [
+      {
+        heading: "Overview",
+        paragraphs: [
+          {
+            sentences: [
+              { text: aside, factIds: ["F-aaaa0001-001"] },
+              { text: single, factIds: ["F-aaaa0001-001"] },
+            ],
+          },
+        ],
+      },
+    ];
+    const report = {
+      title: "Example",
+      voice: "",
+      sections: [{ order: 1, heading: "Overview", blocks: [], narrative: "narrative: the fee", questionIds: [], builtFromRaw: "" }],
+    };
+    const base = {
+      schema: PACK_SCHEMA,
+      meta: { pack: "example", version: 1, title: "Example", description: "Example", matches: { intent: [], documents: [] }, jurisdiction: "", verified: "", status: "" },
+      briefOnly: false,
+      rules: [],
+      personas: [],
+      askThePerson: [],
+      checks: [],
+      standingQuestions: [],
+      chains: [],
+      computedValues: [],
+      referenceTables: [],
+      documentsUsuallyNeeded: [],
+      terms: [],
+      abbreviations: [],
+      generalNotes: [],
+      sources: [],
+    };
+    const fetchFn = writeFetch(
+      [{ sections, blocks: [] }],
+      [{
+        rewrite: {
+          sentences: [
+            { sectionHeading: "Overview", index: 0, text: aside, factIds: ["F-aaaa0001-001"] },
+            { sectionHeading: "Overview", index: 1, text: single, factIds: ["F-aaaa0001-001"] },
+          ],
+        },
+      }],
+    );
+    const result = await writeStudyView({
+      planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
+      canonicalStudy: study,
+      facts,
+      reportRole: "CUSTOMER",
+      audience: "Parent",
+      intent: "Understand the fee",
+      correlationId: CORRELATION_ID,
+      runId: RUN_ID,
+      pack: { ...base, customerReport: report, professionalReport: null } as Pack,
+    });
+    if (!result.ok) throw new Error("expected ok");
+    const texts = result.view.packSections?.[0]?.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));
+    expect(texts).toEqual([
+      "Several papers, like a notice, are missing",
+      "No program is named, ask for it",
+    ]);
+    expect(result.voice.dashesReplaced).toBe(3);
+    expect(result.voice.rewritten).toBe(0);
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+
+    const professionalFetch = writeFetch([{ sections, blocks: [] }]);
+    const professional = await writeStudyView({
+      planner: { getConfig: () => config, fetchFn: professionalFetch as unknown as typeof fetch },
+      canonicalStudy: study,
+      facts,
+      reportRole: "PRO",
+      audience: "Advocate",
+      intent: "Understand the fee",
+      correlationId: CORRELATION_ID,
+      runId: RUN_ID,
+      pack: { ...base, customerReport: null, professionalReport: report } as Pack,
+    });
+    if (!professional.ok) throw new Error("expected ok");
+    const professionalTexts = professional.view.packSections?.[0]?.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));
+    expect(professionalTexts).toEqual([aside, single]);
+    expect(professional.voice.dashesReplaced).toBe(0);
+    expect(professionalFetch).toHaveBeenCalledTimes(2);
   });
 
   it("keeps a supported judgment, drops one that is not supported, and still writes when the check fails", async () => {

@@ -16,6 +16,7 @@ import {
   DOMAIN_PACK_RUNTIME_SCHEMA,
   INTERVAL_UNITS,
   calculationFieldBindings,
+  calculationJoinedEntities,
   type CompiledDomainPack,
   type EffectiveDefinition,
   type FieldValueType,
@@ -163,6 +164,8 @@ type PartialEval = {
 
 type InstancePlan = {
   instances: Map<string, string>;
+  /** The only instance of an entity that is not joined through a relationship. */
+  caseSingletons?: ReadonlyMap<string, string>;
   supportFactIds: string[];
   supportRefs: VerifiedSourceRef[];
   /** Several sourced facts join this same relationship and these same endpoints. */
@@ -500,7 +503,7 @@ function readRole(
 ): PartialEval {
   const binding = roleBinding(definition, role);
   if (!binding || !("entityId" in binding)) return blank(["OPERAND_UNTYPED"]);
-  const instanceId = plan.instances.get(binding.entityId);
+  const instanceId = plan.instances.get(binding.entityId) ?? plan.caseSingletons?.get(binding.entityId);
   if (!instanceId) return blank(["CROSS_ENTITY"], [requirementField(binding.entityId, binding.fieldId)]);
   const actual = fieldType(pack, binding.entityId, binding.fieldId);
   if (!actual || !allowed.includes(actual)) return blank(["TYPE_MISMATCH"]);
@@ -766,6 +769,61 @@ export function referenceTableCell(pack: CompiledDomainPack, tableId: string, ro
   return /^-?\d+(\.\d+)?$/.test(cell) ? cell : null;
 }
 
+const SEASON_MONTHS: Readonly<Record<string, readonly number[]>> = {
+  winter: [12, 1, 2],
+  spring: [3, 4, 5, 6],
+  fall: [8, 9, 10, 11],
+};
+
+function seasonName(month: number): string | null {
+  for (const [name, months] of Object.entries(SEASON_MONTHS)) {
+    if (months.includes(month)) return name;
+  }
+  return null;
+}
+
+/** Exact row key, or a written "grade 2" / "2nd grade" whose number is a row key. */
+function referenceRowKey(text: string, rowKeys: readonly string[]): string | null {
+  const trimmed = text.trim();
+  if (rowKeys.includes(trimmed)) return trimmed;
+  const labeled = /\bgrade\s*:?\s*(\d{1,2})\b/i.exec(trimmed);
+  const ordinal = /\b(\d{1,2})(?:st|nd|rd|th)\s+grade\b/i.exec(trimmed);
+  const captured = labeled?.[1] ?? ordinal?.[1] ?? null;
+  return captured !== null && rowKeys.includes(captured) ? captured : null;
+}
+
+/** One column whose header names the date's season. July has no window. */
+function columnFromDate(columns: readonly string[], iso: string, legacyInputs: string | undefined): string | null {
+  const month = Number(iso.slice(5, 7));
+  const season = seasonName(month);
+  if (!season) return null;
+  const seasonal = columns.filter((header) => new RegExp("\\b" + season + "\\b", "i").test(header));
+  if (seasonal.length <= 1) return seasonal[0] ?? null;
+  const tokens = new Set(
+    (legacyInputs ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 0 && token !== season),
+  );
+  const shared = seasonal.filter((header) =>
+    header.toLowerCase().split(/[^a-z0-9]+/).some((part) => part.length > 0 && part !== season && tokens.has(part)),
+  );
+  return shared.length === 1 ? shared[0] : null;
+}
+
+function referenceColumnHeader(
+  columns: readonly string[],
+  scalar: Canonical,
+  legacyInputs: string | undefined,
+): string | null {
+  if (scalar.valueType === "TEXT") {
+    if (columns.includes(scalar.text)) return scalar.text;
+    return calendarDayIndex(scalar.text) ? columnFromDate(columns, scalar.text, legacyInputs) : null;
+  }
+  if (scalar.valueType === "DATE") {
+    const iso = formatDate(scalar.decimal);
+    return iso ? columnFromDate(columns, iso, legacyInputs) : null;
+  }
+  return null;
+}
+
 function evaluateReferenceGap(
   definition: Extract<EffectiveDefinition, { kind: "calculation" }>,
   plan: InstancePlan,
@@ -774,15 +832,19 @@ function evaluateReferenceGap(
 ): PartialEval {
   const value = readRole(definition, "value", ["NUMBER", "QUANTITY"], plan, index, pack);
   const row = readRole(definition, "row", ["TEXT"], plan, index, pack);
-  const column = readRole(definition, "column", ["TEXT"], plan, index, pack);
+  const column = readRole(definition, "column", ["TEXT", "DATE"], plan, index, pack);
   const table = roleBinding(definition, "table");
   const combined = merge(value, row, column);
   if (!table || !("referenceTableId" in table)) return { ...combined, outcome: "NOT_EVALUATED", reasons: dedupe([...combined.reasons, "OPERAND_UNTYPED"]) };
-  if (!ready(value) || !ready(row) || !ready(column) || !value.scalar || row.scalar?.valueType !== "TEXT" || column.scalar?.valueType !== "TEXT") {
+  const columnType = column.scalar?.valueType;
+  if (!ready(value) || !ready(row) || !ready(column) || !value.scalar || row.scalar?.valueType !== "TEXT" || (columnType !== "TEXT" && columnType !== "DATE")) {
     const outcomes = [value, row, column].map((item) => ready(item) ? "ESTABLISHED" as const : item.outcome);
     return { ...combined, outcome: outcomes.reduce(worse) };
   }
-  const cell = referenceTableCell(pack, table.referenceTableId, row.scalar.text, column.scalar.text);
+  const tableDef = definitionMap(pack).get(table.referenceTableId);
+  const rowKey = tableDef?.kind === "referenceTable" ? referenceRowKey(row.scalar.text, tableDef.rows.map((item) => item[0] ?? "")) : null;
+  const header = tableDef?.kind === "referenceTable" && column.scalar ? referenceColumnHeader(tableDef.columns, column.scalar, definition.legacyInputs) : null;
+  const cell = rowKey && header ? referenceTableCell(pack, table.referenceTableId, rowKey, header) : null;
   const cellDecimal = cell ? decimalFromPlain(cell) : null;
   if (!cell || !cellDecimal) return { ...combined, outcome: "NOT_EVALUATED", reasons: dedupe([...combined.reasons, "REFERENCE_UNAVAILABLE"]) };
   const difference = subtractMeasures(value.scalar, { valueType: "NUMBER", decimal: cellDecimal });
@@ -941,7 +1003,7 @@ function entitiesInOperand(operand: string | PackOperand, pack: CompiledDomainPa
   if (operand.ref === "LITERAL") return [];
   const definition = definitionMap(pack).get(operand.calculationId);
   if (definition?.kind !== "calculation" || !definition.bindings) return [];
-  return calculationFieldBindings(definition.bindings).map((binding) => binding.entityId);
+  return calculationJoinedEntities(definition.bindings);
 }
 
 function entitiesInPredicate(predicate: PackPredicate, pack: CompiledDomainPack): string[] {
@@ -1043,6 +1105,19 @@ function planInstances(entities: readonly string[], pack: CompiledDomainPack, in
     });
   }
   return plans.sort((a, b) => planKey(a).localeCompare(planKey(b)));
+}
+
+/** Zero instances leaves the calculation empty. More than one is not joined. */
+function attachCaseSingletons(plan: InstancePlan, entityIds: readonly string[], index: EvidenceIndex, missing: string[]): PartialEval | null {
+  const attached = new Map<string, string>();
+  for (const entityId of entityIds) {
+    const ids = index.instances.get(entityId) ?? [];
+    if (ids.length === 0) return { outcome: "NOT_ESTABLISHED", factIds: [], sourceRefs: [], missing, reasons: ["NO_INSTANCE", "FIELD_MISSING"] };
+    if (ids.length !== 1) return blank(["CROSS_ENTITY"], missing);
+    attached.set(entityId, ids[0]);
+  }
+  plan.caseSingletons = attached;
+  return null;
 }
 
 function planKey(plan: InstancePlan): string {
@@ -1298,15 +1373,19 @@ export function evaluateDomainRules(pack: CompiledDomainPack, evidence: Verified
   for (const definition of pack.definitions) {
     if (definition.kind === "calculation") {
       const fields = calculationFieldBindings(definition.bindings);
-      const entities = unique(fields.map((binding) => binding.entityId));
+      const entities = calculationJoinedEntities(definition.bindings);
+      const singletons = unique(fields.map((binding) => binding.entityId)).filter((entityId) => !entities.includes(entityId));
       const missing = fields.map((binding) => requirementField(binding.entityId, binding.fieldId));
       if (definition.state !== "EXECUTABLE" || !definition.bindings) {
         const reason: DomainRuleReasonCode = definition.state !== "EXECUTABLE" ? "CALCULATION_NOT_EXECUTABLE" : "OPERAND_UNTYPED";
         results.push(toRow("calculation", definition.id, null, blank([reason]), definition.operator));
         continue;
       }
-      results.push(...emitPlans("calculation", definition.id, entities, missing, pack, index, evidence.coverage, definition.operator, (plan) =>
-        evaluateCalculation(definition, plan, index, pack)));
+      results.push(...emitPlans("calculation", definition.id, entities, missing, pack, index, evidence.coverage, definition.operator, (plan) => {
+        const failed = attachCaseSingletons(plan, singletons, index, missing);
+        if (failed) return failed;
+        return evaluateCalculation(definition, plan, index, pack);
+      }));
     }
     if (definition.kind === "check") {
       const entities = unique(entitiesInPredicate(definition.criterion, pack));

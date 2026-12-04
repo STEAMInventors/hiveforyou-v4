@@ -108,7 +108,8 @@ describe("report paragraph styles", () => {
       </ShowSourcesProvider>,
     );
     const label = off.getByTestId("judgment-label");
-    expect(label.textContent).toBe("Our read");
+    expect(label.textContent).toBe("Our read: ");
+    expect(off.container.textContent).toContain("Our read: The goal keeps the gap the same.");
     expect(label.className).not.toContain("source-ref-screen");
     expect(off.queryByTestId("basis-chip")).toBeNull();
     cleanup();
@@ -118,7 +119,8 @@ describe("report paragraph styles", () => {
         <PackReportSections sections={[judged]} {...props} customer={false} />
       </ShowSourcesProvider>,
     );
-    expect(on.getByTestId("judgment-label").textContent).toBe("Assessment");
+    expect(on.getByTestId("judgment-label").textContent).toBe("Assessment: ");
+    expect(on.container.textContent).toContain("Assessment: The goal keeps the gap the same.");
     const chip = on.getByTestId("basis-chip");
     expect(chip.textContent).toContain("Oral reading fluency norms");
     expect(chip.querySelector("a")).toBeNull();

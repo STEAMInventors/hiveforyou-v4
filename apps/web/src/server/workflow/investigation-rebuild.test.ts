@@ -892,7 +892,7 @@ describe("published domain pack resolution", () => {
     });
     expect(resolved.status).toBe("selected");
     if (resolved.status !== "selected") return;
-    expect(resolved.pack.source.identity).toMatchObject({ packId: "iep-us-federal", version: "0.5.8" });
+    expect(resolved.pack.source.identity).toMatchObject({ packId: "iep-us-federal", version: "0.5.9" });
     expect(resolved.pack.investigationPromptId).toBe(DOMAIN_INVESTIGATION_PROMPT_V2_ID);
     expect(resolved.pack.compiledDigest).toMatch(/^[0-9a-f]{64}$/);
   });

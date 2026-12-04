@@ -46,6 +46,7 @@ import {
   dropInvalidGeneral,
   filledReassurances,
   flagStyleSentences,
+  replaceRemainingReportDashes,
   voiceAvoidWords,
 } from "@hiveforyou/contracts/writer-voice";
 
@@ -117,6 +118,7 @@ export type WriteVoiceCounts = {
   readonly judgmentDropped: readonly JudgmentDrop[];
   readonly repeatedDropped: number;
   readonly emptySections: readonly string[];
+  readonly dashesReplaced: number;
 };
 
 export type WriteStudyResult =
@@ -507,7 +509,10 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
   });
   const rechecked = dropRewrittenJudgments(graded.sections, beforeRewrite, guard);
   const repeatedAgain = dropRepeatedSentences(rechecked.sections);
-  const gradedOutput = { ...writeOutput, sections: repeatedAgain.sections };
+  const dashed = packAudience === "customer"
+    ? replaceRemainingReportDashes(repeatedAgain.sections)
+    : { sections: repeatedAgain.sections, replaced: 0 };
+  const gradedOutput = { ...writeOutput, sections: dashed.sections };
   const context: StudyViewContext = {
     ...(input.studyViewContext ?? {}),
     ...(input.intent.trim() !== "" ? { intent: input.intent.trim() } : {}),
@@ -540,10 +545,11 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
       droppedFraming: framed.dropped,
       generalKept: general.kept,
       generalDropped: general.dropped,
-      judgmentKept: countJudgments(repeatedAgain.sections),
+      judgmentKept: countJudgments(dashed.sections),
       judgmentDropped: [...judged.dropped, ...verified.dropped, ...rechecked.dropped],
       repeatedDropped: repeated.dropped + repeatedAgain.dropped,
-      emptySections: emptyNarrativeSectionIds(reportSections, repeatedAgain.sections, subjectFirstName),
+      emptySections: emptyNarrativeSectionIds(reportSections, dashed.sections, subjectFirstName),
+      dashesReplaced: dashed.replaced,
     },
   };
 }

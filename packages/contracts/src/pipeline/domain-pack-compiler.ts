@@ -592,7 +592,11 @@ function validateCalculationBindings(raw: ObjectMap, path: string, errors: PackC
       }
       return;
     }
-    exactKeys(binding, ["role", "entityId", "fieldId"], at, errors);
+    const fieldKeys = ["role", "entityId", "fieldId"];
+    if (Object.prototype.hasOwnProperty.call(binding, "caseSingleton")) {
+      exactKeys(binding, [...fieldKeys, "caseSingleton"], at, errors);
+      if (binding.caseSingleton !== true) issue(errors, "calculation_binding", at, "A case-singleton binding is true or omitted.");
+    } else exactKeys(binding, fieldKeys, at, errors);
     if (!nonempty(binding.entityId) || !ID.test(String(binding.entityId)) || !nonempty(binding.fieldId) || !ID.test(String(binding.fieldId))) {
       issue(errors, "calculation_binding", at, "Field binding needs an entity ID and a field ID.");
     }
@@ -643,7 +647,9 @@ function calculationValueType(defs: Map<string, EffectiveDefinition>, calculatio
       return typed("date") === "DATE" ? "DATE" : "UNSUPPORTED";
     case "REFERENCE_GAP": {
       const value = typed("value");
-      return value && NUMERIC_TYPES.has(value) && typed("row") === "TEXT" && typed("column") === "TEXT" ? value : "UNSUPPORTED";
+      const column = typed("column");
+      const columnOk = column === "TEXT" || column === "DATE";
+      return value && NUMERIC_TYPES.has(value) && typed("row") === "TEXT" && columnOk ? value : "UNSUPPORTED";
     }
     default:
       return "UNSUPPORTED";

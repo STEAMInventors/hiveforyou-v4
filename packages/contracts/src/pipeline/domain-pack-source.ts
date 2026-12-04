@@ -68,6 +68,11 @@ export type PackFieldCalculationBinding = {
   role: string;
   entityId: string;
   fieldId: string;
+  /**
+   * Read the only instance of this entity. It is not joined through a relationship.
+   * Zero instances leaves the calculation empty. More than one is not joined.
+   */
+  caseSingleton?: boolean;
 };
 
 /** A pack constant, such as an interval of one year. It is not a case fact. */
@@ -91,6 +96,17 @@ export function calculationFieldBindings(
   bindings: readonly PackCalculationBinding[] | undefined,
 ): PackFieldCalculationBinding[] {
   return (bindings ?? []).filter((binding): binding is PackFieldCalculationBinding => "entityId" in binding && "fieldId" in binding);
+}
+
+/** Entities joined by a relationship. A case-singleton entity is read on its own. */
+export function calculationJoinedEntities(bindings: readonly PackCalculationBinding[] | undefined): string[] {
+  const fields = calculationFieldBindings(bindings);
+  const singleton = new Set(
+    [...new Set(fields.map((binding) => binding.entityId))].filter((entityId) =>
+      fields.filter((binding) => binding.entityId === entityId).every((binding) => binding.caseSingleton === true),
+    ),
+  );
+  return [...new Set(fields.map((binding) => binding.entityId).filter((entityId) => !singleton.has(entityId)))].sort();
 }
 
 export const PACK_CALCULATION_OPERATORS = [

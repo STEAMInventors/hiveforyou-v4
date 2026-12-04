@@ -7,6 +7,7 @@
 import { packDigest } from "./domain-pack-compiler";
 import {
   calculationFieldBindings,
+  calculationJoinedEntities,
   DOMAIN_PACK_RUNTIME_SCHEMA,
   type CompiledDomainPack,
   type EffectiveDefinition,
@@ -1038,7 +1039,9 @@ function decideCalculationJoin(
   relationships: Map<string, Extract<EffectiveDefinition, { kind: "relationship" }>>,
   pairCounts: Map<string, number>,
 ): JoinDecision {
-  const bindings = calculationFieldBindings(definition.bindings);
+  const fieldBindings = calculationFieldBindings(definition.bindings);
+  const joined = new Set(calculationJoinedEntities(definition.bindings));
+  const bindings = fieldBindings.filter((binding) => joined.has(binding.entityId));
   const entities = [...new Set(bindings.map((binding) => binding.entityId))];
   const start = bindings.find((binding) => binding.role === "start")?.entityId ?? bindings[0]?.entityId;
   const end = bindings.find((binding) => binding.role === "end")?.entityId ?? bindings[bindings.length - 1]?.entityId;
