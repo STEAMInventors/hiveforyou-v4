@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { currentStudyEngineDigest } from "./study-rebuild-reasons";
+import { resolvePacksRoot } from "@/server/pipeline/pack-loader-core";
+
+import { currentStudyEngineDigest, loadStudyRebuildAssessment } from "./study-rebuild-reasons";
 
 import {
   CORRELATION_ID,
@@ -19,6 +23,68 @@ const DIGEST = `sha256:${"e".repeat(64)}`;
 
 function client(result: { data?: unknown; error?: { message: string } | null }) {
   return { rpc: vi.fn(async () => ({ data: result.data ?? null, error: result.error ?? null })) };
+}
+
+function emptyIntentDigest(): string {
+  return `sha256:${createHash("sha256").update("", "utf8").digest("hex")}`;
+}
+
+/** Id of the published edition at 0.5.9, read from the catalog so the source stays free of domain words. */
+function publishedPackId(): string {
+  const root = resolvePacksRoot();
+  if (!root) throw new Error("packs root missing");
+  const parsed = JSON.parse(readFileSync(path.join(root, "published", "domain-pack-catalog.json"), "utf8")) as {
+    editions?: { packId?: string; version?: string }[];
+  };
+  const match = (parsed.editions ?? []).find((row) => row.version === "0.5.9" && typeof row.packId === "string");
+  if (!match?.packId) throw new Error("published edition 0.5.9 missing");
+  return match.packId;
+}
+
+const PUBLISHED_PACK_ID = publishedPackId();
+
+/** Accepted read-study revision: matching digests, and no pack id on the revision itself. */
+function readStudyClient(canonicalStudy: { id: string; version: string | number } | Record<string, unknown>) {
+  const study =
+    "questionOrder" in canonicalStudy || "packRef" in canonicalStudy ? canonicalStudy : { packRef: canonicalStudy };
+  const tables: Record<string, unknown[]> = {
+    study_revisions: [
+      {
+        prompt_digest: currentStudyEngineDigest(),
+        intent_snapshot_digest: emptyIntentDigest(),
+        processing_run_id: RUN_ID,
+        created_at: "2026-11-01T10:00:00.000Z",
+        verification: { counts: {} },
+        investigation: { schema: "hive.canonical-study/1" },
+      },
+    ],
+    source_documents: [],
+    intent_requests: [],
+    processing_runs: [
+      { id: RUN_ID, status: "SUCCEEDED", created_at: "2026-11-01T10:00:00.000Z", source_snapshot: { documents: [] } },
+    ],
+  };
+  const rpc = vi.fn(async (fn: string) => {
+    if (fn === "get_study_tab_view") return { data: { canonicalStudy: study }, error: null };
+    if (fn === "rebuild_study") {
+      return { data: { processingRun: runJson("QUEUED", { preparationMode: "REBUILD" }), created: true }, error: null };
+    }
+    return { data: null, error: { message: `unexpected ${fn}` } };
+  });
+  return {
+    rpc,
+    schema: () => ({
+      from: (name: string) => {
+        const builder = {
+          select: () => builder,
+          eq: () => builder,
+          order: () => builder,
+          limit: async () => ({ data: tables[name] ?? [], error: null }),
+        };
+        return builder;
+      },
+    }),
+  };
 }
 
 describe("rebuildStudy", () => {
@@ -97,7 +163,46 @@ describe("rebuildStudy", () => {
     await expect(
       rebuildStudy(db, { hiveId: HIVE_ID, rawBody: { clientRequestId: REQUEST_ID }, correlationId: CORRELATION_ID }),
     ).rejects.toMatchObject({ safeMessage: "This study is already up to date.", diagnosticReason: "study_up_to_date" });
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalledWith("rebuild_study", expect.anything());
+  });
+
+  it("offers a rebuild when a read-study pack is behind the published edition", async () => {
+    const db = readStudyClient({ id: PUBLISHED_PACK_ID, version: "0.5.8" });
+    const assessment = await loadStudyRebuildAssessment(db, HIVE_ID, { id: PUBLISHED_PACK_ID, version: "0.5.8" });
+    expect(assessment.reasons).toEqual(["PACK_UPDATED"]);
+    expect(assessment.line).toBe("A newer version of the review guide is available");
+    const started = await rebuildStudy(db, {
+      hiveId: HIVE_ID,
+      rawBody: { clientRequestId: REQUEST_ID },
+      correlationId: CORRELATION_ID,
+    });
+    expect(started.process).toBe(true);
+    expect(db.rpc).toHaveBeenCalledWith("rebuild_study", expect.objectContaining({ p_hive_id: HIVE_ID }));
+  });
+
+  it("refuses a rebuild when the canonical study pack is the newest published edition", async () => {
+    const db = readStudyClient({ id: PUBLISHED_PACK_ID, version: "0.5.9" });
+    const assessment = await loadStudyRebuildAssessment(db, HIVE_ID, { id: PUBLISHED_PACK_ID, version: "0.5.9" });
+    expect(assessment.reasons).toEqual([]);
+    expect(assessment.line).toBe("This study is up to date with your documents.");
+    await expect(
+      rebuildStudy(db, { hiveId: HIVE_ID, rawBody: { clientRequestId: REQUEST_ID }, correlationId: CORRELATION_ID }),
+    ).rejects.toMatchObject({ safeMessage: "This study is already up to date.", diagnosticReason: "study_up_to_date" });
+    expect(db.rpc).not.toHaveBeenCalledWith("rebuild_study", expect.anything());
+  });
+
+  it("reads the edition note when the canonical packRef is only the legacy version", async () => {
+    const db = readStudyClient({
+      packRef: { id: PUBLISHED_PACK_ID, version: 1 },
+      questionOrder: [`pack-id:${PUBLISHED_PACK_ID}`, "pack-version:0.5.8"],
+    });
+    const started = await rebuildStudy(db, {
+      hiveId: HIVE_ID,
+      rawBody: { clientRequestId: REQUEST_ID },
+      correlationId: CORRELATION_ID,
+    });
+    expect(started.process).toBe(true);
+    expect(db.rpc).toHaveBeenCalledWith("rebuild_study", expect.objectContaining({ p_hive_id: HIVE_ID }));
   });
 
   it("maps owner and document failures", async () => {
