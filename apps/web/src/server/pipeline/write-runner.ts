@@ -15,9 +15,12 @@ import {
   V5_CLIENT_TASK_TIMEOUT_MS,
   buildQuestionRows,
   buildStudyView,
+  describeJudgmentDrop,
   dropInvalidJudgments,
   dropRepeatedSentences,
+  emptyNarrativeSectionIds,
   enforcePackWriteOrder,
+  judgmentBasisEvidence,
   formatReadingGradeLog,
   type JudgmentDrop,
   type JudgmentGuardInput,
@@ -67,6 +70,7 @@ export type WriteCallRecord = {
   readonly modelAlias: string | null;
   readonly resolvedModel: string | null;
   readonly errorCode: string | null;
+  readonly errorMessage: string | null;
   readonly diagnosticReason: string | null;
 };
 
@@ -112,6 +116,7 @@ export type WriteVoiceCounts = {
   readonly judgmentKept: number;
   readonly judgmentDropped: readonly JudgmentDrop[];
   readonly repeatedDropped: number;
+  readonly emptySections: readonly string[];
 };
 
 export type WriteStudyResult =
@@ -205,6 +210,24 @@ function timeoutError(correlationId: string, runId: string): HiveError {
   });
 }
 
+function clipError(text: string): string {
+  return text.length <= 300 ? text : text.slice(0, 300);
+}
+
+function failureFields(error: unknown): { errorCode: string; errorMessage: string } {
+  const hive = asHiveError(error);
+  if (hive) {
+    const detail = hive.diagnosticReason?.trim() ?? "";
+    return {
+      errorCode: hive.errorCode,
+      errorMessage: clipError(detail !== "" ? detail : `Error: ${hive.safeMessage}`),
+    };
+  }
+  const name = error instanceof Error ? error.name : "Error";
+  const message = error instanceof Error ? error.message : "Unknown error";
+  return { errorCode: name, errorMessage: clipError(`${name}: ${message}`) };
+}
+
 function failedCall(attempt: 1 | 2, errorCode: string, reason: string, roundTripMs: number): WriteCallRecord {
   return {
     attempt,
@@ -217,6 +240,7 @@ function failedCall(attempt: 1 | 2, errorCode: string, reason: string, roundTrip
     modelAlias: null,
     resolvedModel: null,
     errorCode,
+    errorMessage: clipError(reason),
     diagnosticReason: reason,
   };
 }
@@ -305,6 +329,7 @@ async function callWithRetry(
         modelAlias: completion.modelAlias,
         resolvedModel: completion.resolvedModel,
         errorCode: null,
+        errorMessage: null,
         diagnosticReason: parsed.ok ? null : parsed.message,
       });
       if (parsed.ok) return { ok: true, value: parsed.value, malformed: parsed.malformed };
@@ -315,8 +340,13 @@ async function callWithRetry(
         return { ok: false, error: timeoutError(input.correlationId, input.runId), handoffJobId: error.jobId };
       }
       const hiveError = asHiveError(error);
-      if (!hiveError) throw error;
+      if (!hiveError) {
+        const failure = failureFields(error);
+        calls.push(failedCall(attempt, failure.errorCode, failure.errorMessage, Math.max(0, clock() - started)));
+        throw error;
+      }
       const reason = hiveError.diagnosticReason ?? "";
+      const failure = failureFields(error);
       const unparseable = hiveError.errorCode === "MODEL_OUTPUT_INVALID" && UNPARSEABLE_REASONS.has(reason);
       calls.push({
         attempt,
@@ -328,7 +358,8 @@ async function callWithRetry(
         finishReason: null,
         modelAlias: null,
         resolvedModel: null,
-        errorCode: hiveError.errorCode,
+        errorCode: failure.errorCode,
+        errorMessage: failure.errorMessage,
         diagnosticReason: reason || null,
       });
       if (hiveError.errorCode === "MODEL_TIMEOUT" || reason === TRUNCATION_REASON) {
@@ -415,9 +446,10 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
     };
   }
   const packAudience: PackAudience = input.reportRole === "CUSTOMER" ? "customer" : "professional";
+  const subjectFirstName = primarySubjectFirstName(input.canonicalStudy, input.facts, pack ? packNameSources(pack) : []);
   const packOrdered =
     pack && !pack.briefOnly
-      ? enforcePackWriteOrder(outcome.value, pack, packAudience).output
+      ? enforcePackWriteOrder(outcome.value, pack, packAudience, subjectFirstName).output
       : outcome.value;
   const framed = dropInvalidFraming(packOrdered.sections, prepared.reassurances);
   const reportSections = [...(packAudience === "customer" ? pack?.customerReport?.sections ?? [] : pack?.professionalReport?.sections ?? [])].sort(
@@ -425,7 +457,7 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
   );
   const general = dropInvalidGeneral(framed.sections, {
     allowsGeneral: reportSections.map((section) => section.allowsGeneral === true),
-    firstName: primarySubjectFirstName(input.canonicalStudy, input.facts, pack ? packNameSources(pack) : []),
+    firstName: subjectFirstName,
     facts: input.facts,
   });
   const stripped =
@@ -447,6 +479,7 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
     sections: judged.sections,
     guard,
     pack,
+    study: input.canonicalStudy,
     planner: input.planner,
     correlationId: input.correlationId,
     runId: input.runId,
@@ -473,7 +506,8 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
     clock: input.clock,
   });
   const rechecked = dropRewrittenJudgments(graded.sections, beforeRewrite, guard);
-  const gradedOutput = { ...writeOutput, sections: rechecked.sections };
+  const repeatedAgain = dropRepeatedSentences(rechecked.sections);
+  const gradedOutput = { ...writeOutput, sections: repeatedAgain.sections };
   const context: StudyViewContext = {
     ...(input.studyViewContext ?? {}),
     ...(input.intent.trim() !== "" ? { intent: input.intent.trim() } : {}),
@@ -506,16 +540,19 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
       droppedFraming: framed.dropped,
       generalKept: general.kept,
       generalDropped: general.dropped,
-      judgmentKept: countJudgments(rechecked.sections),
+      judgmentKept: countJudgments(repeatedAgain.sections),
       judgmentDropped: [...judged.dropped, ...verified.dropped, ...rechecked.dropped],
-      repeatedDropped: repeated.dropped,
+      repeatedDropped: repeated.dropped + repeatedAgain.dropped,
+      emptySections: emptyNarrativeSectionIds(reportSections, repeatedAgain.sections, subjectFirstName),
     },
   };
 }
 
 const JUDGMENT_CHECK_TIMEOUT_MS = 90_000;
 const JUDGMENT_CHECK_INSTRUCTION =
-  "For each sentence, answer SUPPORTED only if the view follows from these facts and this basis alone, with no outside knowledge and no number or claim they do not contain. Otherwise answer NOT_SUPPORTED or UNSURE.";
+  "The basis is expert reference material supplied by the product, such as published norms or a rule. Treat it as true. Judge only whether the sentence's view follows from the case facts together with this basis. Arithmetic on the given values is allowed. Answer NOT_SUPPORTED only if the view contradicts them or needs information not given. Answer UNSURE only if the sentence is ambiguous.";
+
+const DASH_REWRITE_INSTRUCTION = "Replace the dash with a comma, a full stop or 'like', and keep the meaning.";
 
 function withQuestionMenu(
   report: PackReportTemplate | null,
@@ -598,7 +635,7 @@ function dropRewrittenJudgments(
         if (previous == null || previous === sentence.text) return true;
         const reason = rewrittenJudgmentFailure(sentence, guard);
         if (!reason) return true;
-        dropped.push({ reason });
+        dropped.push(describeJudgmentDrop(reason, section.heading, sentence));
         return false;
       });
       return sentences.length > 0 ? [{ sentences }] : [];
@@ -608,41 +645,47 @@ function dropRewrittenJudgments(
   return { sections: next, dropped };
 }
 
-function locatedJudgments(sections: readonly WriteSection[]): { sectionIndex: number; paragraphIndex: number; sentenceIndex: number; sentence: WriteSentence }[] {
-  const located: { sectionIndex: number; paragraphIndex: number; sentenceIndex: number; sentence: WriteSentence }[] = [];
+function locatedJudgments(sections: readonly WriteSection[]): { sectionIndex: number; paragraphIndex: number; sentenceIndex: number; heading: string; sentence: WriteSentence }[] {
+  const located: { sectionIndex: number; paragraphIndex: number; sentenceIndex: number; heading: string; sentence: WriteSentence }[] = [];
   sections.forEach((section, sectionIndex) => {
     section.paragraphs.forEach((paragraph, paragraphIndex) => {
       paragraph.sentences.forEach((sentence, sentenceIndex) => {
-        if (sentence.kind === "judgment") located.push({ sectionIndex, paragraphIndex, sentenceIndex, sentence });
+        if (sentence.kind === "judgment") located.push({ sectionIndex, paragraphIndex, sentenceIndex, heading: section.heading, sentence });
       });
     });
   });
   return located;
 }
 
-function judgmentCheckRows(located: ReturnType<typeof locatedJudgments>, guard: JudgmentGuardInput, pack: Pack | null) {
-  const facts = new Map(guard.facts.map((fact) => [fact.id, fact]));
-  const labels = new Map((pack?.basisLabels ?? []).map((row) => [row.id, row]));
-  const calculations = new Map(guard.calculations.map((row) => [row.id, row.value]));
-  const checks = new Map(guard.checks.map((row) => [row.id, row.verdict]));
-  const chains = new Map(guard.chains.map((row) => [row.id, row.rows]));
+function judgmentCheckRows(located: ReturnType<typeof locatedJudgments>, guard: JudgmentGuardInput, pack: Pack | null, study: CanonicalStudy) {
   return located.map((item, index) => ({
     index,
     text: item.sentence.text,
     facts: item.sentence.factIds.map((id) => {
-      const fact = facts.get(id);
+      const fact = guard.facts.find((row) => row.id === id);
       return { id, quote: fact?.quote ?? "", value: fact?.valueAsWritten ?? "" };
     }),
-    basis: (item.sentence.basis ?? []).map((id) => {
-      const defined = labels.get(id);
-      const kind = defined?.kind;
-      const value = kind === "calculation" ? calculations.get(id) ?? null : kind === "check" ? checks.get(id) ?? null : kind === "chain" ? String(chains.get(id) ?? "") : null;
-      return { id, label: defined?.label ?? id, description: defined?.description ?? "", value };
+    basis: judgmentBasisEvidence({
+      basisIds: item.sentence.basis ?? [],
+      labels: pack?.basisLabels ?? [],
+      calculations: study.calculations ?? guard.calculations,
+      computed: (pack?.computedValues ?? []).map((row) => ({ id: row.id, op: row.op })),
+      rules: guard.rules,
+      tables: pack?.referenceTables ?? [],
+      checks: (study.checklist ?? guard.checks.map((row) => ({ checkId: row.id, verdict: row.verdict, factIds: [] as string[] }))).map((row) => ({
+        id: row.checkId,
+        verdict: row.verdict,
+        factIds: row.factIds,
+      })),
+      chains: (pack?.chains ?? []).map((row) => ({ id: row.id, label: row.label })),
+      chainRows: (study.chains ?? []).map((row) => ({ chainId: row.chainId, rows: row.rows })),
+      notes: (pack?.generalNotes ?? []).map((row) => ({ id: row.id, text: row.text })),
+      facts: guard.facts,
     }),
   }));
 }
 
-function parseJudgmentVerdicts(content: unknown): Map<number, string> {
+function parseJudgmentVerdicts(content: unknown): Map<number, { verdict: string; reason: string | null }> {
   const rows = Array.isArray(content)
     ? content
     : content && typeof content === "object" && Array.isArray((content as { judgments?: unknown }).judgments)
@@ -650,12 +693,15 @@ function parseJudgmentVerdicts(content: unknown): Map<number, string> {
       : content && typeof content === "object" && Array.isArray((content as { results?: unknown }).results)
         ? (content as { results: unknown[] }).results
         : [];
-  const verdicts = new Map<number, string>();
+  const verdicts = new Map<number, { verdict: string; reason: string | null }>();
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
-    const record = row as { index?: unknown; verdict?: unknown };
+    const record = row as { index?: unknown; verdict?: unknown; reason?: unknown };
     if (typeof record.index !== "number" || typeof record.verdict !== "string") continue;
-    verdicts.set(record.index, record.verdict.trim().toUpperCase());
+    verdicts.set(record.index, {
+      verdict: record.verdict.trim().toUpperCase(),
+      reason: typeof record.reason === "string" ? record.reason : null,
+    });
   }
   return verdicts;
 }
@@ -674,6 +720,7 @@ async function verifyJudgments(input: {
   sections: readonly WriteSection[];
   guard: JudgmentGuardInput;
   pack: Pack | null;
+  study: WriteStudyInput["canonicalStudy"];
   planner: WriteStudyInput["planner"];
   correlationId: string;
   runId: string;
@@ -688,7 +735,7 @@ async function verifyJudgments(input: {
       input.sections,
       new Set(located.map((item) => `${item.sectionIndex}\n${item.paragraphIndex}\n${item.sentenceIndex}`)),
     ),
-    dropped: located.map(() => ({ reason: "h" as const })),
+    dropped: located.map((item) => describeJudgmentDrop("h", item.heading, item.sentence, { verdict: null, reason: null })),
   });
   try {
     const prompt = loadPromptCatalog().judgmentCheck;
@@ -696,7 +743,7 @@ async function verifyJudgments(input: {
       prompt,
       userPayload: {
         instruction: JUDGMENT_CHECK_INSTRUCTION,
-        judgments: judgmentCheckRows(located, input.guard, input.pack),
+        judgments: judgmentCheckRows(located, input.guard, input.pack, input.study),
       },
       correlationId: input.correlationId,
       processingRunId: input.runId,
@@ -713,18 +760,22 @@ async function verifyJudgments(input: {
       modelAlias: completion.modelAlias,
       resolvedModel: completion.resolvedModel,
       errorCode: null,
+      errorMessage: null,
       diagnosticReason: "judgment_check",
     });
     const verdicts = parseJudgmentVerdicts(completion.contentJson);
     const drop = new Set<string>();
     const dropped: JudgmentDrop[] = [];
     located.forEach((item, index) => {
-      if (verdicts.get(index) === "SUPPORTED") return;
+      const parsed = verdicts.get(index);
+      if (parsed?.verdict === "SUPPORTED") return;
       drop.add(`${item.sectionIndex}\n${item.paragraphIndex}\n${item.sentenceIndex}`);
-      dropped.push({ reason: "h" });
+      const checkerVerdict = parsed?.verdict === "NOT_SUPPORTED" || parsed?.verdict === "UNSURE" ? parsed.verdict : null;
+      dropped.push(describeJudgmentDrop("h", item.heading, item.sentence, { verdict: checkerVerdict, reason: parsed?.reason ?? null }));
     });
     return { sections: withoutJudgments(input.sections, drop), dropped };
-  } catch {
+  } catch (error) {
+    const failure = failureFields(error);
     input.calls.push({
       attempt: 1,
       outcome: "failed",
@@ -735,7 +786,8 @@ async function verifyJudgments(input: {
       finishReason: null,
       modelAlias: null,
       resolvedModel: null,
-      errorCode: null,
+      errorCode: failure.errorCode,
+      errorMessage: failure.errorMessage,
       diagnosticReason: "judgment_check",
     });
     return dropAll();
@@ -831,7 +883,7 @@ async function enforceReadingGrade(input: {
     });
   };
   const flat = sectionSentences(input.sections);
-  const styleFlagged = flagStyleSentences(flat, input.avoidWords);
+  const styleFlagged = flagStyleSentences(flat, input.avoidWords, input.audience);
   const gradeFlagged = input.targetGrade == null ? [] : offendingReadingSentences(flat, input.targetGrade);
   const framingAt = new Set<string>();
   for (const section of flat) {
@@ -864,9 +916,12 @@ async function enforceReadingGrade(input: {
           ...(input.targetGrade == null ? {} : { targetGrade: input.targetGrade }),
           sentences: offending,
         },
-        instruction: input.targetGrade == null
-          ? "Rewrite only these sentences. Keep the meaning, every value, the factIds and the basis exactly."
-          : REWRITE_INSTRUCTION,
+        instruction: [
+          input.targetGrade == null
+            ? "Rewrite only these sentences. Keep the meaning, every value, the factIds and the basis exactly."
+            : REWRITE_INSTRUCTION,
+          input.audience === "customer" && styleFlagged.some((row) => row.reason.split(",").includes("dash")) ? DASH_REWRITE_INSTRUCTION : "",
+        ].filter((line) => line !== "").join(" "),
       },
       correlationId: input.correlationId,
       processingRunId: input.runId,
@@ -883,18 +938,21 @@ async function enforceReadingGrade(input: {
       modelAlias: completion.modelAlias,
       resolvedModel: completion.resolvedModel,
       errorCode: null,
+      errorMessage: null,
       diagnosticReason: "reading_grade_rewrite",
     });
     const parsed = parseRewriteSentences(completion.contentJson);
     const applied = applyVoiceRewrites(flat, parsed, {
       targetGrade: input.targetGrade,
       avoidWords: input.avoidWords,
+      audience: input.audience,
       styleFlagged: new Set(styleFlagged.map((row) => `${row.sectionHeading}\n${row.index}`)),
     });
     const sections = sectionsFromFlat(input.sections, applied.sections);
     log(sections, applied.rewritten, applied.kept, styleFlagged.length, applied.voiceRewritten, "after");
     return { sections, flagged: styleFlagged.length, voiceRewritten: applied.voiceRewritten };
-  } catch {
+  } catch (error) {
+    const failure = failureFields(error);
     input.calls.push({
       attempt: 1,
       outcome: "failed",
@@ -905,7 +963,8 @@ async function enforceReadingGrade(input: {
       finishReason: null,
       modelAlias: null,
       resolvedModel: null,
-      errorCode: null,
+      errorCode: failure.errorCode,
+      errorMessage: failure.errorMessage,
       diagnosticReason: "reading_grade_rewrite",
     });
     log(input.sections, 0, offending.length, styleFlagged.length, 0, "after");

@@ -32,7 +32,45 @@ export const JUDGMENT_FORBIDDEN_PHRASES = [
 
 export type JudgmentDropReason = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h";
 
-export type JudgmentDrop = { readonly reason: JudgmentDropReason };
+export type JudgmentCheckerVerdict = "NOT_SUPPORTED" | "UNSURE";
+
+/** One dropped judgment, with enough of the sentence to see why. Text and checker reason stay within 400 characters. */
+export type JudgmentDrop = {
+  readonly reason: JudgmentDropReason;
+  readonly section: string;
+  readonly text: string;
+  readonly factIds: readonly string[];
+  readonly basis: readonly string[];
+  readonly checkerVerdict?: JudgmentCheckerVerdict | null;
+  readonly checkerReason?: string | null;
+};
+
+const JUDGMENT_RECORD_LIMIT = 400;
+
+export function clipJudgmentRecord(text: string): string {
+  return text.length <= JUDGMENT_RECORD_LIMIT ? text : text.slice(0, JUDGMENT_RECORD_LIMIT);
+}
+
+export function describeJudgmentDrop(
+  reason: JudgmentDropReason,
+  section: string,
+  sentence: JudgmentSentence,
+  checker?: { readonly verdict: JudgmentCheckerVerdict | null; readonly reason: string | null },
+): JudgmentDrop {
+  const drop: JudgmentDrop = {
+    reason,
+    section,
+    text: clipJudgmentRecord(sentence.text),
+    factIds: [...sentence.factIds],
+    basis: [...(sentence.basis ?? [])],
+  };
+  if (reason !== "h") return drop;
+  return {
+    ...drop,
+    checkerVerdict: checker?.verdict ?? null,
+    checkerReason: checker?.reason == null ? null : clipJudgmentRecord(checker.reason),
+  };
+}
 
 export type JudgmentSentence = {
   readonly text: string;
@@ -143,6 +181,64 @@ function matchingLabel(rule: JudgmentRule, value: number): JudgmentRuleLabel | n
   return matches.length === 1 ? matches[0]! : null;
 }
 
+const NEGATION_TOKENS = new Set([
+  "not",
+  "no",
+  "never",
+  "won't",
+  "doesn't",
+  "isn't",
+  "can't",
+  "cannot",
+]);
+
+function negationToken(token: string): boolean {
+  const word = straight(token).toLowerCase();
+  return NEGATION_TOKENS.has(word) || word.endsWith("n't");
+}
+
+/** A label word is negated when a negation sits within the three words before it. */
+function precededByNegation(text: string, matchIndex: number): boolean {
+  const words = straight(text).slice(0, matchIndex).match(/[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)?/g) ?? [];
+  return words.slice(-3).some((word) => negationToken(word));
+}
+
+function phraseIndexes(text: string, phrase: string): number[] {
+  const needle = straight(phrase).trim();
+  if (needle === "") return [];
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(?:^|[^\\p{L}\\p{N}])(${escaped})(?=$|[^\\p{L}\\p{N}])`, "giu");
+  const indexes: number[] = [];
+  const plain = straight(text);
+  for (const match of plain.matchAll(pattern)) {
+    const word = match[1] ?? "";
+    const start = match.index ?? 0;
+    indexes.push(start + match[0].indexOf(word));
+  }
+  return indexes;
+}
+
+/** A negated closes or widens word is read as keeps. A negated keeps word matches no label. */
+function effectiveLabelName(name: string, negated: boolean): string | null {
+  const key = name.trim().toLowerCase();
+  if (!negated) return key;
+  if (key === "closes" || key === "widens") return "keeps";
+  return null;
+}
+
+function labelsInText(text: string, rule: JudgmentRule): Set<string> {
+  const found = new Set<string>();
+  for (const label of rule.labels) {
+    for (const word of label.words) {
+      for (const index of phraseIndexes(text, word)) {
+        const effective = effectiveLabelName(label.name, precededByNegation(text, index));
+        if (effective) found.add(effective);
+      }
+    }
+  }
+  return found;
+}
+
 function directionFailure(text: string, basis: readonly string[], rules: readonly JudgmentRule[], values: ReadonlyMap<string, string>): boolean {
   for (const rule of rules) {
     if (rule.basis.length === 0 || !rule.basis.every((id) => basis.includes(id))) continue;
@@ -150,10 +246,10 @@ function directionFailure(text: string, basis: readonly string[], rules: readonl
     if (value == null) return true;
     const label = matchingLabel(rule, value);
     if (!label) return true;
-    const hasLabelWord = label.words.some((word) => containsWhole(text, word));
-    const otherWords = rule.labels.filter((item) => item !== label).flatMap((item) => item.words);
-    const hasOther = otherWords.some((word) => containsWhole(text, word));
-    if (!hasLabelWord || hasOther) return true;
+    const present = labelsInText(text, rule);
+    const expected = label.name.trim().toLowerCase();
+    if (!present.has(expected)) return true;
+    for (const name of present) if (name !== expected) return true;
   }
   return false;
 }
@@ -208,6 +304,11 @@ function basisPresent(id: string, prepared: Prepared): boolean {
   return false;
 }
 
+function sectionHeading(section: object): string {
+  const heading = (section as { heading?: unknown }).heading;
+  return typeof heading === "string" ? heading : "";
+}
+
 function structuralFailure(
   sentence: JudgmentSentence,
   allowed: readonly string[] | null | undefined,
@@ -249,7 +350,7 @@ export function dropInvalidJudgments<T extends { readonly paragraphs: readonly {
           (numberFailure(sentence.text, sentence.factIds, basis, prepared.facts, prepared.calculations) ? "f" : null) ??
           (directionFailure(sentence.text, basis, input.rules, prepared.calculations) ? "g" : null);
         if (reason) {
-          dropped.push({ reason });
+          dropped.push(describeJudgmentDrop(reason, sectionHeading(section), sentence));
           return false;
         }
         sectionKept += 1;
@@ -281,21 +382,63 @@ export function normalizeRepeatedSentence(text: string): string {
   return straight(text).toLowerCase().replace(/\s+/g, " ").trim().replace(/\.+$/, "");
 }
 
-/** Drops a sentence whose normalised text equals an earlier sentence in the same report. */
+const REPEAT_STOP_WORDS = new Set([
+  "a", "an", "the", "and", "or", "of", "to", "for", "in", "on", "with", "is", "are", "was", "were",
+  "be", "been", "being", "this", "that", "it", "its", "my", "your", "our", "what", "who", "when",
+  "where", "how", "why", "do", "does", "did", "not", "no", "at", "by", "from", "as", "if", "we",
+  "they", "them", "their", "i", "you", "me", "will", "can", "could", "would", "should", "about",
+  "into", "than", "then", "so", "but", "just", "have", "has", "had", "don't", "doesn't", "didn't",
+  "won't", "isn't", "it's", "that's",
+]);
+
+function contentWords(text: string): Set<string> {
+  const words = straight(text).toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, " ").split(/\s+/);
+  const set = new Set<string>();
+  for (const word of words) {
+    const cleaned = word.replace(/^'+|'+$/g, "");
+    if (cleaned === "" || REPEAT_STOP_WORDS.has(cleaned)) continue;
+    set.add(cleaned);
+  }
+  return set;
+}
+
+function jaccard(left: Set<string>, right: Set<string>): number {
+  if (left.size === 0 || right.size === 0) return 0;
+  let shared = 0;
+  for (const word of left) if (right.has(word)) shared += 1;
+  const union = left.size + right.size - shared;
+  return union === 0 ? 0 : shared / union;
+}
+
+/**
+ * Drops a sentence whose normalised text equals an earlier sentence in the report,
+ * and a near-duplicate (Jaccard 0.8 or more, after stop words) of an earlier sentence in the same section.
+ */
 export function dropRepeatedSentences<T extends { readonly paragraphs: readonly { readonly sentences: readonly { readonly text: string }[] }[] }>(
   sections: readonly T[],
 ): { sections: T[]; dropped: number } {
   const seen = new Set<string>();
   let dropped = 0;
   const next = sections.map((section) => {
+    const earlier = new Set<string>();
+    const earlierWords: Set<string>[] = [];
     const paragraphs = section.paragraphs.flatMap((paragraph) => {
       const sentences = paragraph.sentences.filter((sentence) => {
         const key = normalizeRepeatedSentence(sentence.text);
-        if (key !== "" && seen.has(key)) {
+        if (key !== "" && (seen.has(key) || earlier.has(key))) {
           dropped += 1;
           return false;
         }
-        if (key !== "") seen.add(key);
+        const words = contentWords(sentence.text);
+        if (earlierWords.some((prior) => jaccard(words, prior) >= 0.8)) {
+          dropped += 1;
+          return false;
+        }
+        if (key !== "") {
+          seen.add(key);
+          earlier.add(key);
+        }
+        if (words.size > 0) earlierWords.push(words);
         return true;
       });
       return sentences.length > 0 ? [{ ...paragraph, sentences }] : [];

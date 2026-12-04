@@ -130,7 +130,21 @@ export type CanonicalStudy = {
   uploadSatisfaction?: readonly UploadSatisfactionRow[];
   primaryPerson?: PrimaryPerson;
   /** Computed calculation results, keyed by pack definition id. Absent when none were published. */
-  calculations?: { id: string; value: string }[];
+  calculations?: StudyCalculation[];
+};
+
+/** One input of a published calculation, with the fact it was read from when one was cited. */
+export type StudyCalculationInput = {
+  role: string;
+  value: string;
+  factId?: string;
+};
+
+export type StudyCalculation = {
+  id: string;
+  value: string;
+  unit?: string;
+  inputs?: StudyCalculationInput[];
 };
 
 export type CanonicalStudyParse =
@@ -287,13 +301,27 @@ export function parseCanonicalStudy(raw: unknown): CanonicalStudyParse {
   return { ok: true, value, malformed: tally.counts };
 }
 
-function parseCalculations(raw: unknown, tally: Tally): { calculations: { id: string; value: string }[] } | Record<string, never> {
+function parseCalculationInputs(raw: unknown): StudyCalculationInput[] {
+  if (!Array.isArray(raw)) return [];
+  const inputs: StudyCalculationInput[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const role = str(item.role);
+    const value = str(item.value);
+    if (role === "" || value === "") continue;
+    const factId = str(item.factId);
+    inputs.push({ role, value, ...(factId !== "" ? { factId } : {}) });
+  }
+  return inputs;
+}
+
+function parseCalculations(raw: unknown, tally: Tally): { calculations: StudyCalculation[] } | Record<string, never> {
   if (raw == null) return {};
   if (!Array.isArray(raw)) {
     tally.count("calculations_not_array");
     return {};
   }
-  const calculations: { id: string; value: string }[] = [];
+  const calculations: StudyCalculation[] = [];
   for (const item of raw) {
     if (!isRecord(item)) {
       tally.count("calculation_not_object");
@@ -305,7 +333,14 @@ function parseCalculations(raw: unknown, tally: Tally): { calculations: { id: st
       tally.count("calculation_incomplete");
       continue;
     }
-    calculations.push({ id, value });
+    const unit = str(item.unit);
+    const inputs = parseCalculationInputs(item.inputs);
+    calculations.push({
+      id,
+      value,
+      ...(unit !== "" ? { unit } : {}),
+      ...(inputs.length > 0 ? { inputs } : {}),
+    });
   }
   return calculations.length > 0 ? { calculations } : {};
 }

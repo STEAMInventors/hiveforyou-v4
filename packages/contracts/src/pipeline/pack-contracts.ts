@@ -127,9 +127,13 @@ export type PackComputedValue = {
 };
 
 export type PackReferenceTable = {
+  /** Pack definition id, when the table came from a domain pack. */
+  id?: string;
   name: string;
   headers: string[];
   rows: string[][];
+  /** Citation for the table, when the pack names one. */
+  source?: string;
 };
 
 export type PackDocumentExpectation = {
@@ -168,6 +172,8 @@ export type PackReportBlockRef = { name: string; args: string[] };
 export type PackReportParagraphStyle = "plain" | "numbered" | "list";
 
 export type PackReportSection = {
+  /** Pack definition id, when the section came from a domain pack. */
+  id?: string;
   order: number;
   heading: string;
   blocks: PackReportBlockRef[];

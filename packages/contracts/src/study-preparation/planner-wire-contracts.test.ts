@@ -50,7 +50,9 @@ describe("planner tasks", () => {
     expect(plannerCompletionAcceptsPrompt("write", "hive-write/5")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-write/5")).toBe(false);
     expect(plannerCompletionAcceptsPrompt("judgment_check", "hive-judgment-check/1")).toBe(true);
+    expect(plannerCompletionAcceptsPrompt("judgment_check", "hive-judgment-check/2")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("write", "hive-judgment-check/1")).toBe(false);
+    expect(plannerCompletionAcceptsPrompt("write", "hive-judgment-check/2")).toBe(false);
     expect(PLANNER_MAX_OUTPUT_TOKENS.canonicalize).toBe(32000);
   });
 

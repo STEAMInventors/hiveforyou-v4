@@ -15,7 +15,7 @@ import {
   buildUnansweredRows,
   redactCustomerPackBlockRows,
 } from "./pack-study-view";
-import { CUSTOMER_QUESTION_CAP, PROFESSIONAL_QUESTION_CAP, sectionAsksForNarrative, sectionTemplateText } from "./pack-write";
+import { CUSTOMER_QUESTION_CAP, PROFESSIONAL_QUESTION_CAP, headingMatchKeys, sectionAsksForNarrative, sectionTemplateText } from "./pack-write";
 import type { StudyViewDocumentRequestList } from "./study-view-contracts";
 import type {
   StudyViewBlock,
@@ -65,10 +65,6 @@ const PACK_BLOCK_ALIASES: Record<string, StudyViewBlockName | "gaps" | "computed
   gaps: "gaps",
   computed: "computed",
 };
-
-function sectionKey(heading: string): string {
-  return heading.trim().toLowerCase();
-}
 
 function normalizeHeading(template: string, firstName: string | null, subjectNoun?: string | null): string {
   const name = firstName?.trim() ?? "";
@@ -310,11 +306,12 @@ function narrativeForTemplate(
   template: PackReportSection,
   writeByHeading: ReadonlyMap<string, WriteSection>,
   firstName: string | null,
-  subjectNoun: string | null,
+  _subjectNoun: string | null,
   labels: ReadonlyMap<string, string>,
 ): StudyViewSection["paragraphs"] {
-  const heading = normalizeHeading(template.heading, firstName, subjectNoun);
-  const section = writeByHeading.get(sectionKey(heading)) ?? writeByHeading.get(sectionKey(template.heading));
+  const section = headingMatchKeys(template.heading, firstName)
+    .map((key) => writeByHeading.get(key))
+    .find((item) => item != null);
   if (!section) return [];
   return section.paragraphs.map((paragraph) => ({
     sentences: paragraph.sentences.map(
@@ -363,12 +360,13 @@ export function assemblePackReportSections(input: {
   if (template.length === 0) return { sections: [], drops };
 
   const factMap = new Map(input.facts.map((fact) => [fact.id, fact]));
+  const firstName = input.firstName ?? null;
   const writeByHeading = new Map<string, WriteSection>();
   for (const section of input.writeSections) {
-    writeByHeading.set(sectionKey(section.heading), section);
+    for (const key of headingMatchKeys(section.heading, firstName)) {
+      if (!writeByHeading.has(key)) writeByHeading.set(key, section);
+    }
   }
-
-  const firstName = input.firstName ?? null;
   const subjectNoun = report?.subjectNoun ?? null;
   const basisLabels = new Map((input.pack.basisLabels ?? []).map((row) => [row.id, row.label]));
   const reportNarrative = input.writeSections

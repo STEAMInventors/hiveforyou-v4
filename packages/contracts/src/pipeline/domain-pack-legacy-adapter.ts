@@ -257,6 +257,7 @@ function reportOf(
     ...(subjectNoun !== "" ? { subjectNoun } : {}),
     ...(typeof readingGrade === "number" ? { readingGrade } : {}),
     sections: definition.sections.map((section, index) => ({
+      id: section.id,
       order: index + 1,
       heading: text(section.heading),
       blocks: sectionBlocks(section.blocks ?? [], section.templateDescription ?? ""),
@@ -436,9 +437,11 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
         break;
       case "referenceTable":
         referenceTables.push({
+          id: definition.id,
           name: text(definition.label),
           headers: Array.isArray(definition.columns) ? definition.columns.map((column) => text(column)) : [],
           rows: stringRows(definition.rows),
+          ...(definition.authority?.citation ? { source: text(definition.authority.citation) } : {}),
         });
         basisLabels.push({
           id: definition.id,

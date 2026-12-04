@@ -47,7 +47,7 @@ const WRITE_PROMPT_V2_FILE = "hive-write/HiveForYou-Write-v2.md";
 const WRITE_PROMPT_V3_FILE = "hive-write/HiveForYou-Write-v3.md";
 const WRITE_PROMPT_V4_FILE = "hive-write/HiveForYou-Write-v4.md";
 const WRITE_PROMPT_V5_FILE = "hive-write/HiveForYou-Write-v5.md";
-const JUDGMENT_CHECK_PROMPT_FILE = "hive-judgment-check/HiveForYou-JudgmentCheck-v1.md";
+const JUDGMENT_CHECK_PROMPT_FILE = "hive-judgment-check/HiveForYou-JudgmentCheck-v2.md";
 
 export type PlannerPrompt = {
   readonly task: PlannerCompletionTask;
@@ -80,7 +80,7 @@ export type CanonicalizePrompt = PlannerPrompt & { readonly task: "canonicalize"
 /** `hive-write/1`: System and Output sections joined as the system prompt; the case goes in the user payload. */
 export type WritePrompt = PlannerPrompt & { readonly task: "write" };
 
-/** `hive-judgment-check/1`: one call per report after the writer returns. */
+/** `hive-judgment-check/2`: one call per report after the writer returns. `/1` stays accepted on the planner. */
 export type JudgmentCheckPrompt = PlannerPrompt & { readonly task: "judgment_check" };
 
 export type PromptCatalog = {
@@ -229,7 +229,7 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
   const writeV5File = normalize(readText(WRITE_PROMPT_V5_FILE));
   readPromptId(writeV5File, "hive-write/5");
   const judgmentCheckFile = normalize(readText(JUDGMENT_CHECK_PROMPT_FILE));
-  readPromptId(judgmentCheckFile, "hive-judgment-check/1");
+  readPromptId(judgmentCheckFile, "hive-judgment-check/2");
   return {
     planner,
     extract: {
@@ -319,7 +319,7 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
     },
     judgmentCheck: {
       task: "judgment_check",
-      id: "hive-judgment-check/1",
+      id: "hive-judgment-check/2",
       digest: sha256Digest(judgmentCheckFile),
       systemPrompt: `${extractSection(judgmentCheckFile, "System")}\n\n${extractSection(judgmentCheckFile, "Output", true)}`,
     },

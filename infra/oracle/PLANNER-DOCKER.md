@@ -54,6 +54,9 @@ curl -sS http://127.0.0.1:8083/health
 # extract harvester, canonicalize heavy_lifter, write harvester),
 # task_aliases_configured true, litellm_configured true, service_token_configured true,
 # contracts ["planner-completion@1", "study-agent-turn@1"]
+# Model probe. This costs one tiny completion per alias and is not part of /health:
+curl -sS http://127.0.0.1:8083/health/models -H "Authorization: Bearer ${PLANNER_SERVICE_TOKEN}"
+# Expect: { "sorter": { "ok": true, "latencyMs": 120 }, "harvester": { "ok": false, "latencyMs": 40, "error": "litellm_http_error" } }
 ```
 
 ## 4. TLS proxy route

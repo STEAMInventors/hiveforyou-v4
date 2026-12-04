@@ -84,10 +84,63 @@ function sectionKey(heading: string): string {
   return heading.trim().toLowerCase();
 }
 
+/** Template heading, the same heading with `{first name}` filled, and the heading with the placeholder removed. */
+export function headingMatchKeys(heading: string, firstName: string | null | undefined): string[] {
+  const name = firstName?.trim() ?? "";
+  const filled = name !== "" ? heading.replace(/\{first name\}/gi, name) : heading;
+  const stripped = heading
+    .replace(/\{first name\}(?:['’]s)?/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.:;!?])/g, "$1")
+    .trim();
+  return [...new Set([sectionKey(heading), sectionKey(filled), sectionKey(stripped)].filter((key) => key !== ""))];
+}
+
+function indexByHeading<T extends { readonly heading: string }>(
+  sections: readonly T[],
+  firstName: string | null | undefined,
+): Map<string, T> {
+  const byHeading = new Map<string, T>();
+  for (const section of sections) {
+    for (const key of headingMatchKeys(section.heading, firstName)) {
+      if (!byHeading.has(key)) byHeading.set(key, section);
+    }
+  }
+  return byHeading;
+}
+
+/**
+ * Narrative template sections that have no sentences after the write is matched back.
+ * Uses the pack section id when the template has one.
+ */
+export function emptyNarrativeSectionIds(
+  template: readonly PackReportSection[],
+  written: readonly { readonly heading: string; readonly paragraphs: readonly { readonly sentences: readonly { readonly text: string }[] }[] }[],
+  firstName: string | null,
+): string[] {
+  const byHeading = indexByHeading(written, firstName);
+  const empty: string[] = [];
+  for (const spec of template) {
+    if (!sectionAsksForNarrative(spec)) continue;
+    const match = headingMatchKeys(spec.heading, firstName)
+      .map((key) => byHeading.get(key))
+      .find((section) => section != null);
+    const count = match
+      ? match.paragraphs.reduce(
+          (sum, paragraph) => sum + paragraph.sentences.filter((sentence) => sentence.text.trim() !== "").length,
+          0,
+        )
+      : 0;
+    if (count === 0) empty.push(spec.id && spec.id.trim() !== "" ? spec.id : spec.heading);
+  }
+  return empty;
+}
+
 export function enforcePackWriteOrder(
   writeOutput: WriteOutput,
   pack: Pack,
   audience: PackAudience,
+  firstName: string | null = null,
 ): { output: WriteOutput; drops: PackWriteDrops } {
   const drops: PackWriteDrops = {
     unknownBlockNames: 0,
@@ -98,13 +151,12 @@ export function enforcePackWriteOrder(
   const template = reportSections(pack, audience);
   if (template.length === 0) return { output: writeOutput, drops };
 
-  const byHeading = new Map<string, WriteSection>();
-  for (const section of writeOutput.sections) {
-    byHeading.set(sectionKey(section.heading), section);
-  }
+  const byHeading = indexByHeading(writeOutput.sections, firstName);
   const ordered: WriteSection[] = [];
   for (const spec of template.sort((a, b) => a.order - b.order)) {
-    const match = byHeading.get(sectionKey(spec.heading));
+    const match = headingMatchKeys(spec.heading, firstName)
+      .map((key) => byHeading.get(key))
+      .find((section) => section != null);
     if (match) ordered.push({ ...match, heading: spec.heading });
     else {
       drops.sectionsReordered += 1;

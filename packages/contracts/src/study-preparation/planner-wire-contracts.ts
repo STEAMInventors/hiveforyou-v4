@@ -49,6 +49,7 @@ export const FIELD_MAPPING_PROMPT_ID = "hive.field-mapping-proposal/1" as const;
 export { DOMAIN_INVESTIGATION_PROMPT_ID, DOMAIN_INVESTIGATION_PROMPT_V2_ID };
 
 export const JUDGMENT_CHECK_PROMPT_ID = "hive-judgment-check/1";
+export const JUDGMENT_CHECK_PROMPT_ID_V2 = "hive-judgment-check/2";
 
 export const PLANNER_TASK_PROMPT_IDS: Record<PlannerTask | PipelinePlannerTask | AuxiliaryPlannerTask | JudgmentPlannerTask, string> = {
   intent: "hive.intent-analysis/1",
@@ -108,6 +109,7 @@ export function plannerCompletionAcceptsPrompt(task: PlannerCompletionTask, prom
   }
   if (task === "canonicalize" && promptId === PACK_GUIDED_CANONICALIZE_PROMPT_ID) return true;
   if (task === "canonicalize" && (READ_STUDY_PROMPT_IDS as readonly string[]).includes(promptId)) return true;
+  if (task === "judgment_check" && (promptId === JUDGMENT_CHECK_PROMPT_ID || promptId === JUDGMENT_CHECK_PROMPT_ID_V2)) return true;
   if (PLANNER_TASK_PROMPT_IDS[task] === promptId) return true;
   const second = PIPELINE_PROMPT_IDS_V2[task as keyof typeof PIPELINE_PROMPT_IDS_V2];
   if (second === promptId) return true;
