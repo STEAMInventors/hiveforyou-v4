@@ -3,6 +3,7 @@ import {
   type CanonicalStudyDrops,
   CANONICALIZE_PROMPT_ID_V3,
   READ_STUDY_CASE_PROMPT_ID,
+  READ_STUDY_CASE_PROMPT_ID_V2,
   CANONICAL_STUDY_SCHEMA,
   DOMAIN_INVESTIGATION_PROMPT_ID,
   DOMAIN_INVESTIGATION_PROMPT_V2_ID,
@@ -3366,7 +3367,7 @@ export function acceptanceProvenance(
       domainPackDigest: packDigest,
     };
   }
-  if (promptId === CANONICALIZE_PROMPT_ID_V3 || promptId === READ_STUDY_CASE_PROMPT_ID) {
+  if (promptId === CANONICALIZE_PROMPT_ID_V3 || promptId === READ_STUDY_CASE_PROMPT_ID || promptId === READ_STUDY_CASE_PROMPT_ID_V2) {
     return {
       investigationEngine: promptId,
       domainPackId: questionNote(study, "pack-id:"),
@@ -3420,7 +3421,8 @@ export function buildV5AcceptRevision(input: {
   const packGuidedPrompt = canonicalMetric?.promptId === PACK_GUIDED_CANONICALIZE_PROMPT_ID;
   const readStudyPrompt =
     canonicalMetric?.promptId === CANONICALIZE_PROMPT_ID_V3 ||
-    canonicalMetric?.promptId === READ_STUDY_CASE_PROMPT_ID;
+    canonicalMetric?.promptId === READ_STUDY_CASE_PROMPT_ID ||
+    canonicalMetric?.promptId === READ_STUDY_CASE_PROMPT_ID_V2;
   return {
     format: "canonical-study-1",
     investigation: input.study,

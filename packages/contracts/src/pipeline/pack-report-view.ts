@@ -3,7 +3,7 @@
  * template blocks. A section is omitted only when it has no narrative and every block is empty.
  */
 
-import type { CanonicalStudy } from "./canonical-study-contracts";
+import { storedCalculationValue, type CanonicalStudy } from "./canonical-study-contracts";
 import type { Pack, PackAudience, PackReportBlockRef, PackReportSection } from "./pack-contracts";
 import {
   buildAbbreviationRows,
@@ -28,7 +28,10 @@ import type {
   WriteSection,
 } from "./study-view-contracts";
 
-export type StudyViewPackBlock = StudyViewBlock | { readonly name: "gaps"; readonly rows: readonly [] };
+export type StudyViewPackBlock =
+  | StudyViewBlock
+  | { readonly name: "gaps"; readonly rows: readonly [] }
+  | { readonly name: "computed"; readonly rows: readonly StudyViewRow[] };
 
 export type StudyViewPackSection = {
   readonly order: number;
@@ -64,6 +67,7 @@ const PACK_BLOCK_ALIASES: Record<string, StudyViewBlockName | "gaps" | "computed
   abbreviations: "abbreviations",
   gaps: "gaps",
   computed: "computed",
+  calculations: "computed",
 };
 
 function normalizeHeading(template: string, firstName: string | null, subjectNoun?: string | null): string {
@@ -196,6 +200,41 @@ function capSectionQuestions(rows: readonly StudyViewRow[], narrative: readonly 
   return kept;
 }
 
+function calculationArgMatches(id: string, arg: string): boolean {
+  const needle = arg.trim();
+  return needle !== "" && (id === needle || id.endsWith(`:${needle}`));
+}
+
+function calculationBlockRows(
+  study: CanonicalStudy,
+  pack: NonNullable<StudyViewContext["pack"]>,
+  facts: ReadonlyMap<string, WriteFactRecord>,
+  args: readonly string[],
+): StudyViewRow[] {
+  const labels = new Map(pack.computedValues.map((row) => [row.id, row.label]));
+  return (study.calculations ?? []).flatMap((row) => {
+    const value = storedCalculationValue(row);
+    if (value === "") return [];
+    if (args.length > 0 && !args.some((arg) => calculationArgMatches(row.id, arg))) return [];
+    const cited = row.inputFactIds ?? row.inputs?.flatMap((item) => (item.factId ? [item.factId] : [])) ?? [];
+    return [{
+      id: row.instance ? `${row.id}:${row.instance}` : row.id,
+      label: labels.get(row.id) ?? row.id,
+      statement: row.unit ? `${value} ${row.unit}` : value,
+      status: row.outcome ?? "COMPUTED",
+      values: cited.flatMap((factId) => {
+        const fact = facts.get(factId);
+        if (!fact) return [];
+        return [{
+          factId,
+          valueAsWritten: fact.valueAsWritten,
+          sourceRef: { sourceDocumentId: fact.sourceDocumentId, pageNumber: fact.pageNumber, quote: fact.quote },
+        }];
+      }),
+    }];
+  });
+}
+
 function rowsForTemplateBlock(
   ref: PackReportBlockRef,
   section: PackReportSection,
@@ -213,8 +252,17 @@ function rowsForTemplateBlock(
     return null;
   }
   if (canonical === "computed") {
-    drops.packBlocksSkippedNotBuilt += 1;
-    return null;
+    const pack = context.pack;
+    if (context.reportAudience !== "professional" || !pack) {
+      drops.packBlocksSkippedNotBuilt += 1;
+      return null;
+    }
+    const rows = calculationBlockRows(study, pack, facts, ref.args);
+    if (rows.length === 0) {
+      drops.packBlocksSkippedNotBuilt += 1;
+      return null;
+    }
+    return { name: "computed", rows };
   }
   if (canonical === "gaps") {
     return { name: "gaps", rows: [] };
@@ -420,6 +468,10 @@ export function assemblePackReportSections(input: {
       if (built.name === "gaps" && input.documentRequestList) {
         gapsList = input.documentRequestList;
         blocks.push({ name: "gaps", rows: [] });
+        continue;
+      }
+      if (built.name === "computed") {
+        blocks.push({ name: "computed", rows: built.rows });
         continue;
       }
       blocks.push({ name: built.name as StudyViewBlockName, rows: built.rows });

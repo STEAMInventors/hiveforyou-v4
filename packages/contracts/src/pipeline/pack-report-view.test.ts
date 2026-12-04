@@ -314,4 +314,70 @@ describe("pack report view", () => {
       expect(rows.length).toBeGreaterThan(0);
     }
   });
+
+  it("renders a professional computed block from stored results and skips it otherwise", () => {
+    const pack = loadPack();
+    pack.computedValues = [{ id: "calculation:C1", label: "Counted difference", op: "difference", inputs: "", per: "" }];
+    const template = pack.professionalReport?.sections[0];
+    if (!template) throw new Error("fixture professional template missing");
+    const section = { ...template, blocks: [{ name: "computed", args: ["C1"] }] };
+    pack.professionalReport = { ...pack.professionalReport!, sections: [section] };
+    pack.customerReport = { ...pack.customerReport!, sections: [section] };
+    const study = baseStudy();
+    study.calculations = [{
+      id: "calculation:C1",
+      value: "8",
+      outcome: "COMPUTED",
+      computedValue: "8",
+      unit: "items",
+      inputFactIds: ["F1"],
+      inputs: [{ role: "value", value: "42", factId: "F1" }],
+    }];
+    const facts = [{
+      id: "F1",
+      subject: "Lot A",
+      attribute: "count",
+      valueAsWritten: "42",
+      sourceDocumentId: "d1",
+      pageNumber: 1,
+      quote: "The count is 42.",
+    }];
+    const shown = assemblePackReportSections({
+      pack,
+      audience: "professional",
+      study,
+      facts,
+      writeSections: [],
+      prebuilt: new Map(),
+      context: { pack, reportAudience: "professional" },
+    });
+    const block = shown.sections[0]?.blocks.find((item) => item.name === "computed");
+    expect(block?.rows[0]).toMatchObject({ label: "Counted difference", statement: "8 items", status: "COMPUTED" });
+    expect(block?.rows[0]?.values[0]?.sourceRef.quote).toBe("The count is 42.");
+    expect(shown.drops.packBlocksSkippedNotBuilt).toBe(0);
+
+    const empty = assemblePackReportSections({
+      pack,
+      audience: "professional",
+      study: baseStudy(),
+      facts,
+      writeSections: [],
+      prebuilt: new Map(),
+      context: { pack, reportAudience: "professional" },
+    });
+    expect(empty.sections[0]?.blocks.some((item) => item.name === "computed")).toBe(false);
+    expect(empty.drops.packBlocksSkippedNotBuilt).toBe(1);
+
+    const customer = assemblePackReportSections({
+      pack,
+      audience: "customer",
+      study,
+      facts,
+      writeSections: [],
+      prebuilt: new Map(),
+      context: { pack, reportAudience: "customer" },
+    });
+    expect(customer.sections.flatMap((item) => item.blocks).some((item) => item.name === "computed")).toBe(false);
+    expect(customer.drops.packBlocksSkippedNotBuilt).toBe(1);
+  });
 });

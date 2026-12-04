@@ -2,6 +2,7 @@
  * Pack slices for the three Read-Study calls. Pure. The same reader brief serves every audience;
  * the pack text in the payload is what differs.
  */
+import type { CalculationField } from "./calculation-fields";
 import { PACK_STANDING_QUESTIONS_INSTRUCTION } from "./pack-canonicalize";
 import type { Pack, PackAudience, PackBriefObjective } from "./pack-contracts";
 
@@ -9,7 +10,7 @@ export const READ_STUDY_PART_KEYS = ["case", "customer", "professional"] as cons
 export type ReadStudyPartKey = (typeof READ_STUDY_PART_KEYS)[number];
 export type ReadStudyAudience = PackAudience;
 
-const CUSTOMER_OUTPUTS = ["personaCoverage", "checklist", "standingQuestions", "questionOrder"] as const;
+const CUSTOMER_OUTPUTS = ["personaCoverage", "checklist", "standingQuestions", "questionOrder", "facts"] as const;
 const PROFESSIONAL_OUTPUTS = [
   "personaCoverage",
   "checklist",
@@ -17,6 +18,7 @@ const PROFESSIONAL_OUTPUTS = [
   "standingQuestions",
   "questionOrder",
   "uploadSatisfaction",
+  "facts",
 ] as const;
 
 export type ReadStudyQuestionObjective = {
@@ -58,7 +60,7 @@ function standingFor(pack: Pack, audience: PackAudience) {
     .map((question) => ({ id: question.id, question: question.question, askWhen: question.askWhen }));
 }
 
-export function readStudyCaseBrief(pack: Pack, studyDate: string) {
+export function readStudyCaseBrief(pack: Pack, studyDate: string, calculationFields: readonly CalculationField[] = []) {
   return {
     studyDate,
     domain: pack.meta.title,
@@ -69,10 +71,16 @@ export function readStudyCaseBrief(pack: Pack, studyDate: string) {
       appliesWhen: row.appliesWhen ?? "",
     })),
     terms: pack.terms,
+    calculationFields: calculationFields.map((field) => ({ ...field })),
   };
 }
 
-export function readStudyReaderBrief(pack: Pack, audience: PackAudience, studyDate: string) {
+export function readStudyReaderBrief(
+  pack: Pack,
+  audience: PackAudience,
+  studyDate: string,
+  calculationFields: readonly CalculationField[] = [],
+) {
   const persona = personaFor(pack, audience);
   const report = audience === "customer" ? pack.customerReport : pack.professionalReport;
   const objectives = persona?.objectives ?? [];
@@ -125,6 +133,7 @@ export function readStudyReaderBrief(pack: Pack, audience: PackAudience, studyDa
       : { title: "", sections: [] },
     terms: pack.terms,
     packRules: pack.rules,
+    calculationFields: calculationFields.map((field) => ({ ...field })),
     outputs: audience === "customer" ? [...CUSTOMER_OUTPUTS] : [...PROFESSIONAL_OUTPUTS],
   };
 }

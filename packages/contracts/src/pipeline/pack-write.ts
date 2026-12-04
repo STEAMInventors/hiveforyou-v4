@@ -1,5 +1,5 @@
 import type { Pack, PackAudience, PackReportSection } from "./pack-contracts";
-import type { CanonicalStudy } from "./canonical-study-contracts";
+import { storedCalculationValue, type CanonicalStudy } from "./canonical-study-contracts";
 import type { CheckVerdict, PersonaCoverageItem } from "./pack-canonicalize";
 import type { StudyViewBlockName, WriteOutput, WriteSection } from "./study-view-contracts";
 import { STUDY_VIEW_BLOCK_NAMES } from "./study-view-contracts";
@@ -50,6 +50,14 @@ export function packWriteInput(
       factIds: item.factIds,
     })),
     chainsCompact: study.chains,
+    calculations: (study.calculations ?? []).map((row) => ({
+      id: row.id,
+      label: pack.computedValues.find((item) => item.id === row.id)?.label ?? row.id,
+      ...(row.instance ? { instance: row.instance } : {}),
+      outcome: row.outcome ?? (storedCalculationValue(row) !== "" ? "COMPUTED" : ""),
+      value: storedCalculationValue(row) || row.value,
+      ...(row.unit ? { unit: row.unit } : {}),
+    })),
   };
 }
 

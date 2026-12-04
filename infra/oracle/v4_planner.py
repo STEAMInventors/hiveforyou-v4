@@ -93,6 +93,8 @@ JUDGMENT_CHECK_PROMPT_IDS = frozenset({JUDGMENT_CHECK_PROMPT_ID, "hive-judgment-
 READ_STUDY_PROMPT_IDS = frozenset({
     "hive-read-study-case/1",
     "hive-read-study-reader/1",
+    "hive-read-study-case/2",
+    "hive-read-study-reader/2",
 })
 # Pinned rebuilds use this prompt on study-agent-turn task "mapping".
 # Unpinned canonicalize stays on hive-canonicalize/1 and hive-canonicalize/2.

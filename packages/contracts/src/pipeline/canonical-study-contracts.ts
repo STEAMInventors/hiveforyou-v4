@@ -131,6 +131,8 @@ export type CanonicalStudy = {
   primaryPerson?: PrimaryPerson;
   /** Computed calculation results, keyed by pack definition id. Absent when none were published. */
   calculations?: StudyCalculation[];
+  /** How many pack calculations ran on this revision. Absent on studies read before calculations were stored. */
+  calculationSummary?: CalculationSummary;
 };
 
 /** One input of a published calculation, with the fact it was read from when one was cited. */
@@ -142,10 +144,32 @@ export type StudyCalculationInput = {
 
 export type StudyCalculation = {
   id: string;
+  /** Computed number or text. Empty when the calculation was not computed. Older studies store only this. */
   value: string;
+  /** Model label that grouped the facts, when the calculation ran on one item. */
+  instance?: string;
+  /** Engine outcome, such as COMPUTED. Absent on studies saved before calculations were run here. */
+  outcome?: string;
+  computedValue?: string;
   unit?: string;
+  inputFactIds?: string[];
+  missingInputs?: string[];
   inputs?: StudyCalculationInput[];
 };
+
+/** Counts recorded on the study revision after the pack's calculations run. */
+export type CalculationSummary = {
+  executable: number;
+  computed: number;
+  notEstablished: number;
+  missingInputsById: Record<string, string[]>;
+};
+
+/** Value the judgment guard and the checker read. A row that was not computed has no value. */
+export function storedCalculationValue(row: StudyCalculation): string {
+  if (row.outcome && row.outcome !== "COMPUTED") return "";
+  return (row.computedValue ?? row.value).trim();
+}
 
 export type CanonicalStudyParse =
   | {
@@ -296,6 +320,7 @@ export function parseCanonicalStudy(raw: unknown): CanonicalStudyParse {
     packRef: parsePackRef(raw.packRef, tally),
     ...(primaryPerson ? { primaryPerson } : {}),
     ...parseCalculations(raw.calculations, tally),
+    ...parseCalculationSummary(raw.calculationSummary, tally),
   };
   if (raw.spineSource !== undefined && value.spineSource === null) tally.count("spine_source_invalid");
   return { ok: true, value, malformed: tally.counts };
@@ -315,6 +340,10 @@ function parseCalculationInputs(raw: unknown): StudyCalculationInput[] {
   return inputs;
 }
 
+function parseStringList(raw: unknown): string[] {
+  return strings(raw);
+}
+
 function parseCalculations(raw: unknown, tally: Tally): { calculations: StudyCalculation[] } | Record<string, never> {
   if (raw == null) return {};
   if (!Array.isArray(raw)) {
@@ -328,21 +357,56 @@ function parseCalculations(raw: unknown, tally: Tally): { calculations: StudyCal
       continue;
     }
     const id = str(item.id);
-    const value = str(item.value);
-    if (id === "" || value === "") {
+    const computedValue = str(item.computedValue);
+    const explicit = str(item.value);
+    const value = explicit || computedValue;
+    const outcome = str(item.outcome);
+    if (id === "" || (value === "" && outcome === "")) {
       tally.count("calculation_incomplete");
       continue;
     }
     const unit = str(item.unit);
+    const instance = str(item.instance);
     const inputs = parseCalculationInputs(item.inputs);
+    const inputFactIds = parseStringList(item.inputFactIds);
+    const missingInputs = parseStringList(item.missingInputs);
     calculations.push({
       id,
       value,
+      ...(instance !== "" ? { instance } : {}),
+      ...(outcome !== "" ? { outcome } : {}),
+      ...(computedValue !== "" ? { computedValue } : {}),
       ...(unit !== "" ? { unit } : {}),
+      ...(inputFactIds.length > 0 ? { inputFactIds } : {}),
+      ...(missingInputs.length > 0 ? { missingInputs } : {}),
       ...(inputs.length > 0 ? { inputs } : {}),
     });
   }
   return calculations.length > 0 ? { calculations } : {};
+}
+
+function parseCalculationSummary(raw: unknown, tally: Tally): { calculationSummary: CalculationSummary } | Record<string, never> {
+  if (raw == null) return {};
+  if (!isRecord(raw)) {
+    tally.count("calculation_summary_invalid");
+    return {};
+  }
+  const count = (value: unknown): number | null =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+  const executable = count(raw.executable);
+  const computed = count(raw.computed);
+  const notEstablished = count(raw.notEstablished);
+  if (executable === null || computed === null || notEstablished === null || !isRecord(raw.missingInputsById)) {
+    tally.count("calculation_summary_invalid");
+    return {};
+  }
+  const missingInputsById: Record<string, string[]> = {};
+  for (const [id, values] of Object.entries(raw.missingInputsById)) {
+    const key = id.trim();
+    if (key === "") continue;
+    missingInputsById[key] = parseStringList(values);
+  }
+  return { calculationSummary: { executable, computed, notEstablished, missingInputsById } };
 }
 
 function parsePrimaryPerson(raw: unknown, tally: Tally): PrimaryPerson | undefined {

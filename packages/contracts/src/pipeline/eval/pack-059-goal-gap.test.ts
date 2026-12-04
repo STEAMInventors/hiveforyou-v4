@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { calculationFieldList } from "../calculation-fields";
 import { compileDomainPack } from "../domain-pack-compiler";
 import {
   evaluateDomainRules,
@@ -11,7 +12,7 @@ import {
   type VerifiedFact,
   type VerifiedScalar,
 } from "../domain-pack-rules";
-import type { DomainPackSource } from "../domain-pack-source";
+import { calculationFieldBindings, type DomainPackSource } from "../domain-pack-source";
 import { judgmentRuleOutcome } from "../judgment-guard";
 
 const ROOT = join(import.meta.dirname, "../../../../../");
@@ -90,6 +91,24 @@ function trend(c8: string, c9: string): { value: number; label: string } | null 
 }
 
 describe("Maya goal gap on pack 0.5.9", () => {
+  it("builds the calculation field list from the compiled pack", () => {
+    const listed = calculationFieldList(pack);
+    const tags = new Set(listed.map((row) => row.tag));
+    for (const id of ["calculation:C8", "calculation:C9"]) {
+      const definition = pack.definitions.find((row) => row.id === id);
+      if (definition?.kind !== "calculation") throw new Error(id);
+      for (const binding of calculationFieldBindings(definition.bindings)) {
+        expect(tags.has(`${binding.entityId}.${binding.fieldId}`)).toBe(true);
+      }
+    }
+    for (const row of listed) {
+      expect(["NUMBER", "DATE", "TEXT"]).toContain(row.valueType);
+      expect(typeof row.caseSingleton).toBe("boolean");
+      expect(row.tag).toContain(".");
+      expect(row.label.length).toBeGreaterThan(0);
+    }
+  });
+
   it("uses the quotes the L001 documents and the accepted field map hold", () => {
     const iep1 = page("08_initial_iep.p1.txt");
     const iep2 = page("08_initial_iep.p2.txt");
