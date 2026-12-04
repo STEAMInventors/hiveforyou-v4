@@ -104,6 +104,7 @@ describe("pack 0.5.9", () => {
     expect(gap(source, "calculation:C8")).toMatchObject({
       state: "EXECUTABLE",
       operator: "REFERENCE_GAP",
+      legacyInputs: expect.stringContaining("positive means below the typical reader"),
       bindings: [
         { role: "value", entityId: "entity:annual-goal", fieldId: "baselineValue" },
         { role: "row", entityId: "entity:student", fieldId: "gradeAsWritten", caseSingleton: true },
@@ -114,9 +115,12 @@ describe("pack 0.5.9", () => {
     expect(gap(source, "calculation:C9")).toMatchObject({
       state: "EXECUTABLE",
       operator: "REFERENCE_GAP",
+      schoolYearStart: "08-01",
+      legacyInputs: expect.stringContaining("positive means below the typical reader"),
       bindings: [
         { role: "value", entityId: "entity:annual-goal", fieldId: "targetValue" },
         { role: "row", entityId: "entity:student", fieldId: "gradeAsWritten", caseSingleton: true },
+        { role: "from", entityId: "entity:annual-goal", fieldId: "baselineDate" },
         { role: "column", entityId: "entity:annual-goal", fieldId: "goalDate" },
         { role: "table", referenceTableId: "referenceTable:oral-reading-fluency-norms" },
       ],

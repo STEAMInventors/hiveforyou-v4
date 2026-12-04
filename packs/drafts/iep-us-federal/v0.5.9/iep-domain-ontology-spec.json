@@ -1,6 +1,6 @@
 {
   "schema": "hive.domain-ontology-spec/1 (PROPOSED)",
-  "status": "Edition 0.5.9. C8 and C9 execute from the written grade and the date's season.",
+  "status": "Edition 0.5.9. C8 and C9 are the typical cell minus the child's number. The goal-date grade moves forward on each school-year start.",
   "packRef": {
     "packId": "iep-us-federal",
     "version": "0.5.9"
@@ -5065,7 +5065,7 @@
         "season of baselineDate"
       ],
       "units": "WCPM",
-      "formula": "value - table[grade][50th season]",
+      "formula": "table[grade][50th season] - value",
       "rounding": "exact",
       "preconditions": [
         "Measure is WCPM on unpracticed passages",
@@ -5092,7 +5092,7 @@
         { "role": "column", "entityId": "entity:annual-goal", "fieldId": "baselineDate" },
         { "role": "table", "referenceTableId": "referenceTable:oral-reading-fluency-norms" }
       ],
-      "legacyInputs": "value = baseline WCPM; table = Oral reading fluency norms; row = grade; column = 50th percentile for the season of the baseline date",
+      "legacyInputs": "value = baseline WCPM; table = Oral reading fluency norms; row = grade; column = 50th percentile for the season of the baseline date; positive means below the typical reader",
       "scope": "goal",
       "dateSemantics": null,
       "join": null
@@ -5103,21 +5103,22 @@
       "operator": "REFERENCE_GAP",
       "inputs": [
         "annual-goal.targetValue",
-        "grade at goal date",
+        "written grade plus each school-year start between baselineDate and goalDate",
         "season of goalDate"
       ],
       "units": "WCPM",
-      "formula": "value - table cell",
+      "formula": "table[goal-date grade][50th season] - value",
       "rounding": "exact",
+      "schoolYearStart": "08-01",
       "preconditions": [
         "As C8",
-        "Grade at goal date must be documented, not assumed"
+        "The goal-date grade is the written grade plus each school-year start after the baseline date and on or before the goal date"
       ],
       "invalidInputConditions": [
         "As C8"
       ],
       "limitations": [
-        "Projected grade is an assumption unless documented."
+        "The grade at the goal date advances on the pack's school-year start. It is not a second written grade."
       ],
       "authorityIds": [
         "AUTH-RES-HT2017-ORF-NORMS"
@@ -5127,10 +5128,11 @@
       "proposedBindings": [
         { "role": "value", "entityId": "entity:annual-goal", "fieldId": "targetValue" },
         { "role": "row", "entityId": "entity:student", "fieldId": "gradeAsWritten", "caseSingleton": true },
+        { "role": "from", "entityId": "entity:annual-goal", "fieldId": "baselineDate" },
         { "role": "column", "entityId": "entity:annual-goal", "fieldId": "goalDate" },
         { "role": "table", "referenceTableId": "referenceTable:oral-reading-fluency-norms" }
       ],
-      "legacyInputs": "value = target WCPM; table = Oral reading fluency norms; row = grade at goal date; column = 50th percentile for the season of the goal date",
+      "legacyInputs": "value = target WCPM; table = Oral reading fluency norms; row = written grade plus each school-year start between the baseline date and the goal date; column = 50th percentile for the season of the goal date; positive means below the typical reader",
       "scope": "goal",
       "dateSemantics": null,
       "join": null

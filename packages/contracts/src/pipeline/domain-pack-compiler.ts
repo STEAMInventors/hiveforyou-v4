@@ -44,7 +44,7 @@ const DEFINITION_KEYS: Record<string, readonly string[]> = {
   relationship: ["fromEntityId", "toEntityId", "evidenceRequired"],
   document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel", "holder", "holderType", "customerRequest"],
   check: ["criterion", "question", "evidenceDescription", "audiences"],
-  calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope"],
+  calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope", "schoolYearStart"],
   chain: ["links"],
   question: ["audience", "text", "appliesWhen", "conditionDescription", "rationale"],
   workflow: ["steps"],
@@ -467,6 +467,9 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
           (raw.state === "DECLARATION_ONLY" && !nonempty(raw.legacyInputs))) {
         issue(errors, "calculation_invalid", path, "Unsupported operator or incomplete calculation declaration.");
       }
+      if (raw.schoolYearStart !== undefined && (raw.operator !== "REFERENCE_GAP" || !realMonthDay(raw.schoolYearStart))) {
+        issue(errors, "calculation_invalid", path, "schoolYearStart must be a real month-day on a reference-gap calculation.");
+      }
       if (raw.bindings !== undefined) validateCalculationBindings(raw, path, errors);
       else if (raw.state === "EXECUTABLE") issue(errors, "calculation_binding", path, "An executable calculation needs its operator bindings.");
       if (raw.scope !== undefined && typeof raw.scope !== "string") issue(errors,"calculation_scope",path,"Invalid calculation scope.");
@@ -554,6 +557,17 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
 
 const NUMERIC_TYPES = new Set<FieldValueType>(["NUMBER", "MONEY", "QUANTITY"]);
 
+/** MM-DD that occurs in some year. February 29 is allowed. */
+function realMonthDay(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(value);
+  if (!match) return false;
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  const longest = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 0;
+  return day >= 1 && day <= longest;
+}
+
 function validateCalculationBindings(raw: ObjectMap, path: string, errors: PackCompileIssue[]): void {
   const operator = raw.operator as PackCalculationOperator;
   const contract = CALCULATION_OPERATOR_CONTRACT[operator];
@@ -603,7 +617,8 @@ function validateCalculationBindings(raw: ObjectMap, path: string, errors: PackC
   });
   if (!unique(roles)) issue(errors, "calculation_binding", path, "Calculation binding roles must be unique.");
   if (raw.state !== "EXECUTABLE" || !contract) return;
-  const expected = [...contract.fields, ...contract.literals, ...contract.tables].sort();
+  const advance = operator === "REFERENCE_GAP" && realMonthDay(raw.schoolYearStart) ? ["from"] : [];
+  const expected = [...contract.fields, ...advance, ...contract.literals, ...contract.tables].sort();
   const actual = [...roles].sort();
   if (expected.join("\0") !== actual.join("\0")) {
     issue(errors, "calculation_binding", path, operator + " bindings are exactly " + expected.join(", ") + ".");
@@ -649,7 +664,9 @@ function calculationValueType(defs: Map<string, EffectiveDefinition>, calculatio
       const value = typed("value");
       const column = typed("column");
       const columnOk = column === "TEXT" || column === "DATE";
-      return value && NUMERIC_TYPES.has(value) && typed("row") === "TEXT" && columnOk ? value : "UNSUPPORTED";
+      const from = typed("from");
+      const fromOk = calculation.schoolYearStart ? from === "DATE" || from === "TEXT" : from === null;
+      return value && NUMERIC_TYPES.has(value) && typed("row") === "TEXT" && columnOk && fromOk ? value : "UNSUPPORTED";
     }
     default:
       return "UNSUPPORTED";

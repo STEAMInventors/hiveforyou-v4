@@ -4,7 +4,7 @@
     "packId": "iep-us-federal",
     "version": "0.5.9",
     "title": "IEP review (US federal, IDEA Part B)",
-    "description": "Edition 0.5.9. Goal-gap calculations, a ranking note, and the short-version split. Published."
+    "description": "Edition 0.5.9. Goal gaps are typical minus the child. The grade at the goal date moves forward on each school-year start. A ranking note and the short-version split. Published."
   },
   "ownership": {
     "scope": "PLATFORM",
@@ -6448,7 +6448,7 @@
       "operator": "REFERENCE_GAP",
       "state": "EXECUTABLE",
       "inputFields": ["value", "row", "column"],
-      "legacyInputs": "value = baseline WCPM; table = Oral reading fluency norms; row = grade; column = 50th percentile for the season of the baseline date",
+      "legacyInputs": "value = baseline WCPM; table = Oral reading fluency norms; row = grade; column = 50th percentile for the season of the baseline date; positive means below the typical reader",
       "scope": "goal",
       "bindings": [
         { "role": "value", "entityId": "entity:annual-goal", "fieldId": "baselineValue" },
@@ -6463,12 +6463,14 @@
       "label": "Gap to typical reader at goal date",
       "operator": "REFERENCE_GAP",
       "state": "EXECUTABLE",
-      "inputFields": ["value", "row", "column"],
-      "legacyInputs": "value = target WCPM; table = Oral reading fluency norms; row = grade at goal date; column = 50th percentile for the season of the goal date",
+      "inputFields": ["value", "row", "from", "column"],
+      "legacyInputs": "value = target WCPM; table = Oral reading fluency norms; row = written grade plus each school-year start between the baseline date and the goal date; column = 50th percentile for the season of the goal date; positive means below the typical reader",
+      "schoolYearStart": "08-01",
       "scope": "goal",
       "bindings": [
         { "role": "value", "entityId": "entity:annual-goal", "fieldId": "targetValue" },
         { "role": "row", "entityId": "entity:student", "fieldId": "gradeAsWritten", "caseSingleton": true },
+        { "role": "from", "entityId": "entity:annual-goal", "fieldId": "baselineDate" },
         { "role": "column", "entityId": "entity:annual-goal", "fieldId": "goalDate" },
         { "role": "table", "referenceTableId": "referenceTable:oral-reading-fluency-norms" }
       ]

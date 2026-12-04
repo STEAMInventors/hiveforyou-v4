@@ -12,6 +12,7 @@ import {
   type VerifiedScalar,
 } from "../domain-pack-rules";
 import type { DomainPackSource } from "../domain-pack-source";
+import { judgmentRuleOutcome } from "../judgment-guard";
 
 const ROOT = join(import.meta.dirname, "../../../../../");
 const PAGES = join(ROOT, "eval/corpora/special-ed-l001/reader-pages");
@@ -69,13 +70,23 @@ const goalValue = [
   fact("F-target", "entity:annual-goal", "goal", "targetValue", "75", "NUMBER", "08_initial_iep.pdf"),
 ];
 
-function dated(grade: string): VerifiedFact[] {
+function dated(
+  grade: string,
+  overrides: Partial<{ baseline: string; target: string; baselineDate: string; goalDate: string }> = {},
+): VerifiedFact[] {
   return [
-    ...goalValue,
-    fact("F-baseline-date", "entity:annual-goal", "goal", "baselineDate", "2024-10-18", "DATE", "08_initial_iep.pdf"),
-    fact("F-goal-date", "entity:annual-goal", "goal", "goalDate", "2025-11-11", "DATE", "08_initial_iep.pdf"),
+    fact("F-baseline", "entity:annual-goal", "goal", "baselineValue", overrides.baseline ?? "42", "NUMBER", "08_initial_iep.pdf"),
+    fact("F-target", "entity:annual-goal", "goal", "targetValue", overrides.target ?? "75", "NUMBER", "08_initial_iep.pdf"),
+    fact("F-baseline-date", "entity:annual-goal", "goal", "baselineDate", overrides.baselineDate ?? "2024-10-18", "DATE", "08_initial_iep.pdf"),
+    fact("F-goal-date", "entity:annual-goal", "goal", "goalDate", overrides.goalDate ?? "2025-11-11", "DATE", "08_initial_iep.pdf"),
     fact("F-grade", "entity:student", "student", "gradeAsWritten", grade, "TEXT", "08_initial_iep.pdf"),
   ];
+}
+
+function trend(c8: string, c9: string): { value: number; label: string } | null {
+  const rule = source.definitions.find((row) => row.id === "judgmentRule:gap-trend");
+  if (rule?.kind !== "judgmentRule") throw new Error("missing rule");
+  return judgmentRuleOutcome(rule, new Map([["calculation:C8", c8], ["calculation:C9", c9]]));
 }
 
 describe("Maya goal gap on pack 0.5.9", () => {
@@ -101,14 +112,57 @@ describe("Maya goal gap on pack 0.5.9", () => {
 
   it("computes both gaps from the written grade and the fall dates on those pages", () => {
     for (const grade of ["2", "Grade:\n2", "Grade 2", "2nd grade"]) {
-      expect(result(dated(grade), "calculation:C8")).toMatchObject({ outcome: "COMPUTED", computedValue: "-8" });
-      expect(result(dated(grade), "calculation:C9")).toMatchObject({ outcome: "COMPUTED", computedValue: "25" });
+      expect(result(dated(grade), "calculation:C8")).toMatchObject({ outcome: "COMPUTED", computedValue: "8" });
+      expect(result(dated(grade), "calculation:C9")).toMatchObject({ outcome: "COMPUTED", computedValue: "8" });
     }
+    const maya8 = result(dated("2"), "calculation:C8").computedValue;
+    const maya9 = result(dated("2"), "calculation:C9").computedValue;
+    expect(maya8).toBe("8");
+    expect(maya9).toBe("8");
+    expect(trend(maya8 ?? "", maya9 ?? "")).toEqual({ value: 0, label: "keeps" });
     const noGoalDate = dated("2").filter((item) => item.fieldId !== "goalDate");
-    expect(result(noGoalDate, "calculation:C8").computedValue).toBe("-8");
+    expect(result(noGoalDate, "calculation:C8").computedValue).toBe("8");
     expect(result(noGoalDate, "calculation:C9").computedValue).toBeUndefined();
+    const noBaselineDate = dated("2").filter((item) => item.fieldId !== "baselineDate");
+    expect(result(noBaselineDate, "calculation:C9").computedValue).toBeUndefined();
     const firstFall = dated("1");
     expect(result(firstFall, "calculation:C8").reasonCodes).toContain("REFERENCE_UNAVAILABLE");
     expect(result(firstFall, "calculation:C8").computedValue).toBeUndefined();
+  });
+
+  it("does not advance the grade from fall to the spring before the next school-year start", () => {
+    const facts = dated("2", { goalDate: "2025-04-15" });
+    expect(result(facts, "calculation:C8")).toMatchObject({ outcome: "COMPUTED", computedValue: "8" });
+    expect(result(facts, "calculation:C9")).toMatchObject({ outcome: "COMPUTED", computedValue: "25" });
+  });
+
+  it("advances a spring grade 2 to grade 3 by the following fall", () => {
+    const facts = dated("2", { baselineDate: "2025-04-15", goalDate: "2025-10-15" });
+    expect(result(facts, "calculation:C8")).toMatchObject({ outcome: "COMPUTED", computedValue: "58" });
+    expect(result(facts, "calculation:C9")).toMatchObject({ outcome: "COMPUTED", computedValue: "8" });
+  });
+
+  it("stays empty when the goal date falls in grade 7", () => {
+    const facts = dated("6");
+    expect(result(facts, "calculation:C8")).toMatchObject({ outcome: "COMPUTED", computedValue: "90" });
+    const goal = result(facts, "calculation:C9");
+    expect(goal.computedValue).toBeUndefined();
+    expect(goal.reasonCodes).toContain("REFERENCE_UNAVAILABLE");
+  });
+
+  it("labels a smaller gap closes and a larger gap widens", () => {
+    const closing = dated("2", { baseline: "30", target: "90", goalDate: "2025-04-15" });
+    const closes8 = result(closing, "calculation:C8").computedValue;
+    const closes9 = result(closing, "calculation:C9").computedValue;
+    expect(closes8).toBe("20");
+    expect(closes9).toBe("10");
+    expect(trend(closes8 ?? "", closes9 ?? "")).toEqual({ value: -10, label: "closes" });
+
+    const widening = dated("2", { baseline: "30", target: "40", goalDate: "2025-04-15" });
+    const widens8 = result(widening, "calculation:C8").computedValue;
+    const widens9 = result(widening, "calculation:C9").computedValue;
+    expect(widens8).toBe("20");
+    expect(widens9).toBe("60");
+    expect(trend(widens8 ?? "", widens9 ?? "")).toEqual({ value: 40, label: "widens" });
   });
 });

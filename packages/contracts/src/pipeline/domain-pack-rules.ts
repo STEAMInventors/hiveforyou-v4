@@ -792,6 +792,37 @@ function referenceRowKey(text: string, rowKeys: readonly string[]): string | nul
   return captured !== null && rowKeys.includes(captured) ? captured : null;
 }
 
+function scalarIso(scalar: Canonical): string | null {
+  if (scalar.valueType === "DATE") return formatDate(scalar.decimal);
+  if (scalar.valueType === "TEXT" && calendarDayIndex(scalar.text)) return scalar.text;
+  return null;
+}
+
+/** How many times month-day falls strictly after the first date and on or before the second. */
+function countMonthDay(monthDay: string, firstIso: string, secondIso: string): number | null {
+  const match = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(monthDay);
+  if (!match || calendarDayIndex(firstIso) === null || calendarDayIndex(secondIso) === null) return null;
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  if (day > monthLength(2000, month)) return null;
+  if (secondIso < firstIso) return 0;
+  const firstYear = Number(firstIso.slice(0, 4));
+  const secondYear = Number(secondIso.slice(0, 4));
+  let count = 0;
+  for (let year = firstYear; year <= secondYear; year += 1) {
+    if (day > monthLength(year, month)) continue;
+    const iso = `${String(year).padStart(4, "0")}-${match[1]}-${match[2]}`;
+    if (iso > firstIso && iso <= secondIso) count += 1;
+  }
+  return count;
+}
+
+function shiftedRowKey(rowKey: string, count: number, rowKeys: readonly string[]): string | null {
+  if (!/^\d{1,6}$/.test(rowKey) || !Number.isSafeInteger(count) || count < 0) return null;
+  const next = String(Number(rowKey) + count);
+  return rowKeys.includes(next) ? next : null;
+}
+
 /** One column whose header names the date's season. July has no window. */
 function columnFromDate(columns: readonly string[], iso: string, legacyInputs: string | undefined): string | null {
   const month = Number(iso.slice(5, 7));
@@ -833,21 +864,34 @@ function evaluateReferenceGap(
   const value = readRole(definition, "value", ["NUMBER", "QUANTITY"], plan, index, pack);
   const row = readRole(definition, "row", ["TEXT"], plan, index, pack);
   const column = readRole(definition, "column", ["TEXT", "DATE"], plan, index, pack);
+  const from = definition.schoolYearStart ? readRole(definition, "from", ["TEXT", "DATE"], plan, index, pack) : null;
   const table = roleBinding(definition, "table");
-  const combined = merge(value, row, column);
+  const combined = from ? merge(value, row, column, from) : merge(value, row, column);
   if (!table || !("referenceTableId" in table)) return { ...combined, outcome: "NOT_EVALUATED", reasons: dedupe([...combined.reasons, "OPERAND_UNTYPED"]) };
+  const inputs = from ? [value, row, column, from] : [value, row, column];
   const columnType = column.scalar?.valueType;
-  if (!ready(value) || !ready(row) || !ready(column) || !value.scalar || row.scalar?.valueType !== "TEXT" || (columnType !== "TEXT" && columnType !== "DATE")) {
-    const outcomes = [value, row, column].map((item) => ready(item) ? "ESTABLISHED" as const : item.outcome);
+  const fromType = from?.scalar?.valueType;
+  const typesOk = row.scalar?.valueType === "TEXT"
+    && (columnType === "TEXT" || columnType === "DATE")
+    && (!from || fromType === "TEXT" || fromType === "DATE");
+  if (!inputs.every(ready) || !value.scalar || !typesOk || !row.scalar || row.scalar.valueType !== "TEXT" || !column.scalar) {
+    const outcomes = inputs.map((item) => ready(item) ? "ESTABLISHED" as const : item.outcome);
     return { ...combined, outcome: outcomes.reduce(worse) };
   }
   const tableDef = definitionMap(pack).get(table.referenceTableId);
-  const rowKey = tableDef?.kind === "referenceTable" ? referenceRowKey(row.scalar.text, tableDef.rows.map((item) => item[0] ?? "")) : null;
-  const header = tableDef?.kind === "referenceTable" && column.scalar ? referenceColumnHeader(tableDef.columns, column.scalar, definition.legacyInputs) : null;
+  const rowKeys = tableDef?.kind === "referenceTable" ? tableDef.rows.map((item) => item[0] ?? "") : [];
+  let rowKey = tableDef?.kind === "referenceTable" ? referenceRowKey(row.scalar.text, rowKeys) : null;
+  if (definition.schoolYearStart) {
+    const first = from?.scalar ? scalarIso(from.scalar) : null;
+    const second = scalarIso(column.scalar);
+    const count = first && second ? countMonthDay(definition.schoolYearStart, first, second) : null;
+    rowKey = rowKey !== null && count !== null ? shiftedRowKey(rowKey, count, rowKeys) : null;
+  }
+  const header = tableDef?.kind === "referenceTable" ? referenceColumnHeader(tableDef.columns, column.scalar, definition.legacyInputs) : null;
   const cell = rowKey && header ? referenceTableCell(pack, table.referenceTableId, rowKey, header) : null;
   const cellDecimal = cell ? decimalFromPlain(cell) : null;
   if (!cell || !cellDecimal) return { ...combined, outcome: "NOT_EVALUATED", reasons: dedupe([...combined.reasons, "REFERENCE_UNAVAILABLE"]) };
-  const difference = subtractMeasures(value.scalar, { valueType: "NUMBER", decimal: cellDecimal });
+  const difference = subtractMeasures({ valueType: "NUMBER", decimal: cellDecimal }, value.scalar);
   if (!difference) return { ...combined, outcome: "NOT_EVALUATED", reasons: dedupe([...combined.reasons, "TYPE_MISMATCH"]) };
   const valueType = value.scalar.valueType === "QUANTITY" ? "QUANTITY" : "NUMBER";
   return computedNumber(combined, difference.value, measureUnit(value.scalar), difference.decimal, valueType, value.scalar);
