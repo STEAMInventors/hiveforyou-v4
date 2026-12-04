@@ -29,15 +29,15 @@ function emptyIntentDigest(): string {
   return `sha256:${createHash("sha256").update("", "utf8").digest("hex")}`;
 }
 
-/** Id of the published edition at 0.5.9, read from the catalog so the source stays free of domain words. */
+/** Id of the published edition at 0.6.0, read from the catalog so the source stays free of domain words. */
 function publishedPackId(): string {
   const root = resolvePacksRoot();
   if (!root) throw new Error("packs root missing");
   const parsed = JSON.parse(readFileSync(path.join(root, "published", "domain-pack-catalog.json"), "utf8")) as {
     editions?: { packId?: string; version?: string }[];
   };
-  const match = (parsed.editions ?? []).find((row) => row.version === "0.5.9" && typeof row.packId === "string");
-  if (!match?.packId) throw new Error("published edition 0.5.9 missing");
+  const match = (parsed.editions ?? []).find((row) => row.version === "0.6.0" && typeof row.packId === "string");
+  if (!match?.packId) throw new Error("published edition 0.6.0 missing");
   return match.packId;
 }
 
@@ -181,8 +181,8 @@ describe("rebuildStudy", () => {
   });
 
   it("refuses a rebuild when the canonical study pack is the newest published edition", async () => {
-    const db = readStudyClient({ id: PUBLISHED_PACK_ID, version: "0.5.9" });
-    const assessment = await loadStudyRebuildAssessment(db, HIVE_ID, { id: PUBLISHED_PACK_ID, version: "0.5.9" });
+    const db = readStudyClient({ id: PUBLISHED_PACK_ID, version: "0.6.0" });
+    const assessment = await loadStudyRebuildAssessment(db, HIVE_ID, { id: PUBLISHED_PACK_ID, version: "0.6.0" });
     expect(assessment.reasons).toEqual([]);
     expect(assessment.line).toBe("This study is up to date with your documents.");
     await expect(

@@ -30,13 +30,15 @@ export type PackStudyViewMeta = {
   readonly packVersion: number;
   readonly verified: string;
   readonly personaWho: Partial<Record<PackAudience, string>>;
+  /** Edition from the canonical study's `pack-version:` note. Absent when that note was not stored. */
+  readonly packEdition?: string;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function citedValueText(value: string, subject: string): string {
+function citedValueText(value: string, _subject: string): string {
   const text = value.trim();
-  if (/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(text)) return subject.trim() || text;
+  if (/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(text)) return text;
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!iso) return value;
   const month = Number(iso[2]);

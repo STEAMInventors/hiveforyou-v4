@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CANONICAL_STUDY_SCHEMA, STUDY_VIEW_SCHEMA, buildStudyView, buildStudyViewSources, type StudyView as StudyViewData } from "@hiveforyou/contracts";
+import { CANONICAL_STUDY_SCHEMA, STUDY_VIEW_SCHEMA, buildStudyView, buildStudyViewSources, type DocumentRequestItem, type StudyView as StudyViewData } from "@hiveforyou/contracts";
 
 import { bankruptcyC13Fixture, bankruptcyC13Revision4Fixture, bankruptcyC13StudyOnlyFixture } from "./fixtures/bankruptcy-c13";
 import { legacyCanonicalGapsFixture } from "./fixtures/legacy-canonical-gaps";
@@ -263,6 +263,71 @@ describe("StudyReport", () => {
     expect(checks.filter((box) => (box as HTMLInputElement).checked)).toHaveLength(5);
     fireEvent.click(screen.getByText("More you can ask for (1)"));
     expect((more.querySelector("input") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("shows ten professional records, then More records, and leaves out records marked never", () => {
+    const items: DocumentRequestItem[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => ({
+      id: `D${n}`,
+      kind: "REQUESTABLE_DOCUMENT" as const,
+      title: `Record ${n}`,
+      why: `Rule text ${n}`,
+      holder: "The office",
+      holderType: "THIRD_PARTY" as const,
+      basis: { type: "USUALLY_EXPECTED" as const },
+      packOrder: n,
+    }));
+    items.push({
+      id: "never-1",
+      kind: "REQUESTABLE_DOCUMENT",
+      title: "Revocation of consent",
+      why: "Rule text revocation",
+      holder: "The office",
+      holderType: "THIRD_PARTY",
+      basis: { type: "USUALLY_EXPECTED" },
+      packOrder: 0,
+      customerRequest: { mode: "never" },
+    });
+    render(
+      <ShowSourcesProvider show={false}>
+        <DocumentRequestList
+          customer={false}
+          sentenceChips={() => []}
+          component={{ name: "DocumentRequestList", items, courtRecordCount: 0 }}
+        />
+      </ShowSourcesProvider>,
+    );
+    const list = screen.getByTestId("document-request-list");
+    expect(list.textContent).not.toContain("Revocation of consent");
+    expect(list.textContent).toContain("Rule text 1");
+    const more = screen.getByTestId("more-records");
+    expect(more.hasAttribute("open")).toBe(false);
+    expect(more.textContent).toContain("More records (2)");
+    const before = [...list.querySelectorAll("li")].filter((item) => !more.contains(item));
+    expect(before).toHaveLength(10);
+    expect(more.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("shows the canonical study pack edition on the professional report", () => {
+    const fixture = bankruptcyC13Fixture("PRO");
+    render(
+      <StudyReport
+        hiveId={fixture.hiveId}
+        view={{
+          ...fixture.view,
+          packMeta: {
+            packTitle: "IEP review (US federal, IDEA Part B)",
+            packVersion: 1,
+            packEdition: "0.6.0",
+            verified: "checked",
+            personaWho: {},
+          },
+        }}
+        sources={fixture.sources}
+        header={{ kind: "report", audience: "PRO", fallbackTitle: fixture.title, revisionNumber: 3, writtenAt: fixture.writtenAt }}
+        showStateBar={false}
+      />,
+    );
+    expect(screen.getByTestId("pack-reviewed-with").textContent).toContain("(v0.6.0)");
   });
 
   it("keeps the source switch usable when storage throws", () => {

@@ -126,7 +126,7 @@ export function JudgmentLabel({ customer }: { readonly customer: boolean }) {
   const text = customer ? "Our read" : "Assessment";
   return (
     <span data-testid="judgment-label" className="mr-1.5 inline-flex items-center rounded-chip border border-dashed border-ink-3 px-1.5 text-caption text-ink-3">
-      {text}<span className="sr-only">: </span>
+      {text}:{" "}
     </span>
   );
 }

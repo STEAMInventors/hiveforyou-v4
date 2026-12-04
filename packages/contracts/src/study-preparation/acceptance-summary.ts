@@ -1,4 +1,4 @@
-import type { CanonicalStudy } from "../pipeline/canonical-study-contracts";
+import { notedPackEdition, type CanonicalStudy } from "../pipeline/canonical-study-contracts";
 import type { ProcessingRun, StudyRevisionFormat, StudyRevisionSummary } from "./study-preparation-contracts";
 
 export type StudyRevisionAcceptanceCounts = {
@@ -63,14 +63,15 @@ export function buildV5AcceptanceCounts(
   const documents = study.documents.length;
   const verifiedFacts = countVerifiedFactIds(study);
   const packRef = study.packRef;
+  const version = notedPackEdition(study.questionOrder) ?? packRef?.version;
   return {
     verifiedFacts,
     documents,
     ...(study.checklist && study.checklist.length > 0 ? { checklistShown: shown, checklistNotShown: notShown } : {}),
-    ...(packRef && packTitle
-      ? { packReview: { id: packRef.id, version: packRef.version, title: packTitle } }
-      : packRef
-        ? { packReview: { id: packRef.id, version: packRef.version, title: packRef.id } }
+    ...(packRef && version !== undefined && packTitle
+      ? { packReview: { id: packRef.id, version, title: packTitle } }
+      : packRef && version !== undefined
+        ? { packReview: { id: packRef.id, version, title: packRef.id } }
         : {}),
   };
 }

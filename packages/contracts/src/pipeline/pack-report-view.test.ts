@@ -380,4 +380,68 @@ describe("pack report view", () => {
     expect(customer.sections.flatMap((item) => item.blocks).some((item) => item.name === "computed")).toBe(false);
     expect(customer.drops.packBlocksSkippedNotBuilt).toBe(1);
   });
+
+  it("replaces a defined internal id, drops an unknown one, and writes short dates", () => {
+    const pack = {
+      ...loadPack(),
+      definitionLabels: [{ id: "GOAL_READING_FLUENCY", label: "reading fluency" }],
+      professionalReport: {
+        title: "Review",
+        voice: "",
+        sections: [
+          {
+            order: 1,
+            heading: "Findings",
+            blocks: [],
+            narrative: "narrative: the finding",
+            questionIds: [],
+            builtFromRaw: "narrative: the finding",
+          },
+        ],
+      },
+    };
+    const study = { ...baseStudy(), questionOrder: ["pack-version:0.6.0"] };
+    const { view } = buildStudyView(
+      study,
+      {
+        sections: [
+          {
+            heading: "Findings",
+            paragraphs: [
+              {
+                sentences: [
+                  { text: "On 2024-10-18 the GOAL_READING_FLUENCY and GOAL_OTHER_THING matter.", factIds: ["F1"] },
+                ],
+              },
+            ],
+          },
+        ],
+        blocks: [],
+        components: [],
+      },
+      [
+        {
+          id: "F1",
+          subject: "Lot A",
+          attribute: "goal",
+          valueAsWritten: "GOAL_READING_FLUENCY",
+          sourceDocumentId: "d1",
+          pageNumber: 1,
+          quote: "GOAL_READING_FLUENCY on 2024-10-18",
+        },
+      ],
+      {},
+      { pack, reportAudience: "professional" },
+    );
+    const sentence = view.packSections?.[0]?.paragraphs[0]?.sentences[0]?.text ?? "";
+    expect(sentence).toBe("On Oct 18, 2024 the reading fluency and matter.");
+    expect(sentence).not.toMatch(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/);
+    expect(sentence).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(view.packMeta?.packEdition).toBe("0.6.0");
+    const spine = view.blocks.find((block) => block.name === "spine_table");
+    expect(spine?.rows.some((row) => row.values.some((value) => value.valueAsWritten === "reading fluency"))).toBe(true);
+    expect(spine?.rows.some((row) => row.values.some((value) => value.valueAsWritten.includes("GOAL_")))).toBe(false);
+    const documents = view.blocks.find((block) => block.name === "documents");
+    expect(documents?.rows[0]?.date).toBe("2024-10-18");
+  });
 });

@@ -250,6 +250,8 @@ export type Pack = {
   basisLabels?: PackBasisLabel[];
   /** Direction rules. Absent on packs compiled before judgments. */
   judgmentRules?: PackJudgmentRule[];
+  /** Definition id to the label a reader sees. Used to replace internal ids in the report. */
+  definitionLabels?: readonly { readonly id: string; readonly label: string }[];
 };
 
 export type PackParse =

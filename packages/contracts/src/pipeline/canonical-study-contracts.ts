@@ -135,6 +135,16 @@ export type CanonicalStudy = {
   calculationSummary?: CalculationSummary;
 };
 
+/** Edition recorded as `pack-version:` on the study. Empty when the study has no such note. */
+export function notedPackEdition(questionOrder: readonly string[] | undefined): string | undefined {
+  for (const note of questionOrder ?? []) {
+    if (!note.startsWith("pack-version:")) continue;
+    const edition = note.slice("pack-version:".length).trim();
+    if (edition !== "") return edition;
+  }
+  return undefined;
+}
+
 /** One input of a published calculation, with the fact it was read from when one was cited. */
 export type StudyCalculationInput = {
   role: string;

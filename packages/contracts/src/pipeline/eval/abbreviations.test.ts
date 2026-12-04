@@ -96,6 +96,15 @@ describe("pack 0.5.4 short forms", () => {
     });
   });
 
+  it("does not take abbreviations from checklist rule text when the facts and narrative do not say them", () => {
+    const rules = pack.checks.map((check) => `${check.check} ${check.group}`).join(" ");
+    expect(rules.toLowerCase()).toContain("assistive technology");
+    expect(rules.toLowerCase()).toContain("intellectual disability");
+    const rows = buildAbbreviationRows(pack, [fact("The reading score is 42.")], "The file has a goal.");
+    expect(rows.map((row) => row.label)).not.toContain("AT");
+    expect(rows.map((row) => row.label)).not.toContain("ID");
+  });
+
   it("sorts numbers first, then letters, without regard to case", () => {
     const rows = buildAbbreviationRows(pack, [fact("IEP, OT, ADHD, and a 504 plan")], "");
     expect(rows.map((row) => row.label)).toEqual(["504", "ADHD", "IEP", "OT"]);

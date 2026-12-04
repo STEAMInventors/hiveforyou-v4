@@ -82,6 +82,31 @@ describe("calculation field tags", () => {
     expect(source.facts).toEqual(rows);
   });
 
+  it("accepts a date when the written value and the quote name the same day", () => {
+    const dated = (label: string) => ({ tag: "entity:lot.when", label, valueType: "DATE" as const, caseSingleton: false });
+    const accept = (written: string, quote: string, label = "baselineDate") =>
+      reviewCalculationTags({
+        fields: [dated(label)],
+        proposals: [{ id: "F-date", field: "entity:lot.when", instance: "one" }],
+        extractions: [extraction("doc-1", [fact("F-date", written, quote)])],
+        documents: [{ sourceDocumentId: "doc-1", role: "ANCHOR", date: "2024-01-02" }],
+      }).accepted[0]?.value;
+    expect(accept("2024-10-18", "Signed 2024-10-18.")).toBe("2024-10-18");
+    expect(accept("10/18/2024", "Signed 10/18/2024.")).toBe("2024-10-18");
+    expect(accept("10/18/24", "Signed 10/18/24.")).toBe("2024-10-18");
+    expect(accept("10-18-2024", "Signed 10-18-2024.")).toBe("2024-10-18");
+    expect(accept("October 18, 2024", "October 18, 2024 is the date.")).toBe("2024-10-18");
+    expect(accept("Oct 18, 2024", "Oct 18, 2024 is the date.")).toBe("2024-10-18");
+    expect(accept("Oct. 18, 2024", "Oct. 18, 2024 is the date.")).toBe("2024-10-18");
+    expect(accept("18 October 2024", "18 October 2024 is the date.")).toBe("2024-10-18");
+    expect(accept("10/18/2024", "The evaluation is dated October 18, 2024.")).toBe("2024-10-18");
+    expect(accept("October 2024", "October 2024 is the month.", "start month precision")).toBe("2024-10-01");
+    expect(accept("October 2024", "October 2024 is the month.")).toBeUndefined();
+    expect(accept("October 18", "October 18 is the day.")).toBeUndefined();
+    expect(accept("10/18", "10/18 is the day.")).toBeUndefined();
+    expect(accept("2024-02-31", "Dated 2024-02-31.")).toBeUndefined();
+  });
+
   it("keeps the anchor value when two documents disagree and records the conflict", () => {
     const reviewed = reviewCalculationTags({
       fields: FIELDS,
