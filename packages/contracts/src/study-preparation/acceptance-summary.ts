@@ -145,7 +145,8 @@ export function formatStudyRevisionAcceptanceDetail(revision: StudyRevisionSumma
   const storedVerifiedFacts = counted(counts?.verifiedFacts);
   const documents = counted(counts?.documents) ?? counted(revision.sourceCount);
   const readStudyFacts =
-    storedVerifiedFacts === null && revision.investigationEngine === "hive-read-study-case/1"
+    storedVerifiedFacts === null &&
+    (revision.investigationEngine === "hive-read-study-case/1" || revision.investigationEngine === "hive-read-study-case/2")
       ? counted(revision.documentFindingCount)
       : null;
   const verifiedFacts = storedVerifiedFacts ?? readStudyFacts;

@@ -1,10 +1,14 @@
+import { applyReadStudyCalculations, calculationFieldsFor } from "@hiveforyou/contracts/calculations";
 import {
   CANONICAL_STUDY_SCHEMA,
   type CanonicalStudy,
   type DocExtraction,
+  dropInvalidJudgments,
   type ExtractionFact,
   domainPackToLegacyPack,
   estimateInputTokensFromUtf8Bytes,
+  judgmentBasisEvidence,
+  judgmentRuleOutcome,
   packWriteInput,
   PLANNER_CONTRACT_VERSION,
   PLANNER_JOB_CONTRACT_VERSION,
@@ -263,7 +267,7 @@ describe("Read-Study", () => {
       }
       const jobId = decodeURIComponent(String(url).split("/v1/jobs/")[1] ?? "");
       const job = jobs.get(jobId);
-      const content = job?.promptId === "hive-read-study-case/1"
+      const content = job?.promptId === "hive-read-study-case/2"
         ? recordedStudy()
         : job?.payload.audience === "professional"
           ? professionalAnswer(pack)
@@ -299,12 +303,12 @@ describe("Read-Study", () => {
     for (const call of posts) {
       const body = JSON.parse(String(call[1]?.body)) as { prompt_id: string; user_payload: Record<string, unknown> };
       assertEveryPage(body.user_payload as { documents: { sourceDocumentId: string; pages?: { text: string }[] }[] });
-      const key = body.prompt_id === "hive-read-study-case/1" ? "case" : String(body.user_payload.audience);
+      const key = body.prompt_id === "hive-read-study-case/2" ? "case" : String(body.user_payload.audience);
       byAudience.set(key, body.user_payload);
       const bytes = Buffer.byteLength(JSON.stringify(body.user_payload), "utf8");
       console.info(`maya-read-study ${key} payload_bytes=${bytes} estimated_tokens=${estimateInputTokensFromUtf8Bytes(bytes)}`);
     }
-    expect(posts[0] && JSON.parse(String(posts[0][1]?.body)).prompt_id).toBe("hive-read-study-case/1");
+    expect(posts[0] && JSON.parse(String(posts[0][1]?.body)).prompt_id).toBe("hive-read-study-case/2");
     expect((byAudience.get("customer")?.checks as unknown[])).toHaveLength(25);
     expect((byAudience.get("professional")?.checks as unknown[])).toHaveLength(67);
     expect(JSON.stringify(byAudience.get("customer")?.caseStudy)).toBe(JSON.stringify(byAudience.get("professional")?.caseStudy));
@@ -324,11 +328,11 @@ describe("Read-Study", () => {
       `pack-digest:${loaded.compiledDigest}`,
       STUDY_ENGINE_MARKER,
     ]));
-    expect(result.metric?.promptId).toBe("hive-read-study-case/1");
+    expect(result.metric?.promptId).toBe("hive-read-study-case/2");
     expect(result.metric?.promptDigest).toBe(currentStudyEngineDigest());
     expect(result.metric?.latencyMs).toBe(5);
     expect(acceptanceProvenance(result.study, result.metric?.promptId ?? null)).toMatchObject({
-      investigationEngine: "hive-read-study-case/1",
+      investigationEngine: "hive-read-study-case/2",
       domainPackId: loaded.source.identity.packId,
       domainPackVersion: loaded.source.identity.version,
       domainPackDigest: loaded.compiledDigest,
@@ -378,7 +382,7 @@ describe("Read-Study", () => {
       const jobId = decodeURIComponent(String(url).split("/v1/jobs/")[1] ?? "");
       const job = jobs.get(jobId);
       if (job?.audience === "customer") return jobSucceeded(jobId, ["not-an-object"]);
-      if (job?.promptId === "hive-read-study-case/1") return jobSucceeded(jobId, recordedStudy());
+      if (job?.promptId === "hive-read-study-case/2") return jobSucceeded(jobId, recordedStudy());
       return jobSucceeded(jobId, professionalAnswer(pack));
     });
     const result = await runCanonicalizeForRun({
@@ -431,7 +435,7 @@ describe("Read-Study", () => {
       }
       const jobId = decodeURIComponent(String(url).split("/v1/jobs/")[1] ?? "");
       const promptId = jobs.get(jobId);
-      return jobSucceeded(jobId, promptId === "hive-read-study-case/1" ? ["not-an-object"] : customerAnswer(domainPackToLegacyPack(loaded.source)));
+      return jobSucceeded(jobId, promptId === "hive-read-study-case/2" ? ["not-an-object"] : customerAnswer(domainPackToLegacyPack(loaded.source)));
     });
     const result = await runCanonicalizeForRun({
       deps: depsFor(fetchFn as unknown as typeof fetch, { documents: [document], extractions: [row] }),
@@ -452,7 +456,7 @@ describe("Read-Study", () => {
     });
     expect(result.ok).toBe(false);
     expect(promptIds.length).toBeGreaterThan(0);
-    expect(promptIds.every((id) => id === "hive-read-study-case/1")).toBe(true);
+    expect(promptIds.every((id) => id === "hive-read-study-case/2")).toBe(true);
     expect(runInvestigationWindows).not.toHaveBeenCalled();
   }, 20_000);
 
@@ -475,7 +479,7 @@ describe("Read-Study", () => {
         const body = JSON.parse(String(init.body)) as { prompt_id: string; user_payload: { caseStudy?: unknown } };
         seq += 1;
         const jobId = `job-read-${seq}`;
-        if (body.prompt_id === "hive-read-study-case/1") caseJobId = jobId;
+        if (body.prompt_id === "hive-read-study-case/2") caseJobId = jobId;
         if (body.user_payload.caseStudy !== undefined) readerStudies.push(body.user_payload.caseStudy);
         return jobAccepted(jobId);
       }
@@ -577,7 +581,7 @@ describe("Read-Study", () => {
       const jobId = decodeURIComponent(String(url).split("/v1/jobs/")[1] ?? "");
       const job = jobs.get(jobId);
       if (job?.audience === "customer" && !job.retryNote) return jobSucceeded(jobId, ["not-an-object"]);
-      if (job?.promptId === "hive-read-study-case/1") return jobSucceeded(jobId, recordedStudy());
+      if (job?.promptId === "hive-read-study-case/2") return jobSucceeded(jobId, recordedStudy());
       if (job?.audience === "professional") return jobSucceeded(jobId, professionalAnswer(pack));
       return jobSucceeded(jobId, customerAnswer(pack));
     });
@@ -605,7 +609,7 @@ describe("Read-Study", () => {
         user_payload: { audience?: string; retryNote?: string; caseStudy?: unknown };
       },
     );
-    expect(posts.filter((post) => post.prompt_id === "hive-read-study-case/1")).toHaveLength(1);
+    expect(posts.filter((post) => post.prompt_id === "hive-read-study-case/2")).toHaveLength(1);
     expect(posts.filter((post) => post.user_payload.audience === "professional")).toHaveLength(1);
     const customerPosts = posts.filter((post) => post.user_payload.audience === "customer");
     expect(customerPosts).toHaveLength(2);
@@ -715,5 +719,245 @@ describe("Read-Study", () => {
     expect(resolved.ok).toBe(true);
     if (!resolved.ok || !resolved.pin) return;
     expect(resolved.pin.packSource.identity.version).toBe("0.5.9");
+  });
+
+  it("runs pack calculations on tagged Maya facts and gives them to the writer and the guard", async () => {
+    const loaded = loadApprovedEdition(PUBLISHED.packId, "0.5.9");
+    if (!loaded) throw new Error("published edition 0.5.9 missing");
+    const pack = domainPackToLegacyPack(loaded.source);
+    const fields = calculationFieldsFor(loaded.source);
+    const tag = (suffix: string) => {
+      const found = fields.find((field) => field.tag.endsWith(`.${suffix}`));
+      if (!found) throw new Error(suffix);
+      return found;
+    };
+    const documentId = MAYA_DOCS.iep2025;
+    const quotes = {
+      grade: "Grade: 2",
+      baseline: "reading fluency baseline of 42 WCPM",
+      baselineDate: "The academic evaluation dated 2024-10-18 documents a reading fluency baseline of 42 WCPM",
+      target: "Target: 75 WCPM",
+      goalDate: "Target Date: 2025-11-11",
+    };
+    const rows = [extraction(documentId)];
+    rows[0] = {
+      ...rows[0]!,
+      facts: [
+        fact("F-grade", "2", quotes.grade),
+        fact("F-base", "42", quotes.baseline),
+        fact("F-base-date", "2024-10-18", quotes.baselineDate),
+        fact("F-target", "75", quotes.target),
+        fact("F-goal-date", "2025-11-11", quotes.goalDate),
+      ],
+      coverage: { pageCount: 1, pagesRead: [1], pagesBlankOrUnreadable: [], truncated: false, lastPageCompleted: 1 },
+    };
+    const documents = rows.map((row) =>
+      snapshotDocument(row.documentId, row.fileName, { verifiedPageCount: 1, totalPhysicalPages: 1 }),
+    );
+    const instance = "reading goal";
+    const proposals = [
+      { id: "F-grade", field: tag("gradeAsWritten").tag },
+      { id: "F-base", field: tag("baselineValue").tag, instance },
+      { id: "F-base-date", field: tag("baselineDate").tag, instance },
+      { id: "F-target", field: tag("targetValue").tag, instance },
+      { id: "F-goal-date", field: tag("goalDate").tag, instance },
+    ];
+    let seq = 0;
+    const jobs = new Map<string, { promptId: string; payload: Record<string, unknown> }>();
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        const body = JSON.parse(String(init.body)) as { prompt_id: string; user_payload: Record<string, unknown> };
+        seq += 1;
+        const jobId = `job-calc-${seq}`;
+        jobs.set(jobId, { promptId: body.prompt_id, payload: body.user_payload });
+        return jobAccepted(jobId);
+      }
+      const jobId = decodeURIComponent(String(url).split("/v1/jobs/")[1] ?? "");
+      const job = jobs.get(jobId);
+      const content = job?.promptId === "hive-read-study-case/2"
+        ? {
+            spineSource: "ANCHOR",
+            documents: [{ sourceDocumentId: documentId, role: "ANCHOR", typeInPlainWords: "record", date: "2024-10-18" }],
+            spine: [{ id: "S1", label: "The baseline is 42.", kind: "figure", status: "SUPPORTED", supportingFactIds: ["F-base"] }],
+            conflicts: [],
+            gaps: [],
+            facts: proposals,
+          }
+        : job?.payload.audience === "professional"
+          ? professionalAnswer(pack)
+          : customerAnswer(pack);
+      return jobSucceeded(jobId, content);
+    });
+    const result = await runCanonicalizeForRun({
+      deps: depsFor(fetchFn as unknown as typeof fetch, { documents, extractions: rows }),
+      run: runJson("CANONICALIZING", { preparationMode: "REBUILD" }) as never,
+      extractions: rows,
+      sourceSnapshot: sourceSnapshot({ documents }),
+      catalog: loadPromptCatalog(),
+      correlationId: "corr-calc",
+      stageAttempt: 1,
+      now: () => new Date("2026-11-28T12:00:00.000Z"),
+      rebuildMode: true,
+      investigationEngine: {
+        hiveId: HIVE_ID,
+        packSource: loaded.source,
+        artifacts: loaded.artifacts,
+        compiledDigest: loaded.compiledDigest,
+        pages: [{ documentId, pages: [{ pageNumber: 1, text: Object.values(quotes).join("\n") }] }],
+      },
+    });
+    expect(result.ok, result.ok ? "" : JSON.stringify(result.error)).toBe(true);
+    if (!result.ok) return;
+    const byId = (id: string) => result.study.calculations?.filter((row) => row.id === id) ?? [];
+    expect(byId("calculation:C8").map((row) => row.computedValue ?? row.value)).toEqual(["8"]);
+    expect(byId("calculation:C9").map((row) => row.computedValue ?? row.value)).toEqual(["8"]);
+    const rule = loaded.source.definitions.find((row) => row.id === "judgmentRule:gap-trend");
+    if (rule?.kind !== "judgmentRule") throw new Error("missing gap-trend rule");
+    expect(judgmentRuleOutcome(rule, new Map([["calculation:C8", "8"], ["calculation:C9", "8"]]))).toEqual({ value: 0, label: "keeps" });
+    expect(result.study.calculationSummary).toEqual({
+      executable: 13,
+      computed: 3,
+      notEstablished: 10,
+      missingInputsById: {
+        "calculation:C1": ["entity:consent.receivedDate", "entity:evaluation.completionDate"],
+        "calculation:C14": ["entity:records-request.requestDate", "entity:records-request.responseDate"],
+        "calculation:C15": ["entity:iep-meeting.meetingDate", "entity:meeting-notice.noticeDate"],
+        "calculation:C2": ["entity:eligibility-determination.determinationDate", "entity:iep.meetingDate"],
+        "calculation:C20": ["entity:iee-request.agencyResponseDate", "entity:iee-request.requestDate"],
+        "calculation:C21": ["entity:eligibility-determination.determinationDate", "entity:evaluation.completionDate"],
+        "calculation:C3": ["entity:iep.meetingDate", "entity:service.startDate"],
+        "calculation:C5": ["entity:service.minutesPerWeek", "entity:service.setting"],
+        "calculation:C7a": ["entity:iep.meetingDate"],
+        "calculation:C7b": ["entity:eligibility-determination.determinationDate"],
+      },
+    });
+    const written = packWriteInput(pack, "professional", result.study).calculations;
+    expect(written.find((row) => row.id === "calculation:C8")).toMatchObject({ value: "8", outcome: "COMPUTED" });
+    expect(written.find((row) => row.id === "calculation:C9")).toMatchObject({ value: "8", outcome: "COMPUTED" });
+    const guarded = dropInvalidJudgments(
+      [{
+        heading: "The short version",
+        paragraphs: [{
+          sentences: [{
+            text: "The goal keeps the gap the same.",
+            factIds: ["F-base"],
+            kind: "judgment" as const,
+            basis: ["calculation:C8", "calculation:C9"],
+          }],
+        }],
+      }],
+      {
+        audience: "professional",
+        judgmentBasis: [["calculation:C8", "calculation:C9"]],
+        facts: [{ id: "F-base", quote: quotes.baseline, valueAsWritten: "42" }],
+        calculations: (result.study.calculations ?? []).filter((row) => row.value.trim() !== "").map((row) => ({ id: row.id, value: row.value })),
+        checks: [],
+        chains: [],
+        basisKinds: [
+          { id: "calculation:C8", kind: "calculation" },
+          { id: "calculation:C9", kind: "calculation" },
+        ],
+        rules: [rule],
+      },
+    );
+    expect(guarded.dropped.map((drop) => drop.reason)).not.toContain("c");
+    expect(guarded.dropped).toEqual([]);
+    const evidence = judgmentBasisEvidence({
+      basisIds: ["calculation:C8"],
+      labels: [],
+      calculations: (result.study.calculations ?? []).filter((row) => row.id === "calculation:C8").map((row) => ({
+        id: row.id,
+        value: row.value,
+        ...(row.unit ? { unit: row.unit } : {}),
+        ...(row.inputs ? { inputs: row.inputs } : {}),
+      })),
+      computed: [],
+      rules: [rule],
+      tables: [],
+      checks: [],
+      chains: [],
+      chainRows: [],
+      notes: [],
+      facts: rows[0]!.facts.map((item) => ({ id: item.id, quote: item.evidence[0]?.quote ?? "", valueAsWritten: item.valueAsWritten })),
+    });
+    const calculation = evidence[0];
+    expect(calculation?.kind).toBe("calculation");
+    if (calculation?.kind !== "calculation") return;
+    expect(calculation.value).toBe("8");
+    expect(calculation.inputs.some((input) => input.quote.includes("42"))).toBe(true);
+  });
+
+  it("keeps separate results for two tagged instances and lists a missing grade", () => {
+    const loaded = loadApprovedEdition(PUBLISHED.packId, "0.5.9");
+    if (!loaded) throw new Error("published edition 0.5.9 missing");
+    const fields = calculationFieldsFor(loaded.source);
+    const tag = (suffix: string) => {
+      const found = fields.find((field) => field.tag.endsWith(`.${suffix}`));
+      if (!found) throw new Error(suffix);
+      return found.tag;
+    };
+    const documentId = MAYA_DOCS.iep2025;
+    const study: CanonicalStudy = {
+      schema: CANONICAL_STUDY_SCHEMA,
+      documents: [{ sourceDocumentId: documentId, role: "ANCHOR", typeInPlainWords: "record", date: "2024-10-18", version: null, chainPosition: null }],
+      spineSource: "ANCHOR",
+      spine: [],
+      outsideSpine: [],
+      conflicts: [],
+      timeline: [],
+      gaps: [],
+      domainLabel: "",
+    };
+    const rows = [extraction(documentId)];
+    rows[0] = {
+      ...rows[0]!,
+      facts: [
+        fact("F-grade", "2", "Grade: 2"),
+        fact("F-base-1", "42", "reading fluency baseline of 42 WCPM"),
+        fact("F-date-1", "2024-10-18", "dated 2024-10-18"),
+        fact("F-target-1", "75", "Target: 75 WCPM"),
+        fact("F-goal-1", "2025-11-11", "Target Date: 2025-11-11"),
+        fact("F-base-2", "30", "baseline of 30 WCPM"),
+        fact("F-date-2", "2024-10-18", "dated 2024-10-18"),
+        fact("F-target-2", "90", "Target: 90 WCPM"),
+        fact("F-goal-2", "2025-04-15", "Target Date: 2025-04-15"),
+      ],
+    };
+    const tagged = (instance: string, ids: { base: string; date: string; target: string; goal: string }) => [
+      { id: ids.base, field: tag("baselineValue"), instance },
+      { id: ids.date, field: tag("baselineDate"), instance },
+      { id: ids.target, field: tag("targetValue"), instance },
+      { id: ids.goal, field: tag("goalDate"), instance },
+    ];
+    const both = applyReadStudyCalculations({
+      source: loaded.source,
+      study,
+      extractions: rows,
+      proposals: [
+        { id: "F-grade", field: tag("gradeAsWritten") },
+        ...tagged("reading goal", { base: "F-base-1", date: "F-date-1", target: "F-target-1", goal: "F-goal-1" }),
+        ...tagged("math goal", { base: "F-base-2", date: "F-date-2", target: "F-target-2", goal: "F-goal-2" }),
+      ],
+    });
+    const value = (id: string, instance: string) =>
+      both.calculations?.find((row) => row.id === id && row.instance === instance)?.computedValue;
+    expect(value("calculation:C8", "reading goal")).toBe("8");
+    expect(value("calculation:C9", "reading goal")).toBe("8");
+    expect(value("calculation:C8", "math goal")).toBe("20");
+    expect(value("calculation:C9", "math goal")).toBe("10");
+
+    const missing = applyReadStudyCalculations({
+      source: loaded.source,
+      study,
+      extractions: rows,
+      proposals: tagged("reading goal", { base: "F-base-1", date: "F-date-1", target: "F-target-1", goal: "F-goal-1" }),
+    });
+    for (const id of ["calculation:C8", "calculation:C9"]) {
+      const row = missing.calculations?.find((item) => item.id === id && item.instance === "reading goal");
+      expect(row?.outcome).not.toBe("COMPUTED");
+      expect(row?.computedValue).toBeUndefined();
+      expect(row?.missingInputs?.some((item) => item.endsWith("gradeAsWritten"))).toBe(true);
+      expect(missing.calculationSummary?.missingInputsById[id]?.some((item) => item.endsWith("gradeAsWritten"))).toBe(true);
+    }
   });
 });

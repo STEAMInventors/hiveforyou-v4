@@ -1,3 +1,4 @@
+import { applyReadStudyCalculations, calculationFieldsFor, proposedTagsFrom } from "@hiveforyou/contracts/calculations";
 import {
   applyPackCanonicalizeOutput,
   domainPackToLegacyPack,
@@ -8,7 +9,6 @@ import {
   type HiveError,
   type PackCanonicalizeDrops,
   type StageMetric,
-  READ_STUDY_CASE_PROMPT_ID,
   createHiveError,
   mergeReadStudyReaderOutputs,
   parseCanonicalStudy,
@@ -226,13 +226,14 @@ export async function runReadStudy(input: {
   }
 
   const pack = domainPackToLegacyPack(pin.packSource);
+  const calculationFields = calculationFieldsFor(pin.packSource);
   const documents = buildCanonicalizeDocuments(extractions, gapFillLinks, pin.pages);
   stats = canonicalizePageStats({ documents: documents.documents, pagesOmitted: documents.pagesOmitted });
   const personRequest = input.intentText?.trim() ? input.intentText.trim() : null;
   const studyDate = now().toISOString().slice(0, 10);
   const casePayload = {
     personRequest,
-    ...readStudyCaseBrief(pack, studyDate),
+    ...readStudyCaseBrief(pack, studyDate, calculationFields),
     pagesOmitted: documents.pagesOmitted,
     documents: documents.documents,
   };
@@ -362,7 +363,7 @@ export async function runReadStudy(input: {
     const customerPayload = hasCustomer
       ? {
           personRequest,
-          ...readStudyReaderBrief(pack, "customer", studyDate),
+          ...readStudyReaderBrief(pack, "customer", studyDate, calculationFields),
           caseStudy: readStudyCaseContext(cleaned.study),
           pagesOmitted: documents.pagesOmitted,
           documents: documents.documents,
@@ -371,7 +372,7 @@ export async function runReadStudy(input: {
     const professionalPayload = hasProfessional
       ? {
           personRequest,
-          ...readStudyReaderBrief(pack, "professional", studyDate),
+          ...readStudyReaderBrief(pack, "professional", studyDate, calculationFields),
           caseStudy: readStudyCaseContext(cleaned.study),
           pagesOmitted: documents.pagesOmitted,
           documents: documents.documents,
@@ -420,8 +421,18 @@ export async function runReadStudy(input: {
     const factSourceDocumentIds = new Map(
       extractions.flatMap((extraction) => extraction.facts.map((fact) => [fact.id, extraction.documentId.toLowerCase()] as const)),
     );
+    const calculated = applyReadStudyCalculations({
+      source: pin.packSource,
+      study: cleaned.study,
+      extractions,
+      proposals: [
+        ...proposedTagsFrom(caseResult.content),
+        ...proposedTagsFrom(customerResult?.ok ? customerResult.content : null),
+        ...proposedTagsFrom(professionalResult?.ok ? professionalResult.content : null),
+      ],
+    });
     const applied = applyPackCanonicalizeOutput(
-      cleaned.study,
+      calculated,
       pack,
       { id: pack.meta.pack, version: 1 },
       merged.raw,
@@ -443,7 +454,7 @@ export async function runReadStudy(input: {
       stage: "CANONICALIZING",
       attempt: stageAttempt,
       outcome: "SUCCEEDED",
-      promptId: READ_STUDY_CASE_PROMPT_ID,
+      promptId: catalog.readStudyCase.id,
       promptDigest: currentStudyEngineDigest(),
       modelAliasRequested: last.resolvedModel,
       resolvedModel: last.resolvedModel,

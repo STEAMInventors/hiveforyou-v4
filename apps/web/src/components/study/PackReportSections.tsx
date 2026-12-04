@@ -192,7 +192,7 @@ function ProfessionalChecklist({ rows }: { rows: readonly StudyViewRow[] }) {
 type PackBlockRenderContext = Omit<PackReportSectionsProps, "sections">;
 
 function renderBlock(
-  name: StudyViewBlockName | "gaps",
+  name: StudyViewBlockName | "gaps" | "computed",
   rows: readonly StudyViewRow[],
   gapsList: StudyViewDocumentRequestList | undefined,
   props: PackBlockRenderContext,
@@ -250,6 +250,18 @@ function renderBlock(
       return professionalUnanswered(rows);
     case "abbreviations":
       return <AbbreviationTable rows={rows} customer={false} />;
+    case "computed":
+      return (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="report-calculations">
+          {rows.map((row) => (
+            <li key={row.id} className="max-w-prose text-body text-ink">
+              <span className="font-medium">{row.label}</span>
+              {row.statement ? <span> {row.statement}</span> : null}
+              <SourceChips refs={rowChips(row)} />
+            </li>
+          ))}
+        </ul>
+      );
     case "terms":
     case "general_notes":
     case "outside_spine":

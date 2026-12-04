@@ -69,7 +69,7 @@ function intentDigest(intentRows: readonly Record<string, unknown>[]): string {
 }
 
 /** Study note recorded on an accepted read. Bump when the writer engine changes. */
-export const STUDY_ENGINE_MARKER = "study-engine:read-study/5";
+export const STUDY_ENGINE_MARKER = "study-engine:read-study/6";
 
 /**
  * Digest compared with the revision's prompt digest. Includes the writer prompt so an existing

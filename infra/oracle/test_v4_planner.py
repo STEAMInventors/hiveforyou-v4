@@ -546,7 +546,7 @@ def test_write_rejects_read_study_prompt(client: TestClient, pipeline_aliases: N
     assert seen == []
 
 
-@pytest.mark.parametrize("prompt_id", ["hive-read-study-case/1", "hive-read-study-reader/1"])
+@pytest.mark.parametrize("prompt_id", ["hive-read-study-case/1", "hive-read-study-reader/1", "hive-read-study-case/2", "hive-read-study-reader/2"])
 def test_canonicalize_accepts_read_study_part_prompt(client: TestClient, pipeline_aliases: None, prompt_id: str) -> None:
     seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"schema": "synthetic"}')))
     response = post(client, pipeline_body("canonicalize", prompt_id=prompt_id))
@@ -555,7 +555,7 @@ def test_canonicalize_accepts_read_study_part_prompt(client: TestClient, pipelin
     assert sent["max_tokens"] == PIPELINE_MAX_OUTPUT_TOKENS["canonicalize"]
 
 
-@pytest.mark.parametrize("prompt_id", ["hive-read-study-case/1", "hive-read-study-reader/1"])
+@pytest.mark.parametrize("prompt_id", ["hive-read-study-case/1", "hive-read-study-reader/1", "hive-read-study-case/2", "hive-read-study-reader/2"])
 def test_write_rejects_read_study_part_prompt(client: TestClient, pipeline_aliases: None, prompt_id: str) -> None:
     seen = use_litellm(lambda _: httpx.Response(200, json=completion("{}")))
     response = post(client, pipeline_body("write", prompt_id=prompt_id))

@@ -60,7 +60,8 @@ describe("read-study briefs", () => {
     expect(brief.chains).toEqual([]);
     expect(brief.documentsUsuallyNeeded).toEqual([]);
     expect(brief.report.sections[0]?.heading).toBe("The short answer");
-    expect(brief.outputs).toEqual(["personaCoverage", "checklist", "standingQuestions", "questionOrder"]);
+    expect(brief.outputs).toEqual(["personaCoverage", "checklist", "standingQuestions", "questionOrder", "facts"]);
+    expect(brief.calculationFields).toEqual([]);
     expect(brief.packRules).toEqual(loaded.rules);
   });
 
@@ -81,7 +82,9 @@ describe("read-study briefs", () => {
       "standingQuestions",
       "questionOrder",
       "uploadSatisfaction",
+      "facts",
     ]);
+    expect(brief.calculationFields).toEqual([]);
     expect(brief.report.sections.length).toBeGreaterThan(0);
   });
 });

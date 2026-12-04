@@ -27,7 +27,12 @@ import {
 
 describe("planner tasks", () => {
   it("accepts the read-study prompts on canonicalize only", () => {
-    expect(READ_STUDY_PROMPT_IDS).toEqual(["hive-read-study-case/1", "hive-read-study-reader/1"]);
+    expect(READ_STUDY_PROMPT_IDS).toEqual([
+      "hive-read-study-case/1",
+      "hive-read-study-reader/1",
+      "hive-read-study-case/2",
+      "hive-read-study-reader/2",
+    ]);
     for (const promptId of READ_STUDY_PROMPT_IDS) {
       expect(plannerCompletionAcceptsPrompt("canonicalize", promptId)).toBe(true);
       expect(plannerCompletionAcceptsPrompt("write", promptId)).toBe(false);

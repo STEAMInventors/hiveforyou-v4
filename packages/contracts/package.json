@@ -10,6 +10,7 @@
     "./errors/v1": "./src/errors/v1/index.ts",
     "./document-read": "./src/source-documents/document-read-contracts.ts",
     "./writer-voice": "./src/pipeline/writer-voice.ts",
+    "./calculations": "./src/pipeline/calculation-fields.ts",
     "./testing": "./src/testing/maya-fixture.ts"
   },
   "scripts": {

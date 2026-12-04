@@ -1,8 +1,22 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-04): V7-2c goal judgment.** Goal-gap calculations read the written grade and the date's season. The grade at the goal date moves forward on each school-year start. The gap is the typical cell minus the child's number. Pack 0.5.9 adds the ranking note. A leftover customer dash becomes a comma. The short version does not repeat the judgment. The judgment label copies with a colon. No live model run. No migration.
+> **Active ticket (2026-12-04): V7-3a study calculations.** Read-study tags the fields an executable pack calculation reads. Code runs those calculations and stores the results on the canonical study. The writer, the judgment guard, and the checker use the stored results. A professional report section with a computed block shows them. No live model. No migration. The planner allowlist in `infra/oracle` includes the new read-study prompt ids, so an Oracle rebuild is required.
 
-## Active ticket — V7-2c goal judgment
+## Active ticket — V7-3a study calculations
+
+**Objective:** After the case and reader calls, code tags facts that calculations need, runs the pack's executable calculations, and stores the rows on the canonical study. The writer receives them. The judgment guard and the checker read the stored values. A professional template section that includes a computed block renders those rows.
+
+**What landed:** The field list comes from the compiled pack: every field binding of every executable calculation, with its tag, value type, and whether it is a case singleton. The case brief and both reader briefs carry that list. `hive-read-study-case/2` and `hive-read-study-reader/2` tell the model to set `field` and `instance` only when the quote states the value. The v1 prompts stay accepted. Code drops a tag that is not in the list, that does not parse as the field's type, or whose value is not in the quote, and keeps the fact. Conflicting values keep the anchor document, otherwise the later date, and the study records the conflict. `evaluateDomainRules` then runs. Each stored row has the calculation id, instance, outcome, value, inputs, and missing inputs. `calculationSummary` sits on the same study JSON. The study engine marker is `study-engine:read-study/6`. The writer input includes the rows. The judgment guard and the judgment-check evidence use the stored value and the stored inputs. A professional computed block renders when it has a stored value. A customer computed block stays skipped. The calculation module is `@hiveforyou/contracts/calculations`, so the middleware barrel does not load the pack compiler.
+
+**Maya calculationSummary:** `executable` 13, `computed` 3, `notEstablished` 10. `calculation:C8` is 8 and `calculation:C9` is 8. The gap-trend label is "keeps". The third computed row is `calculation:C4`, which uses the same goal number and dates. The ten that are not established are C1, C2, C3, C5, C7a, C7b, C14, C15, C20, and C21, each with its missing field tags. A run with no grade leaves C8 and C9 not established, and the missing inputs include the grade tag.
+
+**Oracle:** `infra/oracle/v4_planner.py` now allows `hive-read-study-case/2` and `hive-read-study-reader/2` on canonicalize, and still rejects them on write. An Oracle rebuild is required.
+
+**Migration:** none. Calculation rows and the summary are fields on the canonical study JSON already stored in `hive.study_revisions.investigation`.
+
+**Verification (2026-12-04):** No live model. No migration. `npm run typecheck` passed. `npm run lint` — 0 errors, 39 warnings. `npx vitest run --pool=forks` in `packages/contracts` — 126 files, 1015 passed. `py -m pytest infra/oracle/test_v4_planner.py -q` — 166 passed, 1 warning. `$env:NODE_OPTIONS='--max-old-space-size=8192'; npm test -w apps/web` — 229 passed, 1 skipped, 4 failed; 1392 passed, 1 skipped, 6 failed. Five of those failures were from this ticket (middleware pulling the pack compiler through the barrel, and quote text added to the canonicalize payload). After the calculation module moved off the barrel and the quote was left out of the payload, `middleware-node-imports`, `canonicalize-runner`, `read-study`, and `SignInFlow` passed together (41 tests). The remaining failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. The calculations list was checked in jsdom. A signed-in hive report was not opened; that needs a completed study.
+
+## Parked — V7-2c goal judgment
 
 **Objective:** calculation:C8 and calculation:C9 get a value when the file gives the grade, the number, and the date. Open items have a ranking basis. A customer sentence that still contains an em dash or a spaced en dash is rewritten in code. The short version's judgment and its second paragraph do not make the same point. "Our read" and "Assessment" stay separated from the sentence when the paragraph is copied.
 

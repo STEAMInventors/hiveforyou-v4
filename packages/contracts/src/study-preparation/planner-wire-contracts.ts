@@ -92,7 +92,15 @@ export const PIPELINE_PROMPT_IDS_V5 = {
 /** Read-Study split. Accepted on `canonicalize` only. `hive-canonicalize/3` stays accepted until V6-4. */
 export const READ_STUDY_CASE_PROMPT_ID = "hive-read-study-case/1";
 export const READ_STUDY_READER_PROMPT_ID = "hive-read-study-reader/1";
-export const READ_STUDY_PROMPT_IDS = [READ_STUDY_CASE_PROMPT_ID, READ_STUDY_READER_PROMPT_ID] as const;
+/** Current read-study prompts. Versions 1 stay accepted. */
+export const READ_STUDY_CASE_PROMPT_ID_V2 = "hive-read-study-case/2";
+export const READ_STUDY_READER_PROMPT_ID_V2 = "hive-read-study-reader/2";
+export const READ_STUDY_PROMPT_IDS = [
+  READ_STUDY_CASE_PROMPT_ID,
+  READ_STUDY_READER_PROMPT_ID,
+  READ_STUDY_CASE_PROMPT_ID_V2,
+  READ_STUDY_READER_PROMPT_ID_V2,
+] as const;
 
 /**
  * `hive.pack-guided-canonicalize/1` is one JSON completion on task `canonicalize`.

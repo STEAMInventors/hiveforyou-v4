@@ -34,6 +34,7 @@ import {
   parseWriteOutput,
   rewrittenJudgmentFailure,
   sectionTemplateText,
+  storedCalculationValue,
   stripCustomerCheckAuthority,
   type WriteSection,
   type WriteSentence,
@@ -579,6 +580,20 @@ function withQuestionMenu(
   };
 }
 
+function storedCalculations(study: CanonicalStudy) {
+  const chosen = new Map<string, NonNullable<CanonicalStudy["calculations"]>[number]>();
+  for (const row of study.calculations ?? []) {
+    if (storedCalculationValue(row) === "" || chosen.has(row.id)) continue;
+    chosen.set(row.id, row);
+  }
+  return [...chosen.values()].map((row) => ({
+    id: row.id,
+    value: storedCalculationValue(row),
+    ...(row.unit ? { unit: row.unit } : {}),
+    ...(row.inputs && row.inputs.length > 0 ? { inputs: row.inputs } : {}),
+  }));
+}
+
 function judgmentGuardInput(
   study: CanonicalStudy,
   pack: Pack | null,
@@ -590,7 +605,7 @@ function judgmentGuardInput(
     audience,
     judgmentBasis: reportSections.map((section) => section.judgmentBasis ?? null),
     facts: facts.map((fact) => ({ id: fact.id, quote: fact.quote, valueAsWritten: fact.valueAsWritten })),
-    calculations: study.calculations ?? [],
+    calculations: storedCalculations(study),
     checks: (study.checklist ?? []).map((item) => ({ id: item.checkId, verdict: item.verdict })),
     chains: (study.chains ?? []).map((item) => ({ id: item.chainId, rows: item.rows.length })),
     basisKinds: (pack?.basisLabels ?? []).map((row) => ({ id: row.id, kind: row.kind })),
@@ -674,7 +689,7 @@ function judgmentCheckRows(located: ReturnType<typeof locatedJudgments>, guard: 
     basis: judgmentBasisEvidence({
       basisIds: item.sentence.basis ?? [],
       labels: pack?.basisLabels ?? [],
-      calculations: study.calculations ?? guard.calculations,
+      calculations: storedCalculations(study),
       computed: (pack?.computedValues ?? []).map((row) => ({ id: row.id, op: row.op })),
       rules: guard.rules,
       tables: pack?.referenceTables ?? [],
