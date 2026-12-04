@@ -121,6 +121,32 @@ export function SourceChip({ chip }: { chip: ChipRef; honeyStyle?: boolean }) {
   );
 }
 
+/** Always visible, including sources off, print and PDF. It is not a document link. */
+export function JudgmentLabel({ customer }: { readonly customer: boolean }) {
+  const text = customer ? "Our read" : "Assessment";
+  return (
+    <span data-testid="judgment-label" className="mr-1.5 inline-flex items-center rounded-chip border border-dashed border-ink-3 px-1.5 text-caption text-ink-3">
+      {text}
+    </span>
+  );
+}
+
+/** Pack-definition labels for a judgment. Shown only while Show sources is on. Not a document link. */
+export function BasisChips({ basis }: { readonly basis: readonly { readonly id: string; readonly label: string }[] }) {
+  const show = useShowSources();
+  if (!show || basis.length === 0) return null;
+  return (
+    <span className="inline-flex max-w-full flex-wrap gap-1.5 align-baseline">
+      {basis.map((item) => (
+        <span key={item.id} data-testid="basis-chip" className={`${SOURCE_REF_CLASS} ml-1 align-baseline`}>
+          <span className="source-ref-screen">{item.label}</span>
+          <span className="source-ref-print hidden">({item.label})</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Shown beside a general-advice sentence only while Show sources is on. It is not a document link. */
 export function GeneralAdviceChip() {
   const show = useShowSources();

@@ -46,6 +46,8 @@ const WRITE_PROMPT_FILE = "hive-write/HiveForYou-Write-v1.md";
 const WRITE_PROMPT_V2_FILE = "hive-write/HiveForYou-Write-v2.md";
 const WRITE_PROMPT_V3_FILE = "hive-write/HiveForYou-Write-v3.md";
 const WRITE_PROMPT_V4_FILE = "hive-write/HiveForYou-Write-v4.md";
+const WRITE_PROMPT_V5_FILE = "hive-write/HiveForYou-Write-v5.md";
+const JUDGMENT_CHECK_PROMPT_FILE = "hive-judgment-check/HiveForYou-JudgmentCheck-v1.md";
 
 export type PlannerPrompt = {
   readonly task: PlannerCompletionTask;
@@ -78,6 +80,9 @@ export type CanonicalizePrompt = PlannerPrompt & { readonly task: "canonicalize"
 /** `hive-write/1`: System and Output sections joined as the system prompt; the case goes in the user payload. */
 export type WritePrompt = PlannerPrompt & { readonly task: "write" };
 
+/** `hive-judgment-check/1`: one call per report after the writer returns. */
+export type JudgmentCheckPrompt = PlannerPrompt & { readonly task: "judgment_check" };
+
 export type PromptCatalog = {
   readonly planner: Record<PreparationPlannerTask, PlannerPrompt>;
   readonly extract: ExtractPrompt;
@@ -94,6 +99,8 @@ export type PromptCatalog = {
   readonly writeV2: WritePrompt;
   readonly writeV3: WritePrompt;
   readonly writeV4: WritePrompt;
+  readonly writeV5: WritePrompt;
+  readonly judgmentCheck: JudgmentCheckPrompt;
   readonly studyTemplate: { readonly id: string; readonly version: string; readonly digest: string; readonly text: string };
   readonly outputSchema: { readonly digest: string; readonly text: string };
   readonly writer: WriterPrompt;
@@ -219,6 +226,10 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
   readPromptId(writeV3File, "hive-write/3");
   const writeV4File = normalize(readText(WRITE_PROMPT_V4_FILE));
   readPromptId(writeV4File, "hive-write/4");
+  const writeV5File = normalize(readText(WRITE_PROMPT_V5_FILE));
+  readPromptId(writeV5File, "hive-write/5");
+  const judgmentCheckFile = normalize(readText(JUDGMENT_CHECK_PROMPT_FILE));
+  readPromptId(judgmentCheckFile, "hive-judgment-check/1");
   return {
     planner,
     extract: {
@@ -299,6 +310,18 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
       id: "hive-write/4",
       digest: sha256Digest(writeV4File),
       systemPrompt: `${extractSection(writeV4File, "System")}\n\n${extractSection(writeV4File, "Output", true)}`,
+    },
+    writeV5: {
+      task: "write",
+      id: "hive-write/5",
+      digest: sha256Digest(writeV5File),
+      systemPrompt: `${extractSection(writeV5File, "System")}\n\n${extractSection(writeV5File, "Output", true)}`,
+    },
+    judgmentCheck: {
+      task: "judgment_check",
+      id: "hive-judgment-check/1",
+      digest: sha256Digest(judgmentCheckFile),
+      systemPrompt: `${extractSection(judgmentCheckFile, "System")}\n\n${extractSection(judgmentCheckFile, "Output", true)}`,
     },
     writer: {
       task: "writer",

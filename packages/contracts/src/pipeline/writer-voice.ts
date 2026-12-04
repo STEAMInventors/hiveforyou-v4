@@ -54,7 +54,8 @@ export type CompiledWriterPrompt = {
 export type VoiceSentence = {
   readonly text: string;
   readonly factIds: readonly string[];
-  readonly kind?: "framing" | "general";
+  readonly kind?: "framing" | "general" | "judgment";
+  readonly basis?: readonly string[];
 };
 
 export type VoiceGradeSection = {
@@ -412,6 +413,7 @@ export type SentenceRewrite = {
   readonly index: number;
   readonly text: string;
   readonly factIds: readonly string[];
+  readonly basis?: readonly string[];
 };
 
 /**
@@ -442,11 +444,13 @@ export function applyVoiceRewrites<T extends VoiceGradeSection>(
       let factIds = sentence.factIds;
       if (candidate) {
         const factsOk = candidate.factIds.length === sentence.factIds.length && candidate.factIds.every((id, at) => id === sentence.factIds[at]);
+        const basis = sentence.basis ?? [];
+        const basisOk = candidate.basis == null || (candidate.basis.length === basis.length && candidate.basis.every((id, at) => id === basis[at]));
         const gradeOk = input.targetGrade == null || acceptReadingGradeRewrite(sentence.factIds, candidate, input.targetGrade);
         const styleOk = sentenceStyleFlags(candidate.text, input.avoidWords).length === 0;
         const opening = openingKey(candidate.text);
         const openingOk = opening == null || (openings.get(opening) ?? 0) < 2;
-        if (factsOk && gradeOk && styleOk && openingOk) {
+        if (factsOk && basisOk && gradeOk && styleOk && openingOk) {
           text = candidate.text;
           factIds = [...candidate.factIds];
           rewritten += 1;

@@ -163,6 +163,14 @@ describe("loadPromptCatalog", () => {
     expect(writeV4.systemPrompt).toContain("paragraphStyle");
     expect(writeV4.systemPrompt).not.toMatch(/\bstudent\b/i);
   });
+
+  it("loads hive-write/5 and the judgment check", () => {
+    const { writeV5, judgmentCheck } = loadPromptCatalog();
+    expect(writeV5).toMatchObject({ task: "write", id: "hive-write/5" });
+    expect(writeV5.systemPrompt).toContain('"kind": "judgment"');
+    expect(judgmentCheck).toMatchObject({ task: "judgment_check", id: "hive-judgment-check/1" });
+    expect(judgmentCheck.systemPrompt).toContain("SUPPORTED");
+  });
 });
 
 describe("buildPromptCatalog", () => {
@@ -199,6 +207,8 @@ describe("buildPromptCatalog", () => {
       "hive-write/HiveForYou-Write-v2.md": [planner("hive-write/2"), "## Output", "Return write JSON."].join(eol),
       "hive-write/HiveForYou-Write-v3.md": [planner("hive-write/3"), "## Output", "Return write JSON."].join(eol),
       "hive-write/HiveForYou-Write-v4.md": [planner("hive-write/4"), "## Output", "Return write JSON."].join(eol),
+      "hive-write/HiveForYou-Write-v5.md": [planner("hive-write/5"), "## Output", "Return write JSON."].join(eol),
+      "hive-judgment-check/HiveForYou-JudgmentCheck-v1.md": [planner("hive-judgment-check/1"), "## Output", "Return verdicts."].join(eol),
     };
   };
 

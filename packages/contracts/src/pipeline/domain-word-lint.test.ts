@@ -355,4 +355,12 @@ describe("domain-word lint (D-053)", () => {
     const hits = DOMAIN_TERMS.filter((term) => term.pattern.test(text)).map((term) => term.label);
     expect(hits).toEqual([]);
   });
+
+  it("keeps hive-write/5 and the judgment check free of domain words", () => {
+    for (const file of ["prompts/hive-write/HiveForYou-Write-v5.md", "prompts/hive-judgment-check/HiveForYou-JudgmentCheck-v1.md"]) {
+      const text = readFileSync(join(ROOT, file), "utf8");
+      const hits = DOMAIN_TERMS.filter((term) => term.pattern.test(text)).map((term) => term.label);
+      expect(hits).toEqual([]);
+    }
+  });
 });

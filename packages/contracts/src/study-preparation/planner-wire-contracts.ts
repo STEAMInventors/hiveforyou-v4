@@ -23,11 +23,15 @@ export const PIPELINE_PLANNER_TASKS = ["extract", "canonicalize", "write"] as co
 export type PipelinePlannerTask = (typeof PIPELINE_PLANNER_TASKS)[number];
 export const AUXILIARY_PLANNER_TASKS = ["checklist_tailor", "assistant_reply"] as const;
 export type AuxiliaryPlannerTask = (typeof AUXILIARY_PLANNER_TASKS)[number];
+/** One fail-closed check of the report's judgments. Mapped to the harvester alias in code. */
+export const JUDGMENT_PLANNER_TASKS = ["judgment_check"] as const;
+export type JudgmentPlannerTask = (typeof JUDGMENT_PLANNER_TASKS)[number];
 /** Tasks sent as one `planner-completion@1` call. */
 export const PLANNER_COMPLETION_TASKS = [
   ...PREPARATION_PLANNER_TASKS,
   ...PIPELINE_PLANNER_TASKS,
   ...AUXILIARY_PLANNER_TASKS,
+  ...JUDGMENT_PLANNER_TASKS,
 ] as const;
 export type PlannerCompletionTask = (typeof PLANNER_COMPLETION_TASKS)[number];
 /** Agentic tool-calling tasks relayed through `study-agent-turn@1` (D-042, D-045, D-063, D-065). */
@@ -44,7 +48,9 @@ export type PlannerTask = (typeof PLANNER_TASKS)[number];
 export const FIELD_MAPPING_PROMPT_ID = "hive.field-mapping-proposal/1" as const;
 export { DOMAIN_INVESTIGATION_PROMPT_ID, DOMAIN_INVESTIGATION_PROMPT_V2_ID };
 
-export const PLANNER_TASK_PROMPT_IDS: Record<PlannerTask | PipelinePlannerTask | AuxiliaryPlannerTask, string> = {
+export const JUDGMENT_CHECK_PROMPT_ID = "hive-judgment-check/1";
+
+export const PLANNER_TASK_PROMPT_IDS: Record<PlannerTask | PipelinePlannerTask | AuxiliaryPlannerTask | JudgmentPlannerTask, string> = {
   intent: "hive.intent-analysis/1",
   domain: "hive-domain/1",
   intelligence: "hive-intent-intelligence/1",
@@ -57,6 +63,7 @@ export const PLANNER_TASK_PROMPT_IDS: Record<PlannerTask | PipelinePlannerTask |
   write: "hive-write/1",
   checklist_tailor: "checklist-tailor/1",
   assistant_reply: "hive-assistant-reply/3",
+  judgment_check: JUDGMENT_CHECK_PROMPT_ID,
 } as const;
 
 export const PIPELINE_PROMPT_IDS_V2 = {
@@ -74,6 +81,11 @@ export const PIPELINE_PROMPT_IDS_V3 = {
 /** Parent-plan write. Accepted on `write` only. `hive-write/3` and `hive-write/2` stay accepted. */
 export const PIPELINE_PROMPT_IDS_V4 = {
   write: "hive-write/4",
+} as const;
+
+/** Judgment write. Accepted on `write` only. Versions 4, 3 and 2 stay accepted. */
+export const PIPELINE_PROMPT_IDS_V5 = {
+  write: "hive-write/5",
 } as const;
 
 /** Read-Study split. Accepted on `canonicalize` only. `hive-canonicalize/3` stays accepted until V6-4. */
@@ -102,7 +114,9 @@ export function plannerCompletionAcceptsPrompt(task: PlannerCompletionTask, prom
   const third = PIPELINE_PROMPT_IDS_V3[task as keyof typeof PIPELINE_PROMPT_IDS_V3];
   if (third === promptId) return true;
   const fourth = PIPELINE_PROMPT_IDS_V4[task as keyof typeof PIPELINE_PROMPT_IDS_V4];
-  return fourth === promptId;
+  if (fourth === promptId) return true;
+  const fifth = PIPELINE_PROMPT_IDS_V5[task as keyof typeof PIPELINE_PROMPT_IDS_V5];
+  return fifth === promptId;
 }
 
 /** Independent Writer semantic review (`study-agent-turn@1`, tool-free JSON completion on `task: "writer"`). */
@@ -118,6 +132,7 @@ export const PLANNER_MAX_OUTPUT_TOKENS: Record<PlannerCompletionTask, number> = 
   write: 16000,
   checklist_tailor: 4000,
   assistant_reply: 1500,
+  judgment_check: 2000,
 };
 /** Per-task request caps. */
 export const PLANNER_MAX_REQUEST_BYTES_BY_TASK: Record<PlannerCompletionTask, number> = {
@@ -129,6 +144,7 @@ export const PLANNER_MAX_REQUEST_BYTES_BY_TASK: Record<PlannerCompletionTask, nu
   write: 1024 * 1024,
   checklist_tailor: 256 * 1024,
   assistant_reply: 192 * 1024,
+  judgment_check: 256 * 1024,
 };
 export const PLANNER_MAX_REQUEST_BYTES = PLANNER_MAX_REQUEST_BYTES_BY_TASK.intent;
 

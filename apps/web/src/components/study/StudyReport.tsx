@@ -33,7 +33,7 @@ import { ReportFooter } from "./ReportFooter";
 import { ReportPrintChrome } from "./ReportPrintChrome";
 import { REPORT_GRID, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence } from "./report-layout";
 import { PackReportSections } from "./PackReportSections";
-import { type ChipRef, GeneralAdviceChip, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
+import { BasisChips, type ChipRef, GeneralAdviceChip, JudgmentLabel, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
 import { ShowSourcesProvider, useShowSourcesPreference } from "./show-sources";
 import { missingItemStateForConflict } from "./missing-item-state";
 import type { StudyWorkspaceSurface } from "./study-surface";
@@ -603,6 +603,7 @@ export function StudyReport({
                   (sentence) =>
                     sentence.kind === "framing" ||
                     sentence.kind === "general" ||
+                    sentence.kind === "judgment" ||
                     sentenceChips(sentence.factIds).length > 0,
                 );
                 if (shown.length === 0) return null;
@@ -612,7 +613,7 @@ export function StudyReport({
                 <p key={paragraphIndex} className={proseClass} data-testid="report-paragraph">
                   {shown.map((sentence, sentenceIndex) => (
                     <span key={sentenceIndex} data-testid="study-sentence">
-                      <InferenceLabel />
+                      {sentence.kind === "judgment" ? <JudgmentLabel customer={customer} /> : <InferenceLabel />}
                       {flatInPaper ? (
                         <>
                           <ReportSentence text={sentence.text} />{" "}
@@ -620,6 +621,7 @@ export function StudyReport({
                       ) : (
                         <>{sentence.text} </>
                       )}
+                      {sentence.kind === "judgment" && sentence.basis ? <BasisChips basis={sentence.basis} /> : null}
                     </span>
                   ))}
                   {chips.length > 0 ? <> <SourceChips refs={chips} /></> : null}

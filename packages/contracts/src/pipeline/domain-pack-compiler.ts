@@ -36,7 +36,7 @@ const DIGEST = /^[a-f0-9]{64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_KINDS = new Set([
   "entity", "relationship", "document", "check", "calculation", "chain",
-  "question", "workflow", "report", "term", "referenceTable", "persona", "note", "guideline",
+  "question", "workflow", "report", "term", "referenceTable", "persona", "note", "guideline", "judgmentRule",
 ]);
 const BLOCKS: ReadonlySet<string> = new Set(PACK_REPORT_BLOCKS);
 const DEFINITION_KEYS: Record<string, readonly string[]> = {
@@ -54,6 +54,7 @@ const DEFINITION_KEYS: Record<string, readonly string[]> = {
   persona: ["audience", "context", "questionIds", "objectives", "knows", "doesNotKnow", "decisions", "usefulWhen", "leaveOut", "successTest", "voice"],
   note: ["text", "showWhen"],
   guideline: ["text", "scope"],
+  judgmentRule: ["basis", "compute", "labels"],
 };
 
 type ObjectMap = Record<string, unknown>;
@@ -343,6 +344,65 @@ function validateCustomerRequest(raw: unknown, path: string, errors: PackCompile
   }
 }
 
+function rangesOverlap(
+  left: { min?: number; max?: number },
+  right: { min?: number; max?: number },
+): boolean {
+  const leftMin = left.min ?? Number.NEGATIVE_INFINITY;
+  const leftMax = left.max ?? Number.POSITIVE_INFINITY;
+  const rightMin = right.min ?? Number.NEGATIVE_INFINITY;
+  const rightMax = right.max ?? Number.POSITIVE_INFINITY;
+  return leftMin < rightMax && rightMin < leftMax;
+}
+
+function validateJudgmentRule(raw: ObjectMap, path: string, errors: PackCompileIssue[]): void {
+  const basis = raw.basis;
+  const labels = raw.labels;
+  const compute = typeof raw.compute === "string" ? raw.compute.trim() : "";
+  const match = /^DIFFERENCE\(\s*([^,\s]+)\s*,\s*([^)\s]+)\s*\)$/.exec(compute);
+  if (!Array.isArray(basis) || basis.length < 2 || !basis.every((id) => nonempty(id)) || !match || match[1] !== basis[0] || match[2] !== basis[1]) {
+    issue(errors, "judgment_rule_invalid", path, "A judgment rule names calculation ids and a difference of those ids in order.");
+  }
+  if (!Array.isArray(labels) || labels.length === 0) {
+    issue(errors, "judgment_rule_invalid", path, "A judgment rule needs at least one label.");
+    return;
+  }
+  const parsed: { min?: number; max?: number }[] = [];
+  labels.forEach((label, index) => {
+    const at = path + ".labels[" + index + "]";
+    if (!isObject(label)) {
+      issue(errors, "judgment_rule_invalid", at, "A label must be an object.");
+      return;
+    }
+    exactKeys(label, ["name", "min", "max", "words"], at, errors);
+    if (!nonempty(label.name) || !Array.isArray(label.words) || label.words.length === 0 || !label.words.every((word) => nonempty(word))) {
+      issue(errors, "judgment_rule_invalid", at, "A label needs a name and at least one word.");
+    }
+    const bound = (value: unknown, key: string): number | undefined => {
+      if (value === undefined) return undefined;
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        issue(errors, "judgment_rule_invalid", at + "." + key, "A label bound must be a finite number.");
+        return undefined;
+      }
+      return value;
+    };
+    const min = bound(label.min, "min");
+    const max = bound(label.max, "max");
+    if (min !== undefined && max !== undefined && min >= max) {
+      issue(errors, "judgment_rule_invalid", at, "A label's minimum must be below its maximum.");
+    }
+    parsed.push({ ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) });
+  });
+  for (let left = 0; left < parsed.length; left += 1) {
+    for (let right = left + 1; right < parsed.length; right += 1) {
+      if (rangesOverlap(parsed[left]!, parsed[right]!)) {
+        issue(errors, "judgment_rule_invalid", path, "Judgment labels must not overlap.");
+        return;
+      }
+    }
+  }
+}
+
 function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue[]): raw is PackDefinition {
   if (!isObject(raw)) { issue(errors, "definition_invalid", path, "Definition must be an object."); return false; }
   if (!nonempty(raw.id) || !ID.test(raw.id) || !nonempty(raw.label) || !VALID_KINDS.has(String(raw.kind))) {
@@ -433,8 +493,9 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
             s.blocks.every((b: string) => BLOCKS.has(b)) &&
             (s.templateDescription === undefined || typeof s.templateDescription === "string") &&
             (s.paragraphStyle === undefined || s.paragraphStyle === "plain" || s.paragraphStyle === "numbered" || s.paragraphStyle === "list") &&
-            (s.allowsGeneral === undefined || typeof s.allowsGeneral === "boolean"))) issue(errors, "report_invalid", path, "Report sections must use allowlisted blocks.");
-      else raw.sections.forEach((s, i) => exactKeys(s as ObjectMap, ["id","heading","blocks","templateDescription","paragraphStyle","allowsGeneral"], path + ".sections[" + i + "]", errors));
+            (s.allowsGeneral === undefined || typeof s.allowsGeneral === "boolean") &&
+            (s.judgmentBasis === undefined || strArray(s.judgmentBasis)))) issue(errors, "report_invalid", path, "Report sections must use allowlisted blocks.");
+      else raw.sections.forEach((s, i) => exactKeys(s as ObjectMap, ["id","heading","blocks","templateDescription","paragraphStyle","allowsGeneral","judgmentBasis"], path + ".sections[" + i + "]", errors));
       if (raw.voice !== undefined && typeof raw.voice !== "string") issue(errors,"report_voice",path,"Invalid report voice.");
       if (raw.subjectNoun !== undefined && !nonempty(raw.subjectNoun)) issue(errors, "report_subject_noun", path, "Subject noun must be nonblank.");
       if (raw.readingGrade !== undefined && (!Number.isInteger(raw.readingGrade) || (raw.readingGrade as number) < 1 || (raw.readingGrade as number) > 16)) {
@@ -483,6 +544,9 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
     case "guideline":
       if (!nonempty(raw.text) || !["GENERAL","INVESTIGATION","REPORTING"].includes(String(raw.scope)))
         issue(errors,"guideline_invalid",path,"Guideline text and scope required.");
+      break;
+    case "judgmentRule":
+      validateJudgmentRule(raw, path, errors);
       break;
   }
   return true;
@@ -709,6 +773,24 @@ function validateReferences(defs: readonly EffectiveDefinition[], errors: PackCo
     }
     if (def.kind === "check" || def.kind === "document" || def.kind === "question") {
       refs(def.id, def.kind === "check" ? def.criterion : def.appliesWhen);
+    }
+    if (def.kind === "judgmentRule") {
+      for (const id of def.basis) {
+        if (byId.get(id)?.kind !== "calculation") {
+          issue(errors, "judgment_rule_invalid", def.id, "Judgment rule basis is not an effective calculation: " + id);
+        }
+      }
+    }
+    if (def.kind === "report") {
+      const allowed = new Set(["calculation", "check", "chain", "note", "referenceTable"]);
+      for (const section of def.sections) {
+        for (const id of section.judgmentBasis ?? []) {
+          const kind = byId.get(id)?.kind;
+          if (!kind || !allowed.has(kind)) {
+            issue(errors, "judgment_basis_unknown", def.id, "Judgment basis is not an effective definition: " + id);
+          }
+        }
+      }
     }
   }
   for (const def of defs) {

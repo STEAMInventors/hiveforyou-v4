@@ -10,7 +10,7 @@ import { DocumentsTable } from "./DocumentsTable";
 import { EstablishTable } from "./EstablishTable";
 import { InferenceLabel } from "./InferenceLabel";
 import { ComparisonCard } from "./ComparisonCard";
-import { GeneralAdviceChip, SourceChips, type ChipRef } from "./SourceChip";
+import { BasisChips, GeneralAdviceChip, JudgmentLabel, SourceChips, type ChipRef } from "./SourceChip";
 import { StatusBadge } from "./StatusBadge";
 import { Timeline } from "./Timeline";
 import { rowChips } from "./Timeline";
@@ -292,7 +292,7 @@ function renderParagraphs(
   const style = section.paragraphStyle ?? "plain";
   const items = section.paragraphs.flatMap((paragraph, paragraphIndex) => {
     const shown = paragraph.sentences.filter((sentence) => {
-      if (sentence.generated || sentence.kind === "framing" || sentence.kind === "general") return true;
+      if (sentence.generated || sentence.kind === "framing" || sentence.kind === "general" || sentence.kind === "judgment") return true;
       return props.sentenceChips(sentence.factIds).length > 0;
     });
     if (shown.length === 0) return [];
@@ -302,7 +302,7 @@ function renderParagraphs(
       <>
         {shown.map((sentence, sentenceIndex) => (
           <span key={sentenceIndex}>
-            {sentence.generated ? null : <InferenceLabel />}
+            {sentence.kind === "judgment" ? <JudgmentLabel customer={props.customer} /> : sentence.generated ? null : <InferenceLabel />}
             {flat ? (
               <>
                 <ReportSentence text={sentence.text} />{" "}
@@ -310,6 +310,7 @@ function renderParagraphs(
             ) : (
               <>{sentence.text} </>
             )}
+            {sentence.kind === "judgment" && sentence.basis ? <BasisChips basis={sentence.basis} /> : null}
           </span>
         ))}
         {chips.length > 0 ? (

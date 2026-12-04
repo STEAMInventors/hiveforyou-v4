@@ -684,6 +684,18 @@ function applicabilityOf(predicate: PackPredicate, facts: readonly StudyFact[]):
   }
 }
 
+function publishedCalculationResults(ledger: DomainInvestigationLedger): { id: string; value: string }[] {
+  const byId = new Map<string, string>();
+  const rows = [...ledger.rows].sort((left, right) => left.rowId.localeCompare(right.rowId) || left.definitionId.localeCompare(right.definitionId));
+  for (const row of rows) {
+    if (row.disposition !== "COMPUTED") continue;
+    const value = (row.computedValue ?? row.daysBetween ?? "").trim();
+    if (value === "" || byId.has(row.definitionId)) continue;
+    byId.set(row.definitionId, value);
+  }
+  return [...byId.entries()].sort((left, right) => left[0].localeCompare(right[0])).map(([id, value]) => ({ id, value }));
+}
+
 function publishedCalculation(
   pack: CompiledDomainPack,
   row: LedgerRow,
@@ -1135,6 +1147,7 @@ function projectStudy(input: {
           : null;
   const checklist = checklistFrom(input.ledger, known, packDigestValue, planDigestValue);
   const chains = projectChains(pack, input.verifiedRelationships);
+  const calculations = publishedCalculationResults(input.ledger);
   return {
     schema: "hive.canonical-study/1",
     documents,
@@ -1147,6 +1160,7 @@ function projectStudy(input: {
     domainLabel: pack.identity.title,
     ...(checklist.length > 0 ? { checklist } : {}),
     ...(chains.length > 0 ? { chains } : {}),
+    ...(calculations.length > 0 ? { calculations } : {}),
     ...(personaCoverage.length > 0 ? { personaCoverage } : {}),
     questionOrder: [`pack-digest:${packDigestValue}`, `plan-digest:${planDigestValue}`],
     studyDate: ISO_DATE.test(input.studyDate) ? input.studyDate : undefined,

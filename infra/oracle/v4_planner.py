@@ -67,6 +67,7 @@ TASK_PROMPT_IDS: dict[str, str] = {
     "write": "hive-write/1",
     "checklist_tailor": "checklist-tailor/1",
     "assistant_reply": "hive-assistant-reply/3",
+    "judgment_check": "hive-judgment-check/1",
 }
 PIPELINE_PROMPT_IDS_V2: dict[str, str] = {
     "canonicalize": "hive-canonicalize/2",
@@ -82,6 +83,11 @@ PIPELINE_PROMPT_IDS_V3: dict[str, str] = {
 PIPELINE_PROMPT_IDS_V4: dict[str, str] = {
     "write": "hive-write/4",
 }
+# Judgment write. Accepted on write only. Versions 4, 3 and 2 stay accepted.
+PIPELINE_PROMPT_IDS_V5: dict[str, str] = {
+    "write": "hive-write/5",
+}
+JUDGMENT_CHECK_PROMPT_ID = "hive-judgment-check/1"
 # Read-Study split. Accepted on canonicalize only. hive-canonicalize/3 stays until V6-4.
 READ_STUDY_PROMPT_IDS = frozenset({
     "hive-read-study-case/1",
@@ -153,7 +159,9 @@ def _prompt_id_allowed(task: str, prompt_id: str) -> bool:
         return True
     if PIPELINE_PROMPT_IDS_V3.get(task) == prompt_id:
         return True
-    return PIPELINE_PROMPT_IDS_V4.get(task) == prompt_id
+    if PIPELINE_PROMPT_IDS_V4.get(task) == prompt_id:
+        return True
+    return PIPELINE_PROMPT_IDS_V5.get(task) == prompt_id
 
 
 def _payload_schema(payload: dict[str, Any]) -> str | None:
@@ -170,6 +178,7 @@ DEFAULT_MODEL_ALIAS = "sorter"
 TASK_MODEL_ALIASES: dict[str, str] = {
     "intelligence": "sorter",
     "checklist_tailor": "sorter",
+    "judgment_check": "harvester",
 }
 # Study and Writer need deep-analysis models: each must be configured explicitly (D-041) and never
 # falls back to the classification alias. Unset fails closed with MODEL_UNAVAILABLE.
@@ -193,6 +202,7 @@ TASK_MAX_OUTPUT_TOKENS: dict[str, int] = {
     "write": 16000,
     "checklist_tailor": 4000,
     "assistant_reply": 1500,
+    "judgment_check": 2000,
 }
 MAX_OUTPUT_TOKENS = max(TASK_MAX_OUTPUT_TOKENS.values())
 TASK_MAX_REQUEST_BYTES: dict[str, int] = {
@@ -205,6 +215,7 @@ TASK_MAX_REQUEST_BYTES: dict[str, int] = {
     "write": 1024 * 1024,
     "checklist_tailor": 256 * 1024,
     "assistant_reply": 192 * 1024,
+    "judgment_check": 256 * 1024,
 }
 MAX_REQUEST_BYTES = max(TASK_MAX_REQUEST_BYTES.values())
 TASK_MAX_SYSTEM_PROMPT_CHARS: dict[str, int] = {
@@ -217,6 +228,7 @@ TASK_MAX_SYSTEM_PROMPT_CHARS: dict[str, int] = {
     "write": 64_000,
     "checklist_tailor": 64_000,
     "assistant_reply": 64_000,
+    "judgment_check": 64_000,
 }
 MAX_SYSTEM_PROMPT_CHARS = max(TASK_MAX_SYSTEM_PROMPT_CHARS.values())
 LITELLM_TIMEOUT_SECONDS = 150.0
@@ -227,6 +239,7 @@ TASK_LITELLM_TIMEOUT_SECONDS: dict[str, float] = {
     "canonicalize": 1200.0,
     "write": 600.0,
     "assistant_reply": 40.0,
+    "judgment_check": 90.0,
 }
 
 # study-agent-turn@1 ceilings; the web budget stays below them.
@@ -342,6 +355,7 @@ class PlannerCompletionRequest(BaseModel):
         "write",
         "checklist_tailor",
         "assistant_reply",
+        "judgment_check",
     ]
     prompt_id: str = Field(min_length=1, max_length=64)
     prompt_digest: str = Field(min_length=1, max_length=80)
