@@ -44,7 +44,7 @@ const DEFINITION_KEYS: Record<string, readonly string[]> = {
   relationship: ["fromEntityId", "toEntityId", "evidenceRequired"],
   document: ["aliases", "appliesWhen", "settlesCheckIds", "timingDescription", "applicabilityDescription", "plainLabel", "holder", "holderType", "customerRequest"],
   check: ["criterion", "question", "evidenceDescription", "audiences"],
-  calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope", "schoolYearStart"],
+  calculation: ["operator", "inputFields", "bindings", "state", "legacyInputs", "scope", "schoolYearStart", "unit", "wrongUnits"],
   chain: ["links"],
   question: ["audience", "text", "appliesWhen", "conditionDescription", "rationale"],
   workflow: ["steps"],
@@ -473,6 +473,10 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
       if (raw.bindings !== undefined) validateCalculationBindings(raw, path, errors);
       else if (raw.state === "EXECUTABLE") issue(errors, "calculation_binding", path, "An executable calculation needs its operator bindings.");
       if (raw.scope !== undefined && typeof raw.scope !== "string") issue(errors,"calculation_scope",path,"Invalid calculation scope.");
+      if (raw.unit !== undefined && !nonempty(raw.unit)) issue(errors, "calculation_unit", path, "A calculation unit must be plain words.");
+      if (raw.wrongUnits !== undefined && (!Array.isArray(raw.wrongUnits) || !raw.wrongUnits.every((item) => nonempty(item)))) {
+        issue(errors, "calculation_unit", path, "wrongUnits must be a list of plain words.");
+      }
       break;
     case "chain":
       if (!strArray(raw.links) || raw.links.length === 0) issue(errors, "chain_invalid", path, "At least one link is required.");

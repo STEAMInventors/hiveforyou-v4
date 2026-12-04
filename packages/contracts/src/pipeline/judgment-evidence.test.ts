@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { judgmentBasisEvidence } from "./judgment-evidence";
+import { judgmentBasisEvidence, judgmentStudyDate } from "./judgment-evidence";
 
 const facts = [
   { id: "F1", quote: "The score is 40.", valueAsWritten: "40" },
@@ -41,8 +41,8 @@ describe("judgment basis evidence", () => {
           rows,
         },
       ],
-      checks: [{ id: "check:T0", verdict: "NOT_SHOWN", factIds: ["F2"] }],
-      chains: [{ id: "chain:CH2", label: "How the case got here" }],
+      checks: [{ id: "check:T0", verdict: "NOT_SHOWN", factIds: ["F2"], note: "" }],
+      chains: [{ id: "chain:CH2", label: "How the case got here", links: ["The notice", "The fee"] }],
       chainRows: [
         {
           chainId: "chain:CH2",
@@ -60,7 +60,7 @@ describe("judgment basis evidence", () => {
       description: "The gap at the start",
       op: "DIFFERENCE",
       formula: "DIFFERENCE(calculation:C8, calculation:C9)",
-      value: "8",
+      value: "8 points",
       unit: "points",
       inputs: [
         { role: "left", value: "40", quote: "The score is 40." },
@@ -77,13 +77,14 @@ describe("judgment basis evidence", () => {
       kind: "check",
       label: "Is the fee written?",
       verdict: "NOT_SHOWN",
+      finding: "",
       facts: [{ id: "F2", quote: "The notice names the fee.", value: "fee" }],
     });
     expect(evidence[3]).toEqual({
       id: "chain:CH2",
       kind: "chain",
       label: "How the case got here",
-      rows: [{ label: "The notice", links: [{ factIds: ["F2"] }, { missing: true }] }],
+      rows: [{ label: "The notice", links: [{ factIds: ["F2"] }, { missing: "The fee" }] }],
     });
     expect(evidence[4]).toMatchObject({ kind: "note", text: "The note says to ask for the draft." });
   });
@@ -104,5 +105,40 @@ describe("judgment basis evidence", () => {
       facts: [],
     });
     expect(evidence[0]?.kind === "referenceTable" ? evidence[0].rows : []).toHaveLength(12);
+  });
+
+  it("sends the checklist note as the check finding and names a missing chain link", () => {
+    const note = "The period Nov 12, 2024 to Nov 11, 2025; study date Dec 4, 2026 is past the end date.";
+    const evidence = judgmentBasisEvidence({
+      basisIds: ["check:T0", "chain:CH1"],
+      labels: [
+        { id: "check:T0", kind: "check", label: "The plan is current", description: "" },
+        { id: "chain:CH1", kind: "chain", label: "Evaluation to plan", description: "" },
+      ],
+      calculations: [],
+      computed: [],
+      rules: [],
+      tables: [],
+      checks: [{ id: "check:T0", verdict: "NOT_SHOWN", factIds: [], note, question: "Is the plan current?" }],
+      chains: [{ id: "chain:CH1", label: "Evaluation to plan", links: ["Evaluation", "Exclusionary factors"] }],
+      chainRows: [{ chainId: "chain:CH1", rows: [{ label: "Eligibility", links: [{ missing: true }] }] }],
+      notes: [],
+      facts: [],
+    });
+    expect(evidence[0]).toMatchObject({ kind: "check", label: "The plan is current", finding: note, question: "Is the plan current?" });
+    expect(evidence[1]).toMatchObject({ kind: "chain", rows: [{ links: [{ missing: "Evaluation" }] }] });
+  });
+
+  it("uses the canonical study date, then a stored case day-count end", () => {
+    expect(judgmentStudyDate({
+      studyDate: "2026-12-04",
+      calculations: [],
+      caseDayCounts: [],
+    })).toBe("2026-12-04");
+    expect(judgmentStudyDate({
+      calculations: [{ id: "calculation:C10", value: "40", inputs: [{ role: "end", value: "2026-12-04" }] }],
+      caseDayCounts: [{ id: "calculation:C10", inputs: "start = latest goal date; end = study date" }],
+    })).toBe("2026-12-04");
+    expect(judgmentStudyDate({ calculations: [], caseDayCounts: [] })).toBeUndefined();
   });
 });

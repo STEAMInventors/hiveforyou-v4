@@ -30,7 +30,7 @@ export const JUDGMENT_FORBIDDEN_PHRASES = [
   "do not sign",
 ] as const;
 
-export type JudgmentDropReason = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h";
+export type JudgmentDropReason = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i";
 
 export type JudgmentCheckerVerdict = "NOT_SUPPORTED" | "UNSURE";
 
@@ -104,7 +104,9 @@ export type JudgmentGuardInput = {
   readonly facts: readonly { readonly id: string; readonly quote: string; readonly valueAsWritten: string }[];
   readonly calculations: readonly { readonly id: string; readonly value: string }[];
   readonly checks: readonly { readonly id: string; readonly verdict: string }[];
-  readonly chains: readonly { readonly id: string; readonly rows: number }[];
+  readonly chains: readonly { readonly id: string; readonly rows: number; readonly missing?: boolean }[];
+  /** Phrases that name the record. Absent or empty skips the record rule. */
+  readonly recordPhrases?: readonly string[];
   readonly basisKinds: readonly { readonly id: string; readonly kind: JudgmentBasisKind }[];
   readonly rules: readonly JudgmentRule[];
 };
@@ -209,10 +211,22 @@ function negationToken(token: string): boolean {
   return NEGATION_TOKENS.has(word) || word.endsWith("n't");
 }
 
-/** A label word is negated when a negation sits within the three words before it. */
+const WINDOW_NEGATIONS = new Set(["without", "nor", "neither"]);
+
+/**
+ * A label word is negated when, within the three words before it, there is a negation token,
+ * "without", "nor", or "neither", or the adjacent pair "rather than" or "instead of".
+ */
 function precededByNegation(text: string, matchIndex: number): boolean {
   const words = straight(text).slice(0, matchIndex).match(/[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)?/g) ?? [];
-  return words.slice(-3).some((word) => negationToken(word));
+  const window = words.slice(-3);
+  if (window.some((word) => negationToken(word) || WINDOW_NEGATIONS.has(straight(word).toLowerCase()))) return true;
+  const lowered = window.map((word) => straight(word).toLowerCase());
+  for (let index = 0; index < lowered.length - 1; index += 1) {
+    const pair = `${lowered[index]} ${lowered[index + 1]}`;
+    if (pair === "rather than" || pair === "instead of") return true;
+  }
+  return false;
 }
 
 function phraseIndexes(text: string, phrase: string): number[] {
@@ -293,7 +307,9 @@ type Prepared = {
   calculations: Map<string, string>;
   checks: Map<string, string>;
   chains: Map<string, number>;
+  chainMissing: Set<string>;
   kinds: Map<string, JudgmentBasisKind>;
+  recordPhrases: string[];
 };
 
 function prepare(input: JudgmentGuardInput): Prepared {
@@ -303,7 +319,9 @@ function prepare(input: JudgmentGuardInput): Prepared {
     calculations: new Map(input.calculations.filter((row) => row.value.trim() !== "").map((row) => [row.id, row.value])),
     checks: new Map(input.checks.filter((row) => row.verdict.trim() !== "").map((row) => [row.id, row.verdict])),
     chains: new Map(input.chains.map((row) => [row.id, row.rows])),
+    chainMissing: new Set(input.chains.filter((row) => row.missing).map((row) => row.id)),
     kinds: new Map(input.basisKinds.map((row) => [row.id, row.kind])),
+    recordPhrases: [...(input.recordPhrases ?? [])].map((phrase) => phrase.trim()).filter((phrase) => phrase !== ""),
   };
 }
 
@@ -377,17 +395,55 @@ export function dropInvalidJudgments<T extends { readonly paragraphs: readonly {
   return { sections: next, kept, dropped };
 }
 
-/** Reasons f and g on one judgment that already passed a–e. Null means the text still holds. */
+const OPEN_RECORD_VERDICTS = new Set(["NOT_SHOWN", "PARTLY_SHOWN"]);
+
+/** A judgment that rests on a missing or partial check, or a chain with a missing link. */
+export function judgmentNeedsRecordPhrase(sentence: JudgmentSentence, input: JudgmentGuardInput): boolean {
+  const prepared = prepare(input);
+  if (prepared.recordPhrases.length === 0 || sentence.kind !== "judgment") return false;
+  for (const id of sentence.basis ?? []) {
+    if (id.startsWith("check:") && OPEN_RECORD_VERDICTS.has(prepared.checks.get(id) ?? "")) return true;
+    if (id.startsWith("chain:") && prepared.chainMissing.has(id)) return true;
+  }
+  return false;
+}
+
+export function judgmentHasRecordPhrase(text: string, phrases: readonly string[]): boolean {
+  return phrases.some((phrase) => containsWhole(text, phrase));
+}
+
+function recordGap(sentence: JudgmentSentence, input: JudgmentGuardInput): boolean {
+  const phrases = input.recordPhrases ?? [];
+  return judgmentNeedsRecordPhrase(sentence, input) && !judgmentHasRecordPhrase(sentence.text, phrases);
+}
+
+/** Reasons f and g on one judgment that already passed a–e, then i when the record is still unnamed. Null means the text still holds. */
 export function rewrittenJudgmentFailure(
   sentence: JudgmentSentence,
   input: JudgmentGuardInput,
-): "f" | "g" | null {
+): "f" | "g" | "i" | null {
   if (sentence.kind !== "judgment") return null;
   const prepared = prepare(input);
   const basis = sentence.basis ?? [];
   if (numberFailure(sentence.text, sentence.factIds, basis, prepared.facts, prepared.calculations)) return "f";
   if (directionFailure(sentence.text, basis, input.rules, prepared.calculations)) return "g";
+  if (recordGap(sentence, input)) return "i";
   return null;
+}
+
+/**
+ * After a rewrite. A changed sentence is checked for f, g, and i.
+ * A sentence the rewrite left as written is dropped only when it still lacks a record phrase.
+ */
+export function judgmentFailureAfterRewrite(
+  sentence: JudgmentSentence,
+  previousText: string | null,
+  input: JudgmentGuardInput,
+): "f" | "g" | "i" | null {
+  if (sentence.kind !== "judgment") return null;
+  const changed = previousText != null && previousText !== sentence.text;
+  if (changed) return rewrittenJudgmentFailure(sentence, input);
+  return recordGap(sentence, input) ? "i" : null;
 }
 
 export function normalizeRepeatedSentence(text: string): string {

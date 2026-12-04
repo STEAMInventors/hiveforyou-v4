@@ -124,6 +124,8 @@ export type PackComputedValue = {
   op: string;
   inputs: string;
   per: string;
+  unit?: string;
+  wrongUnits?: string[];
 };
 
 export type PackReferenceTable = {

@@ -431,6 +431,10 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           op: text(definition.operator),
           inputs: definition.legacyInputs ?? (definition.inputFields ?? []).join(", "),
           per: text(definition.scope),
+          ...(definition.unit && text(definition.unit) !== "" ? { unit: text(definition.unit) } : {}),
+          ...(definition.wrongUnits && definition.wrongUnits.length > 0
+            ? { wrongUnits: definition.wrongUnits.map((item) => text(item)).filter((item) => item !== "") }
+            : {}),
         });
         basisLabels.push({
           id: definition.id,

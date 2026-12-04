@@ -3,7 +3,7 @@
  * template blocks. A section is omitted only when it has no narrative and every block is empty.
  */
 
-import { storedCalculationValue, type CanonicalStudy } from "./canonical-study-contracts";
+import { formatMeasuredValue, storedCalculationValue, type CanonicalStudy } from "./canonical-study-contracts";
 import type { Pack, PackAudience, PackReportBlockRef, PackReportSection } from "./pack-contracts";
 import {
   buildAbbreviationRows,
@@ -220,7 +220,7 @@ function calculationBlockRows(
     return [{
       id: row.instance ? `${row.id}:${row.instance}` : row.id,
       label: labels.get(row.id) ?? row.id,
-      statement: row.unit ? `${value} ${row.unit}` : value,
+      statement: formatMeasuredValue(value, row.unit),
       status: row.outcome ?? "COMPUTED",
       values: cited.flatMap((factId) => {
         const fact = facts.get(factId);

@@ -8,6 +8,7 @@ import {
   dropInvalidGeneral,
   flagStyleSentences,
   replaceRemainingReportDashes,
+  sentenceStyleFlags,
   validateReaderVoice,
   voiceSubjectName,
 } from "./writer-voice";
@@ -106,7 +107,7 @@ describe("framing and style checks", () => {
     expect(flagged.find((row) => row.factIds[0] === "F1")).toBeUndefined();
   });
 
-  it("flags an em dash and a spaced en dash for the customer audience only, and accepts a rewrite that removes it", () => {
+  it("flags an em dash and a spaced en dash for both audiences, and accepts a rewrite that removes it", () => {
     const em = "The fee \u2014 the total \u2014 is listed.";
     const en = "The amount \u2013 the total is listed.";
     const hyphen = "The cost - the total is listed.";
@@ -123,7 +124,7 @@ describe("framing and style checks", () => {
       [],
       "professional",
     );
-    expect(professional).toEqual([]);
+    expect(professional.find((row) => row.factIds[0] === "F1")?.reason).toContain("dash");
 
     const rewritten = applyVoiceRewrites(
       [{ heading: "Notes", sentences: [{ text: em, factIds: ["F1"] }] }],
@@ -298,5 +299,22 @@ describe("general advice", () => {
       "No program is named, ask for it",
     ]);
     expect(replaced.replaced).toBe(3);
+  });
+
+  it("keeps record phrases out of the compiled voice and accepts the key", () => {
+    const phrases = ["in the file", "the record"];
+    const withPhrases = { ...voice, recordPhrases: phrases, guidance: ["Ask for a copy before the meeting."] };
+    const compiled = compileWriterSystemPrompt("{{READER_VOICE}}", withPhrases, { firstName: null, audience: "professional" });
+    expect(compiled.text).toContain("Ask for a copy before the meeting.");
+    expect(compiled.text).not.toContain("in the file");
+    expect(compiled.text).not.toContain("recordPhrases");
+    expect(validateReaderVoice(withPhrases)).toEqual([]);
+    expect(validateReaderVoice({ ...voice, recordPhrases: [""] }).map((issue) => issue.code)).toContain("voice_record_phrases");
+  });
+
+  it("flags a professional report dash and keeps an unspaced en dash", () => {
+    expect(sentenceStyleFlags("The category is SLD \u2014 Reading.", [], "professional")).toContain("dash");
+    expect(sentenceStyleFlags("The category is SLD\u2013Reading.", [], "professional")).not.toContain("dash");
+    expect(sentenceStyleFlags("The dates are 2024\u20132025.", [], "professional")).not.toContain("dash");
   });
 });

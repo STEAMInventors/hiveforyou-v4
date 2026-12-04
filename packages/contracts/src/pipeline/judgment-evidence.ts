@@ -2,6 +2,7 @@
  * Evidence attached to one judgment basis before the checker runs.
  * The checker sees the product's reference material, not only its label.
  */
+import { formatMeasuredValue } from "./canonical-study-contracts";
 
 export type JudgmentCalculationInput = {
   readonly role: string;
@@ -15,7 +16,7 @@ export type JudgmentEvidenceFact = {
   readonly value: string;
 };
 
-export type JudgmentChainLink = { readonly factIds: readonly string[] } | { readonly missing: true } | { readonly unresolved: true };
+export type JudgmentChainLink = { readonly factIds: readonly string[] } | { readonly missing: string } | { readonly unresolved: true };
 
 export type JudgmentBasisEvidence =
   | {
@@ -41,6 +42,8 @@ export type JudgmentBasisEvidence =
       readonly kind: "check";
       readonly label: string;
       readonly verdict: string;
+      readonly finding: string;
+      readonly question?: string;
       readonly facts: readonly JudgmentEvidenceFact[];
     }
   | {
@@ -65,8 +68,8 @@ export type JudgmentEvidenceInput = {
   readonly computed: readonly { readonly id: string; readonly op: string }[];
   readonly rules: readonly { readonly basis: readonly string[]; readonly compute: string }[];
   readonly tables: readonly { readonly id?: string; readonly name: string; readonly source?: string; readonly rows: readonly (readonly string[])[] }[];
-  readonly checks: readonly { readonly id: string; readonly verdict: string; readonly factIds: readonly string[] }[];
-  readonly chains: readonly { readonly id: string; readonly label: string }[];
+  readonly checks: readonly { readonly id: string; readonly verdict: string; readonly factIds: readonly string[]; readonly note?: string; readonly question?: string }[];
+  readonly chains: readonly { readonly id: string; readonly label: string; readonly links?: readonly string[] }[];
   readonly chainRows: readonly {
     readonly chainId: string;
     readonly rows: readonly { readonly label: string; readonly links: readonly ({ readonly factIds: readonly string[] } | { readonly missing: true } | { readonly unresolved: true })[] }[];
@@ -80,10 +83,36 @@ function factOf(facts: ReadonlyMap<string, { quote: string; value: string }>, id
   return { id, quote: fact?.quote ?? "", value: fact?.value ?? "" };
 }
 
-function chainLink(link: { readonly factIds: readonly string[] } | { readonly missing: true } | { readonly unresolved: true }): JudgmentChainLink {
-  if ("missing" in link && link.missing) return { missing: true };
+function chainLink(
+  link: { readonly factIds: readonly string[] } | { readonly missing: true } | { readonly unresolved: true },
+  label: string,
+): JudgmentChainLink {
+  if ("missing" in link && link.missing) return { missing: label };
   if ("unresolved" in link && link.unresolved) return { unresolved: true };
   return { factIds: "factIds" in link ? [...link.factIds] : [] };
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The study date the checker should see. The canonical study date wins.
+ * Otherwise a stored case-scope day count whose end is the study date, when that stored value is a date.
+ */
+export function judgmentStudyDate(input: {
+  readonly studyDate?: string;
+  readonly calculations: readonly { readonly id: string; readonly value: string; readonly inputs?: readonly { readonly role: string; readonly value: string }[] }[];
+  readonly caseDayCounts: readonly { readonly id: string; readonly inputs: string }[];
+}): string | undefined {
+  const written = input.studyDate?.trim() ?? "";
+  if (ISO_DATE.test(written)) return written;
+  const defined = input.caseDayCounts.find((row) => /end\s*=\s*study date/i.test(row.inputs));
+  if (!defined) return undefined;
+  const stored = input.calculations.find((row) => row.id === defined.id);
+  if (!stored) return undefined;
+  const value = stored.value.trim();
+  if (ISO_DATE.test(value)) return value;
+  const end = stored.inputs?.find((item) => item.role === "end")?.value.trim() ?? "";
+  return ISO_DATE.test(end) ? end : undefined;
 }
 
 /** Rows whose first cell is an input value of a calculation in this judgment. Otherwise the first 12. */
@@ -111,7 +140,7 @@ export function judgmentBasisEvidence(input: JudgmentEvidenceInput): JudgmentBas
   const tables = new Map(input.tables.flatMap((table) => (table.id ? [[table.id, table] as const] : [])));
   const tablesByName = new Map(input.tables.map((table) => [table.name.trim().toLowerCase(), table]));
   const checks = new Map(input.checks.map((row) => [row.id, row]));
-  const chains = new Map(input.chains.map((row) => [row.id, row.label]));
+  const chains = new Map(input.chains.map((row) => [row.id, row]));
   const chainRows = new Map(input.chainRows.map((row) => [row.chainId, row.rows]));
   const notes = new Map(input.notes.map((row) => [row.id, row.text]));
   const facts = new Map(input.facts.map((fact) => [fact.id, { quote: fact.quote, value: fact.valueAsWritten }]));
@@ -132,7 +161,7 @@ export function judgmentBasisEvidence(input: JudgmentEvidenceInput): JudgmentBas
         description,
         op,
         formula,
-        value: calculation?.value ?? "",
+        value: formatMeasuredValue(calculation?.value ?? "", calculation?.unit),
         unit: calculation?.unit ?? "",
         inputs: (calculation?.inputs ?? []).map((item) => ({
           role: item.role,
@@ -153,22 +182,27 @@ export function judgmentBasisEvidence(input: JudgmentEvidenceInput): JudgmentBas
     }
     if (kind === "check") {
       const check = checks.get(id);
+      const question = check?.question?.trim() ?? "";
       return {
         id,
         kind: "check",
         label,
         verdict: check?.verdict ?? "",
+        finding: check?.note ?? "",
+        ...(question !== "" ? { question } : {}),
         facts: (check?.factIds ?? []).map((factId) => factOf(facts, factId)),
       };
     }
     if (kind === "chain") {
+      const defined = chains.get(id);
+      const linkLabels = defined?.links ?? [];
       return {
         id,
         kind: "chain",
-        label: chains.get(id) ?? label,
+        label: defined?.label ?? label,
         rows: (chainRows.get(id) ?? []).map((row) => ({
           label: row.label,
-          links: row.links.map((link) => chainLink(link)),
+          links: row.links.map((link, index) => chainLink(link, linkLabels[index] ?? "")),
         })),
       };
     }

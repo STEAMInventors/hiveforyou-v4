@@ -519,6 +519,7 @@ describe("writeStudyView", () => {
       repeatedDropped: 0,
       emptySections: [],
       dashesReplaced: 0,
+      unitDropped: 0,
     });
     expect(result.prompt.id).toBe("hive-write/3");
     expect(result.prompt.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
@@ -698,7 +699,7 @@ describe("writeStudyView", () => {
     expect(texts?.join(" ")).not.toContain("\u2014");
   });
 
-  it("replaces a customer dash the rewrite leaves behind and leaves a professional dash in place", async () => {
+  it("replaces a dash the rewrite leaves behind for both audiences", async () => {
     const aside = "Several papers \u2014 like a notice \u2014 are missing";
     const single = "No program is named \u2014 ask for it";
     const sections = [
@@ -769,7 +770,17 @@ describe("writeStudyView", () => {
     expect(result.voice.rewritten).toBe(0);
     expect(fetchFn).toHaveBeenCalledTimes(3);
 
-    const professionalFetch = writeFetch([{ sections, blocks: [] }]);
+    const professionalFetch = writeFetch(
+      [{ sections, blocks: [] }],
+      [{
+        rewrite: {
+          sentences: [
+            { sectionHeading: "Overview", index: 0, text: aside, factIds: ["F-aaaa0001-001"] },
+            { sectionHeading: "Overview", index: 1, text: single, factIds: ["F-aaaa0001-001"] },
+          ],
+        },
+      }],
+    );
     const professional = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: professionalFetch as unknown as typeof fetch },
       canonicalStudy: study,
@@ -782,10 +793,16 @@ describe("writeStudyView", () => {
       pack: { ...base, customerReport: null, professionalReport: report } as Pack,
     });
     if (!professional.ok) throw new Error("expected ok");
+    const professionalRewrite = sentPayload(professionalFetch, 1);
+    expect(String(professionalRewrite.user_payload.instruction)).toContain("Replace the dash");
     const professionalTexts = professional.view.packSections?.[0]?.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));
-    expect(professionalTexts).toEqual([aside, single]);
-    expect(professional.voice.dashesReplaced).toBe(0);
-    expect(professionalFetch).toHaveBeenCalledTimes(2);
+    expect(professionalTexts).toEqual([
+      "Several papers, like a notice, are missing",
+      "No program is named, ask for it",
+    ]);
+    expect(professionalTexts?.join(" ")).not.toContain(" \u2014 ");
+    expect(professional.voice.dashesReplaced).toBe(3);
+    expect(professionalFetch).toHaveBeenCalledTimes(3);
   });
 
   it("keeps a supported judgment, drops one that is not supported, and still writes when the check fails", async () => {
@@ -855,6 +872,7 @@ describe("writeStudyView", () => {
     } as Pack;
     const judgedStudy: CanonicalStudy = {
       ...study,
+      studyDate: "2026-12-04",
       calculations: [
         {
           id: "calculation:C8",
@@ -935,12 +953,14 @@ describe("writeStudyView", () => {
     expect(questions?.questionMenu).toEqual([{ id: "q-1", text: "Where is the fee written?" }]);
     const checkPayload = seenPayloads.find((row) => row.task === "judgment_check");
     expect(checkPayload?.user_payload?.instruction).toContain("Treat it as true");
-    expect(checkPayload?.user_payload?.judgments?.[0]?.basis).toEqual([
+    const judgmentRow = checkPayload?.user_payload?.judgments?.[0] as { studyDate?: string; basis?: unknown } | undefined;
+    expect(judgmentRow?.studyDate).toBe("2026-12-04");
+    expect(judgmentRow?.basis).toEqual([
       expect.objectContaining({
         id: "calculation:C8",
         kind: "calculation",
         label: "Gap at the start",
-        value: "8",
+        value: "8 points",
         unit: "points",
         op: "DIFFERENCE",
         formula: "DIFFERENCE(calculation:C9, calculation:C8)",
@@ -949,7 +969,7 @@ describe("writeStudyView", () => {
       expect.objectContaining({
         id: "calculation:C9",
         kind: "calculation",
-        value: "8",
+        value: "8 points",
         unit: "points",
         inputs: [],
       }),

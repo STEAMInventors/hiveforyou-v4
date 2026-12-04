@@ -224,6 +224,10 @@ export type PackDefinition =
       state: "EXECUTABLE" | "DECLARATION_ONLY";
       legacyInputs?: string;
       scope?: string;
+      /** Plain-words unit stored when the computed result has none of its own. */
+      unit?: string;
+      /** Units a narrative must not attach to this calculation's value. */
+      wrongUnits?: string[];
       /**
        * Month-day, MM-DD. A numeric row key moves forward by each time this day
        * falls strictly after the `from` date and on or before the column date.
@@ -275,6 +279,8 @@ export type ReaderVoice = {
   reassurances: string[];
   /** General advice the writer may use or adapt. Optional. An empty list renders nothing. */
   guidance?: string[];
+  /** Phrases that name the record. Guard data only; not compiled into the voice section. */
+  recordPhrases?: string[];
   examples: ReaderVoiceExample[];
 };
 

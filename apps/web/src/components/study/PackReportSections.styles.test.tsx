@@ -108,7 +108,7 @@ describe("report paragraph styles", () => {
       </ShowSourcesProvider>,
     );
     const label = off.getByTestId("judgment-label");
-    expect(label.textContent).toBe("Our read: ");
+    expect(label.textContent).toBe("Our read:");
     expect(off.container.textContent).toContain("Our read: The goal keeps the gap the same.");
     expect(label.className).not.toContain("source-ref-screen");
     expect(off.queryByTestId("basis-chip")).toBeNull();
@@ -119,11 +119,75 @@ describe("report paragraph styles", () => {
         <PackReportSections sections={[judged]} {...props} customer={false} />
       </ShowSourcesProvider>,
     );
-    expect(on.getByTestId("judgment-label").textContent).toBe("Assessment: ");
+    expect(on.getByTestId("judgment-label").textContent).toBe("Assessment:");
     expect(on.container.textContent).toContain("Assessment: The goal keeps the gap the same.");
     const chip = on.getByTestId("basis-chip");
     expect(chip.textContent).toContain("Oral reading fluency norms");
     expect(chip.querySelector("a")).toBeNull();
     expect(chip.querySelector(".source-ref-print")?.textContent).toContain("Oral reading fluency norms");
+  });
+
+  it("renders a professional report with one list item per sentence, units, and an unspaced en dash", () => {
+    const view = render(
+      <ShowSourcesProvider show={false}>
+        <PackReportSections
+          sections={[
+            {
+              order: 1,
+              heading: "Bottom line",
+              paragraphStyle: "list",
+              paragraphs: [
+                {
+                  sentences: [
+                    { text: "The category in the file is SLD\u2013Reading.", factIds: [], generated: true },
+                    {
+                      text: "The goal keeps the gap the same.",
+                      factIds: [],
+                      kind: "judgment",
+                      basis: [{ id: "calculation:C8", label: "Gap to typical reader at baseline" }],
+                    },
+                  ],
+                },
+              ],
+              blocks: [
+                {
+                  name: "computed",
+                  rows: [
+                    {
+                      id: "calculation:C8",
+                      label: "Gap to typical reader at baseline",
+                      statement: "8 words correct per minute",
+                      status: "COMPUTED",
+                      values: [],
+                    },
+                    {
+                      id: "calculation:C4",
+                      label: "Gain needed per week",
+                      statement: "0.6 words correct per minute per week",
+                      status: "COMPUTED",
+                      values: [],
+                    },
+                  ],
+                },
+              ],
+            },
+            { order: 2, heading: "Documents to ask for", paragraphStyle: "plain", paragraphs: [], blocks: [] },
+            { order: 3, heading: "What we could and couldn't check", paragraphStyle: "plain", paragraphs: [], blocks: [] },
+            { order: 4, heading: "Abbreviations", paragraphStyle: "plain", paragraphs: [], blocks: [] },
+          ]}
+          {...props}
+          customer={false}
+        />
+      </ShowSourcesProvider>,
+    );
+    const items = view.getByTestId("report-list").querySelectorAll("li");
+    expect(items).toHaveLength(2);
+    expect(items[1]?.textContent).toContain("Assessment: The goal keeps the gap the same.");
+    expect(view.container.textContent).toContain("SLD\u2013Reading");
+    expect(view.container.textContent).not.toContain(" \u2014 ");
+    expect(view.container.textContent).toContain("8 words correct per minute");
+    expect(view.container.textContent).toContain("0.6 words correct per minute per week");
+    const headings = view.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(headings.at(-2)).toBe("What we could and couldn't check");
   });
 });

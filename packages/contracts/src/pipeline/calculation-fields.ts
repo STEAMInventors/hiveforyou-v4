@@ -5,7 +5,7 @@
 
 import type { CanonicalConflict, CanonicalStudy, StudyCalculation, StudyCalculationInput } from "./canonical-study-contracts";
 import { compileDomainPack } from "./domain-pack-compiler";
-import { calendarDayIndex, evaluateDomainRules, VERIFIED_CASE_FACTS_SCHEMA, type DomainRuleResult, type VerifiedFact } from "./domain-pack-rules";
+import { calendarDayIndex, evaluateDomainRules, storedCalculationUnit, VERIFIED_CASE_FACTS_SCHEMA, type DomainRuleResult, type VerifiedFact } from "./domain-pack-rules";
 import { calculationFieldBindings, type CompiledDomainPack, type DomainPackSource, type FieldValueType } from "./domain-pack-source";
 import type { DocExtraction } from "./extraction-contracts";
 
@@ -410,13 +410,16 @@ export function applyReadStudyCalculations(input: {
     const inputs = inputsFor(result, pack, reviewed.accepted);
     const missing = computed ? [] : missingTags(result, pack, reviewed.accepted);
     const inputFactIds = [...new Set(inputs.map((item) => item.factId).filter((id): id is string => !!id))].sort();
+    const definition = pack.definitions.find((item) => item.id === result.ruleId);
+    const definedUnit = definition?.kind === "calculation" ? definition.unit : undefined;
+    const unit = computed ? storedCalculationUnit(result.computedUnit ?? "", definedUnit) : "";
     return {
       id: result.ruleId,
       value: computed ? result.computedValue ?? "" : "",
       ...(result.instanceId ? { instance: result.instanceId } : {}),
       outcome: result.outcome,
       ...(computed ? { computedValue: result.computedValue } : {}),
-      ...(computed && result.computedUnit ? { unit: result.computedUnit } : {}),
+      ...(computed && unit !== "" ? { unit } : {}),
       ...(inputFactIds.length > 0 ? { inputFactIds } : {}),
       ...(missing.length > 0 ? { missingInputs: missing } : {}),
       ...(inputs.length > 0 ? { inputs } : {}),
