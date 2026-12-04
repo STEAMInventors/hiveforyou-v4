@@ -517,6 +517,7 @@ describe("writeStudyView", () => {
       judgmentKept: 0,
       judgmentDropped: [],
       repeatedDropped: 0,
+      emptySections: [],
     });
     expect(result.prompt.id).toBe("hive-write/3");
     expect(result.prompt.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
@@ -628,6 +629,74 @@ describe("writeStudyView", () => {
     expect(result.voice.generalDropped).toBe(1);
   });
 
+  it("rewrites a customer em dash and drops the repeat that rewrite creates", async () => {
+    const dash = "Please note the fee \u2014 the total is listed.";
+    const pack = {
+      schema: PACK_SCHEMA,
+      meta: { pack: "example", version: 1, title: "Example", description: "Example", matches: { intent: [], documents: [] }, jurisdiction: "", verified: "", status: "" },
+      briefOnly: false,
+      rules: [],
+      personas: [],
+      askThePerson: [],
+      checks: [],
+      standingQuestions: [],
+      chains: [],
+      computedValues: [],
+      referenceTables: [],
+      documentsUsuallyNeeded: [],
+      terms: [],
+      abbreviations: [],
+      generalNotes: [],
+      customerReport: {
+        title: "Example",
+        voice: "",
+        sections: [{ order: 1, heading: "Overview", blocks: [], narrative: "narrative: the fee", questionIds: [], builtFromRaw: "" }],
+      },
+      professionalReport: null,
+      sources: [],
+    } as Pack;
+    const fetchFn = writeFetch(
+      [
+        {
+          sections: [
+            {
+              heading: "Overview",
+              paragraphs: [
+                {
+                  sentences: [
+                    { text: "The fee is stated.", factIds: ["F-aaaa0001-001"] },
+                    { text: dash, factIds: ["F-aaaa0001-001"] },
+                  ],
+                },
+              ],
+            },
+          ],
+          blocks: [],
+        },
+      ],
+      [{ rewrite: { sentences: [{ sectionHeading: "Overview", index: 1, text: "The fee is stated.", factIds: ["F-aaaa0001-001"] }] } }],
+    );
+    const result = await writeStudyView({
+      planner: { getConfig: () => config, fetchFn: fetchFn as unknown as typeof fetch },
+      canonicalStudy: study,
+      facts,
+      reportRole: "CUSTOMER",
+      audience: "Parent",
+      intent: "Understand the fee",
+      correlationId: CORRELATION_ID,
+      runId: RUN_ID,
+      pack,
+    });
+    if (!result.ok) throw new Error("expected ok");
+    const rewrite = sentPayload(fetchFn, 1);
+    expect(String(rewrite.user_payload.instruction)).toContain("Replace the dash");
+    expect(result.voice.rewritten).toBe(1);
+    expect(result.voice.repeatedDropped).toBeGreaterThanOrEqual(1);
+    const texts = result.view.packSections?.[0]?.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));
+    expect(texts).toEqual(["The fee is stated."]);
+    expect(texts?.join(" ")).not.toContain("\u2014");
+  });
+
   it("keeps a supported judgment, drops one that is not supported, and still writes when the check fails", async () => {
     const pack = {
       schema: PACK_SCHEMA,
@@ -639,7 +708,10 @@ describe("writeStudyView", () => {
       checks: [{ id: "T1", group: "Fee", check: "Is the fee written?", evidence: "The notice", authority: "The notice", question: "Where is the fee written?", audiences: ["customer"] }],
       standingQuestions: [],
       chains: [],
-      computedValues: [],
+      computedValues: [
+        { id: "calculation:C8", label: "Gap at the start", op: "DIFFERENCE", inputs: "", per: "" },
+        { id: "calculation:C9", label: "Gap at the goal", op: "DIFFERENCE", inputs: "", per: "" },
+      ],
       referenceTables: [],
       documentsUsuallyNeeded: [],
       terms: [],
@@ -693,8 +765,13 @@ describe("writeStudyView", () => {
     const judgedStudy: CanonicalStudy = {
       ...study,
       calculations: [
-        { id: "calculation:C8", value: "8" },
-        { id: "calculation:C9", value: "8" },
+        {
+          id: "calculation:C8",
+          value: "8",
+          unit: "points",
+          inputs: [{ role: "left", value: "40", factId: "F-aaaa0001-001" }],
+        },
+        { id: "calculation:C9", value: "8", unit: "points", inputs: [] },
       ],
       questionOrder: ["T1"],
     };
@@ -719,13 +796,16 @@ describe("writeStudyView", () => {
       ],
       blocks: [],
     };
+    const seenPayloads: { task?: string; user_payload?: { instruction?: string; judgments?: { basis: unknown[] }[] } }[] = [];
     const fetchFor = (verdict: "SUPPORTED" | "NOT_SUPPORTED" | "fail") =>
       vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
         const target = String(url);
         if (target.endsWith("/v1/jobs")) return submitted("job-judgment");
         if (target.includes("/v1/jobs/")) return pollSucceeded("job-judgment", answer);
         if (verdict === "fail") throw new Error("judgment check timed out");
-        const task = JSON.parse(String(init?.body)).task;
+        const parsed = JSON.parse(String(init?.body)) as { task?: string; user_payload?: { instruction?: string; judgments?: { basis: unknown[] }[] } };
+        seenPayloads.push(parsed);
+        const task = parsed.task;
         return new Response(
           JSON.stringify({
             contract_version: PLANNER_CONTRACT_VERSION,
@@ -762,6 +842,27 @@ describe("writeStudyView", () => {
       (section) => section.heading === "Questions",
     );
     expect(questions?.questionMenu).toEqual([{ id: "q-1", text: "Where is the fee written?" }]);
+    const checkPayload = seenPayloads.find((row) => row.task === "judgment_check");
+    expect(checkPayload?.user_payload?.instruction).toContain("Treat it as true");
+    expect(checkPayload?.user_payload?.judgments?.[0]?.basis).toEqual([
+      expect.objectContaining({
+        id: "calculation:C8",
+        kind: "calculation",
+        label: "Gap at the start",
+        value: "8",
+        unit: "points",
+        op: "DIFFERENCE",
+        formula: "DIFFERENCE(calculation:C9, calculation:C8)",
+        inputs: [{ role: "left", value: "40", quote: "Fee $10.00" }],
+      }),
+      expect.objectContaining({
+        id: "calculation:C9",
+        kind: "calculation",
+        value: "8",
+        unit: "points",
+        inputs: [],
+      }),
+    ]);
 
     const dropped = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: fetchFor("NOT_SUPPORTED") as unknown as typeof fetch },
@@ -776,7 +877,17 @@ describe("writeStudyView", () => {
     });
     if (!dropped.ok) throw new Error("expected ok");
     expect(dropped.voice.judgmentKept).toBe(0);
-    expect(dropped.voice.judgmentDropped).toEqual([{ reason: "h" }]);
+    expect(dropped.voice.judgmentDropped).toEqual([
+      {
+        reason: "h",
+        section: "The short version",
+        text: "The goal keeps the gap the same.",
+        factIds: ["F-aaaa0001-001"],
+        basis: ["calculation:C8", "calculation:C9"],
+        checkerVerdict: "NOT_SUPPORTED",
+        checkerReason: "checked",
+      },
+    ]);
 
     const failed = await writeStudyView({
       planner: { getConfig: () => config, fetchFn: fetchFor("fail") as unknown as typeof fetch },
@@ -792,7 +903,26 @@ describe("writeStudyView", () => {
     expect(failed.ok).toBe(true);
     if (!failed.ok) return;
     expect(failed.voice.judgmentKept).toBe(0);
-    expect(failed.voice.judgmentDropped).toEqual([{ reason: "h" }]);
+    expect(failed.voice.judgmentDropped).toEqual([
+      {
+        reason: "h",
+        section: "The short version",
+        text: "The goal keeps the gap the same.",
+        factIds: ["F-aaaa0001-001"],
+        basis: ["calculation:C8", "calculation:C9"],
+        checkerVerdict: null,
+        checkerReason: null,
+      },
+    ]);
+    expect(
+      failed.calls.some(
+        (call) =>
+          call.diagnosticReason === "judgment_check" &&
+          call.outcome === "failed" &&
+          call.errorCode === "MODEL_UNAVAILABLE" &&
+          call.errorMessage === "planner_network_error",
+      ),
+    ).toBe(true);
     expect(failed.view.packSections?.[0]?.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text))).toEqual([
       "The fee is stated.",
     ]);

@@ -105,6 +105,42 @@ describe("framing and style checks", () => {
     expect(flagged.find((row) => row.factIds[0] === "F1")).toBeUndefined();
   });
 
+  it("flags an em dash and a spaced en dash for the customer audience only, and accepts a rewrite that removes it", () => {
+    const em = "The fee \u2014 the total \u2014 is listed.";
+    const en = "The amount \u2013 the total is listed.";
+    const hyphen = "The cost - the total is listed.";
+    const customer = flagStyleSentences(
+      [{ heading: "Notes", sentences: [{ text: em, factIds: ["F1"] }, { text: en, factIds: ["F2"] }, { text: hyphen, factIds: ["F3"] }] }],
+      [],
+      "customer",
+    );
+    expect(customer.find((row) => row.factIds[0] === "F1")?.reason).toContain("dash");
+    expect(customer.find((row) => row.factIds[0] === "F2")?.reason).toContain("dash");
+    expect(customer.find((row) => row.factIds[0] === "F3")).toBeUndefined();
+    const professional = flagStyleSentences(
+      [{ heading: "Notes", sentences: [{ text: em, factIds: ["F1"] }] }],
+      [],
+      "professional",
+    );
+    expect(professional).toEqual([]);
+
+    const rewritten = applyVoiceRewrites(
+      [{ heading: "Notes", sentences: [{ text: em, factIds: ["F1"] }] }],
+      [{ sectionHeading: "Notes", index: 0, text: "The fee, the total, is listed.", factIds: ["F1"] }],
+      { targetGrade: null, avoidWords: [], styleFlagged: new Set(["Notes\n0"]), audience: "customer" },
+    );
+    expect(rewritten.voiceRewritten).toBe(1);
+    expect(rewritten.sections[0]?.sentences[0]?.text).toBe("The fee, the total, is listed.");
+
+    const kept = applyVoiceRewrites(
+      [{ heading: "Notes", sentences: [{ text: em, factIds: ["F1"] }] }],
+      [{ sectionHeading: "Notes", index: 0, text: em, factIds: ["F1"] }],
+      { targetGrade: null, avoidWords: [], styleFlagged: new Set(["Notes\n0"]), audience: "customer" },
+    );
+    expect(kept.voiceRewritten).toBe(0);
+    expect(kept.sections[0]?.sentences[0]?.text).toBe(em);
+  });
+
   it("keeps a rewrite only when the fact ids match and the sentence is no longer flagged", () => {
     const original = [{ heading: "Notes", sentences: [{ text: "Please note the fee.", factIds: ["F1"] }] }];
     const accepted = applyVoiceRewrites(

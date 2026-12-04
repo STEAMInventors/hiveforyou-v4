@@ -440,6 +440,39 @@ def test_write_accepts_hive_write_v5(client: TestClient, pipeline_aliases: None)
     assert sent["max_tokens"] == 16000
 
 
+def test_health_does_not_call_the_model(client: TestClient) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion("OK")))
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert seen == []
+
+
+def test_health_models_probes_each_alias(client: TestClient) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent = json.loads(request.content)
+        if sent["model"] == "harvester":
+            return httpx.Response(503, json={"error": {"message": "down"}})
+        return httpx.Response(200, json=completion("OK"))
+
+    seen = use_litellm(handler)
+    refused = client.get("/health/models")
+    assert refused.status_code == 401
+    assert seen == []
+
+    response = client.get("/health/models", headers={"Authorization": f"Bearer {TOKEN}"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["sorter"]["ok"] is True
+    assert isinstance(body["sorter"]["latencyMs"], int)
+    assert body["harvester"]["ok"] is False
+    assert body["harvester"]["error"] == "litellm_http_error"
+    sent = [json.loads(request.content) for request in seen]
+    assert {row["model"] for row in sent} == {"sorter", "harvester"}
+    assert all(row["max_tokens"] == 5 for row in sent)
+    assert all(row["messages"] == [{"role": "user", "content": "Reply with OK"}] for row in sent)
+    assert all("temperature" not in row and "top_p" not in row and "top_k" not in row for row in sent)
+
+
 def test_judgment_check_accepts_its_prompt(client: TestClient) -> None:
     seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"judgments": []}')))
     response = post(
@@ -456,7 +489,29 @@ def test_judgment_check_accepts_its_prompt(client: TestClient) -> None:
     sent = json.loads(seen[0].content)
     assert sent["max_tokens"] == 2000
     assert sent["model"] == "harvester"
+    assert "temperature" not in sent
     assert v4_planner.TASK_LITELLM_TIMEOUT_SECONDS["judgment_check"] == 90.0
+
+    accepted = post(
+        client,
+        body(
+            task="judgment_check",
+            prompt_id="hive-judgment-check/2",
+            user_payload={"task": "judgment_check"},
+            max_output_tokens=2000,
+        ),
+    )
+    assert accepted.status_code == 200
+    rejected = post(
+        client,
+        body(
+            task="write",
+            prompt_id="hive-judgment-check/2",
+            user_payload={"task": "write"},
+            max_output_tokens=2000,
+        ),
+    )
+    assert rejected.status_code == 400
 
 
 def test_write_accepts_hive_write_v4(client: TestClient, pipeline_aliases: None) -> None:
@@ -817,7 +872,9 @@ def test_agent_turn_relays_tools_and_returns_unexecuted_tool_calls(
     sent = json.loads(seen[0].content)
     assert sent["model"] == "heavy_lifter"
     assert sent["tool_choice"] == "required"
-    assert sent["temperature"] == 0
+    assert "temperature" not in sent
+    assert "top_p" not in sent
+    assert "top_k" not in sent
     assert sent["max_tokens"] == 8000
     assert "response_format" not in sent
     assert {tool["function"]["name"] for tool in sent["tools"]} == STUDY_AGENT_TOOL_NAMES

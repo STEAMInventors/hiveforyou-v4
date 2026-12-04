@@ -88,6 +88,7 @@ PIPELINE_PROMPT_IDS_V5: dict[str, str] = {
     "write": "hive-write/5",
 }
 JUDGMENT_CHECK_PROMPT_ID = "hive-judgment-check/1"
+JUDGMENT_CHECK_PROMPT_IDS = frozenset({JUDGMENT_CHECK_PROMPT_ID, "hive-judgment-check/2"})
 # Read-Study split. Accepted on canonicalize only. hive-canonicalize/3 stays until V6-4.
 READ_STUDY_PROMPT_IDS = frozenset({
     "hive-read-study-case/1",
@@ -152,6 +153,8 @@ def _prompt_id_allowed(task: str, prompt_id: str) -> bool:
     if task == "canonicalize" and prompt_id == PACK_GUIDED_CANONICALIZE_PROMPT_ID:
         return True
     if task == "canonicalize" and prompt_id in READ_STUDY_PROMPT_IDS:
+        return True
+    if task == "judgment_check" and prompt_id in JUDGMENT_CHECK_PROMPT_IDS:
         return True
     if prompt_id == TASK_PROMPT_IDS.get(task):
         return True
@@ -742,6 +745,7 @@ def _no_answer(diagnostic_reason: str = "model_response_contract", *, retryable:
 
 async def _post_litellm(settings: dict[str, str], payload: dict[str, object], timeout: float) -> tuple[dict[str, Any], dict[str, Any], int]:
     """POSTs one chat completion; returns (response, first choice, latency) or raises a safe PlannerError."""
+    payload = {key: value for key, value in payload.items() if key not in {"temperature", "top_p", "top_k"}}
     started = time.monotonic()
     try:
         async with httpx.AsyncClient(transport=_transport, timeout=timeout) as client:
@@ -1029,7 +1033,6 @@ async def _complete(request: PlannerCompletionRequest, settings: dict[str, str])
             {"role": "system", "content": request.system_prompt},
             {"role": "user", "content": json.dumps(request.user_payload, ensure_ascii=False)},
         ],
-        "temperature": 0,
         "max_tokens": request.max_output_tokens,
         "response_format": {"type": "json_object"},
     }
@@ -1142,7 +1145,6 @@ async def _agent_json_content_turn(request: StudyAgentTurnRequest, settings: dic
     payload: dict[str, object] = {
         "model": alias,
         "messages": [{"role": "system", "content": request.system_prompt}, {"role": "user", "content": user.content}],
-        "temperature": 0,
         "max_tokens": request.max_output_tokens,
         "response_format": {"type": "json_object"},
     }
@@ -1208,7 +1210,6 @@ async def _agent_turn(request: StudyAgentTurnRequest, settings: dict[str, str]) 
         "messages": [{"role": "system", "content": request.system_prompt}, *(_dump_message(m) for m in request.messages)],
         "tools": [tool.model_dump() for tool in request.tools],
         "tool_choice": "required",
-        "temperature": 0,
         "max_tokens": request.max_output_tokens,
     }
     data, choice, latency_ms = await _post_litellm(settings, payload, float(request.timeout_seconds))
@@ -1279,6 +1280,23 @@ def _ensure_planner_job_store() -> None:
     ensure_job_store(_run, max_workers=_planner_job_workers())
 
 
+def _probe_aliases(settings: dict[str, str]) -> list[str]:
+    """Distinct aliases from the code map and from the env-configured task aliases."""
+    ordered: list[str] = []
+    seen: set[str] = set()
+
+    def add(alias: str | None) -> None:
+        if isinstance(alias, str) and alias and alias not in seen:
+            seen.add(alias)
+            ordered.append(alias)
+
+    for alias in TASK_MODEL_ALIASES.values():
+        add(alias)
+    for task in TASK_PROMPT_IDS:
+        add(_model_alias(task, settings))
+    return ordered
+
+
 @app.get("/health")
 async def health() -> dict[str, object]:
     settings = _settings()
@@ -1292,6 +1310,42 @@ async def health() -> dict[str, object]:
         "service_token_configured": bool(settings["service_token"]),
         "contracts": [CONTRACT_VERSION, STUDY_AGENT_CONTRACT_VERSION, "planner-job@1"],
     }
+
+
+@app.get("/health/models")
+async def health_models(request: Request) -> JSONResponse:
+    """One tiny completion per alias. Not called from /health, so a health check stays free."""
+    correlation_id = _correlation_id(request.headers.get("x-correlation-id"))
+    try:
+        settings = _settings()
+        _authorize(request.headers.get("authorization"), settings["service_token"])
+        _require_litellm(settings)
+    except PlannerError as error:
+        return _error_response(error, correlation_id, None, None, "model_health")
+    results: dict[str, object] = {}
+    for alias in _probe_aliases(settings):
+        started = time.monotonic()
+        payload: dict[str, object] = {
+            "model": alias,
+            "messages": [{"role": "user", "content": "Reply with OK"}],
+            "max_tokens": 5,
+        }
+        try:
+            await _post_litellm(settings, payload, 30.0)
+            results[alias] = {"ok": True, "latencyMs": int((time.monotonic() - started) * 1000)}
+        except PlannerError as error:
+            results[alias] = {
+                "ok": False,
+                "latencyMs": int((time.monotonic() - started) * 1000),
+                "error": error.diagnostic_reason[:300],
+            }
+        except Exception:
+            results[alias] = {
+                "ok": False,
+                "latencyMs": int((time.monotonic() - started) * 1000),
+                "error": "model_probe_failed",
+            }
+    return JSONResponse(results)
 
 
 @app.post("/v1/jobs")

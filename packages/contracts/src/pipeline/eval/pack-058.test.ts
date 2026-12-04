@@ -2,9 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { CANONICAL_STUDY_SCHEMA, type CanonicalStudy } from "../canonical-study-contracts";
 import { compileDomainPack } from "../domain-pack-compiler";
 import { domainPackToLegacyPack } from "../domain-pack-legacy-adapter";
 import type { DomainPackSource, PackDefinition } from "../domain-pack-source";
+import { assemblePackReportSections } from "../pack-report-view";
+import { emptyNarrativeSectionIds, enforcePackWriteOrder, sectionAsksForNarrative } from "../pack-write";
 import { readingGrade } from "../reading-grade";
 
 const ROOT = join(import.meta.dirname, "../../../../../");
@@ -130,5 +133,43 @@ describe("pack 0.5.8", () => {
       "section:whats-missing",
       "section:questions-to-ask-before-you-sign",
     ]);
+  });
+
+  it("keeps every narrative section when the writer fills in the person's name", () => {
+    const study: CanonicalStudy = {
+      schema: CANONICAL_STUDY_SCHEMA,
+      documents: [],
+      spineSource: null,
+      spine: [],
+      outsideSpine: [],
+      conflicts: [],
+      timeline: [],
+      gaps: [],
+      domainLabel: "",
+    };
+    const template = pack.customerReport?.sections ?? [];
+    const narrative = template.filter((section) => sectionAsksForNarrative(section));
+    const written = narrative.map((section) => ({
+      heading: section.heading.replace(/\{first name\}/gi, "Maya"),
+      paragraphs: [{ sentences: [{ text: "The papers list it.", factIds: ["F1"] }] }],
+    }));
+    const ordered = enforcePackWriteOrder({ sections: written, blocks: [] }, pack, "customer", "Maya");
+    expect(emptyNarrativeSectionIds(template, ordered.output.sections, "Maya")).toEqual([]);
+    const assembled = assemblePackReportSections({
+      pack,
+      audience: "customer",
+      study,
+      facts: [{ id: "F1", subject: "Fee", attribute: "amount", valueAsWritten: "$10", sourceDocumentId: "d1", pageNumber: 1, quote: "Fee $10" }],
+      writeSections: ordered.output.sections,
+      prebuilt: new Map(),
+      context: { pack, reportAudience: "customer" },
+      firstName: "Maya",
+    });
+    const headings = assembled.sections.map((section) => section.heading);
+    for (const section of narrative) {
+      expect(headings).toContain(section.heading.replace(/\{first name\}/gi, "Maya"));
+    }
+    expect(headings).toContain("What the plan gives Maya");
+    expect(narrative.map((section) => section.id)).toContain("section:what-first-name-will-get");
   });
 });

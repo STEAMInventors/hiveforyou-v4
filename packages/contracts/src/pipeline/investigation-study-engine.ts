@@ -702,19 +702,26 @@ function publishedCalculation(
   facts: readonly StudyFact[],
   known: ReadonlySet<string>,
   relationships: ReadonlyArray<{ fromInstanceId: string; toInstanceId: string; factIds: readonly string[] }>,
-): { label: string; factIds: string[] } | null {
+): { label: string; factIds: string[]; unit: string; inputs: { role: string; value: string; factId: string }[] } | null {
   const value = row.daysBetween ?? row.computedValue;
   if (row.disposition !== "COMPUTED" || value === undefined) return null;
   const definition = pack.definitions.find((item) => item.id === row.definitionId);
   if (!definition || definition.kind !== "calculation" || !definition.bindings) return null;
   const factIds = new Set(excerptIds(row.sourceRefs, known));
   const parts: string[] = [];
+  const inputs: { role: string; value: string; factId: string }[] = [];
   for (const binding of definition.bindings) {
     if (!("entityId" in binding)) {
-      if ("literal" in binding) parts.push(`${binding.role} ${binding.literal.value} ${binding.literal.unit}`);
+      if ("literal" in binding) {
+        const literalValue = `${binding.literal.value} ${binding.literal.unit}`.trim();
+        parts.push(`${binding.role} ${literalValue}`);
+        inputs.push({ role: binding.role, value: literalValue, factId: "" });
+      }
       if ("referenceTableId" in binding) {
         const table = pack.definitions.find((item) => item.id === binding.referenceTableId);
-        parts.push(`${binding.role} ${table && table.kind === "referenceTable" ? table.label : binding.referenceTableId}`);
+        const tableLabel = table && table.kind === "referenceTable" ? table.label : binding.referenceTableId;
+        parts.push(`${binding.role} ${tableLabel}`);
+        inputs.push({ role: binding.role, value: binding.referenceTableId, factId: "" });
       }
       continue;
     }
@@ -723,6 +730,7 @@ function publishedCalculation(
     if (!fact || !known.has(fact.extractionFactId)) return null;
     factIds.add(fact.extractionFactId);
     parts.push(`${binding.role} ${withUnit(fact.value, fieldUnit(pack, binding.entityId, binding.fieldId))}`);
+    inputs.push({ role: binding.role, value: fact.value, factId: fact.extractionFactId });
   }
   const instances = new Set(row.instances.map((item) => item.instanceId));
   for (const link of relationships) {
@@ -730,11 +738,14 @@ function publishedCalculation(
     for (const factId of link.factIds) if (known.has(factId)) factIds.add(factId);
   }
   if (factIds.size === 0) return null;
-  const resultUnit = row.daysBetween !== undefined ? " calendar days" : row.computedUnit ? ` ${row.computedUnit}` : "";
+  const resultUnit = row.daysBetween !== undefined ? "calendar days" : row.computedUnit ?? "";
+  const unitSuffix = resultUnit ? ` ${resultUnit}` : "";
   const instanceNote = definition.operator === "SUM_BY" ? "" : row.instances.map((item) => item.instanceId).join(", ");
   return {
-    label: `${definition.label}${instanceNote ? ` (${instanceNote})` : ""}: ${value}${resultUnit}. Inputs: ${parts.join("; ")}.`,
+    label: `${definition.label}${instanceNote ? ` (${instanceNote})` : ""}: ${value}${unitSuffix}. Inputs: ${parts.join("; ")}.`,
     factIds: [...factIds].sort(),
+    unit: resultUnit,
+    inputs,
   };
 }
 
@@ -871,11 +882,21 @@ function projectStudy(input: {
   }
   const publishedCalculations = new Set<string>();
   const publishedLabels = new Set<string>();
+  const calculationDetail = new Map<string, { unit?: string; inputs?: { role: string; value: string; factId?: string }[] }>();
   for (const row of input.ledger.rows) {
     const published = publishedCalculation(pack, row, input.verifiedFacts, known, input.verifiedRelationships);
     if (!published || publishedLabels.has(published.label)) continue;
     publishedLabels.add(published.label);
     publishedCalculations.add(row.definitionId);
+    const inputs = published.inputs
+      .filter((item) => item.value.trim() !== "")
+      .map((item) => ({ role: item.role, value: item.value, ...(item.factId !== "" ? { factId: item.factId } : {}) }));
+    if (published.unit !== "" || inputs.length > 0) {
+      calculationDetail.set(row.definitionId, {
+        ...(published.unit !== "" ? { unit: published.unit } : {}),
+        ...(inputs.length > 0 ? { inputs } : {}),
+      });
+    }
     spine.push({
       id: row.rowId,
       label: published.label,
@@ -1147,7 +1168,10 @@ function projectStudy(input: {
           : null;
   const checklist = checklistFrom(input.ledger, known, packDigestValue, planDigestValue);
   const chains = projectChains(pack, input.verifiedRelationships);
-  const calculations = publishedCalculationResults(input.ledger);
+  const calculations = publishedCalculationResults(input.ledger).map((row) => {
+    const detail = calculationDetail.get(row.id);
+    return detail ? { ...row, ...detail } : row;
+  });
   return {
     schema: "hive.canonical-study/1",
     documents,

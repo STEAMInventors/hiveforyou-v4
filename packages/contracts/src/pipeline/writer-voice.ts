@@ -357,12 +357,22 @@ function containsPhrase(text: string, phrase: string): boolean {
   return new RegExp(`${leading}${escaped}${trailing}`, "i").test(forMatch(text));
 }
 
-/** Avoid-list, exclamation, and core tic hits on one sentence. Opening repeats are counted separately. */
-export function sentenceStyleFlags(text: string, avoidWords: readonly string[]): string[] {
+/** An em dash anywhere, or an en dash with a space on each side. */
+export function sentenceHasReportDash(text: string): boolean {
+  return text.includes("\u2014") || /\s\u2013\s/.test(text);
+}
+
+/** Avoid-list, exclamation, and core tic hits on one sentence. Customer reports also flag dashes. */
+export function sentenceStyleFlags(
+  text: string,
+  avoidWords: readonly string[],
+  audience?: "customer" | "professional",
+): string[] {
   const reasons: string[] = [];
   if (text.includes("!")) reasons.push("exclamation");
   if (avoidWords.some((word) => containsPhrase(text, word))) reasons.push("avoid");
   if (CORE_AI_TICS.some((tic) => containsPhrase(text, tic))) reasons.push("tic");
+  if (audience === "customer" && sentenceHasReportDash(text)) reasons.push("dash");
   return reasons;
 }
 
@@ -382,12 +392,13 @@ export type FlaggedVoiceSentence = VoiceSentence & {
 export function flagStyleSentences(
   sections: readonly VoiceGradeSection[],
   avoidWords: readonly string[],
+  audience?: "customer" | "professional",
 ): FlaggedVoiceSentence[] {
   const counts = new Map<string, number>();
   const out: FlaggedVoiceSentence[] = [];
   for (const section of sections) {
     section.sentences.forEach((sentence, index) => {
-      const reasons = sentence.kind === "framing" ? [] : sentenceStyleFlags(sentence.text, avoidWords);
+      const reasons = sentence.kind === "framing" ? [] : sentenceStyleFlags(sentence.text, avoidWords, audience);
       const key = openingKey(sentence.text);
       if (key) {
         const seen = (counts.get(key) ?? 0) + 1;
@@ -427,6 +438,7 @@ export function applyVoiceRewrites<T extends VoiceGradeSection>(
     readonly targetGrade: number | null;
     readonly avoidWords: readonly string[];
     readonly styleFlagged: ReadonlySet<string>;
+    readonly audience?: "customer" | "professional";
   },
 ): { sections: T[]; rewritten: number; kept: number; voiceRewritten: number } {
   const byKey = new Map(rewrites.map((row) => [`${row.sectionHeading}\n${row.index}`, row]));
@@ -447,7 +459,7 @@ export function applyVoiceRewrites<T extends VoiceGradeSection>(
         const basis = sentence.basis ?? [];
         const basisOk = candidate.basis == null || (candidate.basis.length === basis.length && candidate.basis.every((id, at) => id === basis[at]));
         const gradeOk = input.targetGrade == null || acceptReadingGradeRewrite(sentence.factIds, candidate, input.targetGrade);
-        const styleOk = sentenceStyleFlags(candidate.text, input.avoidWords).length === 0;
+        const styleOk = sentenceStyleFlags(candidate.text, input.avoidWords, input.audience).length === 0;
         const opening = openingKey(candidate.text);
         const openingOk = opening == null || (openings.get(opening) ?? 0) < 2;
         if (factsOk && basisOk && gradeOk && styleOk && openingOk) {
