@@ -89,12 +89,53 @@ function nestedText(value: unknown, pathParts: readonly string[]): string {
   return text(current);
 }
 
-function packIdentity(revision: Record<string, unknown>, packVersion?: string | null): { id: string; version: string } {
+/** Pack a study was built with. Edition notes win; otherwise the study's packRef. */
+export type StudyRebuildPackRef = {
+  readonly id: string;
+  readonly version: string | number;
+};
+
+function versionText(value: unknown): string {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return text(value);
+}
+
+function questionNote(questionOrder: unknown, prefix: string): string {
+  if (!Array.isArray(questionOrder)) return "";
+  for (const item of questionOrder) {
+    if (typeof item !== "string" || !item.startsWith(prefix)) continue;
+    const value = item.slice(prefix.length).trim();
+    if (value) return value;
+  }
+  return "";
+}
+
+/**
+ * Pack identity for a rebuild check. A read-study stores the edition on the canonical
+ * study (`pack-id` / `pack-version` notes). `packRef.version` on that study is the
+ * legacy integer, so the notes are used when both are present.
+ */
+export function canonicalStudyPackRef(study: unknown): StudyRebuildPackRef | null {
+  if (!study || typeof study !== "object") return null;
+  const record = study as { packRef?: unknown; questionOrder?: unknown };
+  const notedId = questionNote(record.questionOrder, "pack-id:");
+  const notedVersion = questionNote(record.questionOrder, "pack-version:");
+  if (notedId && notedVersion) return { id: notedId, version: notedVersion };
+  const packRef = record.packRef;
+  if (!packRef || typeof packRef !== "object") return null;
+  const id = text((packRef as { id?: unknown }).id);
+  const version = versionText((packRef as { version?: unknown }).version);
+  if (!id || !version) return null;
+  return { id, version };
+}
+
+function packIdentity(revision: Record<string, unknown>, packRef?: StudyRebuildPackRef | null): { id: string; version: string } {
   const id =
+    text(packRef?.id) ||
     nestedText(revision.verification, ["counts", "domainPackId"]) ||
     nestedText(revision.investigation, ["packRef", "id"]);
   const version =
-    (packVersion ?? "").trim() ||
+    versionText(packRef?.version) ||
     nestedText(revision.verification, ["counts", "domainPackVersion"]) ||
     nestedText(revision.investigation, ["packRef", "version"]);
   return { id, version };
@@ -126,15 +167,15 @@ function newestPublishedVersion(packId: string): string | null {
 export function loadStudyRebuildAssessmentFrom(
   client: unknown,
   hiveId: string,
-  packVersion?: string | null,
+  packRef?: StudyRebuildPackRef | null,
 ): Promise<StudyRebuildAssessment | null> {
-  return loadStudyRebuildAssessment(client as StudyRebuildReadClient, hiveId, packVersion).catch(() => null);
+  return loadStudyRebuildAssessment(client as StudyRebuildReadClient, hiveId, packRef).catch(() => null);
 }
 
 export async function loadStudyRebuildAssessment(
   client: StudyRebuildReadClient,
   hiveId: string,
-  packVersion?: string | null,
+  packRef?: StudyRebuildPackRef | null,
 ): Promise<StudyRebuildAssessment> {
   const hive = client.schema("hive");
   const [revisionResult, documentResult, intentResult, runResult] = await Promise.all([
@@ -167,7 +208,7 @@ export async function loadStudyRebuildAssessment(
   });
   const latest = rows(runResult.data)[0];
   const latestFailed = text(latest?.status) === "FAILED" && text(latest?.id) !== "" && text(latest?.id) !== runId;
-  const pack = packIdentity(revision, packVersion);
+  const pack = packIdentity(revision, packRef);
   const newest = newestPublishedVersion(pack.id);
   const documentChangeCount =
     frozenDocuments != null ? studyDocumentChangeCount(frozenDocuments, liveDocuments) : 0;

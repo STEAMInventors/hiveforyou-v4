@@ -19,7 +19,12 @@ import { loadProgressEstimateSnapshotState } from "@/server/pipeline/progress-es
 import { loadPipelineThroughput } from "@/server/pipeline/pipeline-throughput";
 
 import { type DocumentPageRpcClient } from "@/server/source-documents/document-pages-persistence";
-import { loadStudyRebuildAssessment, type StudyRebuildReadClient } from "@/server/study-preparation/study-rebuild-reasons";
+import {
+  canonicalStudyPackRef,
+  loadStudyRebuildAssessment,
+  type StudyRebuildPackRef,
+  type StudyRebuildReadClient,
+} from "@/server/study-preparation/study-rebuild-reasons";
 
 /**
  * Owner operations for Analyze (authenticated client). The stages themselves run server-side in
@@ -204,6 +209,21 @@ function hasSchema(client: StudyPreparationRpcClient): client is StudyPreparatio
   return typeof (client as { schema?: unknown }).schema === "function";
 }
 
+/** Edition on the canonical study. A failed read leaves the revision's own pack fields. */
+async function loadCanonicalPackRef(
+  userClient: StudyPreparationRpcClient,
+  hiveId: string,
+  correlationId: string,
+): Promise<StudyRebuildPackRef | null> {
+  try {
+    const raw = await getStudyTabView(userClient, { hiveId, correlationId });
+    if (!raw || typeof raw !== "object") return null;
+    return canonicalStudyPackRef((raw as { canonicalStudy?: unknown }).canonicalStudy);
+  } catch {
+    return null;
+  }
+}
+
 /** No run is created when the accepted study already matches the stored hive state. */
 async function refuseCurrentStudy(
   userClient: StudyPreparationRpcClient,
@@ -211,9 +231,10 @@ async function refuseCurrentStudy(
   correlationId: string,
 ): Promise<void> {
   if (!hasSchema(userClient)) return;
+  const packRef = await loadCanonicalPackRef(userClient, hiveId, correlationId);
   let assessment;
   try {
-    assessment = await loadStudyRebuildAssessment(userClient, hiveId);
+    assessment = await loadStudyRebuildAssessment(userClient, hiveId, packRef);
   } catch {
     return;
   }
