@@ -1,5 +1,6 @@
 "use client";
 
+import { formatTableDates } from "@hiveforyou/contracts";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { useEvidenceViewer } from "@/components/study/EvidenceViewer";
 import { truncateChipLabel } from "@/components/study/truncate-chip-label";
@@ -18,8 +19,8 @@ const DocumentOutlineIcon = SourceRefIcon;
 
 export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
   const viewer = useEvidenceViewer();
-  const chipLabel = chip.shortLabel?.trim() || viewer.chipLabelFor(chip.sourceDocumentId);
-  const fullLabel = chip.shortLabel?.trim() || viewer.labelFor(chip.sourceDocumentId);
+  const chipLabel = formatTableDates(chip.shortLabel?.trim() || viewer.chipLabelFor(chip.sourceDocumentId));
+  const fullLabel = formatTableDates(chip.shortLabel?.trim() || viewer.labelFor(chip.sourceDocumentId));
   const display = truncateChipLabel(chipLabel);
   const fullTitle = title ?? `${fullLabel} · p.${chip.pageNumber}`;
   const body = (

@@ -520,7 +520,7 @@ function writeCallsMetric(base: StageMetric, calls: readonly WriteCallRecord[]):
 /**
  * One writer call (retry only on unusable JSON) for a `canonical-study-1` revision, then the
  * code-built `hive.study-view/1` is saved with its citation index, per-call metrics and drop counts.
- * A pack write uses `hive-write/5` with the compiled voice. A write without a pack stays on `hive-write/1`.
+ * A pack write uses `hive-write/6` with the compiled voice. A write without a pack stays on `hive-write/1`.
  * The model call is an async planner job. Its id is kept on the run so a later claim can resume it.
  */
 const WRITE_JOB_FINGERPRINT_PREFIX = "write-job:";
@@ -572,7 +572,7 @@ async function processStudyViewReportRun(
       stage: "WRITE",
     });
     const usePack = pack != null && !pack.briefOnly;
-    const writePrompt = usePack && catalog.writeV5 ? catalog.writeV5 : catalog.write;
+    const writePrompt = usePack && catalog.writeV6 ? catalog.writeV6 : catalog.write;
     const baseMetric: StageMetric = {
       stage: "WRITING",
       attempt: claimed.attemptCount,

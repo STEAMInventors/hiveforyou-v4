@@ -3,7 +3,6 @@
 import type { DocumentRequestItem, StudyViewDocumentRequestList } from "@hiveforyou/contracts";
 import {
   DOCUMENT_REQUEST_LIST_LEGACY_HINT,
-  askNowDocumentRequestCount,
   draftRequestPlainText,
   type HolderLabelContext,
   capitalHolder,
@@ -87,26 +86,19 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
   const [selected, setSelected] = useState<Set<string>>(() => new Set(defaultSelectedIds(customer, askNow)));
   const [copied, setCopied] = useState(false);
 
-  const askNowCount = useMemo(
-    () =>
-      askNowDocumentRequestCount({
-        items: parts.items,
-        observations: [],
-        courtRecordCount: component.courtRecordCount ?? 0,
-        legacyLines: parts.legacyLines,
-        ...(component.intakePrompts ? { intakePrompts: component.intakePrompts } : {}),
-      }),
-    [component.courtRecordCount, component.intakePrompts, parts.items, parts.legacyLines],
-  );
   const customerAsk = useMemo(() => (customer ? sortCustomerAsk(askNow.filter((item) => customerMode(item) === "ask")) : []), [askNow, customer]);
+  const professionalAsk = useMemo(
+    () => (customer ? [] : sortCustomerAsk(askNow.filter((item) => customerMode(item) !== "never"))),
+    [askNow, customer],
+  );
   const customerHave = useMemo(
     () => (customer ? askNow.filter((item) => customerMode(item) === "ifYouHaveIt") : []),
     [askNow, customer],
   );
   const summary = useMemo(() => {
-    if (!customer) return headerLine(askNowCount, askLater.length);
+    if (!customer) return headerLine(professionalAsk.length, askLater.length);
     return customerAsk.length > 0 ? `${Math.min(CUSTOMER_ASK_CAP, customerAsk.length)} to ask for first` : "";
-  }, [askLater.length, askNowCount, customer, customerAsk.length]);
+  }, [askLater.length, customer, customerAsk.length, professionalAsk.length]);
 
   const toggle = useCallback((id: string) => {
     setSelected((prev) => {
@@ -135,13 +127,13 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
   const holderGroups = useMemo(() => {
     if (customer) return [];
     const groups = new Map<string, number>();
-    for (const item of askNow) {
+    for (const item of professionalAsk) {
       const holder = capitalHolder(item.holder);
       if (holder === "") continue;
       groups.set(holder, (groups.get(holder) ?? 0) + 1);
     }
     return [...groups.keys()];
-  }, [askNow, customer]);
+  }, [professionalAsk, customer]);
 
   return (
     <div className="flex flex-col gap-5" data-testid="document-request-list" data-fallback={component.fallback ? "true" : "false"}>
@@ -199,10 +191,9 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
             </section>
           ) : null}
         </>
-      ) : askNow.length > 0 ? (
-        <RequestGroup
-          title="Ask now"
-          items={askNow}
+      ) : professionalAsk.length > 0 ? (
+        <ProfessionalAskList
+          items={professionalAsk}
           listId={`${listId}-now`}
           interactive={interactive}
           selected={selected}
@@ -239,7 +230,7 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
           </ul>
         </details>
       ) : null}
-      {interactive && (customer ? customerAsk.length > 0 : askNow.length > 0) ? (
+      {interactive && (customer ? customerAsk.length > 0 : professionalAsk.length > 0) ? (
         <div className="flex flex-wrap items-center gap-3">
           {customer || holderGroups.length === 0 ? (
             <button
@@ -271,6 +262,7 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
 }
 
 const CUSTOMER_ASK_CAP = 5;
+const PROFESSIONAL_ASK_CAP = 10;
 
 function customerMode(item: DocumentRequestItem): "ask" | "ifYouHaveIt" | "never" {
   const mode = item.customerRequest?.mode;
@@ -296,8 +288,46 @@ function sortCustomerAsk(items: readonly DocumentRequestItem[]): DocumentRequest
 }
 
 function defaultSelectedIds(customer: boolean, items: readonly DocumentRequestItem[]): string[] {
-  if (!customer) return items.map((item) => item.id);
+  if (!customer) return sortCustomerAsk(items.filter((item) => customerMode(item) !== "never")).map((item) => item.id);
   return sortCustomerAsk(items.filter((item) => customerMode(item) === "ask")).slice(0, CUSTOMER_ASK_CAP).map((item) => item.id);
+}
+
+function ProfessionalAskList({
+  items,
+  listId,
+  interactive,
+  selected,
+  onToggle,
+}: {
+  items: readonly DocumentRequestItem[];
+  listId: string;
+  interactive: boolean;
+  selected: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+}) {
+  const first = items.slice(0, PROFESSIONAL_ASK_CAP);
+  const rest = items.slice(PROFESSIONAL_ASK_CAP);
+  return (
+    <>
+      <RequestGroup title="Ask now" items={first} listId={listId} interactive={interactive} selected={selected} onToggle={onToggle} />
+      {rest.length > 0 ? (
+        <details className="text-body text-ink" data-testid="more-records">
+          <summary className="cursor-pointer text-small font-medium text-ink">More records ({rest.length})</summary>
+          <div className="mt-2">
+            <RequestGroup
+              title="More records"
+              items={rest}
+              listId={`${listId}-more`}
+              interactive={interactive}
+              selected={selected}
+              onToggle={onToggle}
+              hideHeading
+            />
+          </div>
+        </details>
+      ) : null}
+    </>
+  );
 }
 
 function CustomerAskList({

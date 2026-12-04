@@ -359,6 +359,7 @@ describe("domain-word lint (D-053)", () => {
   it("keeps hive-write/5 and the judgment check free of domain words", () => {
     for (const file of [
       "prompts/hive-write/HiveForYou-Write-v5.md",
+      "prompts/hive-write/HiveForYou-Write-v6.md",
       "prompts/hive-judgment-check/HiveForYou-JudgmentCheck-v1.md",
       "prompts/hive-judgment-check/HiveForYou-JudgmentCheck-v2.md",
     ]) {

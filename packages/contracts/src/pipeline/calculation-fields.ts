@@ -92,13 +92,97 @@ function instanceLabel(raw: string | undefined): string {
   return collapse(raw ?? "").slice(0, 80);
 }
 
-function parseTaggedValue(valueType: CalculationFieldValueType, written: string, quote: string): string | null {
+const MONTH_NAME =
+  "January|February|March|April|May|June|July|August|September|October|November|December|Sept|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
+const MONTH_NUMBER: Record<string, number> = {
+  january: 1,
+  jan: 1,
+  february: 2,
+  feb: 2,
+  march: 3,
+  mar: 3,
+  april: 4,
+  apr: 4,
+  may: 5,
+  june: 6,
+  jun: 6,
+  july: 7,
+  jul: 7,
+  august: 8,
+  aug: 8,
+  september: 9,
+  sept: 9,
+  sep: 9,
+  october: 10,
+  oct: 10,
+  november: 11,
+  nov: 11,
+  december: 12,
+  dec: 12,
+};
+
+function isoDate(year: number, month: number, day: number): string | null {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
+  const fullYear = year < 100 ? 2000 + year : year;
+  if (fullYear < 1000 || fullYear > 9999) return null;
+  const iso = `${String(fullYear).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return calendarDayIndex(iso) === null ? null : iso;
+}
+
+function monthNumber(name: string): number | null {
+  return MONTH_NUMBER[name.toLowerCase().replace(/\.$/, "")] ?? null;
+}
+
+/** Dates the written value and the quote share, each normalized to one ISO day. */
+function datesIn(text: string, monthPrecision: boolean): string[] {
+  type Hit = { start: number; end: number; iso: string };
+  const hits: Hit[] = [];
+  const add = (pattern: RegExp, toIso: (match: RegExpExecArray) => string | null) => {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const iso = toIso(match);
+      if (iso) hits.push({ start: match.index, end: match.index + match[0].length, iso });
+      if (match[0].length === 0) pattern.lastIndex += 1;
+    }
+  };
+  add(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (match) => isoDate(Number(match[1]), Number(match[2]), Number(match[3])));
+  add(/\b(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/g, (match) => isoDate(Number(match[3]), Number(match[1]), Number(match[2])));
+  add(/\b(\d{1,2})-(\d{1,2})-(\d{4})\b/g, (match) => isoDate(Number(match[3]), Number(match[1]), Number(match[2])));
+  add(new RegExp(String.raw`\b(${MONTH_NAME})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "gi"), (match) => {
+    const month = monthNumber(match[1] ?? "");
+    return month === null ? null : isoDate(Number(match[3]), month, Number(match[2]));
+  });
+  add(new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(${MONTH_NAME})\.?,?\s+(\d{4})\b`, "gi"), (match) => {
+    const month = monthNumber(match[2] ?? "");
+    return month === null ? null : isoDate(Number(match[3]), month, Number(match[1]));
+  });
+  if (monthPrecision) {
+    add(new RegExp(String.raw`\b(${MONTH_NAME})\.?\s+(\d{4})\b`, "gi"), (match) => {
+      const month = monthNumber(match[1] ?? "");
+      return month === null ? null : isoDate(Number(match[2]), month, 1);
+    });
+  }
+  hits.sort((left, right) => left.start - right.start || right.end - left.end);
+  const kept: string[] = [];
+  let end = -1;
+  for (const hit of hits) {
+    if (hit.start < end) continue;
+    kept.push(hit.iso);
+    end = hit.end;
+  }
+  return kept;
+}
+
+function parseTaggedValue(valueType: CalculationFieldValueType, written: string, quote: string, label: string): string | null {
   const quotes = collapse(quote);
   if (quotes === "") return null;
   if (valueType === "DATE") {
-    const iso = written.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? null;
-    if (!iso || calendarDayIndex(iso) === null || !quotes.includes(iso)) return null;
-    return iso;
+    const writtenText = collapse(written);
+    if (writtenText === "") return null;
+    const monthPrecision = /\bmonth precision\b/i.test(label);
+    const quoteDates = new Set(datesIn(quotes, monthPrecision));
+    return datesIn(writtenText, monthPrecision).find((iso) => quoteDates.has(iso)) ?? null;
   }
   if (valueType === "NUMBER") {
     const match = written.replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
@@ -150,7 +234,7 @@ export function reviewCalculationTags(input: {
     const field = byTag.get(tag);
     const source = facts.get(id);
     if (!field || !source) continue;
-    const value = parseTaggedValue(field.valueType, source.written, source.quote);
+    const value = parseTaggedValue(field.valueType, source.written, source.quote, field.label);
     if (value === null) continue;
     seen.add(id);
     const dot = tag.indexOf(".");

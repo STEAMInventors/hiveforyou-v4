@@ -80,6 +80,7 @@ export * from "./pipeline/document-request-list-contracts";
 export * from "./pipeline/document-gap-reconcile";
 export * from "./pipeline/check-verdict-display";
 export * from "./pipeline/fact-display-value";
+export * from "./pipeline/reader-facing-text";
 export * from "./pipeline/study-view-contracts";
 export * from "./pipeline/judgment-guard";
 export * from "./pipeline/judgment-evidence";

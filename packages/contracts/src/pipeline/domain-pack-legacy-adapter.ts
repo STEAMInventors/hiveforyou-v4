@@ -339,12 +339,16 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
   const generalNotes: Pack["generalNotes"] = [];
   const basisLabels: NonNullable<Pack["basisLabels"]> = [];
   const judgmentRules: NonNullable<Pack["judgmentRules"]> = [];
+  const definitionLabels: { id: string; label: string }[] = [];
   let customerReport: PackReportTemplate | null = null;
   let professionalReport: PackReportTemplate | null = null;
   const askThePerson: Pack["askThePerson"] = [];
   const headings = reportHeadings(definitions);
 
   for (const definition of definitions) {
+    const definitionId = text(definition.id).trim();
+    const definitionLabel = text(definition.label).trim();
+    if (definitionId !== "" && definitionLabel !== "") definitionLabels.push({ id: definitionId, label: definitionLabel });
     switch (definition.kind) {
       case "guideline": {
         const line = text(definition.text).trim();
@@ -554,5 +558,6 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
     sources: [],
     basisLabels,
     judgmentRules,
+    definitionLabels,
   };
 }

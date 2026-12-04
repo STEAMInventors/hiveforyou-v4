@@ -87,6 +87,10 @@ PIPELINE_PROMPT_IDS_V4: dict[str, str] = {
 PIPELINE_PROMPT_IDS_V5: dict[str, str] = {
     "write": "hive-write/5",
 }
+# Professional memo write. Accepted on write only. Versions 5, 4, 3 and 2 stay accepted.
+PIPELINE_PROMPT_IDS_V6: dict[str, str] = {
+    "write": "hive-write/6",
+}
 JUDGMENT_CHECK_PROMPT_ID = "hive-judgment-check/1"
 JUDGMENT_CHECK_PROMPT_IDS = frozenset({JUDGMENT_CHECK_PROMPT_ID, "hive-judgment-check/2"})
 # Read-Study split. Accepted on canonicalize only. hive-canonicalize/3 stays until V6-4.
@@ -165,6 +169,8 @@ def _prompt_id_allowed(task: str, prompt_id: str) -> bool:
     if PIPELINE_PROMPT_IDS_V3.get(task) == prompt_id:
         return True
     if PIPELINE_PROMPT_IDS_V4.get(task) == prompt_id:
+        return True
+    if PIPELINE_PROMPT_IDS_V6.get(task) == prompt_id:
         return True
     return PIPELINE_PROMPT_IDS_V5.get(task) == prompt_id
 

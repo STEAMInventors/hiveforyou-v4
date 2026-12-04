@@ -496,7 +496,7 @@ export function StudyReport({
               ) : null}
               {isReport && !customer && model.packMeta ? (
                 <p className="m-0 text-small text-ink-3" data-testid="pack-reviewed-with">
-                  Reviewed with: {model.packMeta.packTitle} (v{model.packMeta.packVersion})
+                  Reviewed with: {model.packMeta.packTitle} (v{model.packMeta.packEdition ?? model.packMeta.packVersion})
                 </p>
               ) : null}
               {meta || revisionActions ? (

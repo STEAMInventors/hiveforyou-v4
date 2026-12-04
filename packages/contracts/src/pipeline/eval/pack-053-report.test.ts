@@ -172,7 +172,7 @@ describe("pack 0.5.3", () => {
     expect(rows[0]?.label).toBe(hidden.check);
     expect(rows[0]?.statement).toBe("Not in the file.");
     expect(rows[1]?.authority).toBe(shown.authority);
-    expect(rows[1]?.values.map((value) => value.valueAsWritten)).toEqual(["Reading", "Nov 12, 2024"]);
+    expect(rows[1]?.values.map((value) => value.valueAsWritten)).toEqual(["READING_CONCERN_CODE", "Nov 12, 2024"]);
     const group = rows.find((row) => row.kind === "not-applicable-group");
     expect(group?.label).toBe("1 check does not apply to this case");
     expect(group?.statement).toContain(skipped.check);

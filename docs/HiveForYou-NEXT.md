@@ -1,8 +1,22 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-04): V7-3a study calculations.** Read-study tags the fields an executable pack calculation reads. Code runs those calculations and stores the results on the canonical study. The writer, the judgment guard, and the checker use the stored results. A professional report section with a computed block shows them. No live model. No migration. The planner allowlist in `infra/oracle` includes the new read-study prompt ids, so an Oracle rebuild is required.
+> **Active ticket (2026-12-04): V7-3 professional judgment.** The professional report leads with ranked issues and assessments. Internal ids and ISO dates stay out of the reader-facing text. Pack writes use `hive-write/6`. Pack `iep-us-federal` 0.6.0 is published. No live model. No migration. The planner allowlist in `infra/oracle` includes `hive-write/6`, so an Oracle rebuild is required.
 
-## Active ticket — V7-3a study calculations
+## Active ticket — V7-3 professional judgment
+
+**Objective:** A professional report reads as a memo: the bottom line, the issues in rank order, and an assessment where the section asks for one. The reader never sees an internal id or an ISO date. The edition on "Reviewed with" is the canonical study's pack version. The professional record list hides records marked never, shows ten, and puts the rest under "More records". Writer prompt v6 is what pack writes use. Pack 0.6.0 carries the section text.
+
+**What landed:** Reader-facing text replaces an internal id with the pack definition label, or drops it. Dates in tables, chips, and narrative render as a short month, day, and year. The row's stored date stays ISO. "Reviewed with" and the acceptance line use the `pack-version:` note, and fall back to the legacy version when that note is absent. Abbreviation matching still uses fact quotes, written values, and writer sentences only. The professional document list sorts like the customer list, hides `never`, shows ten cards, and keeps the rule text and authority on each card. "Our read:" and "Assessment:" show the colon. A calculation date tag accepts the same day in ISO, US numeric, or written month form when both the written value and the quote contain it. A month and year alone is accepted only when the field label says month precision. `hive-write/6` is an accepted write prompt; versions 5 through 2 stay accepted. The study engine marker is `study-engine:read-study/7`, and the study digest uses the v6 file. Pack `iep-us-federal` 0.6.0 is published the same way as 0.5.9. The customer prefer-phrase is "reading help in a special education room". The professional report opens with Bottom line, Issues ranked, Goal analysis, Alignment: evaluation to IEP, Evaluation recommendations vs the IEP, Meeting agenda, and the coverage section.
+
+**Maya on 0.6.0:** A baseline date written `10/18/2024` normalizes to `2024-10-18`. C8 is 8 and C9 is 8. C4 is present. The gap-trend label is "keeps". A goal-analysis judgment that cites that basis is not dropped for a missing basis.
+
+**Oracle:** `infra/oracle/v4_planner.py` accepts `hive-write/6` on write and still rejects it on canonicalize. An Oracle rebuild is required.
+
+**Migration:** none.
+
+**Verification (2026-12-04):** No live model. No migration. `npm run typecheck` passed. `npm run lint` — 0 errors, 39 warnings. `npx vitest run --pool=forks` in `packages/contracts` — 126 files passed, 1 failed; 1020 passed, 1 failed. The failure was the checklist value still expected the old spine-label fallback. That expectation was updated and the file passed. `py -m pytest infra/oracle/test_v4_planner.py -q` — 167 passed, 1 warning. `$env:NODE_OPTIONS='--max-old-space-size=8192'; npm test -w apps/web` — 226 files passed, 1 skipped, 7 failed; 1391 tests passed, 3 skipped, 7 failed. Six were 5000 ms timeouts inside the full suite, and the landing page hook timed out at 30000 ms. Re-run together, `read-study`, `pack-guided-rebuild`, `investigation-rebuild`, `investigation-window-runner`, and `StudyView` passed (69 tests). `page.test.tsx` and `wording-to-review.test.ts` passed alone (5 tests). The remaining assertion failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. The professional record list, the visible colon, and the 0.6.0 edition line were checked in jsdom. A signed-in hive report was not opened; that needs a completed study.
+
+## Parked — V7-3a study calculations
 
 **Objective:** After the case and reader calls, code tags facts that calculations need, runs the pack's executable calculations, and stores the rows on the canonical study. The writer receives them. The judgment guard and the checker read the stored values. A professional template section that includes a computed block renders those rows.
 

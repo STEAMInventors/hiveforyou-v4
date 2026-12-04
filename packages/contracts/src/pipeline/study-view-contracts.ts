@@ -4,7 +4,7 @@
  * `buildStudyView` never throws on content.
  */
 
-import type { CanonicalStudy, SpineElement, SpineSource } from "./canonical-study-contracts";
+import { notedPackEdition, type CanonicalStudy, type SpineElement, type SpineSource } from "./canonical-study-contracts";
 import type { Pack, PackAudience } from "./pack-contracts";
 import {
   buildAbbreviationRows,
@@ -26,6 +26,7 @@ import { primarySubjectFirstName } from "./primary-subject";
 import { customerDocumentRequestGaps, documentRequestCardLines, findPackRowForModelGap, otherUsefulPackRecords, reconcilePackDocumentGaps } from "./document-gap-reconcile";
 import { spineCheckAnnotation } from "./spine-check-display";
 import { displayValueForWrittenText } from "./fact-display-value";
+import { readerFacingText } from "./reader-facing-text";
 import {
   buildDocumentRequestListData,
   DOCUMENT_REQUEST_LIST_COMPONENT,
@@ -595,6 +596,163 @@ export function packNameSources(pack: Pack): string[] {
   return sources;
 }
 
+function labelsFor(pack: Pack | undefined): Map<string, string> {
+  const labels = new Map<string, string>();
+  for (const row of pack?.definitionLabels ?? []) {
+    if (row.id !== "" && row.label !== "") labels.set(row.id, row.label);
+  }
+  return labels;
+}
+
+function presentText(value: string | null | undefined, labels: ReadonlyMap<string, string>): string | null | undefined {
+  return typeof value === "string" ? readerFacingText(value, labels) : value;
+}
+
+function presentSentence(sentence: StudyViewSentence, labels: ReadonlyMap<string, string>): StudyViewSentence {
+  const text = readerFacingText(sentence.text, labels);
+  const basis = sentence.basis?.map((item) => {
+    const label = readerFacingText(item.label, labels);
+    return label === item.label ? item : { ...item, label };
+  });
+  if (text === sentence.text && (basis === undefined || basis.every((item, index) => item === sentence.basis?.[index]))) return sentence;
+  return { ...sentence, text, ...(basis ? { basis } : {}) };
+}
+
+function presentParagraphs(
+  paragraphs: StudyViewSection["paragraphs"],
+  labels: ReadonlyMap<string, string>,
+): StudyViewSection["paragraphs"] {
+  return paragraphs.map((paragraph) => ({
+    ...paragraph,
+    sentences: paragraph.sentences.map((sentence) => presentSentence(sentence, labels)),
+  }));
+}
+
+function presentRow(row: StudyViewRow, labels: ReadonlyMap<string, string>): StudyViewRow {
+  const label = presentText(row.label, labels);
+  const statement = presentText(row.statement, labels);
+  const kind = presentText(row.kind, labels);
+  const asWritten = presentText(row.asWritten, labels);
+  const typeInPlainWords = presentText(row.typeInPlainWords, labels);
+  const authority = presentText(row.authority, labels);
+  const missing = row.missing?.map((item) => readerFacingText(item, labels));
+  const issues = row.issues?.map((item) => readerFacingText(item, labels));
+  const values = row.values.map((value) => {
+    const valueAsWritten = readerFacingText(value.valueAsWritten, labels);
+    return valueAsWritten === value.valueAsWritten ? value : { ...value, valueAsWritten };
+  });
+  const missingSame = missing === undefined || missing.every((item, index) => item === row.missing?.[index]);
+  const issuesSame = issues === undefined || issues.every((item, index) => item === row.issues?.[index]);
+  if (
+    label === row.label &&
+    statement === row.statement &&
+    kind === row.kind &&
+    asWritten === row.asWritten &&
+    typeInPlainWords === row.typeInPlainWords &&
+    authority === row.authority &&
+    missingSame &&
+    issuesSame &&
+    values.every((value, index) => value === row.values[index])
+  ) {
+    return row;
+  }
+  return { ...row, label, statement, kind, asWritten, typeInPlainWords, authority, ...(missing ? { missing } : {}), ...(issues ? { issues } : {}), values };
+}
+
+function presentItem(item: DocumentRequestItem, labels: ReadonlyMap<string, string>): DocumentRequestItem {
+  const title = readerFacingText(item.title, labels);
+  const why = readerFacingText(item.why, labels);
+  const nameLine = typeof item.nameLine === "string" ? readerFacingText(item.nameLine, labels) : item.nameLine;
+  const when = typeof item.when === "string" ? readerFacingText(item.when, labels) : item.when;
+  const holder = readerFacingText(item.holder, labels);
+  const writtenWhy = item.customerRequest?.why;
+  const nextWhy = typeof writtenWhy === "string" ? readerFacingText(writtenWhy, labels) : writtenWhy;
+  const customerRequest = item.customerRequest && nextWhy !== writtenWhy ? { ...item.customerRequest, why: nextWhy } : item.customerRequest;
+  if (
+    title === item.title &&
+    why === item.why &&
+    nameLine === item.nameLine &&
+    when === item.when &&
+    holder === item.holder &&
+    customerRequest === item.customerRequest
+  ) {
+    return item;
+  }
+  return { ...item, title, why, holder, ...(nameLine !== undefined ? { nameLine } : {}), ...(when !== undefined ? { when } : {}), ...(customerRequest ? { customerRequest } : {}) };
+}
+
+function presentComponent(component: StudyViewComponent, labels: ReadonlyMap<string, string>): StudyViewComponent {
+  const intro = component.intro ? presentSentence(component.intro, labels) : undefined;
+  const items = component.items.map((item) => presentItem(item, labels));
+  const legacyLines = component.legacyLines?.map((line) => {
+    const text = readerFacingText(line.text, labels);
+    return text === line.text ? line : { ...line, text };
+  });
+  const intakePrompts = component.intakePrompts?.map((prompt) => {
+    const text = readerFacingText(prompt.text, labels);
+    return text === prompt.text ? prompt : { ...prompt, text };
+  });
+  const otherUsefulRecords = component.otherUsefulRecords?.map((record) => {
+    const label = readerFacingText(record.label, labels);
+    const plainLabel = readerFacingText(record.plainLabel, labels);
+    return label === record.label && plainLabel === record.plainLabel ? record : { ...record, label, plainLabel };
+  });
+  return {
+    ...component,
+    ...(intro ? { intro } : {}),
+    items,
+    ...(legacyLines ? { legacyLines } : {}),
+    ...(intakePrompts ? { intakePrompts } : {}),
+    ...(otherUsefulRecords ? { otherUsefulRecords } : {}),
+  };
+}
+
+function presentStudyView(view: StudyView, labels: ReadonlyMap<string, string>): StudyView {
+  return {
+    ...view,
+    sections: view.sections.map((section) => ({ ...section, heading: readerFacingText(section.heading, labels), paragraphs: presentParagraphs(section.paragraphs, labels) })),
+    blocks: view.blocks.map((block) => ({ ...block, rows: block.rows.map((row) => presentRow(row, labels)) })),
+    components: view.components.map((component) => presentComponent(component, labels)),
+    ...(typeof view.structuralNote === "string" ? { structuralNote: readerFacingText(view.structuralNote, labels) } : {}),
+    ...(typeof view.intent === "string" ? { intent: readerFacingText(view.intent, labels) } : {}),
+    ...(typeof view.writtenFor === "string" ? { writtenFor: readerFacingText(view.writtenFor, labels) } : {}),
+    ...(view.personaCoverageCard
+      ? {
+          personaCoverageCard: view.personaCoverageCard.map((row) => ({
+            ...row,
+            questionText: readerFacingText(row.questionText, labels),
+            missing: readerFacingText(row.missing, labels),
+            values: row.values.map((value) => {
+              const valueAsWritten = readerFacingText(value.valueAsWritten, labels);
+              return valueAsWritten === value.valueAsWritten ? value : { ...value, valueAsWritten };
+            }),
+          })),
+        }
+      : {}),
+    ...(view.packSections
+      ? {
+          packSections: view.packSections.map((section) => ({
+            ...section,
+            heading: readerFacingText(section.heading, labels),
+            paragraphs: presentParagraphs(section.paragraphs, labels),
+            blocks: section.blocks.map((block) =>
+              block.name === "gaps" ? block : { ...block, rows: block.rows.map((row) => presentRow(row, labels)) },
+            ),
+            ...(section.documentRequestList ? { documentRequestList: presentComponent(section.documentRequestList, labels) } : {}),
+          })),
+        }
+      : {}),
+    ...(view.documentRequestObservations
+      ? {
+          documentRequestObservations: view.documentRequestObservations.map((row) => ({
+            ...row,
+            text: readerFacingText(row.text, labels),
+          })),
+        }
+      : {}),
+  };
+}
+
 /**
  * Merges verified canonical study data with the write model's narrative. Drops uncited sentences,
  * builds every block from canonical ids, and ignores unknown block names from the parse step.
@@ -724,7 +882,8 @@ export function buildStudyView(
   const intent = context.intent?.trim() ?? "";
   const observations =
     requestData.observations.length > 0 ? requestData.observations : undefined;
-  const packMeta = context.pack ? packStudyViewMeta(context.pack) : undefined;
+  const edition = notedPackEdition(canonicalStudy.questionOrder);
+  const packMeta = context.pack ? { ...packStudyViewMeta(context.pack), ...(edition ? { packEdition: edition } : {}) } : undefined;
   const personaCoverageCard = context.pack
     ? buildPersonaCoverageCard(studyForBlocks, context.pack, factMap)
     : undefined;
@@ -761,8 +920,8 @@ export function buildStudyView(
     }
   }
 
-  return {
-    view: {
+  const view = presentStudyView(
+    {
       schema: STUDY_VIEW_SCHEMA,
       sections,
       blocks,
@@ -776,6 +935,11 @@ export function buildStudyView(
       ...(writtenFor ? { writtenFor } : {}),
       ...(packSections && packSections.length > 0 ? { packSections } : {}),
     },
+    labelsFor(context.pack),
+  );
+
+  return {
+    view,
     drops: {
       sentencesDropped,
       unknownBlockNamesIgnored,
