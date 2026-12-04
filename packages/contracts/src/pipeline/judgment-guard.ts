@@ -181,6 +181,18 @@ function matchingLabel(rule: JudgmentRule, value: number): JudgmentRuleLabel | n
   return matches.length === 1 ? matches[0]! : null;
 }
 
+/** The rule's difference and the one label whose band contains it. */
+export function judgmentRuleOutcome(
+  rule: JudgmentRule,
+  values: ReadonlyMap<string, string>,
+): { value: number; label: string } | null {
+  const value = difference(rule, values);
+  if (value == null) return null;
+  const label = matchingLabel(rule, value);
+  if (!label) return null;
+  return { value, label: label.name };
+}
+
 const NEGATION_TOKENS = new Set([
   "not",
   "no",

@@ -7,6 +7,7 @@ import {
   dropInvalidFraming,
   dropInvalidGeneral,
   flagStyleSentences,
+  replaceRemainingReportDashes,
   validateReaderVoice,
   voiceSubjectName,
 } from "./writer-voice";
@@ -277,5 +278,25 @@ describe("general advice", () => {
     expect(validateReaderVoice({ ...voice, guidance: ["Ask for 15 copies."] }).map((issue) => issue.code)).toContain("voice_guidance");
     expect(validateReaderVoice({ ...voice, guidance: ["Bring 2 or 3 questions."] })).toEqual([]);
     expect(validateReaderVoice({ ...voice, guidance: [] })).toEqual([]);
+  });
+
+  it("turns a leftover dash pair into commas and a single dash into a comma", () => {
+    const replaced = replaceRemainingReportDashes([
+      {
+        paragraphs: [
+          {
+            sentences: [
+              { text: "Several papers \u2014 like a notice \u2014 are missing" },
+              { text: "No program is named \u2014 ask for it" },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(replaced.sections[0]?.paragraphs[0]?.sentences.map((sentence) => sentence.text)).toEqual([
+      "Several papers, like a notice, are missing",
+      "No program is named, ask for it",
+    ]);
+    expect(replaced.replaced).toBe(3);
   });
 });

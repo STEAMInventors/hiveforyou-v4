@@ -362,6 +362,31 @@ export function sentenceHasReportDash(text: string): boolean {
   return text.includes("\u2014") || /\s\u2013\s/.test(text);
 }
 
+/**
+ * Customer fallback after the style rewrite. A dash pair around an aside becomes
+ * commas. A single dash before a clause becomes a comma and a space.
+ */
+export function replaceRemainingReportDashes<T extends { paragraphs: readonly { sentences: readonly { text: string }[] }[] }>(
+  sections: readonly T[],
+): { sections: T[]; replaced: number } {
+  let replaced = 0;
+  const swap = (pattern: RegExp, text: string) => text.replace(pattern, () => {
+    replaced += 1;
+    return ", ";
+  });
+  const next = sections.map((section) => ({
+    ...section,
+    paragraphs: section.paragraphs.map((paragraph) => ({
+      ...paragraph,
+      sentences: paragraph.sentences.map((sentence) => {
+        const text = swap(/\u2014/g, swap(/ \u2014 | \u2013 /g, sentence.text));
+        return text === sentence.text ? sentence : { ...sentence, text };
+      }),
+    })),
+  }));
+  return { sections: next as T[], replaced };
+}
+
 /** Avoid-list, exclamation, and core tic hits on one sentence. Customer reports also flag dashes. */
 export function sentenceStyleFlags(
   text: string,

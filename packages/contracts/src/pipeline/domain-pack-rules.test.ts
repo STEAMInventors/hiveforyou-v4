@@ -803,7 +803,7 @@ describe("deterministic domain rules", () => {
     expect(row(evaluation, "calculation:sum", "a")).toMatchObject({ outcome: "COMPUTED", computedValue: "15", computedUnit: "count" });
     expect(row(evaluation, "calculation:sum", "c")).toMatchObject({ outcome: "COMPUTED", computedValue: "9" });
     expect(row(evaluation, "calculation:due", "m")).toMatchObject({ outcome: "COMPUTED", computedValue: "2024-02-29", computedUnit: "date" });
-    expect(row(evaluation, "calculation:gap", "m")).toMatchObject({ outcome: "COMPUTED", computedValue: "-41" });
+    expect(row(evaluation, "calculation:gap", "m")).toMatchObject({ outcome: "COMPUTED", computedValue: "41" });
     const minute = fact("right-minute", "entity:measure", "m", "right", "3", "QUANTITY");
     minute.value = { valueType: "QUANTITY", value: "3", unit: "minute" };
     const mismatch = run(pack, evidence([
@@ -835,6 +835,122 @@ describe("deterministic domain rules", () => {
         : definition),
     });
     expect(row(run(yearPack, leap), "calculation:due", "leap")).toMatchObject({ computedValue: "2025-02-28" });
+  });
+
+  it("reads a written row label and a date's season, and does not join a case singleton", () => {
+    const source: DomainPackSource = {
+      ...recordSource(),
+      definitions: [
+        {
+          id: "entity:measure", kind: "entity", label: "Measure",
+          fields: [
+            { id: "from", valueType: "NUMBER" },
+            { id: "when", valueType: "DATE" },
+          ],
+        },
+        {
+          id: "entity:label", kind: "entity", label: "Label",
+          fields: [{ id: "row", valueType: "TEXT" }],
+        },
+        {
+          id: "referenceTable:norms", kind: "referenceTable", label: "Norms",
+          columns: ["Grade", "50th fall", "50th winter", "25th fall"],
+          rows: [["3", "83", "97", "59"], ["1", "-", "29", "-"]],
+        },
+        {
+          id: "calculation:gap", kind: "calculation", label: "Gap", operator: "REFERENCE_GAP",
+          inputFields: ["from", "row", "when"], state: "EXECUTABLE",
+          legacyInputs: "column = 50th for the season",
+          bindings: [
+            { role: "value", entityId: "entity:measure", fieldId: "from" },
+            { role: "row", entityId: "entity:label", fieldId: "row", caseSingleton: true },
+            { role: "column", entityId: "entity:measure", fieldId: "when" },
+            { role: "table", referenceTableId: "referenceTable:norms" },
+          ],
+        },
+      ],
+    };
+    const pack = compile(source);
+    const measured = [
+      fact("from", "entity:measure", "m", "from", "42", "NUMBER"),
+      fact("when", "entity:measure", "m", "when", "2024-10-18", "DATE"),
+    ];
+    const labeled = (text: string, instanceId = "only") => fact("row-" + instanceId, "entity:label", instanceId, "row", text, "TEXT");
+    expect(row(run(pack, evidence([...measured, labeled("Grade 3")])), "calculation:gap", "m")).toMatchObject({
+      outcome: "COMPUTED",
+      computedValue: "41",
+    });
+    expect(row(run(pack, evidence([...measured, labeled("3rd grade")])), "calculation:gap", "m").computedValue).toBe("41");
+    expect(row(run(pack, evidence([...measured, labeled("3")])), "calculation:gap", "m").computedValue).toBe("41");
+    const winter = [measured[0], fact("when", "entity:measure", "m", "when", "2025-01-15", "DATE"), labeled("3")];
+    expect(row(run(pack, evidence(winter)), "calculation:gap", "m").computedValue).toBe("55");
+    const july = [measured[0], fact("when", "entity:measure", "m", "when", "2024-07-15", "DATE"), labeled("3")];
+    expect(row(run(pack, evidence(july)), "calculation:gap", "m").reasonCodes).toContain("REFERENCE_UNAVAILABLE");
+    const blankCell = [...measured, labeled("1")];
+    expect(row(run(pack, evidence(blankCell)), "calculation:gap", "m").reasonCodes).toContain("REFERENCE_UNAVAILABLE");
+    expect(row(run(pack, evidence(measured)), "calculation:gap", "m").outcome).not.toBe("COMPUTED");
+    const many = run(pack, evidence([...measured, labeled("3"), labeled("3", "other")]));
+    expect(row(many, "calculation:gap", "m").reasonCodes).toContain("CROSS_ENTITY");
+    const ambiguous = compile({
+      ...source,
+      definitions: source.definitions.map((definition) => definition.id === "calculation:gap" && definition.kind === "calculation"
+        ? { ...definition, legacyInputs: "column = the season" }
+        : definition),
+    });
+    expect(row(run(ambiguous, evidence([...measured, labeled("3")])), "calculation:gap", "m").reasonCodes).toContain("REFERENCE_UNAVAILABLE");
+  });
+
+  it("moves a numeric row forward by each month-day after the first date and on or before the second", () => {
+    const source: DomainPackSource = {
+      ...recordSource(),
+      definitions: [
+        {
+          id: "entity:measure", kind: "entity", label: "Measure",
+          fields: [
+            { id: "from", valueType: "NUMBER" },
+            { id: "since", valueType: "DATE" },
+            { id: "when", valueType: "DATE" },
+          ],
+        },
+        {
+          id: "entity:label", kind: "entity", label: "Label",
+          fields: [{ id: "row", valueType: "TEXT" }],
+        },
+        {
+          id: "referenceTable:norms", kind: "referenceTable", label: "Norms",
+          columns: ["Row", "50th fall", "50th spring"],
+          rows: [["2", "50", "100"], ["3", "83", "112"], ["6", "132", "146"]],
+        },
+        {
+          id: "calculation:gap", kind: "calculation", label: "Gap", operator: "REFERENCE_GAP",
+          inputFields: ["from", "row", "since", "when"], state: "EXECUTABLE",
+          legacyInputs: "column = 50th for the season",
+          schoolYearStart: "08-01",
+          bindings: [
+            { role: "value", entityId: "entity:measure", fieldId: "from" },
+            { role: "row", entityId: "entity:label", fieldId: "row", caseSingleton: true },
+            { role: "from", entityId: "entity:measure", fieldId: "since" },
+            { role: "column", entityId: "entity:measure", fieldId: "when" },
+            { role: "table", referenceTableId: "referenceTable:norms" },
+          ],
+        },
+      ],
+    };
+    const pack = compile(source);
+    const measured = (since: string, when: string, rowText = "2") => evidence([
+      fact("from", "entity:measure", "m", "from", "42", "NUMBER"),
+      fact("since", "entity:measure", "m", "since", since, "DATE"),
+      fact("when", "entity:measure", "m", "when", when, "DATE"),
+      fact("row", "entity:label", "only", "row", rowText, "TEXT"),
+    ]);
+    expect(row(run(pack, measured("2024-10-18", "2025-11-11")), "calculation:gap", "m").computedValue).toBe("41");
+    expect(row(run(pack, measured("2024-10-18", "2025-04-15")), "calculation:gap", "m").computedValue).toBe("58");
+    expect(row(run(pack, measured("2025-04-15", "2025-10-15")), "calculation:gap", "m").computedValue).toBe("41");
+    expect(row(run(pack, measured("2024-10-18", "2025-08-01")), "calculation:gap", "m").computedValue).toBe("41");
+    expect(row(run(pack, measured("2024-08-01", "2024-10-18")), "calculation:gap", "m").computedValue).toBe("8");
+    const missing = row(run(pack, measured("2024-10-18", "2025-11-11", "6")), "calculation:gap", "m");
+    expect(missing.computedValue).toBeUndefined();
+    expect(missing.reasonCodes).toContain("REFERENCE_UNAVAILABLE");
   });
 
   it("keeps domain vocabulary out of the evaluator", () => {

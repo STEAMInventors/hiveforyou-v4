@@ -68,6 +68,11 @@ export type PackFieldCalculationBinding = {
   role: string;
   entityId: string;
   fieldId: string;
+  /**
+   * Read the only instance of this entity. It is not joined through a relationship.
+   * Zero instances leaves the calculation empty. More than one is not joined.
+   */
+  caseSingleton?: boolean;
 };
 
 /** A pack constant, such as an interval of one year. It is not a case fact. */
@@ -93,6 +98,17 @@ export function calculationFieldBindings(
   return (bindings ?? []).filter((binding): binding is PackFieldCalculationBinding => "entityId" in binding && "fieldId" in binding);
 }
 
+/** Entities joined by a relationship. A case-singleton entity is read on its own. */
+export function calculationJoinedEntities(bindings: readonly PackCalculationBinding[] | undefined): string[] {
+  const fields = calculationFieldBindings(bindings);
+  const singleton = new Set(
+    [...new Set(fields.map((binding) => binding.entityId))].filter((entityId) =>
+      fields.filter((binding) => binding.entityId === entityId).every((binding) => binding.caseSingleton === true),
+    ),
+  );
+  return [...new Set(fields.map((binding) => binding.entityId).filter((entityId) => !singleton.has(entityId)))].sort();
+}
+
 export const PACK_CALCULATION_OPERATORS = [
   "DAYS_BETWEEN", "DIFFERENCE", "RATE_PER_WEEK", "SUM_BY", "ADD_INTERVAL", "REFERENCE_GAP",
 ] as const;
@@ -109,6 +125,7 @@ export const CALCULATION_OPERATOR_CONTRACT: Record<PackCalculationOperator, {
   RATE_PER_WEEK: { fields: ["from", "to", "start", "end"], literals: [], tables: [] },
   SUM_BY: { fields: ["value", "group"], literals: [], tables: [] },
   ADD_INTERVAL: { fields: ["date"], literals: ["interval"], tables: [] },
+  /** Also binds `from` when the calculation sets schoolYearStart. */
   REFERENCE_GAP: { fields: ["value", "row", "column"], literals: [], tables: ["table"] },
 };
 
@@ -199,7 +216,20 @@ export type PackDefinition =
   | (DefinitionBase & { kind: "relationship"; fromEntityId: string; toEntityId: string; evidenceRequired: boolean })
   | (DefinitionBase & { kind: "document"; aliases: string[]; appliesWhen: PackPredicate; settlesCheckIds: string[]; timingDescription?: string; applicabilityDescription?: string; plainLabel?: string; holder?: string; holderType?: "ASKER_OR_CLIENT" | "COUNSEL" | "THIRD_PARTY" | "COURT_RECORD"; customerRequest?: CustomerRequest })
   | (DefinitionBase & { kind: "check"; criterion: PackPredicate; question?: string; evidenceDescription?: string; audiences?: ("customer" | "professional")[] })
-  | (DefinitionBase & { kind: "calculation"; operator: PackCalculationOperator; inputFields: string[]; bindings?: PackCalculationBinding[]; state: "EXECUTABLE" | "DECLARATION_ONLY"; legacyInputs?: string; scope?: string })
+  | (DefinitionBase & {
+      kind: "calculation";
+      operator: PackCalculationOperator;
+      inputFields: string[];
+      bindings?: PackCalculationBinding[];
+      state: "EXECUTABLE" | "DECLARATION_ONLY";
+      legacyInputs?: string;
+      scope?: string;
+      /**
+       * Month-day, MM-DD. A numeric row key moves forward by each time this day
+       * falls strictly after the `from` date and on or before the column date.
+       */
+      schoolYearStart?: string;
+    })
   | (DefinitionBase & { kind: "chain"; links: string[] })
   | (DefinitionBase & { kind: "question"; audience: "customer" | "professional" | "all"; text: string; appliesWhen: PackPredicate; conditionDescription?: string; rationale?: string })
   | (DefinitionBase & { kind: "workflow"; steps: { id: string; action: PackWorkflowAction; requiresReview: boolean }[] })
