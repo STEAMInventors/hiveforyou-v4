@@ -13,6 +13,7 @@ import {
   type PackReportTemplate,
   type WriteOutput,
   V5_CLIENT_TASK_TIMEOUT_MS,
+  buildOpenIssues,
   buildQuestionRows,
   buildStudyView,
   describeJudgmentDrop,
@@ -36,6 +37,10 @@ import {
   primarySubjectFirstName,
   readingGrade,
   parseWriteOutput,
+  presentRequestSignals,
+  reorderIssueSections,
+  requestableSettledCheckIds,
+  retainParagraphIssueIds,
   sectionTemplateText,
   storedCalculationValue,
   stripCustomerCheckAuthority,
@@ -127,6 +132,10 @@ export type WriteVoiceCounts = {
   readonly emptySections: readonly string[];
   readonly dashesReplaced: number;
   readonly unitDropped: number;
+  /** Signal ids found in the request. Empty when none apply. */
+  readonly signals: readonly string[];
+  /** Sections whose tagged paragraphs were moved into menu order. */
+  readonly issuesReordered: number;
 };
 
 export type WriteStudyResult =
@@ -158,8 +167,13 @@ export function buildWritePayload(
 ) {
   const packAudience: PackAudience = reportRole === "CUSTOMER" ? "customer" : "professional";
   const written = pack && !pack.briefOnly ? packWriteInput(pack, packAudience, canonicalStudy) : null;
+  const issues = pack && !pack.briefOnly ? buildOpenIssues(canonicalStudy, pack) : [];
+  const signals = pack && !pack.briefOnly ? presentRequestSignals(intent, canonicalStudy.checklist ?? [], pack.signals ?? []) : [];
   const report = written
-    ? withQuestionMenu(omitBlockOnlySections(omitUnmatchedAbbreviationSections(written.report, pack!, facts)), pack!, canonicalStudy, facts, packAudience)
+    ? withIssueMenu(
+        withQuestionMenu(omitBlockOnlySections(omitUnmatchedAbbreviationSections(written.report, pack!, facts)), pack!, canonicalStudy, facts, packAudience),
+        issues,
+      )
     : null;
   return {
     canonicalStudy,
@@ -178,6 +192,7 @@ export function buildWritePayload(
           packInstructions: PACK_WRITE_INSTRUCTION,
           ...written,
           report,
+          signals,
         }
       : {}),
   };
@@ -327,7 +342,7 @@ async function callWithRetry(
         },
         ...(timeoutMs === "default" ? {} : { timeoutMs }),
       });
-      const parsed = parseWriteOutput(completion.contentJson);
+      const parsed = parseWriteOutput(completion.contentJson, issueMenusByHeading(input.payload));
       calls.push({
         attempt,
         outcome: parsed.ok ? "ok" : "unparseable",
@@ -475,6 +490,7 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
       ? general.sections.map((section) => ({
           ...section,
           paragraphs: section.paragraphs.map((paragraph) => ({
+            ...paragraph,
             sentences: paragraph.sentences.map((sentence) => ({
               ...sentence,
               text: stripCustomerCheckAuthority(sentence.text),
@@ -496,7 +512,11 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
     calls,
     clock: input.clock,
   });
-  const writeOutput = { ...packOrdered, sections: verified.sections };
+  const menus = pack && !pack.briefOnly ? issueMenusFor(reportSections, input.canonicalStudy, pack) : [];
+  const ranked = pack && !pack.briefOnly
+    ? reorderIssueSections(retainParagraphIssueIds(verified.sections, issueMenuIdsByIndex(verified.sections, menus)), menus)
+    : { sections: verified.sections, reordered: 0 };
+  const writeOutput = { ...packOrdered, sections: ranked.sections };
   const beforeRewrite = judgmentTextKeys(writeOutput.sections);
   const targetGrade = (packAudience === "customer" ? pack?.customerReport : pack?.professionalReport)?.readingGrade;
   const graded = await enforceReadingGrade({
@@ -560,6 +580,8 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
       emptySections: emptyNarrativeSectionIds(reportSections, dashed.sections, subjectFirstName),
       dashesReplaced: dashed.replaced,
       unitDropped: units.dropped,
+      signals: signalIdsFrom(payload),
+      issuesReordered: ranked.reordered,
     },
   };
 }
@@ -570,6 +592,56 @@ const JUDGMENT_CHECK_INSTRUCTION =
 
 const DASH_REWRITE_INSTRUCTION = "Replace the dash with a comma, a full stop or 'like', and keep the meaning.";
 const RECORD_REWRITE_INSTRUCTION = "Say the paper is not in the record provided, not that it was never done, and keep the view.";
+
+function withIssueMenu<T extends PackReportTemplate>(
+  report: T | null,
+  issues: ReturnType<typeof buildOpenIssues>,
+): T | null {
+  if (!report) return null;
+  return {
+    ...report,
+    sections: report.sections.map((section) =>
+      /issue menu/i.test(sectionTemplateText(section)) ? { ...section, issueMenu: issues } : section,
+    ),
+  };
+}
+
+function issueMenusByHeading(payload: Record<string, unknown>): Map<string, ReadonlySet<string>> {
+  const report = payload.report;
+  const sections = report && typeof report === "object" ? (report as { sections?: unknown }).sections : undefined;
+  const map = new Map<string, Set<string>>();
+  if (!Array.isArray(sections)) return map;
+  for (const section of sections) {
+    if (!section || typeof section !== "object") continue;
+    const heading = (section as { heading?: unknown }).heading;
+    const menu = (section as { issueMenu?: unknown }).issueMenu;
+    if (typeof heading !== "string" || !Array.isArray(menu)) continue;
+    const ids = new Set<string>();
+    for (const item of menu) {
+      if (item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string") ids.add((item as { id: string }).id);
+    }
+    map.set(heading, ids);
+  }
+  return map;
+}
+
+function signalIdsFrom(payload: Record<string, unknown>): string[] {
+  if (!Array.isArray(payload.signals)) return [];
+  return payload.signals.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const id = (item as { id?: unknown }).id;
+    return typeof id === "string" && id !== "" ? [id] : [];
+  });
+}
+
+function issueMenusFor(
+  sections: readonly { readonly builtFromRaw: string; readonly narrative: string | null }[],
+  study: CanonicalStudy,
+  pack: Pack,
+) {
+  const issues = buildOpenIssues(study, pack);
+  return sections.map((section) => (/issue menu/i.test(sectionTemplateText(section)) ? issues : null));
+}
 
 function withQuestionMenu(
   report: PackReportTemplate | null,
@@ -622,14 +694,28 @@ function unitConstraints(study: CanonicalStudy, pack: Pack | null): UnitConstrai
   return constraints;
 }
 
+function issueMenuIdsByIndex(
+  sections: readonly { readonly heading: string }[],
+  menus: readonly (readonly { readonly id: string }[] | null)[],
+): Map<string, ReadonlySet<string>> {
+  const map = new Map<string, Set<string>>();
+  sections.forEach((section, index) => {
+    const menu = menus[index];
+    if (!menu) return;
+    map.set(section.heading, new Set(menu.map((item) => item.id)));
+  });
+  return map;
+}
+
 function judgmentGuardInput(
   study: CanonicalStudy,
   pack: Pack | null,
   facts: readonly WriteFactRecord[],
   audience: PackAudience,
-  reportSections: readonly { readonly judgmentBasis?: readonly string[] }[],
+  reportSections: readonly { readonly judgmentBasis?: readonly string[]; readonly builtFromRaw: string; readonly narrative: string | null }[],
 ): JudgmentGuardInput {
   const voice = pack && !pack.briefOnly ? pack.personas.find((persona) => persona.audience === audience)?.voice : undefined;
+  const issues = pack && !pack.briefOnly ? buildOpenIssues(study, pack) : [];
   return {
     audience,
     judgmentBasis: reportSections.map((section) => section.judgmentBasis ?? null),
@@ -638,6 +724,8 @@ function judgmentGuardInput(
     checks: (study.checklist ?? []).map((item) => ({ id: item.checkId, verdict: item.verdict })),
     chains: (study.chains ?? []).map((item) => ({ id: item.chainId, rows: item.rows.length, missing: chainIsMissing(item) })),
     recordPhrases: voice?.recordPhrases ?? [],
+    documentSettledCheckIds: requestableSettledCheckIds(study),
+    issueMenus: reportSections.map((section) => (/issue menu/i.test(sectionTemplateText(section)) ? issues : null)),
     basisKinds: (pack?.basisLabels ?? []).map((row) => ({ id: row.id, kind: row.kind })),
     rules: (pack?.judgmentRules ?? []).map((rule) => ({
       id: rule.id,
@@ -725,6 +813,9 @@ function judgmentCheckRows(located: ReturnType<typeof locatedJudgments>, guard: 
   const questions = new Map((pack?.checks ?? []).map((check) => [check.id, check.question]));
   const checklist = study.checklist ?? guard.checks.map((row) => ({ checkId: row.id, verdict: row.verdict, factIds: [] as string[], note: "" }));
   const studyDate = checkerStudyDate(study, pack);
+  const issues = pack && !pack.briefOnly ? buildOpenIssues(study, pack) : [];
+  const ranking = pack?.rankings?.[0];
+  const rankRule = pack?.generalNotes.find((note) => note.id === ranking?.note)?.text ?? "";
   return located.map((item, index) => ({
     index,
     text: item.sentence.text,
@@ -754,6 +845,8 @@ function judgmentCheckRows(located: ReturnType<typeof locatedJudgments>, guard: 
       chainRows: (study.chains ?? []).map((row) => ({ chainId: row.chainId, rows: row.rows })),
       notes: (pack?.generalNotes ?? []).map((row) => ({ id: row.id, text: row.text })),
       facts: guard.facts,
+      issues,
+      rankRule,
     }),
   }));
 }
@@ -824,7 +917,7 @@ function withoutJudgments(sections: readonly WriteSection[], drop: ReadonlySet<s
     ...section,
     paragraphs: section.paragraphs.flatMap((paragraph, paragraphIndex) => {
       const sentences = paragraph.sentences.filter((sentence, sentenceIndex) => !drop.has(`${sectionIndex}\n${paragraphIndex}\n${sentenceIndex}`));
-      return sentences.length > 0 ? [{ sentences }] : [];
+      return sentences.length > 0 ? [{ ...paragraph, sentences }] : [];
     }),
   }));
 }

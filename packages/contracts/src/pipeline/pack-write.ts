@@ -67,7 +67,7 @@ function reportSections(pack: Pack, audience: PackAudience): PackReportSection[]
 }
 
 /** Domain packs store the template in `narrative`. Markdown packs store it in `builtFromRaw`. */
-export function sectionTemplateText(section: PackReportSection): string {
+export function sectionTemplateText(section: { readonly builtFromRaw: string; readonly narrative: string | null }): string {
   const raw = section.builtFromRaw.trim();
   return raw !== "" ? raw : (section.narrative ?? "");
 }

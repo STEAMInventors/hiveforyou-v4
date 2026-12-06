@@ -339,6 +339,8 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
   const generalNotes: Pack["generalNotes"] = [];
   const basisLabels: NonNullable<Pack["basisLabels"]> = [];
   const judgmentRules: NonNullable<Pack["judgmentRules"]> = [];
+  const signals: NonNullable<Pack["signals"]> = [];
+  const rankings: NonNullable<Pack["rankings"]> = [];
   const definitionLabels: { id: string; label: string }[] = [];
   let customerReport: PackReportTemplate | null = null;
   let professionalReport: PackReportTemplate | null = null;
@@ -505,6 +507,31 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
         });
         basisLabels.push({ id: definition.id, kind: "note", label: text(definition.label), description: text(definition.text) });
         break;
+      case "signal":
+        signals.push({
+          id: definition.id,
+          label: text(definition.label),
+          words: definition.words.map((word) => text(word)).filter((word) => word !== ""),
+          ...(definition.when
+            ? { when: { check: text(definition.when.check), verdictNot: definition.when.verdictNot.map((item) => text(item)) } }
+            : {}),
+        });
+        break;
+      case "ranking":
+        rankings.push({
+          id: definition.id,
+          label: text(definition.label),
+          note: text(definition.note),
+          openVerdicts: definition.openVerdicts.map((item) => text(item)),
+          defaultRank: definition.defaultRank,
+          groups: definition.groups.map((group) => ({
+            id: text(group.id),
+            label: text(group.label),
+            rank: group.rank,
+            checks: group.checks.map((check) => text(check)),
+          })),
+        });
+        break;
       case "judgmentRule":
         judgmentRules.push({
           id: definition.id,
@@ -563,5 +590,7 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
     basisLabels,
     judgmentRules,
     definitionLabels,
+    ...(signals.length > 0 ? { signals } : {}),
+    ...(rankings.length > 0 ? { rankings } : {}),
   };
 }

@@ -261,6 +261,7 @@ describe("pack 0.6.0", () => {
         chains: [],
         basisKinds: basis.map((id) => ({ id, kind: id.slice(0, id.indexOf(":")) as JudgmentBasisKind })),
         rules: [],
+        documentSettledCheckIds: [],
       },
     );
     expect(guarded.dropped).toEqual([]);

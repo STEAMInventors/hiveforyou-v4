@@ -95,7 +95,12 @@ export type JudgmentRule = {
   readonly labels: readonly JudgmentRuleLabel[];
 };
 
-export type JudgmentBasisKind = "calculation" | "check" | "chain" | "note" | "referenceTable";
+export type JudgmentBasisKind = "calculation" | "check" | "chain" | "note" | "referenceTable" | "rankGroup";
+
+export type JudgmentIssueRef = {
+  readonly id: string;
+  readonly checks: readonly { readonly id: string }[];
+};
 
 export type JudgmentGuardInput = {
   readonly audience: "customer" | "professional";
@@ -107,6 +112,10 @@ export type JudgmentGuardInput = {
   readonly chains: readonly { readonly id: string; readonly rows: number; readonly missing?: boolean }[];
   /** Phrases that name the record. Absent or empty skips the record rule. */
   readonly recordPhrases?: readonly string[];
+  /** Checks a requestable-document gap would settle. */
+  readonly documentSettledCheckIds: readonly string[];
+  /** Parallel to sections. A menu lets `rankGroup:*` cite any id in it. */
+  readonly issueMenus?: readonly (readonly JudgmentIssueRef[] | null | undefined)[];
   readonly basisKinds: readonly { readonly id: string; readonly kind: JudgmentBasisKind }[];
   readonly rules: readonly JudgmentRule[];
 };
@@ -205,6 +214,17 @@ const NEGATION_TOKENS = new Set([
   "can't",
   "cannot",
 ]);
+
+const ABSENCE_WORDS = new Set(["missing", "absent", "without", "lacks", "lacking", "none"]);
+
+/** The sentence states that something is not there. */
+export function judgmentStatesAbsence(text: string): boolean {
+  const words = straight(text).match(/[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)?/g) ?? [];
+  return words.some((word) => {
+    const plain = straight(word).toLowerCase();
+    return NEGATION_TOKENS.has(plain) || plain.endsWith("n't") || ABSENCE_WORDS.has(plain);
+  });
+}
 
 function negationToken(token: string): boolean {
   const word = straight(token).toLowerCase();
@@ -307,7 +327,6 @@ type Prepared = {
   calculations: Map<string, string>;
   checks: Map<string, string>;
   chains: Map<string, number>;
-  chainMissing: Set<string>;
   kinds: Map<string, JudgmentBasisKind>;
   recordPhrases: string[];
 };
@@ -319,19 +338,25 @@ function prepare(input: JudgmentGuardInput): Prepared {
     calculations: new Map(input.calculations.filter((row) => row.value.trim() !== "").map((row) => [row.id, row.value])),
     checks: new Map(input.checks.filter((row) => row.verdict.trim() !== "").map((row) => [row.id, row.verdict])),
     chains: new Map(input.chains.map((row) => [row.id, row.rows])),
-    chainMissing: new Set(input.chains.filter((row) => row.missing).map((row) => row.id)),
     kinds: new Map(input.basisKinds.map((row) => [row.id, row.kind])),
     recordPhrases: [...(input.recordPhrases ?? [])].map((phrase) => phrase.trim()).filter((phrase) => phrase !== ""),
   };
 }
 
-function basisPresent(id: string, prepared: Prepared): boolean {
+function basisPresent(id: string, prepared: Prepared, menuIds: ReadonlySet<string>): boolean {
+  if (id.startsWith("rankGroup:")) return menuIds.has(id);
   const kind = prepared.kinds.get(id) ?? (id.startsWith("note:") ? "note" : id.startsWith("referenceTable:") ? "referenceTable" : id.startsWith("calculation:") ? "calculation" : id.startsWith("check:") ? "check" : id.startsWith("chain:") ? "chain" : null);
   if (kind === "note" || kind === "referenceTable") return true;
+  if (kind === "rankGroup") return menuIds.has(id);
   if (kind === "calculation") return prepared.calculations.has(id);
   if (kind === "check") return prepared.checks.has(id);
   if (kind === "chain") return (prepared.chains.get(id) ?? 0) > 0;
   return false;
+}
+
+function basisAllowed(id: string, allowed: readonly string[], menuIds: ReadonlySet<string>): boolean {
+  if (allowed.includes(id)) return true;
+  return allowed.includes("rankGroup:*") && menuIds.has(id);
 }
 
 function sectionHeading(section: object): string {
@@ -343,11 +368,13 @@ function structuralFailure(
   sentence: JudgmentSentence,
   allowed: readonly string[] | null | undefined,
   prepared: Prepared,
+  menu: readonly JudgmentIssueRef[] | null | undefined,
 ): JudgmentDropReason | null {
   const basis = sentence.basis ?? [];
-  if (!allowed || allowed.length === 0 || basis.length === 0 || basis.some((id) => !allowed.includes(id))) return "a";
+  const menuIds = new Set((menu ?? []).map((item) => item.id));
+  if (!allowed || allowed.length === 0 || basis.length === 0 || basis.some((id) => !basisAllowed(id, allowed, menuIds))) return "a";
   if (sentence.factIds.length === 0 || sentence.factIds.some((id) => !prepared.knownFacts.has(id))) return "b";
-  if (basis.some((id) => !basisPresent(id, prepared))) return "c";
+  if (basis.some((id) => !basisPresent(id, prepared, menuIds))) return "c";
   if (judgmentHasForbiddenPhrase(sentence.text)) return "d";
   return null;
 }
@@ -367,11 +394,12 @@ export function dropInvalidJudgments<T extends { readonly paragraphs: readonly {
   let kept = 0;
   const next = sections.map((section, sectionIndex) => {
     const allowed = input.judgmentBasis[sectionIndex];
+    const menu = input.issueMenus?.[sectionIndex];
     let sectionKept = 0;
     const paragraphs = section.paragraphs.flatMap((paragraph) => {
       const sentences = paragraph.sentences.filter((sentence) => {
         if (sentence.kind !== "judgment") return true;
-        const structural = structuralFailure(sentence, allowed, prepared);
+        const structural = structuralFailure(sentence, allowed, prepared, menu);
         const overCap = sectionKept >= caps.section || reportKept >= caps.report;
         const basis = sentence.basis ?? [];
         const reason: JudgmentDropReason | null =
@@ -395,15 +423,28 @@ export function dropInvalidJudgments<T extends { readonly paragraphs: readonly {
   return { sections: next, kept, dropped };
 }
 
-const OPEN_RECORD_VERDICTS = new Set(["NOT_SHOWN", "PARTLY_SHOWN"]);
+function checksNamedByBasis(id: string, input: JudgmentGuardInput): string[] {
+  if (id.startsWith("check:")) return [id];
+  if (!id.startsWith("rankGroup:")) return [];
+  for (const menu of input.issueMenus ?? []) {
+    const item = menu?.find((row) => row.id === id);
+    if (item) return item.checks.map((check) => check.id);
+  }
+  return [];
+}
 
-/** A judgment that rests on a missing or partial check, or a chain with a missing link. */
+/**
+ * A record phrase is required only when the judgment states an absence and rests on a check
+ * that a missing requestable document would settle. A rank group counts as its checks.
+ */
 export function judgmentNeedsRecordPhrase(sentence: JudgmentSentence, input: JudgmentGuardInput): boolean {
   const prepared = prepare(input);
   if (prepared.recordPhrases.length === 0 || sentence.kind !== "judgment") return false;
+  if (!judgmentStatesAbsence(sentence.text)) return false;
+  const settled = new Set(input.documentSettledCheckIds);
+  if (settled.size === 0) return false;
   for (const id of sentence.basis ?? []) {
-    if (id.startsWith("check:") && OPEN_RECORD_VERDICTS.has(prepared.checks.get(id) ?? "")) return true;
-    if (id.startsWith("chain:") && prepared.chainMissing.has(id)) return true;
+    if (checksNamedByBasis(id, input).some((checkId) => settled.has(checkId))) return true;
   }
   return false;
 }

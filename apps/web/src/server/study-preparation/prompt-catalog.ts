@@ -52,6 +52,7 @@ const WRITE_PROMPT_V3_FILE = "hive-write/HiveForYou-Write-v3.md";
 const WRITE_PROMPT_V4_FILE = "hive-write/HiveForYou-Write-v4.md";
 const WRITE_PROMPT_V5_FILE = "hive-write/HiveForYou-Write-v5.md";
 const WRITE_PROMPT_V6_FILE = "hive-write/HiveForYou-Write-v6.md";
+const WRITE_PROMPT_V7_FILE = "hive-write/HiveForYou-Write-v7.md";
 const JUDGMENT_CHECK_PROMPT_FILE = "hive-judgment-check/HiveForYou-JudgmentCheck-v2.md";
 
 export type PlannerPrompt = {
@@ -106,6 +107,7 @@ export type PromptCatalog = {
   readonly writeV4: WritePrompt;
   readonly writeV5: WritePrompt;
   readonly writeV6: WritePrompt;
+  readonly writeV7: WritePrompt;
   readonly judgmentCheck: JudgmentCheckPrompt;
   readonly studyTemplate: { readonly id: string; readonly version: string; readonly digest: string; readonly text: string };
   readonly outputSchema: { readonly digest: string; readonly text: string };
@@ -238,6 +240,8 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
   readPromptId(writeV5File, "hive-write/5");
   const writeV6File = normalize(readText(WRITE_PROMPT_V6_FILE));
   readPromptId(writeV6File, "hive-write/6");
+  const writeV7File = normalize(readText(WRITE_PROMPT_V7_FILE));
+  readPromptId(writeV7File, "hive-write/7");
   const judgmentCheckFile = normalize(readText(JUDGMENT_CHECK_PROMPT_FILE));
   readPromptId(judgmentCheckFile, "hive-judgment-check/2");
   return {
@@ -332,6 +336,12 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
       id: "hive-write/6",
       digest: sha256Digest(writeV6File),
       systemPrompt: `${extractSection(writeV6File, "System")}\n\n${extractSection(writeV6File, "Output", true)}`,
+    },
+    writeV7: {
+      task: "write",
+      id: "hive-write/7",
+      digest: sha256Digest(writeV7File),
+      systemPrompt: `${extractSection(writeV7File, "System")}\n\n${extractSection(writeV7File, "Output", true)}`,
     },
     judgmentCheck: {
       task: "judgment_check",

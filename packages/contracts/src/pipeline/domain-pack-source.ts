@@ -254,7 +254,15 @@ export type PackDefinition =
   | (DefinitionBase & { kind: "referenceTable"; columns: string[]; rows: string[][] })
   | (DefinitionBase & { kind: "persona"; audience: "customer" | "professional"; context: string; questionIds: string[]; objectives?: PackPersonaObjective[]; knows?: string; doesNotKnow?: string; decisions?: string; usefulWhen?: string; leaveOut?: string; successTest?: string; voice?: ReaderVoice })
   | (DefinitionBase & { kind: "note"; text: string; showWhen: string })
-  | (DefinitionBase & { kind: "guideline"; text: string; scope: "INVESTIGATION" | "REPORTING" | "GENERAL" });
+  | (DefinitionBase & { kind: "guideline"; text: string; scope: "INVESTIGATION" | "REPORTING" | "GENERAL" })
+  | (DefinitionBase & { kind: "signal"; words: string[]; when?: { check: string; verdictNot: string[] } })
+  | (DefinitionBase & {
+      kind: "ranking";
+      note: string;
+      openVerdicts: string[];
+      defaultRank: number;
+      groups: { id: string; label: string; rank: number; checks: string[] }[];
+    });
 
 /** How narrative paragraphs are laid out. Omitted means plain paragraphs. */
 export type ReportParagraphStyle = "plain" | "numbered" | "list";

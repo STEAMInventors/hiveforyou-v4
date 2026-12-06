@@ -41,6 +41,7 @@ function guard(overrides: Partial<JudgmentGuardInput> = {}): JudgmentGuardInput 
       { id: "referenceTable:oral-reading-fluency-norms", kind: "referenceTable" },
     ],
     rules: [RULE],
+    documentSettledCheckIds: [],
     ...overrides,
   };
 }
@@ -251,6 +252,7 @@ describe("judgment guard", () => {
         "the file",
         "in what was provided",
       ],
+      documentSettledCheckIds: ["check:S3"],
       rules: [],
     };
     const missing = "Without these records, the eligibility documentation is incomplete for the SLD category.";
@@ -264,6 +266,44 @@ describe("judgment guard", () => {
     expect(judgmentFailureAfterRewrite(sentence(missing), missing, guard(input))).toBe("i");
     expect(judgmentFailureAfterRewrite(sentence(named), named, guard(input))).toBeNull();
     expect(judgmentFailureAfterRewrite(sentence("The goal keeps the gap the same.", ["calculation:C8", "calculation:C9"]), "The goal keeps the gap the same.", guard())).toBeNull();
+  });
+
+  it("requires a record phrase only for an absence that a missing document would settle", () => {
+    const phrases = [
+      "not in the record provided",
+      "in the record provided",
+      "the record",
+      "in the file",
+      "the file",
+      "in what was provided",
+    ];
+    const confirm = "Confirm which plan the family is being asked to sign before doing anything else.";
+    const programming = "This is the strongest programming gap because the need is documented in two places and the plan does not address it.";
+    const parent = "The reading goal has clear numbers and a way to measure it, which is a strong start. But the testing also found that understanding what she reads is hard, and the plan doesn't have a goal for that yet.";
+    const without = "Without these records, the eligibility documentation is incomplete.";
+    const named = "The file does not show the exclusionary-factors review; if the district cannot produce it, this is the strongest procedural point.";
+    const sentence = (text: string, basis: string[]) => ({ text, factIds: ["F1"], kind: "judgment" as const, basis });
+    const settled = (basis: string[], extra: Partial<JudgmentGuardInput> = {}) =>
+      guard({
+        judgmentBasis: [basis],
+        checks: [],
+        chains: [],
+        recordPhrases: phrases,
+        documentSettledCheckIds: ["check:E4"],
+        rules: [],
+        ...extra,
+      });
+    expect(judgmentFailureAfterRewrite(sentence(confirm, ["check:T0"]), confirm, settled(["check:T0"]))).toBeNull();
+    expect(judgmentFailureAfterRewrite(sentence(programming, ["check:G1"]), programming, settled(["check:G1"], { documentSettledCheckIds: [] }))).toBeNull();
+    expect(judgmentFailureAfterRewrite(sentence(parent, ["check:G1"]), parent, settled(["check:G1"], { documentSettledCheckIds: [] }))).toBeNull();
+    expect(judgmentFailureAfterRewrite(sentence(without, ["check:E4"]), without, settled(["check:E4"]))).toBe("i");
+    expect(judgmentFailureAfterRewrite(sentence(named, ["check:E4"]), named, settled(["check:E4"]))).toBeNull();
+    const menu = [{ id: "rankGroup:eligibility-record", checks: [{ id: "check:E4" }] }];
+    expect(judgmentFailureAfterRewrite(
+      sentence(without, ["rankGroup:eligibility-record"]),
+      without,
+      settled(["rankGroup:*"], { issueMenus: [menu] }),
+    )).toBe("i");
   });
 
   it("cuts stored judgment text and the checker reason to 400 characters", () => {

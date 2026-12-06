@@ -37,6 +37,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_KINDS = new Set([
   "entity", "relationship", "document", "check", "calculation", "chain",
   "question", "workflow", "report", "term", "referenceTable", "persona", "note", "guideline", "judgmentRule",
+  "signal", "ranking",
 ]);
 const BLOCKS: ReadonlySet<string> = new Set(PACK_REPORT_BLOCKS);
 const DEFINITION_KEYS: Record<string, readonly string[]> = {
@@ -55,6 +56,8 @@ const DEFINITION_KEYS: Record<string, readonly string[]> = {
   note: ["text", "showWhen"],
   guideline: ["text", "scope"],
   judgmentRule: ["basis", "compute", "labels"],
+  signal: ["words", "when"],
+  ranking: ["note", "openVerdicts", "defaultRank", "groups"],
 };
 
 type ObjectMap = Record<string, unknown>;
@@ -555,6 +558,35 @@ function validateDefinition(raw: unknown, path: string, errors: PackCompileIssue
     case "judgmentRule":
       validateJudgmentRule(raw, path, errors);
       break;
+    case "signal":
+      if (!strArray(raw.words)) issue(errors, "signal_invalid", path, "Signal words must be nonblank text.");
+      if (raw.when !== undefined) {
+        if (!isObject(raw.when)) issue(errors, "signal_invalid", path + ".when", "Signal condition must be an object.");
+        else {
+          exactKeys(raw.when, ["check", "verdictNot"], path + ".when", errors);
+          if (!nonempty(raw.when.check) || !strArray(raw.when.verdictNot)) {
+            issue(errors, "signal_invalid", path + ".when", "Signal condition needs a check and excluded verdicts.");
+          }
+        }
+      }
+      break;
+    case "ranking":
+      if (!nonempty(raw.note) || !strArray(raw.openVerdicts) || typeof raw.defaultRank !== "number" || !Number.isFinite(raw.defaultRank) || !a(raw.groups)) {
+        issue(errors, "ranking_invalid", path, "A ranking needs a note, open verdicts, a default rank, and groups.");
+      } else {
+        raw.groups.forEach((group, index) => {
+          const at = path + ".groups[" + index + "]";
+          if (!isObject(group)) {
+            issue(errors, "ranking_invalid", at, "A ranking group must be an object.");
+            return;
+          }
+          exactKeys(group, ["id", "label", "rank", "checks"], at, errors);
+          if (!nonempty(group.id) || !ID.test(String(group.id)) || !nonempty(group.label) || typeof group.rank !== "number" || !Number.isFinite(group.rank) || !strArray(group.checks)) {
+            issue(errors, "ranking_invalid", at, "A ranking group needs an id, a label, a rank, and checks.");
+          }
+        });
+      }
+      break;
   }
   return true;
 }
@@ -687,6 +719,7 @@ function operandValueType(defs: Map<string, EffectiveDefinition>, operand: strin
 function validateReferences(defs: readonly EffectiveDefinition[], errors: PackCompileIssue[]): void {
   const byId = new Map(defs.map((d) => [d.id, d]));
   const objectives = new Map<string, string>();
+  const rankedChecks = new Set<string>();
   function refs(defId: string, node: PackPredicate): void {
     if (node.op === "FIELD_PRESENT") {
       const entity = byId.get(node.entityId);
@@ -808,10 +841,27 @@ function validateReferences(defs: readonly EffectiveDefinition[], errors: PackCo
         }
       }
     }
+    if (def.kind === "signal" && def.when && byId.get(def.when.check)?.kind !== "check") {
+      issue(errors, "check_target_missing", def.id, "Signal condition names an unknown check: " + def.when.check);
+    }
+    if (def.kind === "ranking") {
+      if (byId.get(def.note)?.kind !== "note") issue(errors, "note_target_missing", def.id, "Ranking names an unknown note: " + def.note);
+      const groupIds = new Set<string>();
+      for (const group of def.groups) {
+        if (groupIds.has(group.id)) issue(errors, "duplicate_definition", group.id, "Duplicate ranking group ID.");
+        groupIds.add(group.id);
+        for (const id of group.checks) {
+          if (byId.get(id)?.kind !== "check") issue(errors, "check_target_missing", def.id, "Ranking group names an unknown check: " + id);
+          if (rankedChecks.has(id)) issue(errors, "ranking_invalid", def.id, "A check is in two ranking groups: " + id);
+          rankedChecks.add(id);
+        }
+      }
+    }
     if (def.kind === "report") {
       const allowed = new Set(["calculation", "check", "chain", "note", "referenceTable"]);
       for (const section of def.sections) {
         for (const id of section.judgmentBasis ?? []) {
+          if (id === "rankGroup:*") continue;
           const kind = byId.get(id)?.kind;
           if (!kind || !allowed.has(kind)) {
             issue(errors, "judgment_basis_unknown", def.id, "Judgment basis is not an effective definition: " + id);

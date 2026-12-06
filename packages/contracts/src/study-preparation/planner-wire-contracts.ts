@@ -94,6 +94,11 @@ export const PIPELINE_PROMPT_IDS_V6 = {
   write: "hive-write/6",
 } as const;
 
+/** Computed ranking write. Accepted on `write` only. Versions 6 through 2 stay accepted. */
+export const PIPELINE_PROMPT_IDS_V7 = {
+  write: "hive-write/7",
+} as const;
+
 /** Read-Study split. Accepted on `canonicalize` only. `hive-canonicalize/3` stays accepted until V6-4. */
 export const READ_STUDY_CASE_PROMPT_ID = "hive-read-study-case/1";
 export const READ_STUDY_READER_PROMPT_ID = "hive-read-study-reader/1";
@@ -130,6 +135,8 @@ export function plannerCompletionAcceptsPrompt(task: PlannerCompletionTask, prom
   if (third === promptId) return true;
   const fourth = PIPELINE_PROMPT_IDS_V4[task as keyof typeof PIPELINE_PROMPT_IDS_V4];
   if (fourth === promptId) return true;
+  const seventh = PIPELINE_PROMPT_IDS_V7[task as keyof typeof PIPELINE_PROMPT_IDS_V7];
+  if (seventh === promptId) return true;
   const sixth = PIPELINE_PROMPT_IDS_V6[task as keyof typeof PIPELINE_PROMPT_IDS_V6];
   if (sixth === promptId) return true;
   const fifth = PIPELINE_PROMPT_IDS_V5[task as keyof typeof PIPELINE_PROMPT_IDS_V5];

@@ -173,6 +173,9 @@ describe("loadPromptCatalog", () => {
     const { writeV6 } = loadPromptCatalog();
     expect(writeV6).toMatchObject({ task: "write", id: "hive-write/6" });
     expect(writeV6.systemPrompt).toContain("Preferred phrases are wording, not facts.");
+    const { writeV7 } = loadPromptCatalog();
+    expect(writeV7).toMatchObject({ task: "write", id: "hive-write/7" });
+    expect(writeV7.systemPrompt).toContain("When a section has an `issueMenu`");
     expect(judgmentCheck).toMatchObject({ task: "judgment_check", id: "hive-judgment-check/2" });
     expect(judgmentCheck.systemPrompt).toContain("Treat it as true");
     expect(judgmentCheck.systemPrompt).toContain("SUPPORTED");
@@ -217,6 +220,7 @@ describe("buildPromptCatalog", () => {
       "hive-write/HiveForYou-Write-v4.md": [planner("hive-write/4"), "## Output", "Return write JSON."].join(eol),
       "hive-write/HiveForYou-Write-v5.md": [planner("hive-write/5"), "## Output", "Return write JSON."].join(eol),
       "hive-write/HiveForYou-Write-v6.md": [planner("hive-write/6"), "## Output", "Return write JSON."].join(eol),
+      "hive-write/HiveForYou-Write-v7.md": [planner("hive-write/7"), "## Output", "Return write JSON."].join(eol),
       "hive-judgment-check/HiveForYou-JudgmentCheck-v1.md": [planner("hive-judgment-check/1"), "## Output", "Return verdicts."].join(eol),
       "hive-judgment-check/HiveForYou-JudgmentCheck-v2.md": [planner("hive-judgment-check/2"), "## Output", "Return verdicts."].join(eol),
     };

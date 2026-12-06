@@ -520,6 +520,8 @@ describe("writeStudyView", () => {
       emptySections: [],
       dashesReplaced: 0,
       unitDropped: 0,
+      signals: [],
+      issuesReordered: 0,
     });
     expect(result.prompt.id).toBe("hive-write/3");
     expect(result.prompt.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
