@@ -181,6 +181,14 @@ export function storedCalculationValue(row: StudyCalculation): string {
   return (row.computedValue ?? row.value).trim();
 }
 
+/** A computed amount with its unit, when the unit is written. */
+export function formatMeasuredValue(value: string, unit: string | undefined): string {
+  const amount = value.trim();
+  const measure = unit?.trim() ?? "";
+  if (amount === "" || measure === "") return amount;
+  return `${amount} ${measure}`;
+}
+
 export type CanonicalStudyParse =
   | {
       ok: true;

@@ -21,6 +21,10 @@ import {
   emptyNarrativeSectionIds,
   enforcePackWriteOrder,
   judgmentBasisEvidence,
+  judgmentFailureAfterRewrite,
+  judgmentHasRecordPhrase,
+  judgmentNeedsRecordPhrase,
+  judgmentStudyDate,
   formatReadingGradeLog,
   type JudgmentDrop,
   type JudgmentGuardInput,
@@ -32,7 +36,6 @@ import {
   primarySubjectFirstName,
   readingGrade,
   parseWriteOutput,
-  rewrittenJudgmentFailure,
   sectionTemplateText,
   storedCalculationValue,
   stripCustomerCheckAuthority,
@@ -47,8 +50,11 @@ import {
   dropInvalidGeneral,
   filledReassurances,
   flagStyleSentences,
+  matchingWrongUnits,
   replaceRemainingReportDashes,
+  unitRewriteInstruction,
   voiceAvoidWords,
+  type UnitConstraint,
 } from "@hiveforyou/contracts/writer-voice";
 
 import { emitStructuredEvent } from "@/server/observability/logger";
@@ -120,6 +126,7 @@ export type WriteVoiceCounts = {
   readonly repeatedDropped: number;
   readonly emptySections: readonly string[];
   readonly dashesReplaced: number;
+  readonly unitDropped: number;
 };
 
 export type WriteStudyResult =
@@ -497,6 +504,8 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
     targetGrade: typeof targetGrade === "number" ? targetGrade : null,
     avoidWords: prepared.avoidWords,
     droppedFraming: framed.dropped,
+    guard,
+    unitChecks: unitConstraints(input.canonicalStudy, pack),
     prompt,
     payload,
     calls,
@@ -509,10 +518,9 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
     clock: input.clock,
   });
   const rechecked = dropRewrittenJudgments(graded.sections, beforeRewrite, guard);
-  const repeatedAgain = dropRepeatedSentences(rechecked.sections);
-  const dashed = packAudience === "customer"
-    ? replaceRemainingReportDashes(repeatedAgain.sections)
-    : { sections: repeatedAgain.sections, replaced: 0 };
+  const units = dropWrongUnitSentences(rechecked.sections, unitConstraints(input.canonicalStudy, pack));
+  const repeatedAgain = dropRepeatedSentences(units.sections);
+  const dashed = replaceRemainingReportDashes(repeatedAgain.sections);
   const gradedOutput = { ...writeOutput, sections: dashed.sections };
   const context: StudyViewContext = {
     ...(input.studyViewContext ?? {}),
@@ -551,6 +559,7 @@ export async function writeStudyView(input: WriteStudyInput): Promise<WriteStudy
       repeatedDropped: repeated.dropped + repeatedAgain.dropped,
       emptySections: emptyNarrativeSectionIds(reportSections, dashed.sections, subjectFirstName),
       dashesReplaced: dashed.replaced,
+      unitDropped: units.dropped,
     },
   };
 }
@@ -560,6 +569,7 @@ const JUDGMENT_CHECK_INSTRUCTION =
   "The basis is expert reference material supplied by the product, such as published norms or a rule. Treat it as true. Judge only whether the sentence's view follows from the case facts together with this basis. Arithmetic on the given values is allowed. Answer NOT_SUPPORTED only if the view contradicts them or needs information not given. Answer UNSURE only if the sentence is ambiguous.";
 
 const DASH_REWRITE_INSTRUCTION = "Replace the dash with a comma, a full stop or 'like', and keep the meaning.";
+const RECORD_REWRITE_INSTRUCTION = "Say the paper is not in the record provided, not that it was never done, and keep the view.";
 
 function withQuestionMenu(
   report: PackReportTemplate | null,
@@ -594,6 +604,24 @@ function storedCalculations(study: CanonicalStudy) {
   }));
 }
 
+function chainIsMissing(item: NonNullable<CanonicalStudy["chains"]>[number]): boolean {
+  return item.rows.some((row) => row.links.some((link) => "missing" in link && link.missing === true));
+}
+
+function unitConstraints(study: CanonicalStudy, pack: Pack | null): UnitConstraint[] {
+  const defined = new Map((pack?.computedValues ?? []).map((row) => [row.id, row]));
+  const constraints: UnitConstraint[] = [];
+  for (const row of study.calculations ?? []) {
+    const value = storedCalculationValue(row);
+    const unit = row.unit?.trim() ?? "";
+    const spec = defined.get(row.id);
+    const wrongUnits = (spec?.wrongUnits ?? []).map((item) => item.trim()).filter((item) => item !== "");
+    if (value === "" || unit === "" || wrongUnits.length === 0) continue;
+    constraints.push({ label: spec?.label?.trim() || row.id, value, unit, wrongUnits });
+  }
+  return constraints;
+}
+
 function judgmentGuardInput(
   study: CanonicalStudy,
   pack: Pack | null,
@@ -601,13 +629,15 @@ function judgmentGuardInput(
   audience: PackAudience,
   reportSections: readonly { readonly judgmentBasis?: readonly string[] }[],
 ): JudgmentGuardInput {
+  const voice = pack && !pack.briefOnly ? pack.personas.find((persona) => persona.audience === audience)?.voice : undefined;
   return {
     audience,
     judgmentBasis: reportSections.map((section) => section.judgmentBasis ?? null),
     facts: facts.map((fact) => ({ id: fact.id, quote: fact.quote, valueAsWritten: fact.valueAsWritten })),
     calculations: storedCalculations(study),
     checks: (study.checklist ?? []).map((item) => ({ id: item.checkId, verdict: item.verdict })),
-    chains: (study.chains ?? []).map((item) => ({ id: item.chainId, rows: item.rows.length })),
+    chains: (study.chains ?? []).map((item) => ({ id: item.chainId, rows: item.rows.length, missing: chainIsMissing(item) })),
+    recordPhrases: voice?.recordPhrases ?? [],
     basisKinds: (pack?.basisLabels ?? []).map((row) => ({ id: row.id, kind: row.kind })),
     rules: (pack?.judgmentRules ?? []).map((rule) => ({
       id: rule.id,
@@ -652,9 +682,8 @@ function dropRewrittenJudgments(
         const key = `${sectionIndex}\n${index}`;
         index += 1;
         if (sentence.kind !== "judgment") return true;
-        const previous = before.get(key);
-        if (previous == null || previous === sentence.text) return true;
-        const reason = rewrittenJudgmentFailure(sentence, guard);
+        const previous = before.get(key) ?? null;
+        const reason = judgmentFailureAfterRewrite(sentence, previous, guard);
         if (!reason) return true;
         dropped.push(describeJudgmentDrop(reason, section.heading, sentence));
         return false;
@@ -678,10 +707,28 @@ function locatedJudgments(sections: readonly WriteSection[]): { sectionIndex: nu
   return located;
 }
 
+function checkerStudyDate(study: CanonicalStudy, pack: Pack | null): string | undefined {
+  return judgmentStudyDate({
+    studyDate: study.studyDate,
+    calculations: (study.calculations ?? []).map((row) => ({
+      id: row.id,
+      value: storedCalculationValue(row),
+      inputs: row.inputs,
+    })),
+    caseDayCounts: (pack?.computedValues ?? [])
+      .filter((row) => row.op === "DAYS_BETWEEN" && row.per === "case")
+      .map((row) => ({ id: row.id, inputs: row.inputs })),
+  });
+}
+
 function judgmentCheckRows(located: ReturnType<typeof locatedJudgments>, guard: JudgmentGuardInput, pack: Pack | null, study: CanonicalStudy) {
+  const questions = new Map((pack?.checks ?? []).map((check) => [check.id, check.question]));
+  const checklist = study.checklist ?? guard.checks.map((row) => ({ checkId: row.id, verdict: row.verdict, factIds: [] as string[], note: "" }));
+  const studyDate = checkerStudyDate(study, pack);
   return located.map((item, index) => ({
     index,
     text: item.sentence.text,
+    ...(studyDate ? { studyDate } : {}),
     facts: item.sentence.factIds.map((id) => {
       const fact = guard.facts.find((row) => row.id === id);
       return { id, quote: fact?.quote ?? "", value: fact?.valueAsWritten ?? "" };
@@ -693,17 +740,62 @@ function judgmentCheckRows(located: ReturnType<typeof locatedJudgments>, guard: 
       computed: (pack?.computedValues ?? []).map((row) => ({ id: row.id, op: row.op })),
       rules: guard.rules,
       tables: pack?.referenceTables ?? [],
-      checks: (study.checklist ?? guard.checks.map((row) => ({ checkId: row.id, verdict: row.verdict, factIds: [] as string[] }))).map((row) => ({
-        id: row.checkId,
-        verdict: row.verdict,
-        factIds: row.factIds,
-      })),
-      chains: (pack?.chains ?? []).map((row) => ({ id: row.id, label: row.label })),
+      checks: checklist.map((row) => {
+        const question = questions.get(row.checkId);
+        return {
+          id: row.checkId,
+          verdict: row.verdict,
+          factIds: row.factIds,
+          note: row.note ?? "",
+          ...(question ? { question } : {}),
+        };
+      }),
+      chains: (pack?.chains ?? []).map((row) => ({ id: row.id, label: row.label, links: row.links })),
       chainRows: (study.chains ?? []).map((row) => ({ chainId: row.chainId, rows: row.rows })),
       notes: (pack?.generalNotes ?? []).map((row) => ({ id: row.id, text: row.text })),
       facts: guard.facts,
     }),
   }));
+}
+
+function unitInstructions(
+  sections: readonly { readonly heading: string; readonly sentences: readonly { readonly text: string }[] }[],
+  constraints: readonly UnitConstraint[],
+  flagged: readonly { readonly sectionHeading: string; readonly index: number; readonly reason: string }[],
+): string[] {
+  const keys = new Set(
+    flagged.filter((row) => row.reason.split(",").includes("unit")).map((row) => `${row.sectionHeading}\n${row.index}`),
+  );
+  const used = new Set<string>();
+  const lines: string[] = [];
+  for (const section of sections) {
+    section.sentences.forEach((sentence, index) => {
+      if (!keys.has(`${section.heading}\n${index}`)) return;
+      for (const constraint of matchingWrongUnits(sentence.text, constraints)) {
+        const key = `${constraint.label}\0${constraint.unit}\0${constraint.wrongUnits.join("|")}`;
+        if (used.has(key)) continue;
+        used.add(key);
+        lines.push(unitRewriteInstruction(constraint));
+      }
+    });
+  }
+  return lines;
+}
+
+function dropWrongUnitSentences(sections: readonly WriteSection[], constraints: readonly UnitConstraint[]): { sections: WriteSection[]; dropped: number } {
+  let dropped = 0;
+  const next = sections.map((section) => ({
+    ...section,
+    paragraphs: section.paragraphs.flatMap((paragraph) => {
+      const sentences = paragraph.sentences.filter((sentence) => {
+        if (matchingWrongUnits(sentence.text, constraints).length === 0) return true;
+        dropped += 1;
+        return false;
+      });
+      return sentences.length > 0 ? [{ sentences }] : [];
+    }),
+  }));
+  return { sections: next, dropped };
 }
 
 function parseJudgmentVerdicts(content: unknown): Map<number, { verdict: string; reason: string | null }> {
@@ -872,6 +964,8 @@ async function enforceReadingGrade(input: {
   targetGrade: number | null;
   avoidWords: readonly string[];
   droppedFraming: number;
+  guard: JudgmentGuardInput;
+  unitChecks: readonly UnitConstraint[];
   prompt: WritePrompt;
   payload: Record<string, unknown>;
   calls: WriteCallRecord[];
@@ -904,7 +998,14 @@ async function enforceReadingGrade(input: {
     });
   };
   const flat = sectionSentences(input.sections);
-  const styleFlagged = flagStyleSentences(flat, input.avoidWords, input.audience);
+  const styleFlagged = flagStyleSentences(flat, input.avoidWords, input.audience, (sentence) => {
+    const reasons: string[] = [];
+    if (judgmentNeedsRecordPhrase(sentence, input.guard) && !judgmentHasRecordPhrase(sentence.text, input.guard.recordPhrases ?? [])) {
+      reasons.push("record");
+    }
+    if (matchingWrongUnits(sentence.text, input.unitChecks).length > 0) reasons.push("unit");
+    return reasons;
+  });
   const gradeFlagged = input.targetGrade == null ? [] : offendingReadingSentences(flat, input.targetGrade);
   const framingAt = new Set<string>();
   for (const section of flat) {
@@ -915,7 +1016,8 @@ async function enforceReadingGrade(input: {
   const byKey = new Map<string, { sectionHeading: string; index: number; text: string; factIds: readonly string[] }>();
   for (const row of [...gradeFlagged, ...styleFlagged]) {
     const key = `${row.sectionHeading}\n${row.index}`;
-    if (framingAt.has(key)) continue;
+    const reasons = "reason" in row && typeof row.reason === "string" ? row.reason.split(",") : [];
+    if (framingAt.has(key) && !reasons.includes("unit") && !reasons.includes("record")) continue;
     byKey.set(key, row);
   }
   const offending = [...byKey.values()];
@@ -941,7 +1043,9 @@ async function enforceReadingGrade(input: {
           input.targetGrade == null
             ? "Rewrite only these sentences. Keep the meaning, every value, the factIds and the basis exactly."
             : REWRITE_INSTRUCTION,
-          input.audience === "customer" && styleFlagged.some((row) => row.reason.split(",").includes("dash")) ? DASH_REWRITE_INSTRUCTION : "",
+          styleFlagged.some((row) => row.reason.split(",").includes("dash")) ? DASH_REWRITE_INSTRUCTION : "",
+          styleFlagged.some((row) => row.reason.split(",").includes("record")) ? RECORD_REWRITE_INSTRUCTION : "",
+          ...unitInstructions(flat, input.unitChecks, styleFlagged),
         ].filter((line) => line !== "").join(" "),
       },
       correlationId: input.correlationId,

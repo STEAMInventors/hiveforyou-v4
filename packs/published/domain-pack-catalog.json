@@ -103,6 +103,15 @@
       "approval": "APPROVED",
       "investigationPromptId": "hive.domain-investigation/2",
       "directory": "drafts/iep-us-federal/v0.6.0"
+    },
+    {
+      "domain": "special-education",
+      "packId": "iep-us-federal",
+      "version": "0.6.1",
+      "publication": "PUBLISHED",
+      "approval": "APPROVED",
+      "investigationPromptId": "hive.domain-investigation/2",
+      "directory": "drafts/iep-us-federal/v0.6.1"
     }
   ]
 }

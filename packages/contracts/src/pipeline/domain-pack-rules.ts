@@ -1187,12 +1187,26 @@ function applyCoverage(partial: PartialEval, coverage: VerifiedCaseFacts["covera
   return partial;
 }
 
+/**
+ * Unit stored on a computed result. A unit from a quantity or money input wins.
+ * "date" and "calendar days" stay as the operator wrote them. An empty unit, or the
+ * bare rate fallback "per week", takes the definition's unit when one is written.
+ */
+export function storedCalculationUnit(computedUnit: string, definitionUnit: string | undefined): string {
+  if (computedUnit === "date" || computedUnit === "calendar days") return computedUnit;
+  const defined = definitionUnit?.trim() ?? "";
+  if (defined === "") return computedUnit;
+  if (computedUnit !== "" && computedUnit !== "per week") return computedUnit;
+  return defined;
+}
+
 function toRow(
   kind: "check" | "calculation",
   ruleId: string,
   plan: InstancePlan | null,
   partial: PartialEval,
   operator?: PackCalculationOperator,
+  definitionUnit?: string,
 ): DomainRuleResult {
   let outcome = partial.outcome;
   const reasons = [...partial.reasons];
@@ -1230,7 +1244,7 @@ function toRow(
   if (kind === "calculation" && outcome === "COMPUTED" && partial.daysBetween !== undefined) row.daysBetween = partial.daysBetween;
   if (kind === "calculation" && outcome === "COMPUTED" && partial.computedValue !== undefined) {
     row.computedValue = partial.computedValue;
-    row.computedUnit = partial.computedUnit ?? "";
+    row.computedUnit = storedCalculationUnit(partial.computedUnit ?? "", definitionUnit);
   }
   return row;
 }
@@ -1390,15 +1404,16 @@ function emitPlans(
   index: EvidenceIndex,
   coverage: VerifiedCaseFacts["coverage"],
   operator: PackCalculationOperator | undefined,
+  definitionUnit: string | undefined,
   run: (plan: InstancePlan) => PartialEval,
 ): DomainRuleResult[] {
   const planned = planInstances(entities, pack, index, missing);
-  if (!Array.isArray(planned)) return [toRow(kind, ruleId, null, applyCoverage(planned, coverage, kind), operator)];
+  if (!Array.isArray(planned)) return [toRow(kind, ruleId, null, applyCoverage(planned, coverage, kind), operator, definitionUnit)];
   return planned.map((plan) => {
     const partial: PartialEval = plan.ambiguous
       ? { outcome: "NOT_EVALUATED", factIds: [], sourceRefs: [], missing: [], reasons: ["AMBIGUOUS_RELATIONSHIP"] }
       : run(plan);
-    return toRow(kind, ruleId, plan, applyCoverage(partial, coverage, kind), operator);
+    return toRow(kind, ruleId, plan, applyCoverage(partial, coverage, kind), operator, definitionUnit);
   });
 }
 
@@ -1422,10 +1437,10 @@ export function evaluateDomainRules(pack: CompiledDomainPack, evidence: Verified
       const missing = fields.map((binding) => requirementField(binding.entityId, binding.fieldId));
       if (definition.state !== "EXECUTABLE" || !definition.bindings) {
         const reason: DomainRuleReasonCode = definition.state !== "EXECUTABLE" ? "CALCULATION_NOT_EXECUTABLE" : "OPERAND_UNTYPED";
-        results.push(toRow("calculation", definition.id, null, blank([reason]), definition.operator));
+        results.push(toRow("calculation", definition.id, null, blank([reason]), definition.operator, definition.unit));
         continue;
       }
-      results.push(...emitPlans("calculation", definition.id, entities, missing, pack, index, evidence.coverage, definition.operator, (plan) => {
+      results.push(...emitPlans("calculation", definition.id, entities, missing, pack, index, evidence.coverage, definition.operator, definition.unit, (plan) => {
         const failed = attachCaseSingletons(plan, singletons, index, missing);
         if (failed) return failed;
         return evaluateCalculation(definition, plan, index, pack);
@@ -1433,7 +1448,7 @@ export function evaluateDomainRules(pack: CompiledDomainPack, evidence: Verified
     }
     if (definition.kind === "check") {
       const entities = unique(entitiesInPredicate(definition.criterion, pack));
-      results.push(...emitPlans("check", definition.id, entities, predicateRequirements(definition.criterion, pack), pack, index, evidence.coverage, undefined, (plan) =>
+      results.push(...emitPlans("check", definition.id, entities, predicateRequirements(definition.criterion, pack), pack, index, evidence.coverage, undefined, undefined, (plan) =>
         evaluatePredicate(definition.criterion, plan, index, pack)));
     }
   }

@@ -302,6 +302,43 @@ function renderParagraphs(
   props: Omit<PackReportSectionsProps, "sections" | "flat">,
 ) {
   const style = section.paragraphStyle ?? "plain";
+  if (style === "list") {
+    const items = section.paragraphs.flatMap((paragraph, paragraphIndex) => {
+      const shown = paragraph.sentences.filter((sentence) => {
+        if (sentence.generated || sentence.kind === "framing" || sentence.kind === "general" || sentence.kind === "judgment") return true;
+        return props.sentenceChips(sentence.factIds).length > 0;
+      });
+      return shown.map((sentence, sentenceIndex) => {
+        const chips = props.sentenceChips(sentence.factIds);
+        return (
+          <li key={`${paragraphIndex}-${sentenceIndex}`} className={prose} data-testid="report-paragraph">
+            {sentence.kind === "judgment" ? <JudgmentLabel customer={props.customer} /> : sentence.generated ? null : <InferenceLabel />}
+            {flat ? (
+              <>
+                <ReportSentence text={sentence.text} />{" "}
+              </>
+            ) : (
+              <>{sentence.text} </>
+            )}
+            {sentence.kind === "judgment" && sentence.basis ? <BasisChips basis={sentence.basis} /> : null}
+            {chips.length > 0 ? (
+              <>
+                {" "}
+                <SourceChips refs={chips} />
+              </>
+            ) : null}
+            {sentence.kind === "general" ? <GeneralAdviceChip /> : null}
+          </li>
+        );
+      });
+    });
+    if (items.length === 0) return null;
+    return (
+      <ul className="m-0 list-disc space-y-3 pl-6" data-testid="report-list">
+        {items}
+      </ul>
+    );
+  }
   const items = section.paragraphs.flatMap((paragraph, paragraphIndex) => {
     const shown = paragraph.sentences.filter((sentence) => {
       if (sentence.generated || sentence.kind === "framing" || sentence.kind === "general" || sentence.kind === "judgment") return true;
@@ -353,13 +390,6 @@ function renderParagraphs(
       <ol className="m-0 list-decimal space-y-3 pl-6" data-testid="report-numbered">
         {items}
       </ol>
-    );
-  }
-  if (style === "list") {
-    return (
-      <ul className="m-0 list-disc space-y-3 pl-6" data-testid="report-list">
-        {items}
-      </ul>
     );
   }
   return items;

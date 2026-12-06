@@ -178,7 +178,7 @@ export function validateReaderVoice(raw: unknown): VoiceIssue[] {
     issues.push({ code: "voice_invalid", message: "Voice must be an object." });
     return issues;
   }
-  const allowed = ["writerRole", "address", "stance", "order", "avoidWords", "preferPhrases", "reassurances", "guidance", "examples"];
+  const allowed = ["writerRole", "address", "stance", "order", "avoidWords", "preferPhrases", "reassurances", "guidance", "recordPhrases", "examples"];
   for (const key of Object.keys(raw)) {
     if (!allowed.includes(key)) issues.push({ code: "unknown_field", message: "Field is not part of the voice contract: " + key });
   }
@@ -194,6 +194,9 @@ export function validateReaderVoice(raw: unknown): VoiceIssue[] {
         issues.push({ code: "voice_reassurance_digits", message: "A reassurance cannot contain a digit." });
       }
     }
+  }
+  if (raw.recordPhrases !== undefined && !voiceTextList(raw.recordPhrases)) {
+    issues.push({ code: "voice_record_phrases", message: "Voice recordPhrases must be non-empty strings." });
   }
   if (raw.guidance !== undefined) {
     if (!Array.isArray(raw.guidance)) {
@@ -357,9 +360,47 @@ function containsPhrase(text: string, phrase: string): boolean {
   return new RegExp(`${leading}${escaped}${trailing}`, "i").test(forMatch(text));
 }
 
-/** An em dash anywhere, or an en dash with a space on each side. */
+/** An em dash anywhere, or an en dash with a space on each side. An unspaced en dash between two words or numbers is kept. */
 export function sentenceHasReportDash(text: string): boolean {
   return text.includes("\u2014") || /\s\u2013\s/.test(text);
+}
+
+export type UnitConstraint = {
+  readonly label: string;
+  readonly value: string;
+  readonly unit: string;
+  readonly wrongUnits: readonly string[];
+};
+
+function amountToken(value: string): string | null {
+  const match = value.replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+  return match?.[0] ?? null;
+}
+
+/** The calculation's value, then within the next three words one of its wrong units. */
+export function matchingWrongUnits(text: string, constraints: readonly UnitConstraint[]): UnitConstraint[] {
+  return constraints.filter((constraint) => {
+    const token = amountToken(constraint.value);
+    if (!token || constraint.wrongUnits.length === 0 || constraint.unit.trim() === "") return false;
+    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(`(?<![\\d.])${escaped}(?![\\d.])`, "gu");
+    for (const match of text.matchAll(pattern)) {
+      const end = (match.index ?? 0) + match[0].length;
+      const words = text.slice(end).match(/[%A-Za-z0-9]+(?:[-'][%A-Za-z0-9]+)*/g) ?? [];
+      const window = words.slice(0, 3).map((word) => word.toLowerCase());
+      const hit = constraint.wrongUnits.some((unit) => {
+        const needle = unit.trim().toLowerCase();
+        if (needle === "") return false;
+        return window.some((word) => word === needle || word.split("-").includes(needle));
+      });
+      if (hit) return true;
+    }
+    return false;
+  });
+}
+
+export function unitRewriteInstruction(constraint: UnitConstraint): string {
+  return `State ${constraint.label} in ${constraint.unit}. It is not measured in ${constraint.wrongUnits.join(" or ")}.`;
 }
 
 /**
@@ -387,7 +428,7 @@ export function replaceRemainingReportDashes<T extends { paragraphs: readonly { 
   return { sections: next as T[], replaced };
 }
 
-/** Avoid-list, exclamation, and core tic hits on one sentence. Customer reports also flag dashes. */
+/** Avoid-list, exclamation, core tic, and dash hits on one sentence. Both audiences flag dashes. */
 export function sentenceStyleFlags(
   text: string,
   avoidWords: readonly string[],
@@ -397,7 +438,7 @@ export function sentenceStyleFlags(
   if (text.includes("!")) reasons.push("exclamation");
   if (avoidWords.some((word) => containsPhrase(text, word))) reasons.push("avoid");
   if (CORE_AI_TICS.some((tic) => containsPhrase(text, tic))) reasons.push("tic");
-  if (audience === "customer" && sentenceHasReportDash(text)) reasons.push("dash");
+  if ((audience === "customer" || audience === "professional") && sentenceHasReportDash(text)) reasons.push("dash");
   return reasons;
 }
 
@@ -418,19 +459,22 @@ export function flagStyleSentences(
   sections: readonly VoiceGradeSection[],
   avoidWords: readonly string[],
   audience?: "customer" | "professional",
+  extraReasons?: (sentence: VoiceSentence, sectionHeading: string, index: number) => readonly string[],
 ): FlaggedVoiceSentence[] {
   const counts = new Map<string, number>();
   const out: FlaggedVoiceSentence[] = [];
   for (const section of sections) {
     section.sentences.forEach((sentence, index) => {
-      const reasons = sentence.kind === "framing" ? [] : sentenceStyleFlags(sentence.text, avoidWords, audience);
+      const extra = extraReasons?.(sentence, section.heading, index) ?? [];
+      const reasons = sentence.kind === "framing" ? [...extra] : [...sentenceStyleFlags(sentence.text, avoidWords, audience), ...extra];
       const key = openingKey(sentence.text);
       if (key) {
         const seen = (counts.get(key) ?? 0) + 1;
         counts.set(key, seen);
         if (sentence.kind !== "framing" && seen >= 3) reasons.push("opening");
       }
-      if (sentence.kind === "framing" || reasons.length === 0) return;
+      if (reasons.length === 0) return;
+      if (sentence.kind === "framing" && extra.length === 0) return;
       out.push({
         sectionHeading: section.heading,
         index,

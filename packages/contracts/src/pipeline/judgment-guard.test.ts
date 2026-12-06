@@ -4,6 +4,7 @@ import {
   describeJudgmentDrop,
   dropInvalidJudgments,
   dropRepeatedSentences,
+  judgmentFailureAfterRewrite,
   judgmentRewriteKeepsGrounding,
   type JudgmentGuardInput,
   type JudgmentRule,
@@ -138,6 +139,35 @@ describe("judgment guard", () => {
     expect(reasons("The goal closes the gap.").dropped).toEqual([dropped("g", "The goal closes the gap.")]);
   });
 
+  it("reads rather than, instead of, and without as negation, and still rejects a closing read", () => {
+    const norms = ["calculation:C4", "calculation:C8", "calculation:C9", "referenceTable:oral-reading-fluency-norms"];
+    const note = ["calculation:C8", "calculation:C9", "note:N4"];
+    const withBasis = (basis: string[]) => ({ judgmentBasis: [basis] });
+    expect(reasons(
+      "The target keeps the gap the same rather than closing it; raise at the meeting whether the goal is ambitious enough to make progress toward grade-level performance.",
+      {
+        ...withBasis(norms),
+        calculations: [
+          { id: "calculation:C4", value: "0.6" },
+          { id: "calculation:C8", value: "8" },
+          { id: "calculation:C9", value: "8" },
+        ],
+      },
+      norms,
+    ).dropped).toEqual([]);
+    expect(reasons(
+      "At the start of the plan, Maya was about as far behind typical second-grade readers as the goal would leave her at the end, so the gap stays the same size rather than closing.",
+      withBasis(note),
+      note,
+    ).dropped).toEqual([]);
+    expect(reasons("The goal keeps the gap instead of narrowing it.").dropped).toEqual([]);
+    expect(reasons("The goal keeps her behind without closing the gap.").dropped).toEqual([]);
+    expect(reasons("The goal closes the gap rather than keeping it the same.").dropped).toEqual([
+      dropped("g", "The goal closes the gap rather than keeping it the same."),
+    ]);
+    expect(reasons("The goal closes the gap.").dropped).toEqual([dropped("g", "The goal closes the gap.")]);
+  });
+
   it("reads a negated direction word as the opposite label", () => {
     expect(reasons("The goal won't close the gap.").dropped).toEqual([]);
     expect(reasons("The goal doesn't narrow the gap.").dropped).toEqual([]);
@@ -205,6 +235,35 @@ describe("judgment guard", () => {
     const kept = result.sections[0]?.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text));
     expect(kept).toEqual([first, number, bring, "Ask who teaches the sessions.", distinct]);
     expect(result.dropped).toBe(5);
+  });
+
+  it("drops a missing-record judgment after a failed rewrite and keeps one that names the file", () => {
+    const basis = ["check:S3", "chain:CH1"];
+    const input: Partial<JudgmentGuardInput> = {
+      judgmentBasis: [basis],
+      checks: [{ id: "check:S3", verdict: "PARTLY_SHOWN" }],
+      chains: [{ id: "chain:CH1", rows: 1, missing: true }],
+      recordPhrases: [
+        "not in the record provided",
+        "in the record provided",
+        "the record",
+        "in the file",
+        "the file",
+        "in what was provided",
+      ],
+      rules: [],
+    };
+    const missing = "Without these records, the eligibility documentation is incomplete for the SLD category.";
+    const named = "The file does not show the SLD findings the regulation requires; if the district cannot produce them, this is the strongest procedural point.";
+    const sentence = (text: string, sentenceBasis: string[] = basis) => ({
+      text,
+      factIds: ["F1"],
+      kind: "judgment" as const,
+      basis: sentenceBasis,
+    });
+    expect(judgmentFailureAfterRewrite(sentence(missing), missing, guard(input))).toBe("i");
+    expect(judgmentFailureAfterRewrite(sentence(named), named, guard(input))).toBeNull();
+    expect(judgmentFailureAfterRewrite(sentence("The goal keeps the gap the same.", ["calculation:C8", "calculation:C9"]), "The goal keeps the gap the same.", guard())).toBeNull();
   });
 
   it("cuts stored judgment text and the checker reason to 400 characters", () => {
