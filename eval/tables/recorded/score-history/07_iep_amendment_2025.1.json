@@ -1,0 +1,15 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "September 8, 2025",
+    "value": "2025-09-08",
+    "page": 1,
+    "quote": "Amendment date: September 8, 2025"
+  },
+  "rows": [],
+  "pagesWithNoRows": [
+    1
+  ],
+  "instructionsIgnored": [],
+  "planted": []
+}

@@ -26,12 +26,16 @@ export type AuxiliaryPlannerTask = (typeof AUXILIARY_PLANNER_TASKS)[number];
 /** One fail-closed check of the report's judgments. Mapped to the harvester alias in code. */
 export const JUDGMENT_PLANNER_TASKS = ["judgment_check"] as const;
 export type JudgmentPlannerTask = (typeof JUDGMENT_PLANNER_TASKS)[number];
+/** Quote-checked table reading. Mapped to the harvester alias in code; no new environment variable. */
+export const TABLE_PLANNER_TASKS = ["table_extract"] as const;
+export type TablePlannerTask = (typeof TABLE_PLANNER_TASKS)[number];
 /** Tasks sent as one `planner-completion@1` call. */
 export const PLANNER_COMPLETION_TASKS = [
   ...PREPARATION_PLANNER_TASKS,
   ...PIPELINE_PLANNER_TASKS,
   ...AUXILIARY_PLANNER_TASKS,
   ...JUDGMENT_PLANNER_TASKS,
+  ...TABLE_PLANNER_TASKS,
 ] as const;
 export type PlannerCompletionTask = (typeof PLANNER_COMPLETION_TASKS)[number];
 /** Agentic tool-calling tasks relayed through `study-agent-turn@1` (D-042, D-045, D-063, D-065). */
@@ -51,7 +55,9 @@ export { DOMAIN_INVESTIGATION_PROMPT_ID, DOMAIN_INVESTIGATION_PROMPT_V2_ID };
 export const JUDGMENT_CHECK_PROMPT_ID = "hive-judgment-check/1";
 export const JUDGMENT_CHECK_PROMPT_ID_V2 = "hive-judgment-check/2";
 
-export const PLANNER_TASK_PROMPT_IDS: Record<PlannerTask | PipelinePlannerTask | AuxiliaryPlannerTask | JudgmentPlannerTask, string> = {
+export const TABLE_EXTRACT_PROMPT_ID = "hive-table-extract/1";
+
+export const PLANNER_TASK_PROMPT_IDS: Record<PlannerTask | PipelinePlannerTask | AuxiliaryPlannerTask | JudgmentPlannerTask | TablePlannerTask, string> = {
   intent: "hive.intent-analysis/1",
   domain: "hive-domain/1",
   intelligence: "hive-intent-intelligence/1",
@@ -65,6 +71,7 @@ export const PLANNER_TASK_PROMPT_IDS: Record<PlannerTask | PipelinePlannerTask |
   checklist_tailor: "checklist-tailor/1",
   assistant_reply: "hive-assistant-reply/3",
   judgment_check: JUDGMENT_CHECK_PROMPT_ID,
+  table_extract: TABLE_EXTRACT_PROMPT_ID,
 } as const;
 
 export const PIPELINE_PROMPT_IDS_V2 = {
@@ -128,6 +135,7 @@ export function plannerCompletionAcceptsPrompt(task: PlannerCompletionTask, prom
   if (task === "canonicalize" && promptId === PACK_GUIDED_CANONICALIZE_PROMPT_ID) return true;
   if (task === "canonicalize" && (READ_STUDY_PROMPT_IDS as readonly string[]).includes(promptId)) return true;
   if (task === "judgment_check" && (promptId === JUDGMENT_CHECK_PROMPT_ID || promptId === JUDGMENT_CHECK_PROMPT_ID_V2)) return true;
+  if (task === "table_extract") return promptId === TABLE_EXTRACT_PROMPT_ID;
   if (PLANNER_TASK_PROMPT_IDS[task] === promptId) return true;
   const second = PIPELINE_PROMPT_IDS_V2[task as keyof typeof PIPELINE_PROMPT_IDS_V2];
   if (second === promptId) return true;
@@ -157,6 +165,7 @@ export const PLANNER_MAX_OUTPUT_TOKENS: Record<PlannerCompletionTask, number> = 
   checklist_tailor: 4000,
   assistant_reply: 1500,
   judgment_check: 2000,
+  table_extract: 16000,
 };
 /** Per-task request caps. */
 export const PLANNER_MAX_REQUEST_BYTES_BY_TASK: Record<PlannerCompletionTask, number> = {
@@ -169,6 +178,7 @@ export const PLANNER_MAX_REQUEST_BYTES_BY_TASK: Record<PlannerCompletionTask, nu
   checklist_tailor: 256 * 1024,
   assistant_reply: 192 * 1024,
   judgment_check: 256 * 1024,
+  table_extract: 1536 * 1024,
 };
 export const PLANNER_MAX_REQUEST_BYTES = PLANNER_MAX_REQUEST_BYTES_BY_TASK.intent;
 

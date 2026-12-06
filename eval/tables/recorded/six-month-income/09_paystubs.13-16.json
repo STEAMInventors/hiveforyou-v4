@@ -1,0 +1,166 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "01/30/2026",
+    "value": "2026-01-30",
+    "page": 13,
+    "quote": "Pay date 01/30/2026"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 13,
+          "quote": "Tri-County Distribution Inc.\nPay stub for Marisol T. Avery\n44 Linden Court, Mansfield, OH 44903\nPay date 01/30/2026\nPeriod start 01/11/2026\nPeriod end 01/24/2026\nGross pay $1,640.00\nNet pay $1,200.00\nYear-to-date gross $4,920.00\nSYNTHETIC TEST DOCUMENT - fictional names and data - 09_paystubs.pdf - Page 13 of 16"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Tri-County Distribution Inc.",
+          "value": "Tri-County Distribution Inc."
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "wages"
+        },
+        "payDate": {
+          "asWritten": "01/30/2026",
+          "value": "2026-01-30"
+        },
+        "periodStart": {
+          "asWritten": "01/11/2026",
+          "value": "2026-01-11"
+        },
+        "periodEnd": {
+          "asWritten": "01/24/2026",
+          "value": "2026-01-24"
+        },
+        "gross": {
+          "asWritten": "$1,640.00",
+          "value": 1640
+        },
+        "ytdGross": {
+          "asWritten": "$4,920.00",
+          "value": 4920
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 14,
+          "quote": "Tri-County Distribution Inc.\nPay stub for Marisol T. Avery\n44 Linden Court, Mansfield, OH 44903\nPay date 02/13/2026\nPeriod start 01/25/2026\nPeriod end 02/07/2026\nGross pay $1,640.00\nNet pay $1,200.00\nYear-to-date gross $6,560.00\nSYNTHETIC TEST DOCUMENT - fictional names and data - 09_paystubs.pdf - Page 14 of 16"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Tri-County Distribution Inc.",
+          "value": "Tri-County Distribution Inc."
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "wages"
+        },
+        "payDate": {
+          "asWritten": "02/13/2026",
+          "value": "2026-02-13"
+        },
+        "periodStart": {
+          "asWritten": "01/25/2026",
+          "value": "2026-01-25"
+        },
+        "periodEnd": {
+          "asWritten": "02/07/2026",
+          "value": "2026-02-07"
+        },
+        "gross": {
+          "asWritten": "$1,640.00",
+          "value": 1640
+        },
+        "ytdGross": {
+          "asWritten": "$6,560.00",
+          "value": 6560
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 15,
+          "quote": "Tri-County Distribution Inc.\nPay stub for Marisol T. Avery\n44 Linden Court, Mansfield, OH 44903\nPay date 02/27/2026\nPeriod start 02/08/2026\nPeriod end 02/21/2026\nGross pay $1,640.00\nNet pay $1,200.00\nYear-to-date gross $8,200.00\nSYNTHETIC TEST DOCUMENT - fictional names and data - 09_paystubs.pdf - Page 15 of 16"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Tri-County Distribution Inc.",
+          "value": "Tri-County Distribution Inc."
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "wages"
+        },
+        "payDate": {
+          "asWritten": "02/27/2026",
+          "value": "2026-02-27"
+        },
+        "periodStart": {
+          "asWritten": "02/08/2026",
+          "value": "2026-02-08"
+        },
+        "periodEnd": {
+          "asWritten": "02/21/2026",
+          "value": "2026-02-21"
+        },
+        "gross": {
+          "asWritten": "$1,640.00",
+          "value": 1640
+        },
+        "ytdGross": {
+          "asWritten": "$8,200.00",
+          "value": 8200
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "Tri-County Distribution Inc.\nPay stub for Marisol T. Avery\n44 Linden Court, Mansfield, OH 44903\nPay date 03/13/2026\nPeriod start 02/22/2026\nPeriod end 03/07/2026\nGross pay $1,640.00\nNet pay $1,200.00\nYear-to-date gross $9,840.00\nSYNTHETIC TEST DOCUMENT - fictional names and data - 09_paystubs.pdf - Page 16 of 16"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Tri-County Distribution Inc.",
+          "value": "Tri-County Distribution Inc."
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "wages"
+        },
+        "payDate": {
+          "asWritten": "03/13/2026",
+          "value": "2026-03-13"
+        },
+        "periodStart": {
+          "asWritten": "02/22/2026",
+          "value": "2026-02-22"
+        },
+        "periodEnd": {
+          "asWritten": "03/07/2026",
+          "value": "2026-03-07"
+        },
+        "gross": {
+          "asWritten": "$1,640.00",
+          "value": 1640
+        },
+        "ytdGross": {
+          "asWritten": "$9,840.00",
+          "value": 9840
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

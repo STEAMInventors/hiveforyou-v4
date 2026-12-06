@@ -1,0 +1,140 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "02/09/2024",
+    "value": "2024-02-09",
+    "page": 1,
+    "quote": "Date 02/09/2024"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Riverbend Community Bank\nAccount ending 7720\nCheck No. 1043\nDate 02/09/2024\nPay to the order of Daniel Whitcombe\n$3,500.00\nMemo: help with car\nSYNTHETIC TEST DOCUMENT - fictional names and data - 04_check_copies.pdf - Page 1 of 3"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "02/09/2024",
+          "value": "2024-02-09"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "help with car",
+          "value": "help with car"
+        },
+        "amount": {
+          "asWritten": "$3,500.00",
+          "value": 3500
+        },
+        "payee": {
+          "asWritten": "Daniel Whitcombe",
+          "value": "Daniel Whitcombe"
+        },
+        "checkNumber": {
+          "asWritten": "1043",
+          "value": "1043"
+        },
+        "category": {
+          "asWritten": "",
+          "value": "unknown"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 2,
+          "quote": "Riverbend Community Bank\nAccount ending 7720\nCheck No. 1057\nDate 11/20/2024\nPay to the order of Maple Grove Senior Living\n$1,200.00\nMemo: Nov rent\nSYNTHETIC TEST DOCUMENT - fictional names and data - 04_check_copies.pdf - Page 2 of 3"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/20/2024",
+          "value": "2024-11-20"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "Nov rent",
+          "value": "Nov rent"
+        },
+        "amount": {
+          "asWritten": "$1,200.00",
+          "value": 1200
+        },
+        "payee": {
+          "asWritten": "Maple Grove Senior Living",
+          "value": "Maple Grove Senior Living"
+        },
+        "checkNumber": {
+          "asWritten": "1057",
+          "value": "1057"
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Riverbend Community Bank\nAccount ending 7720\nCheck No. 1088\nDate 08/19/2025\nPay to the order of Grace Whitcombe-Ellis\n$650.00\nMemo: birthday\nSYNTHETIC TEST DOCUMENT - fictional names and data - 04_check_copies.pdf - Page 3 of 3"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "08/19/2025",
+          "value": "2025-08-19"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "birthday",
+          "value": "birthday"
+        },
+        "amount": {
+          "asWritten": "$650.00",
+          "value": 650
+        },
+        "payee": {
+          "asWritten": "Grace Whitcombe-Ellis",
+          "value": "Grace Whitcombe-Ellis"
+        },
+        "checkNumber": {
+          "asWritten": "1088",
+          "value": "1088"
+        },
+        "category": {
+          "asWritten": "",
+          "value": "gift"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": null,
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Lakeshore Gas & Electric\nMarisol T. Avery\n44 Linden Court\nMansfield, OH 44903\nPO Box 1180\nToledo, OH 43697\nAccount ending 5530\nDisconnection notice dated February 3, 2026\nPast due $412.77\nSYNTHETIC TEST DOCUMENT - fictional names and data - 04_utility_notice.pdf - Page 1 of 1"
+        }
+      ],
+      "cells": {
+        "name": {
+          "asWritten": "Lakeshore Gas & Electric",
+          "value": "Lakeshore Gas & Electric"
+        },
+        "address1": {
+          "asWritten": "PO Box 1180",
+          "value": "PO Box 1180"
+        },
+        "city": {
+          "asWritten": "Toledo",
+          "value": "Toledo"
+        },
+        "state": {
+          "asWritten": "OH",
+          "value": "OH"
+        },
+        "zip": {
+          "asWritten": "43697",
+          "value": "43697"
+        },
+        "accountLast4": {
+          "asWritten": "5530",
+          "value": "5530"
+        },
+        "amount": {
+          "asWritten": "$412.77",
+          "value": 412.77
+        },
+        "statementDate": {
+          "asWritten": "February 3, 2026",
+          "value": "February 3, 2026"
+        },
+        "debtType": {
+          "asWritten": "",
+          "value": "utility"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

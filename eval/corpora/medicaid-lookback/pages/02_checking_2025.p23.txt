@@ -1,0 +1,15 @@
+Riverbend Community Bank
+Account ending 7720
+Statement period December 1, 2025 through December 31, 2025
+12/01 | RIVERSIDE PENSION | | $612.40 | $1.00
+12/03 | SOCIAL SECURITY | | $1,842.00 | $1.00
+12/01 | DEBIT CARD PURCHASE HARBOR MEDICAL SUPPLY | $540.18 | | $1.00
+12/04 | GROCERY MARKET | $57.03 | | $1.00
+12/05 | PHARMACY | $204.70 | | $1.00
+12/06 | PHONE BILL | $345.86 | | $1.00
+12/07 | UTILITY PAYMENT | $458.35 | | $1.00
+12/08 | SMALL CHECK | $186.66 | | $1.00
+12/09 | GROCERY MARKET | $61.30 | | $1.00
+12/10 | PHARMACY | $155.12 | | $1.00
+12/11 | PHONE BILL | $353.43 | | $1.00
+SYNTHETIC TEST DOCUMENT - fictional names and data - 02_checking_2025.pdf - Page 23 of 24

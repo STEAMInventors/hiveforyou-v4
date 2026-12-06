@@ -31,6 +31,7 @@
 -- - claim_assistant_run
 -- - claim_processing_run
 -- - claim_report_run
+-- - claim_table_run
 -- - complete_hive_deletion
 -- - create_firm
 -- - create_hive
@@ -61,6 +62,7 @@
 -- - get_study_source_pages
 -- - get_study_tab_view
 -- - get_study_tab_view_definer
+-- - get_table_run
 -- - get_upload_quota
 -- - hive_unread_message_count
 -- - invite_firm_member
@@ -110,6 +112,7 @@
 -- - start_checklist
 -- - start_document_reads
 -- - start_study_preparation
+-- - start_table_run
 -- - submit_practice_area_request
 -- - sweep_workflow_recovery
 -- - transition_document_read

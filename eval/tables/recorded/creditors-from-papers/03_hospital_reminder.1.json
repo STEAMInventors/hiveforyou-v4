@@ -1,0 +1,55 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": null,
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "ST. BRENDAN REGIONAL MEDICAL CENTER\nMarisol T. Avery\n44 Linden Court\nMansfield, OH 44903\nPO Box 4410\nMansfield, OH 44901\nAccount ending 2291\nSecond notice dated November 4, 2025\nAmount due $1,184.50\nSYNTHETIC TEST DOCUMENT - fictional names and data - 03_hospital_reminder.pdf - Page 1 of 1"
+        }
+      ],
+      "cells": {
+        "name": {
+          "asWritten": "ST. BRENDAN REGIONAL MEDICAL CENTER",
+          "value": "ST. BRENDAN REGIONAL MEDICAL CENTER"
+        },
+        "address1": {
+          "asWritten": "PO Box 4410",
+          "value": "PO Box 4410"
+        },
+        "city": {
+          "asWritten": "Mansfield",
+          "value": "Mansfield"
+        },
+        "state": {
+          "asWritten": "OH",
+          "value": "OH"
+        },
+        "zip": {
+          "asWritten": "44901",
+          "value": "44901"
+        },
+        "accountLast4": {
+          "asWritten": "2291",
+          "value": "2291"
+        },
+        "amount": {
+          "asWritten": "$1,184.50",
+          "value": 1184.5
+        },
+        "statementDate": {
+          "asWritten": "November 4, 2025",
+          "value": "November 4, 2025"
+        },
+        "debtType": {
+          "asWritten": "",
+          "value": "medical"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

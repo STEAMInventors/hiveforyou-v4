@@ -1,0 +1,1232 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "October 1, 2025",
+    "value": "2025-10-01",
+    "page": 19,
+    "quote": "Statement period October 1, 2025 through October 31, 2025"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/10 | ATM CASH WITHDRAWAL | $500.00 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/10",
+          "value": "2025-10-10"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "ATM CASH WITHDRAWAL",
+          "value": "ATM CASH WITHDRAWAL"
+        },
+        "amount": {
+          "asWritten": "$500.00",
+          "value": 500
+        },
+        "category": {
+          "asWritten": "",
+          "value": "cash"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/04 | GROCERY MARKET | $464.69 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/04",
+          "value": "2025-10-04"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "GROCERY MARKET",
+          "value": "GROCERY MARKET"
+        },
+        "amount": {
+          "asWritten": "$464.69",
+          "value": 464.69
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/05 | PHARMACY | $20.73 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/05",
+          "value": "2025-10-05"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHARMACY",
+          "value": "PHARMACY"
+        },
+        "amount": {
+          "asWritten": "$20.73",
+          "value": 20.73
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/06 | PHONE BILL | $308.99 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/06",
+          "value": "2025-10-06"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHONE BILL",
+          "value": "PHONE BILL"
+        },
+        "amount": {
+          "asWritten": "$308.99",
+          "value": 308.99
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/07 | UTILITY PAYMENT | $292.55 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/07",
+          "value": "2025-10-07"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "UTILITY PAYMENT",
+          "value": "UTILITY PAYMENT"
+        },
+        "amount": {
+          "asWritten": "$292.55",
+          "value": 292.55
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/08 | SMALL CHECK | $437.94 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/08",
+          "value": "2025-10-08"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "SMALL CHECK",
+          "value": "SMALL CHECK"
+        },
+        "amount": {
+          "asWritten": "$437.94",
+          "value": 437.94
+        },
+        "category": {
+          "asWritten": "",
+          "value": "unknown"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/09 | GROCERY MARKET | $129.99 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/09",
+          "value": "2025-10-09"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "GROCERY MARKET",
+          "value": "GROCERY MARKET"
+        },
+        "amount": {
+          "asWritten": "$129.99",
+          "value": 129.99
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/11 | PHARMACY | $238.64 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/11",
+          "value": "2025-10-11"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHARMACY",
+          "value": "PHARMACY"
+        },
+        "amount": {
+          "asWritten": "$238.64",
+          "value": 238.64
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/12 | PHONE BILL | $344.75 | | $1.00"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/12",
+          "value": "2025-10-12"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHONE BILL",
+          "value": "PHONE BILL"
+        },
+        "amount": {
+          "asWritten": "$344.75",
+          "value": 344.75
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/13 | UTILITY PAYMENT | $488.34 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/13",
+          "value": "2025-10-13"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "UTILITY PAYMENT",
+          "value": "UTILITY PAYMENT"
+        },
+        "amount": {
+          "asWritten": "$488.34",
+          "value": 488.34
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/14 | SMALL CHECK | $269.80 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/14",
+          "value": "2025-10-14"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "SMALL CHECK",
+          "value": "SMALL CHECK"
+        },
+        "amount": {
+          "asWritten": "$269.80",
+          "value": 269.8
+        },
+        "category": {
+          "asWritten": "",
+          "value": "unknown"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/15 | GROCERY MARKET | $399.40 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/15",
+          "value": "2025-10-15"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "GROCERY MARKET",
+          "value": "GROCERY MARKET"
+        },
+        "amount": {
+          "asWritten": "$399.40",
+          "value": 399.4
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/16 | PHARMACY | $76.62 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/16",
+          "value": "2025-10-16"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHARMACY",
+          "value": "PHARMACY"
+        },
+        "amount": {
+          "asWritten": "$76.62",
+          "value": 76.62
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/17 | PHONE BILL | $251.95 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/17",
+          "value": "2025-10-17"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHONE BILL",
+          "value": "PHONE BILL"
+        },
+        "amount": {
+          "asWritten": "$251.95",
+          "value": 251.95
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/18 | UTILITY PAYMENT | $63.03 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/18",
+          "value": "2025-10-18"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "UTILITY PAYMENT",
+          "value": "UTILITY PAYMENT"
+        },
+        "amount": {
+          "asWritten": "$63.03",
+          "value": 63.03
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/19 | SMALL CHECK | $356.44 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/19",
+          "value": "2025-10-19"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "SMALL CHECK",
+          "value": "SMALL CHECK"
+        },
+        "amount": {
+          "asWritten": "$356.44",
+          "value": 356.44
+        },
+        "category": {
+          "asWritten": "",
+          "value": "unknown"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/20 | GROCERY MARKET | $159.25 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/20",
+          "value": "2025-10-20"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "GROCERY MARKET",
+          "value": "GROCERY MARKET"
+        },
+        "amount": {
+          "asWritten": "$159.25",
+          "value": 159.25
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/21 | PHARMACY | $435.83 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/21",
+          "value": "2025-10-21"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHARMACY",
+          "value": "PHARMACY"
+        },
+        "amount": {
+          "asWritten": "$435.83",
+          "value": 435.83
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/22 | PHONE BILL | $371.04 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/22",
+          "value": "2025-10-22"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHONE BILL",
+          "value": "PHONE BILL"
+        },
+        "amount": {
+          "asWritten": "$371.04",
+          "value": 371.04
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "10/23 | UTILITY PAYMENT | $278.43 | | $1.00"
+        },
+        {
+          "page": 20,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 20,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/23",
+          "value": "2025-10-23"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "UTILITY PAYMENT",
+          "value": "UTILITY PAYMENT"
+        },
+        "amount": {
+          "asWritten": "$278.43",
+          "value": 278.43
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/04 | GROCERY MARKET | $11.86 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/04",
+          "value": "2025-11-04"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "GROCERY MARKET",
+          "value": "GROCERY MARKET"
+        },
+        "amount": {
+          "asWritten": "$11.86",
+          "value": 11.86
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/05 | PHARMACY | $361.71 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/05",
+          "value": "2025-11-05"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHARMACY",
+          "value": "PHARMACY"
+        },
+        "amount": {
+          "asWritten": "$361.71",
+          "value": 361.71
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/06 | PHONE BILL | $327.43 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/06",
+          "value": "2025-11-06"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHONE BILL",
+          "value": "PHONE BILL"
+        },
+        "amount": {
+          "asWritten": "$327.43",
+          "value": 327.43
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/07 | UTILITY PAYMENT | $126.45 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/07",
+          "value": "2025-11-07"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "UTILITY PAYMENT",
+          "value": "UTILITY PAYMENT"
+        },
+        "amount": {
+          "asWritten": "$126.45",
+          "value": 126.45
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/08 | SMALL CHECK | $312.30 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/08",
+          "value": "2025-11-08"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "SMALL CHECK",
+          "value": "SMALL CHECK"
+        },
+        "amount": {
+          "asWritten": "$312.30",
+          "value": 312.3
+        },
+        "category": {
+          "asWritten": "",
+          "value": "unknown"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/09 | GROCERY MARKET | $344.64 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/09",
+          "value": "2025-11-09"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "GROCERY MARKET",
+          "value": "GROCERY MARKET"
+        },
+        "amount": {
+          "asWritten": "$344.64",
+          "value": 344.64
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/10 | PHARMACY | $196.88 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/10",
+          "value": "2025-11-10"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHARMACY",
+          "value": "PHARMACY"
+        },
+        "amount": {
+          "asWritten": "$196.88",
+          "value": 196.88
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/11 | PHONE BILL | $100.09 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/11",
+          "value": "2025-11-11"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "PHONE BILL",
+          "value": "PHONE BILL"
+        },
+        "amount": {
+          "asWritten": "$100.09",
+          "value": 100.09
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "11/12 | UTILITY PAYMENT | $18.95 | | $1.00"
+        },
+        {
+          "page": 21,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 21,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "11/12",
+          "value": "2025-11-12"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "UTILITY PAYMENT",
+          "value": "UTILITY PAYMENT"
+        },
+        "amount": {
+          "asWritten": "$18.95",
+          "value": 18.95
+        },
+        "category": {
+          "asWritten": "",
+          "value": "household"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

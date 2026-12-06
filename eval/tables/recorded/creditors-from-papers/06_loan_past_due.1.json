@@ -1,0 +1,55 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": null,
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "QuickBridge Lending\nMarisol T. Avery\n44 Linden Court\nMansfield, OH 44903\n210 Commerce Street\nColumbus, OH 43215\nLoan ending 0917\nPast-due notice dated February 1, 2026\nBalance $1,862.40\nSYNTHETIC TEST DOCUMENT - fictional names and data - 06_loan_past_due.pdf - Page 1 of 1"
+        }
+      ],
+      "cells": {
+        "name": {
+          "asWritten": "QuickBridge Lending",
+          "value": "QuickBridge Lending"
+        },
+        "address1": {
+          "asWritten": "210 Commerce Street",
+          "value": "210 Commerce Street"
+        },
+        "city": {
+          "asWritten": "Columbus",
+          "value": "Columbus"
+        },
+        "state": {
+          "asWritten": "OH",
+          "value": "OH"
+        },
+        "zip": {
+          "asWritten": "43215",
+          "value": "43215"
+        },
+        "accountLast4": {
+          "asWritten": "0917",
+          "value": "0917"
+        },
+        "amount": {
+          "asWritten": "$1,862.40",
+          "value": 1862.4
+        },
+        "statementDate": {
+          "asWritten": "February 1, 2026",
+          "value": "February 1, 2026"
+        },
+        "debtType": {
+          "asWritten": "",
+          "value": "loan"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": null,
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Keystone Recovery Group LLC\nMarisol T. Avery\n44 Linden Court\nMansfield, OH 44903\n880 Industrial Parkway\nSuite 200\nDayton, OH 45402\nLetter date January 12, 2026\ncollecting for St. Brendan Regional Medical Center\nAccount ending 2291\nBalance $1,309.50\nSYNTHETIC TEST DOCUMENT - fictional names and data - 02_collection_letter.pdf - Page 1 of 1"
+        }
+      ],
+      "cells": {
+        "name": {
+          "asWritten": "Keystone Recovery Group LLC",
+          "value": "Keystone Recovery Group LLC"
+        },
+        "address1": {
+          "asWritten": "880 Industrial Parkway",
+          "value": "880 Industrial Parkway"
+        },
+        "address2": {
+          "asWritten": "Suite 200",
+          "value": "Suite 200"
+        },
+        "city": {
+          "asWritten": "Dayton",
+          "value": "Dayton"
+        },
+        "state": {
+          "asWritten": "OH",
+          "value": "OH"
+        },
+        "zip": {
+          "asWritten": "45402",
+          "value": "45402"
+        },
+        "accountLast4": {
+          "asWritten": "2291",
+          "value": "2291"
+        },
+        "amount": {
+          "asWritten": "$1,309.50",
+          "value": 1309.5
+        },
+        "statementDate": {
+          "asWritten": "January 12, 2026",
+          "value": "January 12, 2026"
+        },
+        "debtType": {
+          "asWritten": "",
+          "value": "collection"
+        },
+        "originalCreditor": {
+          "asWritten": "St. Brendan Regional Medical Center",
+          "value": "St. Brendan Regional Medical Center"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

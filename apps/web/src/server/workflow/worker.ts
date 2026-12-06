@@ -5,6 +5,7 @@ import { createSupabaseAdminClient } from "@hives/persistence/storage/supabase-c
 import { processDocumentRead } from "@/server/source-documents/document-reads";
 import { loadReaderServiceConfig } from "@/server/source-documents/read-document";
 import { loadPlannerServiceConfig } from "@/server/study-preparation/planner-client";
+import { processTableRun } from "@/server/tables/table-runner";
 
 import { type AnalysisWorkflowDeps, processAnalysisRun } from "./analysis-workflow";
 import { createWorkflowDispatch, loadInternalWorkerToken, type WorkItem } from "./dispatch";
@@ -48,6 +49,7 @@ export async function runWorkItem(deps: AnalysisWorkflowDeps, item: WorkItem): P
   try {
     if (item.kind === "analysis") await processAnalysisRun(deps, item.id);
     else if (item.kind === "report") await processReportRun(deps, item.id);
+    else if (item.kind === "table") await processTableRun(deps, item.id);
     else await processDocumentRead({ client: deps.client, reader: deps.reader }, item.id);
   } catch {
     // The lease lapses; a later owner action or a duplicate dispatch may claim the work again.

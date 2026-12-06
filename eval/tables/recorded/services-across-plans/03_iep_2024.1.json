@@ -1,0 +1,92 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "April 18, 2024",
+    "value": "2024-04-18",
+    "page": 1,
+    "quote": "Meeting date: April 18, 2024"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Specialized Instruction - Reading | 150 | per week | Outside general education"
+        }
+      ],
+      "cells": {
+        "service": {
+          "asWritten": "Specialized Instruction - Reading",
+          "value": "Specialized Instruction - Reading"
+        },
+        "minutes": {
+          "asWritten": "150",
+          "value": 150
+        },
+        "frequency": {
+          "asWritten": "per week",
+          "value": "week"
+        },
+        "setting": {
+          "asWritten": "Outside general education",
+          "value": "Outside general education"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Speech-Language Therapy | 30 | per week | Outside general education"
+        }
+      ],
+      "cells": {
+        "service": {
+          "asWritten": "Speech-Language Therapy",
+          "value": "Speech-Language Therapy"
+        },
+        "minutes": {
+          "asWritten": "30",
+          "value": 30
+        },
+        "frequency": {
+          "asWritten": "per week",
+          "value": "week"
+        },
+        "setting": {
+          "asWritten": "Outside general education",
+          "value": "Outside general education"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Occupational Therapy Consultation | 30 | per month | Inside general education"
+        }
+      ],
+      "cells": {
+        "service": {
+          "asWritten": "Occupational Therapy Consultation",
+          "value": "Occupational Therapy Consultation"
+        },
+        "minutes": {
+          "asWritten": "30",
+          "value": 30
+        },
+        "frequency": {
+          "asWritten": "per month",
+          "value": "month"
+        },
+        "setting": {
+          "asWritten": "Inside general education",
+          "value": "Inside general education"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

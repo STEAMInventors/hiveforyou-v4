@@ -7,7 +7,7 @@ vi.mock("next/server", async (importOriginal) => ({
   after: nextServer.after,
 }));
 
-import { createWorkflowDispatch, scheduleWorkflowContinuation, type WorkItem } from "./dispatch";
+import { createWorkflowDispatch, parseWorkItem, scheduleWorkflowContinuation, type WorkItem } from "./dispatch";
 
 const TOKEN = "synthetic-worker-token-0123456789abcdef";
 const ITEM: WorkItem = { kind: "analysis", id: "22222222-2222-4222-8222-222222222222" };
@@ -65,5 +65,15 @@ describe("createWorkflowDispatch", () => {
     const dispatch = createWorkflowDispatch({ token: null, origin: "https://app.example.test", fallback });
     await dispatch(ITEM, "corr-4");
     expect(fallback).toHaveBeenCalledWith(ITEM);
+  });
+});
+
+describe("parseWorkItem", () => {
+  it("accepts a table run id and rejects an unknown kind", () => {
+    expect(parseWorkItem({ kind: "table", id: "22222222-2222-4222-8222-222222222222" })).toEqual({
+      kind: "table",
+      id: "22222222-2222-4222-8222-222222222222",
+    });
+    expect(parseWorkItem({ kind: "study", id: "22222222-2222-4222-8222-222222222222" })).toBeNull();
   });
 });

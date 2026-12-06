@@ -1,0 +1,236 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "February 27, 2025",
+    "value": "2025-02-27",
+    "page": 1,
+    "quote": "Report dated February 27, 2025"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WIAT-4 | Basic Reading | 84 | 14"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given February 27, 2025"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Basic Reading",
+          "value": "Basic Reading"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "84",
+          "value": 84
+        },
+        "percentile": {
+          "asWritten": "14",
+          "value": 14
+        },
+        "dateGiven": {
+          "asWritten": "February 27, 2025",
+          "value": "2025-02-27"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WIAT-4 | Reading Comprehension | 85 | 16"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given February 27, 2025"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Reading Comprehension",
+          "value": "Reading Comprehension"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "85",
+          "value": 85
+        },
+        "percentile": {
+          "asWritten": "16",
+          "value": 16
+        },
+        "dateGiven": {
+          "asWritten": "February 27, 2025",
+          "value": "2025-02-27"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "CTOPP-2 | Phonological Awareness | 82 | 12"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given February 27, 2025"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "CTOPP-2",
+          "value": "CTOPP-2"
+        },
+        "subtest": {
+          "asWritten": "Phonological Awareness",
+          "value": "Phonological Awareness"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "82",
+          "value": 82
+        },
+        "percentile": {
+          "asWritten": "12",
+          "value": 12
+        },
+        "dateGiven": {
+          "asWritten": "February 27, 2025",
+          "value": "2025-02-27"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WIAT-4 | Oral Reading Fluency | grade equivalent | 2.4"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given February 27, 2025"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Oral Reading Fluency",
+          "value": "Oral Reading Fluency"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "grade equivalent"
+        },
+        "score": {
+          "asWritten": "2.4",
+          "value": 2.4
+        },
+        "dateGiven": {
+          "asWritten": "February 27, 2025",
+          "value": "2025-02-27"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "DIBELS 8 | Oral Reading Fluency | percentile | 12"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given February 27, 2025"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "DIBELS 8",
+          "value": "DIBELS 8"
+        },
+        "subtest": {
+          "asWritten": "Oral Reading Fluency",
+          "value": "Oral Reading Fluency"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "percentile"
+        },
+        "score": {
+          "asWritten": "12",
+          "value": 12
+        },
+        "dateGiven": {
+          "asWritten": "February 27, 2025",
+          "value": "2025-02-27"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

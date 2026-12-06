@@ -1,0 +1,29 @@
+{
+  "schema": "hive.table-spec/1",
+  "id": "score-history",
+  "title": "Score history",
+  "rowIs": "one score from one test, subtest or composite given on one date",
+  "instructions": "Include scores in evaluation reports and scores that a plan or progress report repeats from an evaluation. When a standard score and its percentile are written together, make one row with score type standard score and fill Percentile. Score type is percentile only when no other score is given. Use the date the test was given; if only the report date is written, use the report date.",
+  "shape": "measurement",
+  "caseDate": null,
+  "columns": [
+    { "key": "test", "header": "Test", "description": "The test name as written, for example WIAT-4.", "type": "text", "source": "read", "required": true },
+    { "key": "subtest", "header": "Subtest or composite", "type": "text", "source": "read", "required": true },
+    { "key": "scoreType", "header": "Score type", "type": "option", "options": ["standard score", "scaled score", "T score", "percentile", "grade equivalent", "age equivalent", "raw score", "other"], "source": "classify", "required": true },
+    { "key": "score", "header": "Score", "type": "number", "source": "read", "required": true },
+    { "key": "percentile", "header": "Percentile", "type": "number", "source": "read" },
+    { "key": "dateGiven", "header": "Date given", "type": "date", "source": "read", "required": true },
+    { "key": "evaluator", "header": "Evaluator", "type": "text", "source": "read" },
+    { "key": "reportDate", "header": "Report date", "type": "date", "source": "document", "document": "documentDate" },
+    { "key": "document", "header": "Document", "type": "text", "source": "document", "document": "fileName" }
+  ],
+  "merge": {
+    "by": ["test", "subtest", "dateGiven", "scoreType"],
+    "policies": { "evaluator": { "policy": "join" }, "reportDate": { "policy": "earliest" }, "document": { "policy": "join" } }
+  },
+  "version": null,
+  "filters": [],
+  "sort": [ { "column": "dateGiven", "direction": "asc" }, { "column": "test", "direction": "asc" }, { "column": "subtest", "direction": "asc" } ],
+  "totals": [],
+  "pageBatch": null
+}

@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, join, resolve } from "node:path";
 import { inflateSync } from "node:zlib";
 import { PDFDocument, PDFName, PDFRawStream, StandardFonts, type PDFFont } from "pdf-lib";
+import { extractText, getDocumentProxy } from "unpdf";
 
 const CORPORA = resolve(import.meta.dirname, "..", "corpora");
 const PAGE_BREAK = "<!-- page -->";
@@ -138,7 +139,10 @@ type GoldenEvidence = { file: string; page: number; quoteFragment: string };
 
 function checkGolden(corpusDir: string, pagesByFile: Map<string, string[]>): string[] {
   const goldenPath = join(corpusDir, "golden.json");
-  if (!existsSync(goldenPath)) return ["golden.json missing"];
+  if (!existsSync(goldenPath)) {
+    if (existsSync(join(corpusDir, "tables"))) return [];
+    return ["golden.json missing"];
+  }
   const golden = JSON.parse(readFileSync(goldenPath, "utf8"));
   const problems: string[] = [];
   const evidence: [string, GoldenEvidence][] = [
@@ -178,6 +182,15 @@ async function buildCorpus(id: string): Promise<boolean> {
     const { pdf, pages } = await renderDocument(readFileSync(join(sourceDir, name), "utf8"), fileName);
     writeFileSync(join(docsDir, fileName), pdf);
     pagesByFile.set(fileName, pages);
+    const pageDir = join(corpusDir, "pages");
+    mkdirSync(pageDir, { recursive: true });
+    const proxy = await getDocumentProxy(new Uint8Array(pdf));
+    const extracted = await extractText(proxy, { mergePages: false });
+    const pageTexts = Array.isArray(extracted.text) ? extracted.text : [extracted.text];
+    const stem = basename(name, ".md");
+    pageTexts.forEach((text, index) => {
+      writeFileSync(join(pageDir, `${stem}.p${index + 1}.txt`), text);
+    });
     console.log(`${id}: ${fileName} (${pages.length} page${pages.length === 1 ? "" : "s"}, text verified)`);
   }
   const problems = checkGolden(corpusDir, pagesByFile);

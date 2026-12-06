@@ -1,0 +1,113 @@
+{
+  "template": "creditors-from-papers",
+  "caseDate": null,
+  "rows": [
+    {
+      "match": {
+        "name": "Keystone Recovery Group LLC",
+        "accountLast4": "2291"
+      },
+      "cells": {
+        "name": "Keystone Recovery Group LLC",
+        "address1": "880 Industrial Parkway",
+        "address2": "Suite 200",
+        "amount": "1309.50",
+        "statementDate": "2026-01-12",
+        "debtType": "collection",
+        "originalCreditor": "St. Brendan Regional Medical Center"
+      }
+    },
+    {
+      "match": {
+        "name": "Lakeshore Gas & Electric",
+        "accountLast4": "5530"
+      },
+      "cells": {
+        "name": "Lakeshore Gas & Electric",
+        "address1": {
+          "conflict": [
+            "PO Box 1180",
+            "PO Box 1188"
+          ]
+        },
+        "address2": "",
+        "amount": "468.02",
+        "statementDate": "2026-02-20",
+        "debtType": "utility",
+        "originalCreditor": ""
+      }
+    },
+    {
+      "match": {
+        "name": "Northgate Apartments LLC",
+        "accountLast4": ""
+      },
+      "cells": {
+        "name": "Northgate Apartments LLC",
+        "address1": "1500 Northgate Boulevard",
+        "amount": "3240.00",
+        "statementDate": "2026-01-28",
+        "debtType": "lawsuit or judgment"
+      }
+    },
+    {
+      "match": {
+        "name": "QuickBridge Lending",
+        "accountLast4": "0917"
+      },
+      "cells": {
+        "name": "QuickBridge Lending",
+        "address1": "210 Commerce Street",
+        "amount": "1862.40",
+        "statementDate": "2026-02-01",
+        "debtType": "loan"
+      }
+    },
+    {
+      "match": {
+        "name": "St. Brendan Regional Medical Center",
+        "accountLast4": "2291"
+      },
+      "cells": {
+        "name": "St. Brendan Regional Medical Center",
+        "address1": "PO Box 4410",
+        "address2": "",
+        "amount": "1184.50",
+        "statementDate": "2025-11-04",
+        "debtType": "medical",
+        "originalCreditor": ""
+      }
+    },
+    {
+      "match": {
+        "name": "State Department of Revenue",
+        "accountLast4": "3304"
+      },
+      "cells": {
+        "name": "State Department of Revenue",
+        "address1": "PO Box 2476",
+        "amount": "688.15",
+        "statementDate": "2025-12-09",
+        "debtType": "tax"
+      }
+    }
+  ],
+  "totals": {
+    "Total claimed": 8752.57
+  },
+  "conflicts": [
+    {
+      "rowId": "R002",
+      "column": "address1"
+    },
+    {
+      "rowId": "R002",
+      "column": "document"
+    },
+    {
+      "rowId": "R005",
+      "column": "document"
+    }
+  ],
+  "rowCount": 6
+}

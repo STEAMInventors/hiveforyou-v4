@@ -1,0 +1,214 @@
+{
+  "template": "score-history",
+  "caseDate": null,
+  "rows": [
+    {
+      "match": {
+        "test": "CTOPP-2",
+        "subtest": "Phonological Awareness",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "CTOPP-2",
+        "subtest": "Phonological Awareness",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score",
+        "score": "79"
+      }
+    },
+    {
+      "match": {
+        "test": "WIAT-4",
+        "subtest": "Basic Reading",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "WIAT-4",
+        "subtest": "Basic Reading",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score",
+        "score": "76"
+      }
+    },
+    {
+      "match": {
+        "test": "WIAT-4",
+        "subtest": "Math Problem Solving",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "WIAT-4",
+        "subtest": "Math Problem Solving",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score",
+        "score": "94"
+      }
+    },
+    {
+      "match": {
+        "test": "WIAT-4",
+        "subtest": "Reading Comprehension",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "WIAT-4",
+        "subtest": "Reading Comprehension",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score",
+        "score": "81"
+      }
+    },
+    {
+      "match": {
+        "test": "WISC-V",
+        "subtest": "Full Scale IQ",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "WISC-V",
+        "subtest": "Full Scale IQ",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score",
+        "score": "88"
+      }
+    },
+    {
+      "match": {
+        "test": "WISC-V",
+        "subtest": "Verbal Comprehension Index",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "WISC-V",
+        "subtest": "Verbal Comprehension Index",
+        "dateGiven": "2023-03-14",
+        "scoreType": "standard score",
+        "score": "92"
+      }
+    },
+    {
+      "match": {
+        "test": "CTOPP-2",
+        "subtest": "Phonological Awareness",
+        "dateGiven": "2025-02-27",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "CTOPP-2",
+        "subtest": "Phonological Awareness",
+        "dateGiven": "2025-02-27",
+        "scoreType": "standard score",
+        "score": "82"
+      }
+    },
+    {
+      "match": {
+        "test": "DIBELS 8",
+        "subtest": "Oral Reading Fluency",
+        "dateGiven": "2025-02-27",
+        "scoreType": "percentile"
+      },
+      "cells": {
+        "test": "DIBELS 8",
+        "subtest": "Oral Reading Fluency",
+        "dateGiven": "2025-02-27",
+        "scoreType": "percentile",
+        "score": "12"
+      }
+    },
+    {
+      "match": {
+        "test": "WIAT-4",
+        "subtest": "Basic Reading",
+        "dateGiven": "2025-02-27",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "WIAT-4",
+        "subtest": "Basic Reading",
+        "dateGiven": "2025-02-27",
+        "scoreType": "standard score",
+        "score": {
+          "conflict": [
+            "84",
+            "87"
+          ]
+        }
+      }
+    },
+    {
+      "match": {
+        "test": "WIAT-4",
+        "subtest": "Oral Reading Fluency",
+        "dateGiven": "2025-02-27",
+        "scoreType": "grade equivalent"
+      },
+      "cells": {
+        "test": "WIAT-4",
+        "subtest": "Oral Reading Fluency",
+        "dateGiven": "2025-02-27",
+        "scoreType": "grade equivalent",
+        "score": "2.4"
+      }
+    },
+    {
+      "match": {
+        "test": "WIAT-4",
+        "subtest": "Reading Comprehension",
+        "dateGiven": "2025-02-27",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "WIAT-4",
+        "subtest": "Reading Comprehension",
+        "dateGiven": "2025-02-27",
+        "scoreType": "standard score",
+        "score": "85"
+      }
+    },
+    {
+      "match": {
+        "test": "TOWRE-2",
+        "subtest": "Total Word Reading Efficiency",
+        "dateGiven": "2025-03-20",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "TOWRE-2",
+        "subtest": "Total Word Reading Efficiency",
+        "dateGiven": "2025-03-20",
+        "scoreType": "standard score",
+        "score": "74"
+      }
+    },
+    {
+      "match": {
+        "test": "WIAT-4",
+        "subtest": "Basic Reading",
+        "dateGiven": "2025-03-20",
+        "scoreType": "standard score"
+      },
+      "cells": {
+        "test": "WIAT-4",
+        "subtest": "Basic Reading",
+        "dateGiven": "2025-03-20",
+        "scoreType": "standard score",
+        "score": "78"
+      }
+    }
+  ],
+  "totals": {},
+  "conflicts": [
+    {
+      "rowId": "R009",
+      "column": "score"
+    }
+  ],
+  "rowCount": 13
+}

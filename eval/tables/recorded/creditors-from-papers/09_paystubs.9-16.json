@@ -1,0 +1,22 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "12/05/2025",
+    "value": "2025-12-05",
+    "page": 9,
+    "quote": "Pay date 12/05/2025"
+  },
+  "rows": [],
+  "pagesWithNoRows": [
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "instructionsIgnored": [],
+  "planted": []
+}

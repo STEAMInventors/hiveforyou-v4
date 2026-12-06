@@ -69,4 +69,11 @@ describe("/api/internal/workflow", () => {
     await nextServer.after.mock.calls[0]![0]();
     expect(worker.runWorkItem).toHaveBeenCalledWith({ kind: "worker-deps" }, { kind: "report", id: RUN_ID });
   });
+
+  it("accepts a table run", async () => {
+    const res = await POST(post({ kind: "table", id: RUN_ID }, `Bearer ${TOKEN}`));
+    expect(res.status).toBe(202);
+    await nextServer.after.mock.calls[0]![0]();
+    expect(worker.runWorkItem).toHaveBeenCalledWith({ kind: "worker-deps" }, { kind: "table", id: RUN_ID });
+  });
 });

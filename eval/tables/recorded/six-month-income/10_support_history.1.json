@@ -1,0 +1,219 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": null,
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Marlow County Child Support Agency"
+        },
+        {
+          "page": 1,
+          "quote": "09/01/2025 | support | $350.00"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Marlow County Child Support Agency",
+          "value": "Marlow County Child Support Agency"
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "support"
+        },
+        "payDate": {
+          "asWritten": "09/01/2025",
+          "value": "2025-09-01"
+        },
+        "gross": {
+          "asWritten": "$350.00",
+          "value": 350
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Marlow County Child Support Agency"
+        },
+        {
+          "page": 1,
+          "quote": "10/01/2025 | support | $350.00"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Marlow County Child Support Agency",
+          "value": "Marlow County Child Support Agency"
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "support"
+        },
+        "payDate": {
+          "asWritten": "10/01/2025",
+          "value": "2025-10-01"
+        },
+        "gross": {
+          "asWritten": "$350.00",
+          "value": 350
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Marlow County Child Support Agency"
+        },
+        {
+          "page": 1,
+          "quote": "11/01/2025 | support | $350.00"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Marlow County Child Support Agency",
+          "value": "Marlow County Child Support Agency"
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "support"
+        },
+        "payDate": {
+          "asWritten": "11/01/2025",
+          "value": "2025-11-01"
+        },
+        "gross": {
+          "asWritten": "$350.00",
+          "value": 350
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Marlow County Child Support Agency"
+        },
+        {
+          "page": 1,
+          "quote": "12/01/2025 | support | $350.00"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Marlow County Child Support Agency",
+          "value": "Marlow County Child Support Agency"
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "support"
+        },
+        "payDate": {
+          "asWritten": "12/01/2025",
+          "value": "2025-12-01"
+        },
+        "gross": {
+          "asWritten": "$350.00",
+          "value": 350
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Marlow County Child Support Agency"
+        },
+        {
+          "page": 1,
+          "quote": "01/01/2026 | support | $350.00"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Marlow County Child Support Agency",
+          "value": "Marlow County Child Support Agency"
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "support"
+        },
+        "payDate": {
+          "asWritten": "01/01/2026",
+          "value": "2026-01-01"
+        },
+        "gross": {
+          "asWritten": "$350.00",
+          "value": 350
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Marlow County Child Support Agency"
+        },
+        {
+          "page": 1,
+          "quote": "02/01/2026 | support | $350.00"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Marlow County Child Support Agency",
+          "value": "Marlow County Child Support Agency"
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "support"
+        },
+        "payDate": {
+          "asWritten": "02/01/2026",
+          "value": "2026-02-01"
+        },
+        "gross": {
+          "asWritten": "$350.00",
+          "value": 350
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Marlow County Child Support Agency"
+        },
+        {
+          "page": 1,
+          "quote": "03/01/2026 | support | $350.00"
+        }
+      ],
+      "cells": {
+        "payer": {
+          "asWritten": "Marlow County Child Support Agency",
+          "value": "Marlow County Child Support Agency"
+        },
+        "sourceType": {
+          "asWritten": "",
+          "value": "support"
+        },
+        "payDate": {
+          "asWritten": "03/01/2026",
+          "value": "2026-03-01"
+        },
+        "gross": {
+          "asWritten": "$350.00",
+          "value": 350
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

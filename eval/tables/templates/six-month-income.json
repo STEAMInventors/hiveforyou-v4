@@ -1,0 +1,29 @@
+{
+  "schema": "hive.table-spec/1",
+  "id": "six-month-income",
+  "title": "Income in the six months before filing",
+  "rowIs": "one payment of income to the client: one pay stub, or one benefit, support, pension or other income payment",
+  "instructions": "For a pay stub, the row is that pay date and the gross pay for that pay period, not year-to-date and not net. For a payment history that lists several payments, each payment is a row; a total line is not a row. Bills, notices and other papers about money the client owes have no rows.",
+  "shape": "transaction",
+  "caseDate": { "label": "Filing date", "required": true },
+  "columns": [
+    { "key": "payer", "header": "Payer", "description": "Who paid the client.", "type": "text", "source": "read", "required": true },
+    { "key": "sourceType", "header": "Source", "type": "option", "options": ["wages", "business", "rent", "pension", "support", "unemployment", "other"], "source": "classify", "required": true },
+    { "key": "payDate", "header": "Pay date", "description": "The date the payment was made or received.", "type": "date", "source": "read", "required": true },
+    { "key": "periodStart", "header": "Period start", "type": "date", "source": "read" },
+    { "key": "periodEnd", "header": "Period end", "type": "date", "source": "read" },
+    { "key": "gross", "header": "Gross amount", "description": "The gross amount of this payment.", "type": "money", "source": "read", "required": true },
+    { "key": "ytdGross", "header": "Year-to-date gross", "type": "money", "source": "read" },
+    { "key": "document", "header": "Document", "type": "text", "source": "document", "document": "fileName" }
+  ],
+  "merge": { "by": ["payer", "payDate"], "policies": {} },
+  "version": null,
+  "filters": [ { "column": "payDate", "op": "in_window", "window": { "before": { "calendarMonths": 6 } } } ],
+  "sort": [ { "column": "payDate", "direction": "asc" } ],
+  "totals": [
+    { "label": "Total in the six months", "column": "gross", "op": "sum" },
+    { "label": "Monthly average (six months)", "column": "gross", "op": "monthly_average_over_window", "window": { "before": { "calendarMonths": 6 } } },
+    { "label": "Wages in the six months", "column": "gross", "op": "sum", "where": { "column": "sourceType", "equals": "wages" } }
+  ],
+  "pageBatch": 4
+}

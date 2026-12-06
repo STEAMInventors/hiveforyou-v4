@@ -1,0 +1,44 @@
+{
+  "schema": "hive.table-spec/1",
+  "id": "lookback-ledger",
+  "title": "Look-back transaction ledger",
+  "rowIs": "one withdrawal, check, transfer out, cash withdrawal or debit card purchase that took money out of an account, or one check shown in a check copy",
+  "instructions": "Include every money-out line, whatever the amount; code applies the amount threshold. Do not include deposits, interest, fees under one dollar, or running balances. For a check copy, the row is the check: read the date written on the check, the amount, the payee, the check number, the account number shown, and use the memo line as the description.",
+  "shape": "transaction",
+  "caseDate": { "label": "Application date", "required": true },
+  "columns": [
+    { "key": "date", "header": "Date", "description": "The date the money left the account: the posting date on a statement line, or the date written on a check.", "type": "date", "source": "read", "required": true },
+    { "key": "institution", "header": "Institution", "description": "The bank or firm that holds the account.", "type": "text", "source": "read" },
+    { "key": "accountLast4", "header": "Account last 4", "description": "The last four digits of the account number, as written.", "type": "text", "source": "read" },
+    { "key": "description", "header": "Description", "description": "The transaction description exactly as printed; for a check copy, the memo line.", "type": "text", "source": "read", "required": true },
+    { "key": "amount", "header": "Amount", "description": "The amount that left the account, as printed.", "type": "money", "source": "read", "required": true },
+    { "key": "payee", "header": "Payee", "description": "Who received the money, only when the page names them.", "type": "text", "source": "read" },
+    { "key": "checkNumber", "header": "Check number", "description": "The check number, only when the line is a check.", "type": "text", "source": "read" },
+    { "key": "category", "header": "Category", "description": "What the money was for, judged only from the quoted words. Use unknown when the words do not say.", "type": "option", "options": ["care", "household", "gift", "transfer to family", "transfer between own accounts", "cash", "unknown"], "source": "classify", "required": true },
+    { "key": "withinLookBack", "header": "Within 60 months", "type": "yesno", "source": "computed", "compute": { "op": "in_window", "date": "date", "window": { "before": { "months": 60 } } } },
+    { "key": "explanationNeeded", "header": "Explanation needed", "type": "yesno", "source": "computed", "compute": { "op": "is_one_of", "column": "category", "values": ["gift", "transfer to family", "cash", "unknown"] } },
+    { "key": "explanation", "header": "Explanation from the family", "type": "text", "source": "followup" },
+    { "key": "document", "header": "Document", "type": "text", "source": "document", "document": "fileName" },
+    { "key": "pages", "header": "Pages", "type": "text", "source": "document", "document": "pages" }
+  ],
+  "merge": {
+    "by": ["accountLast4", "checkNumber"],
+    "policies": {
+      "date": { "policy": "earliest" },
+      "description": { "policy": "join" },
+      "institution": { "policy": "join" },
+      "category": { "policy": "prefer_not", "value": "unknown" }
+    }
+  },
+  "version": null,
+  "filters": [
+    { "column": "amount", "op": "at_least", "value": 500 },
+    { "column": "date", "op": "in_window", "window": { "before": { "months": 60 } } }
+  ],
+  "sort": [ { "column": "date", "direction": "asc" } ],
+  "totals": [
+    { "label": "Total listed", "column": "amount", "op": "sum" },
+    { "label": "Total needing an explanation", "column": "amount", "op": "sum", "where": { "column": "explanationNeeded", "equals": "yes" } }
+  ],
+  "pageBatch": 3
+}

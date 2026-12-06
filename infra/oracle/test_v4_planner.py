@@ -344,6 +344,7 @@ def test_health_reveals_no_secrets(client: TestClient, monkeypatch: pytest.Monke
         "checklist_tailor": "sorter",
         "assistant_reply": "heavy_lifter",
         "judgment_check": "harvester",
+        "table_extract": "harvester",
         **PIPELINE_ALIASES,
     }
     assert data["task_aliases_configured"] is True
@@ -530,6 +531,60 @@ def test_judgment_check_accepts_its_prompt(client: TestClient) -> None:
     assert rejected.status_code == 400
 
 
+def test_table_extract_accepts_only_its_prompt(client: TestClient) -> None:
+    seen = use_litellm(lambda _: httpx.Response(200, json=completion("{}")))
+    accepted = post(
+        client,
+        body(
+            task="table_extract",
+            prompt_id="hive-table-extract/1",
+            user_payload={"message": "rows"},
+            max_output_tokens=16000,
+        ),
+    )
+    assert accepted.status_code == 200
+    assert accepted.json()["model_alias"] == "harvester"
+    sent = json.loads(seen[0].content)
+    assert sent["model"] == "harvester"
+    assert sent["max_tokens"] == 16000
+    assert v4_planner.TASK_MODEL_ALIASES["table_extract"] == "harvester"
+    assert v4_planner.TASK_MAX_OUTPUT_TOKENS["table_extract"] == 16000
+    assert v4_planner.TASK_MAX_REQUEST_BYTES["table_extract"] == 1536 * 1024
+    assert v4_planner.TASK_MAX_SYSTEM_PROMPT_CHARS["table_extract"] == 64_000
+    assert v4_planner.TASK_LITELLM_TIMEOUT_SECONDS["table_extract"] == 260.0
+    for task in ("extract", "write"):
+        rejected = post(
+            client,
+            body(
+                task=task,
+                prompt_id="hive-table-extract/1",
+                user_payload={"message": "rows"},
+                max_output_tokens=2000,
+            ),
+        )
+        assert rejected.status_code == 400
+    other = post(
+        client,
+        body(
+            task="table_extract",
+            prompt_id="hive-extract/1",
+            user_payload={"message": "rows"},
+            max_output_tokens=16000,
+        ),
+    )
+    assert other.status_code == 400
+    too_many = post(
+        client,
+        body(
+            task="table_extract",
+            prompt_id="hive-table-extract/1",
+            user_payload={"message": "rows"},
+            max_output_tokens=16001,
+        ),
+    )
+    assert too_many.status_code == 400
+
+
 def test_write_accepts_hive_write_v4(client: TestClient, pipeline_aliases: None) -> None:
     seen = use_litellm(lambda _: httpx.Response(200, json=completion('{"schema": "synthetic"}')))
     response = post(client, pipeline_body("write", prompt_id="hive-write/4"))
@@ -673,6 +728,7 @@ def test_completion_caps_mirror_the_wire_contract() -> None:
         "checklist_tailor": 4000,
         "assistant_reply": 1500,
         "judgment_check": 2000,
+        "table_extract": 16000,
         **PIPELINE_MAX_OUTPUT_TOKENS,
     }
 
