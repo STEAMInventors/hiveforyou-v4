@@ -1,0 +1,44 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "April 17, 2025",
+    "value": "2025-04-17",
+    "page": 1,
+    "quote": "Meeting date: April 17, 2025"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "On the February 27, 2025 reevaluation, Theo's WIAT-4 Basic Reading standard score was 87."
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Basic Reading",
+          "value": "Basic Reading"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "87",
+          "value": 87
+        },
+        "dateGiven": {
+          "asWritten": "February 27, 2025",
+          "value": "2025-02-27"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

@@ -11,6 +11,7 @@ import {
   READ_STUDY_CASE_PROMPT_ID_V2,
   READ_STUDY_READER_PROMPT_ID,
   READ_STUDY_READER_PROMPT_ID_V2,
+  TABLE_EXTRACT_PROMPT_ID,
   WRITER_SEMANTIC_REVIEW_PROMPT_ID,
   type PlannerCompletionTask,
   type PreparationPlannerTask,
@@ -36,6 +37,7 @@ const WRITER_PROMPT_FILE = "hive-writer/HiveForYou-Writer-v1.md";
 const WRITER_SEMANTIC_REVIEW_PROMPT_FILE = "hive-writer/HiveForYou-Writer-Semantic-Review-v1.md";
 const WRITER_SCHEMA_FILE = "hive-writer/hive.writer-report-1.schema.json";
 const EXTRACT_PROMPT_FILE = "hive-extract/HiveForYou-Extract-v1.md";
+const TABLE_EXTRACT_PROMPT_FILE = "hive-table-extract/HiveForYou-TableExtract-v1.md";
 const CANONICALIZE_PROMPT_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v1.md";
 const CANONICALIZE_PROMPT_V2_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v2.md";
 const CANONICALIZE_PROMPT_V3_FILE = "hive-canonicalize/HiveForYou-Canonicalize-v3.md";
@@ -80,6 +82,9 @@ export type WriterSemanticReviewPrompt = {
 /** `hive-extract/1`: System section as the system prompt, User (template) section rendered per call. */
 export type ExtractPrompt = PlannerPrompt & { readonly task: "extract"; readonly userTemplate: string };
 
+/** `hive-table-extract/1`: System section as the system prompt, User (template) section rendered per part. */
+export type TableExtractPrompt = PlannerPrompt & { readonly task: "table_extract"; readonly userTemplate: string };
+
 /** `hive-canonicalize/1`: System and Output sections joined as the system prompt; the case goes in the user payload. */
 export type CanonicalizePrompt = PlannerPrompt & { readonly task: "canonicalize" };
 
@@ -92,6 +97,7 @@ export type JudgmentCheckPrompt = PlannerPrompt & { readonly task: "judgment_che
 export type PromptCatalog = {
   readonly planner: Record<PreparationPlannerTask, PlannerPrompt>;
   readonly extract: ExtractPrompt;
+  readonly tableExtract: TableExtractPrompt;
   readonly canonicalize: CanonicalizePrompt;
   readonly canonicalizeV2: CanonicalizePrompt;
   readonly canonicalizeV3: CanonicalizePrompt;
@@ -210,6 +216,8 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
   const writerSchema = normalize(readText(WRITER_SCHEMA_FILE));
   const extractFile = normalize(readText(EXTRACT_PROMPT_FILE));
   readPromptId(extractFile, PLANNER_TASK_PROMPT_IDS.extract);
+  const tableExtractFile = normalize(readText(TABLE_EXTRACT_PROMPT_FILE));
+  readPromptId(tableExtractFile, TABLE_EXTRACT_PROMPT_ID);
   const canonicalizeFile = normalize(readText(CANONICALIZE_PROMPT_FILE));
   readPromptId(canonicalizeFile, PLANNER_TASK_PROMPT_IDS.canonicalize);
   const canonicalizeV2File = normalize(readText(CANONICALIZE_PROMPT_V2_FILE));
@@ -252,6 +260,13 @@ export function buildPromptCatalog(readText: (relativePath: string) => string): 
       digest: sha256Digest(extractFile),
       systemPrompt: extractSection(extractFile, "System"),
       userTemplate: extractSection(extractFile, "User (template)", true),
+    },
+    tableExtract: {
+      task: "table_extract",
+      id: TABLE_EXTRACT_PROMPT_ID,
+      digest: sha256Digest(tableExtractFile),
+      systemPrompt: extractSection(tableExtractFile, "System"),
+      userTemplate: extractSection(tableExtractFile, "User (template)", true),
     },
     canonicalize: {
       task: "canonicalize",

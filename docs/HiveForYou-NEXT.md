@@ -1,8 +1,28 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-04): V7-3 professional judgment.** The professional report leads with ranked issues and assessments. Internal ids and ISO dates stay out of the reader-facing text. Pack writes use `hive-write/6`. Pack `iep-us-federal` 0.6.0 is published. No live model. No migration. The planner allowlist in `infra/oracle` includes `hive-write/6`, so an Oracle rebuild is required.
+> **Active ticket (2026-12-06): EX-1 table engine.** One Hive can hold a table run: a spec, quote-checked parts, and a code-built table. No screen. The planner task is `table_extract`. An Oracle redeploy is required. The migration is not applied.
 
-## Active ticket — V7-3 professional judgment
+## Active ticket — EX-1 table engine
+
+**What shipped:** A domain-agnostic table spec (`hive.table-spec/1`), the `hive-table-extract/1` prompt, quote-checked parts, and code-side merge, windows, versions, and totals. The web app starts and reads a table run. There is no screen.
+
+**Routes:** `POST /api/v1/hives/{hiveId}/tables/runs` starts a run. `GET /api/v1/hives/{hiveId}/tables/runs/{tableRunId}` returns the run and, once it succeeds, the table.
+
+**Migration:** `supabase/migrations/20261206120000_table_runs.sql` adds `hive.table_runs` and `hive.table_extract_parts`, plus `start_table_run`, `get_table_run`, and `claim_table_run`. It is not applied. Run it by hand before merging.
+
+**Oracle:** `table_extract` accepts only `hive-table-extract/1` and uses the `harvester` alias as a code constant. Redeploy the planner before a live run.
+
+**Live eval:** Needs `PLANNER_BASE_URL` and `PLANNER_SERVICE_TOKEN`.
+
+```
+npm run table-extract -- medicaid-lookback lookback-ledger --case-date 2026-02-02
+npm run table-extract -- bankruptcy-intake creditors-from-papers
+npm run table-extract -- bankruptcy-intake six-month-income --case-date 2026-03-16
+npm run table-extract -- special-ed-history score-history
+npm run table-extract -- special-ed-history services-across-plans
+```
+
+## Parked — V7-3 professional judgment
 
 **Objective:** A professional report reads as a memo: the bottom line, the issues in rank order, and an assessment where the section asks for one. The reader never sees an internal id or an ISO date. The edition on "Reviewed with" is the canonical study's pack version. The professional record list hides records marked never, shows ten, and puts the rest under "More records". Writer prompt v6 is what pack writes use. Pack 0.6.0 carries the section text.
 

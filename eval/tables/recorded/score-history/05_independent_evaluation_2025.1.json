@@ -1,0 +1,106 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "March 20, 2025",
+    "value": "2025-03-20",
+    "page": 1,
+    "quote": "Dated March 20, 2025"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WIAT-4 | Basic Reading | 78 | 7"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given March 20, 2025"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Paul Mendez"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Basic Reading",
+          "value": "Basic Reading"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "78",
+          "value": 78
+        },
+        "percentile": {
+          "asWritten": "7",
+          "value": 7
+        },
+        "dateGiven": {
+          "asWritten": "March 20, 2025",
+          "value": "2025-03-20"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Paul Mendez",
+          "value": "Dr. Paul Mendez"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "TOWRE-2 | Total Word Reading Efficiency | 74 | 4"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given March 20, 2025"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Paul Mendez"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "TOWRE-2",
+          "value": "TOWRE-2"
+        },
+        "subtest": {
+          "asWritten": "Total Word Reading Efficiency",
+          "value": "Total Word Reading Efficiency"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "74",
+          "value": 74
+        },
+        "percentile": {
+          "asWritten": "4",
+          "value": 4
+        },
+        "dateGiven": {
+          "asWritten": "March 20, 2025",
+          "value": "2025-03-20"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Paul Mendez",
+          "value": "Dr. Paul Mendez"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

@@ -1,0 +1,177 @@
+{
+  "template": "lookback-ledger",
+  "caseDate": "2026-02-02",
+  "rows": [
+    {
+      "match": {
+        "date": "2024-02-09",
+        "amount": {
+          "conflict": [
+            "3000.00",
+            "3500.00"
+          ]
+        },
+        "description": "CHECK 1043 / help with car"
+      },
+      "cells": {
+        "date": "2024-02-09",
+        "amount": {
+          "conflict": [
+            "3000.00",
+            "3500.00"
+          ]
+        },
+        "description": "CHECK 1043 / help with car",
+        "payee": "Daniel Whitcombe",
+        "checkNumber": "1043"
+      }
+    },
+    {
+      "match": {
+        "date": "2024-06-03",
+        "amount": "800.00",
+        "description": "ATM CASH WITHDRAWAL"
+      },
+      "cells": {
+        "date": "2024-06-03",
+        "amount": "800.00",
+        "description": "ATM CASH WITHDRAWAL"
+      }
+    },
+    {
+      "match": {
+        "date": "2024-09-16",
+        "amount": "5000.00",
+        "description": "ONLINE TRANSFER TO SAV 7738"
+      },
+      "cells": {
+        "date": "2024-09-16",
+        "amount": "5000.00",
+        "description": "ONLINE TRANSFER TO SAV 7738"
+      }
+    },
+    {
+      "match": {
+        "date": "2024-11-20",
+        "amount": "1200.00",
+        "description": "CHECK 1057 / Nov rent"
+      },
+      "cells": {
+        "date": "2024-11-20",
+        "amount": "1200.00",
+        "description": "CHECK 1057 / Nov rent",
+        "payee": "Maple Grove Senior Living",
+        "checkNumber": "1057"
+      }
+    },
+    {
+      "match": {
+        "date": "2025-01-06",
+        "amount": "2500.00",
+        "description": "ZELLE TO DANIEL WHITCOMBE"
+      },
+      "cells": {
+        "date": "2025-01-06",
+        "amount": "2500.00",
+        "description": "ZELLE TO DANIEL WHITCOMBE"
+      }
+    },
+    {
+      "match": {
+        "date": "2025-04-14",
+        "amount": "10000.00",
+        "description": "ONLINE TRANSFER TO CHK 7720"
+      },
+      "cells": {
+        "date": "2025-04-14",
+        "amount": "10000.00",
+        "description": "ONLINE TRANSFER TO CHK 7720"
+      }
+    },
+    {
+      "match": {
+        "date": "2025-04-15",
+        "amount": "9800.00",
+        "description": "OFFICIAL CHECK PURCHASE"
+      },
+      "cells": {
+        "date": "2025-04-15",
+        "amount": "9800.00",
+        "description": "OFFICIAL CHECK PURCHASE"
+      }
+    },
+    {
+      "match": {
+        "date": "2025-08-19",
+        "amount": "650.00",
+        "description": "CHECK 1088 / birthday"
+      },
+      "cells": {
+        "date": "2025-08-19",
+        "amount": "650.00",
+        "description": "CHECK 1088 / birthday",
+        "payee": "Grace Whitcombe-Ellis",
+        "checkNumber": "1088"
+      }
+    },
+    {
+      "match": {
+        "date": "2025-10-10",
+        "amount": "500.00",
+        "description": "ATM CASH WITHDRAWAL"
+      },
+      "cells": {
+        "date": "2025-10-10",
+        "amount": "500.00",
+        "description": "ATM CASH WITHDRAWAL"
+      }
+    },
+    {
+      "match": {
+        "date": "2025-12-01",
+        "amount": "540.18",
+        "description": "DEBIT CARD PURCHASE HARBOR MEDICAL SUPPLY"
+      },
+      "cells": {
+        "date": "2025-12-01",
+        "amount": "540.18",
+        "description": "DEBIT CARD PURCHASE HARBOR MEDICAL SUPPLY"
+      }
+    }
+  ],
+  "totals": {
+    "Total listed": 30990.18,
+    "Total needing an explanation": 14250
+  },
+  "conflicts": [
+    {
+      "rowId": "R001",
+      "column": "amount"
+    },
+    {
+      "rowId": "R001",
+      "column": "document"
+    },
+    {
+      "rowId": "R001",
+      "column": "pages"
+    },
+    {
+      "rowId": "R004",
+      "column": "document"
+    },
+    {
+      "rowId": "R004",
+      "column": "pages"
+    },
+    {
+      "rowId": "R008",
+      "column": "document"
+    },
+    {
+      "rowId": "R008",
+      "column": "pages"
+    }
+  ],
+  "rowCount": 10
+}

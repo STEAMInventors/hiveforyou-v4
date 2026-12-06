@@ -1,0 +1,56 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "January 28, 2026",
+    "value": "2026-01-28",
+    "page": 1,
+    "quote": "Dated January 28, 2026"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Court summons\nMarisol T. Avery\n44 Linden Court\nMansfield, OH 44903\nPlaintiff Northgate Apartments LLC\n1500 Northgate Boulevard\nColumbus, OH 43229\nUnpaid rent claimed $3,240.00\nDated January 28, 2026\nSYNTHETIC TEST DOCUMENT - fictional names and data - 07_summons.pdf - Page 1 of 1"
+        }
+      ],
+      "cells": {
+        "name": {
+          "asWritten": "Northgate Apartments LLC",
+          "value": "Northgate Apartments LLC"
+        },
+        "address1": {
+          "asWritten": "1500 Northgate Boulevard",
+          "value": "1500 Northgate Boulevard"
+        },
+        "city": {
+          "asWritten": "Columbus",
+          "value": "Columbus"
+        },
+        "state": {
+          "asWritten": "OH",
+          "value": "OH"
+        },
+        "zip": {
+          "asWritten": "43229",
+          "value": "43229"
+        },
+        "amount": {
+          "asWritten": "$3,240.00",
+          "value": 3240
+        },
+        "statementDate": {
+          "asWritten": "January 28, 2026",
+          "value": "January 28, 2026"
+        },
+        "debtType": {
+          "asWritten": "",
+          "value": "lawsuit or judgment"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

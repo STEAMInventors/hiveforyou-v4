@@ -1,0 +1,48 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "April 20, 2023",
+    "value": "2023-04-20",
+    "page": 1,
+    "quote": "Meeting date: April 20, 2023"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "On the WIAT-4 given on 3/14/2023, Theo earned a Basic Reading standard score of 76 (5th"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Basic Reading",
+          "value": "Basic Reading"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "76",
+          "value": 76
+        },
+        "percentile": {
+          "asWritten": "5",
+          "value": 5
+        },
+        "dateGiven": {
+          "asWritten": "3/14/2023",
+          "value": "2023-3-14"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

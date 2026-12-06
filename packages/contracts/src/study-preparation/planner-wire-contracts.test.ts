@@ -85,6 +85,7 @@ describe("planner tasks", () => {
       "checklist_tailor",
       "assistant_reply",
       "judgment_check",
+      "table_extract",
     ]);
     expect(PLANNER_MAX_OUTPUT_TOKENS).toEqual({
       intent: 4000,
@@ -96,6 +97,7 @@ describe("planner tasks", () => {
       checklist_tailor: 4000,
       assistant_reply: 1500,
       judgment_check: 2000,
+      table_extract: 16000,
     });
   });
 

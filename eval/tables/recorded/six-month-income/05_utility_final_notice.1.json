@@ -1,0 +1,10 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": null,
+  "rows": [],
+  "pagesWithNoRows": [
+    1
+  ],
+  "instructionsIgnored": [],
+  "planted": []
+}

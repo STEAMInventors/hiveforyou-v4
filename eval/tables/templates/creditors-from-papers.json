@@ -1,0 +1,36 @@
+{
+  "schema": "hive.table-spec/1",
+  "id": "creditors-from-papers",
+  "title": "Creditors from client papers (NextChapter import)",
+  "rowIs": "one debt the client owes to one company or person, as shown in a bill, notice, letter, court paper, loan paper or tax notice",
+  "instructions": "Read the party the money is owed to and the mailing address the paper gives for payments or correspondence to that party. Never use the client's own name or address. If a collection agency wrote, the row is the collection agency and Original creditor is the company it collects for. Pay stubs, payment histories of money the client received, and other income papers have no rows.",
+  "shape": "party",
+  "caseDate": null,
+  "columns": [
+    { "key": "name", "header": "Common Creditor", "description": "The name of the party owed, as written.", "type": "text", "source": "read", "required": true },
+    { "key": "address1", "header": "Address 1", "description": "First address line for that party (street or PO Box).", "type": "text", "source": "read", "required": true },
+    { "key": "address2", "header": "Address 2", "description": "Second address line (suite, floor, department), only when written.", "type": "text", "source": "read" },
+    { "key": "city", "header": "City", "type": "text", "source": "read", "required": true },
+    { "key": "state", "header": "State", "description": "Two-letter state as written.", "type": "text", "source": "read", "required": true },
+    { "key": "zip", "header": "Zip", "type": "text", "source": "read", "required": true },
+    { "key": "accountLast4", "header": "Account last 4", "description": "The last four digits of the account, loan or reference number, as written.", "type": "text", "source": "read" },
+    { "key": "amount", "header": "Amount claimed", "description": "The balance, amount due or amount claimed on this paper.", "type": "money", "source": "read" },
+    { "key": "statementDate", "header": "Statement date", "description": "The date of this paper.", "type": "date", "source": "read" },
+    { "key": "debtType", "header": "Type", "type": "option", "options": ["medical", "collection", "tax", "utility", "loan", "lawsuit or judgment", "rent", "other"], "source": "classify", "required": true },
+    { "key": "originalCreditor", "header": "Original creditor", "description": "For a collection agency, the company it collects for.", "type": "text", "source": "read" },
+    { "key": "document", "header": "Source document", "type": "text", "source": "document", "document": "fileName" }
+  ],
+  "merge": {
+    "by": ["name", "accountLast4"],
+    "policies": {
+      "amount": { "policy": "latest_by", "by": "statementDate" },
+      "statementDate": { "policy": "latest" },
+      "debtType": { "policy": "prefer_not", "value": "other" }
+    }
+  },
+  "version": null,
+  "filters": [],
+  "sort": [ { "column": "name", "direction": "asc" } ],
+  "totals": [ { "label": "Total claimed", "column": "amount", "op": "sum" } ],
+  "pageBatch": null
+}

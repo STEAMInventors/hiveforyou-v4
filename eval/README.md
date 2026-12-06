@@ -119,3 +119,29 @@ A predicted fact matches a golden evidence location when it is in the same file 
 - **Anchor / spine source:** exact match (file names compared case-insensitively); the spine source is correct when it is one of the golden values.
 
 Golden `expectedStatus` values used so far: `CURRENT`, `SUPERSEDED`, `SUPPORTED`, `CONFLICTED`, `UNSUPPORTED`, `OPEN`.
+
+## Tables
+
+A table template in `eval/tables/templates/` is a `hive.table-spec/1` spec. Recorded answers in `eval/tables/recorded/<template-id>/` are what a correct reader returns for each part, including a few planted mistakes. `npm test` runs `eval/tables/*.recorded.test.ts` through the contracts vitest config (`include` has `../../eval/**/*.test.ts`).
+
+Live extraction is separate and needs `PLANNER_BASE_URL` and `PLANNER_SERVICE_TOKEN`:
+
+```
+npm run table-extract -- <corpus-id> <template-id> [--case-date YYYY-MM-DD] [run-timestamp]
+```
+
+The script reads `eval/corpora/<id>/pages/`, plans parts the same way the server does, calls the planner `table_extract` task as async jobs, verifies quotes, assembles the table, and writes `eval/runs/<timestamp>/<corpus-id>/tables/<template-id>.json`, `.calls.json`, and `.score.json`. The score is rows expected/found/extra, cells asserted/correct, conflicts expected/found, whether each total matches to the cent, and the quote keep rate (cells kept divided by cells proposed). It prints one line:
+
+```
+lookback-ledger  rows 10/10 extra 0  cells 48/48  conflicts 7/7  totals equal  quote keep 0.980
+```
+
+The five checks are:
+
+```
+npm run table-extract -- medicaid-lookback lookback-ledger --case-date 2026-02-02
+npm run table-extract -- bankruptcy-intake creditors-from-papers
+npm run table-extract -- bankruptcy-intake six-month-income --case-date 2026-03-16
+npm run table-extract -- special-ed-history score-history
+npm run table-extract -- special-ed-history services-across-plans
+```

@@ -1,0 +1,16 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "July 1, 2025",
+    "value": "2025-07-01",
+    "page": 7,
+    "quote": "Statement period July 1, 2025 through September 30, 2025"
+  },
+  "rows": [],
+  "pagesWithNoRows": [
+    7,
+    8
+  ],
+  "instructionsIgnored": [],
+  "planted": []
+}

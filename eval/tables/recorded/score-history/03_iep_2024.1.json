@@ -1,0 +1,15 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "April 18, 2024",
+    "value": "2024-04-18",
+    "page": 1,
+    "quote": "Meeting date: April 18, 2024"
+  },
+  "rows": [],
+  "pagesWithNoRows": [
+    1
+  ],
+  "instructionsIgnored": [],
+  "planted": []
+}

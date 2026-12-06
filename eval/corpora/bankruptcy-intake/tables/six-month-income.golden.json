@@ -1,0 +1,241 @@
+{
+  "template": "six-month-income",
+  "caseDate": "2026-03-16",
+  "rows": [
+    {
+      "match": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2025-09-01"
+      },
+      "cells": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2025-09-01",
+        "gross": "350.00",
+        "sourceType": "support"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-09-12"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-09-12",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-09-26"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-09-26",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2025-10-01"
+      },
+      "cells": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2025-10-01",
+        "gross": "350.00",
+        "sourceType": "support"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-10-10"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-10-10",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-10-24"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-10-24",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2025-11-01"
+      },
+      "cells": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2025-11-01",
+        "gross": "350.00",
+        "sourceType": "support"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-11-07"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-11-07",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-11-21"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-11-21",
+        "gross": "1902.50",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2025-12-01"
+      },
+      "cells": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2025-12-01",
+        "gross": "350.00",
+        "sourceType": "support"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-12-05"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-12-05",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-12-19"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2025-12-19",
+        "gross": "1815.75",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2026-01-01"
+      },
+      "cells": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2026-01-01",
+        "gross": "350.00",
+        "sourceType": "support"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-01-02"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-01-02",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-01-16"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-01-16",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-01-30"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-01-30",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2026-02-01"
+      },
+      "cells": {
+        "payer": "Marlow County Child Support Agency",
+        "payDate": "2026-02-01",
+        "gross": "350.00",
+        "sourceType": "support"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-02-13"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-02-13",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    },
+    {
+      "match": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-02-27"
+      },
+      "cells": {
+        "payer": "Tri-County Distribution Inc.",
+        "payDate": "2026-02-27",
+        "gross": "1640.00",
+        "sourceType": "wages"
+      }
+    }
+  ],
+  "totals": {
+    "Total in the six months": 23858.25,
+    "Monthly average (six months)": 3976.38,
+    "Wages in the six months": 21758.25
+  },
+  "conflicts": [],
+  "rowCount": 19
+}

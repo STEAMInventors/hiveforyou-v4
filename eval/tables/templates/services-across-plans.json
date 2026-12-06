@@ -1,0 +1,28 @@
+{
+  "schema": "hive.table-spec/1",
+  "id": "services-across-plans",
+  "title": "Services across plans",
+  "rowIs": "one service in the services table of one plan or amendment",
+  "instructions": "Read each line of the plan's services table. Read the minutes and the period exactly as written. Do not read services that are only recommended in an evaluation or mentioned in notes.",
+  "shape": "version_item",
+  "caseDate": null,
+  "columns": [
+    { "key": "planDate", "header": "Plan date", "type": "date", "source": "document", "document": "documentDate" },
+    { "key": "service", "header": "Service", "type": "text", "source": "read", "required": true },
+    { "key": "minutes", "header": "Minutes", "type": "integer", "source": "read", "required": true },
+    { "key": "frequency", "header": "Per", "description": "The period the minutes are given for.", "type": "option", "options": ["day", "week", "two weeks", "month", "quarter", "year"], "source": "read", "required": true },
+    { "key": "minutesPerWeek", "header": "Minutes per week", "type": "number", "source": "computed", "compute": { "op": "per_period", "amount": "minutes", "per": "frequency", "to": "week" } },
+    { "key": "setting", "header": "Setting", "type": "text", "source": "read" },
+    { "key": "provider", "header": "Provider", "type": "text", "source": "read" },
+    { "key": "start", "header": "Start", "type": "date", "source": "read" },
+    { "key": "end", "header": "End", "type": "date", "source": "read" },
+    { "key": "change", "header": "Change from previous plan", "type": "text", "source": "computed", "compute": { "op": "change_from_previous_version" } },
+    { "key": "document", "header": "Document", "type": "text", "source": "document", "document": "fileName" }
+  ],
+  "merge": { "by": ["planDate", "service"], "policies": {} },
+  "version": { "column": "planDate", "compare": ["minutes", "frequency", "setting"] },
+  "filters": [],
+  "sort": [ { "column": "planDate", "direction": "asc" }, { "column": "service", "direction": "asc" } ],
+  "totals": [],
+  "pageBatch": null
+}

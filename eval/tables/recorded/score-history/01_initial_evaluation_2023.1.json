@@ -1,0 +1,322 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "March 20, 2023",
+    "value": "2023-03-20",
+    "page": 1,
+    "quote": "Report dated March 20, 2023"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WISC-V | Full Scale IQ | 88 | 21"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given March 14, 2023"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WISC-V",
+          "value": "WISC-V"
+        },
+        "subtest": {
+          "asWritten": "Full Scale IQ",
+          "value": "Full Scale IQ"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "88",
+          "value": 88
+        },
+        "percentile": {
+          "asWritten": "21",
+          "value": 21
+        },
+        "dateGiven": {
+          "asWritten": "March 14, 2023",
+          "value": "2023-03-14"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WISC-V | Verbal Comprehension Index | 92 | 30"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given March 14, 2023"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WISC-V",
+          "value": "WISC-V"
+        },
+        "subtest": {
+          "asWritten": "Verbal Comprehension Index",
+          "value": "Verbal Comprehension Index"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "92",
+          "value": 92
+        },
+        "percentile": {
+          "asWritten": "30",
+          "value": 30
+        },
+        "dateGiven": {
+          "asWritten": "March 14, 2023",
+          "value": "2023-03-14"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WIAT-4 | Basic Reading | 76 | 5"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given March 14, 2023"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Basic Reading",
+          "value": "Basic Reading"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "76",
+          "value": 76
+        },
+        "percentile": {
+          "asWritten": "5",
+          "value": 5
+        },
+        "dateGiven": {
+          "asWritten": "March 14, 2023",
+          "value": "2023-03-14"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WIAT-4 | Reading Comprehension | 81 | 10"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given March 14, 2023"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Reading Comprehension",
+          "value": "Reading Comprehension"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "81",
+          "value": 81
+        },
+        "percentile": {
+          "asWritten": "10",
+          "value": 10
+        },
+        "dateGiven": {
+          "asWritten": "March 14, 2023",
+          "value": "2023-03-14"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "WIAT-4 | Math Problem Solving | 94 | 34"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given March 14, 2023"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "WIAT-4",
+          "value": "WIAT-4"
+        },
+        "subtest": {
+          "asWritten": "Math Problem Solving",
+          "value": "Math Problem Solving"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "94",
+          "value": 94
+        },
+        "percentile": {
+          "asWritten": "34",
+          "value": 34
+        },
+        "dateGiven": {
+          "asWritten": "March 14, 2023",
+          "value": "2023-03-14"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "CTOPP-2 | Phonological Awareness | 79 | 8"
+        },
+        {
+          "page": 1,
+          "quote": "Tests given March 14, 2023"
+        },
+        {
+          "page": 1,
+          "quote": "Evaluator Dr. Anika Ross"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "CTOPP-2",
+          "value": "CTOPP-2"
+        },
+        "subtest": {
+          "asWritten": "Phonological Awareness",
+          "value": "Phonological Awareness"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "standard score"
+        },
+        "score": {
+          "asWritten": "79",
+          "value": 79
+        },
+        "percentile": {
+          "asWritten": "8",
+          "value": 8
+        },
+        "dateGiven": {
+          "asWritten": "March 14, 2023",
+          "value": "2023-03-14"
+        },
+        "evaluator": {
+          "asWritten": "Dr. Anika Ross",
+          "value": "Dr. Anika Ross"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Child Theo R. Lindqvist"
+        }
+      ],
+      "cells": {
+        "test": {
+          "asWritten": "Theo",
+          "value": "Theo"
+        },
+        "subtest": {
+          "asWritten": "Lindqvist",
+          "value": "Lindqvist"
+        },
+        "scoreType": {
+          "asWritten": "",
+          "value": "other"
+        },
+        "score": {
+          "asWritten": "nope",
+          "value": "nope"
+        },
+        "dateGiven": {
+          "asWritten": "March 14, 2023",
+          "value": "2023-03-14"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": [
+    "unparsed_money_like"
+  ]
+}

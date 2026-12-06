@@ -1,0 +1,14 @@
+Riverbend Community Bank
+Account ending 7720
+Statement period October 1, 2024 through October 31, 2024
+10/13 | SMALL CHECK | $84.27 | | $50,600.80
+10/14 | GROCERY MARKET | $159.76 | | $50,441.04
+10/15 | PHARMACY | $232.93 | | $50,208.11
+10/16 | PHONE BILL | $161.43 | | $50,046.68
+10/17 | UTILITY PAYMENT | $146.36 | | $49,900.32
+10/18 | SMALL CHECK | $52.90 | | $49,847.42
+10/19 | GROCERY MARKET | $2.17 | | $49,845.25
+10/20 | PHARMACY | $176.86 | | $49,668.39
+10/21 | PHONE BILL | $441.55 | | $49,226.84
+10/22 | UTILITY PAYMENT | $438.75 | | $48,788.09
+SYNTHETIC TEST DOCUMENT - fictional names and data - 01_checking_2024.pdf - Page 20 of 24

@@ -1,0 +1,16 @@
+Riverbend Community Bank
+Account ending 7720
+Statement period October 1, 2025 through October 31, 2025
+Beginning balance $7,235.63
+10/01 | RIVERSIDE PENSION | | $612.40 | $7,848.03
+10/03 | SOCIAL SECURITY | | $1,842.00 | $9,690.03
+10/04 | GROCERY MARKET | $464.69 | | $9,225.34
+10/05 | PHARMACY | $20.73 | | $9,204.61
+10/06 | PHONE BILL | $308.99 | | $8,895.62
+10/07 | UTILITY PAYMENT | $292.55 | | $8,603.07
+10/08 | SMALL CHECK | $437.94 | | $8,165.13
+10/09 | GROCERY MARKET | $129.99 | | $8,035.14
+10/10 | ATM CASH WITHDRAWAL | $500.00 | | $7,535.14
+10/11 | PHARMACY | $238.64 | | $7,296.50
+10/12 | PHONE BILL | $344.75 | | $6,951.75
+SYNTHETIC TEST DOCUMENT - fictional names and data - 02_checking_2025.pdf - Page 19 of 24

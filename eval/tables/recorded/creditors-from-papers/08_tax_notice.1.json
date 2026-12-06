@@ -1,0 +1,55 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": null,
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "State Department of Revenue\nMarisol T. Avery\n44 Linden Court\nMansfield, OH 44903\nPO Box 2476\nColumbus, OH 43266\nNotice dated December 9, 2025\nBalance due $688.15\nReference ending 3304\nSYNTHETIC TEST DOCUMENT - fictional names and data - 08_tax_notice.pdf - Page 1 of 1"
+        }
+      ],
+      "cells": {
+        "name": {
+          "asWritten": "State Department of Revenue",
+          "value": "State Department of Revenue"
+        },
+        "address1": {
+          "asWritten": "PO Box 2476",
+          "value": "PO Box 2476"
+        },
+        "city": {
+          "asWritten": "Columbus",
+          "value": "Columbus"
+        },
+        "state": {
+          "asWritten": "OH",
+          "value": "OH"
+        },
+        "zip": {
+          "asWritten": "43266",
+          "value": "43266"
+        },
+        "accountLast4": {
+          "asWritten": "3304",
+          "value": "3304"
+        },
+        "amount": {
+          "asWritten": "$688.15",
+          "value": 688.15
+        },
+        "statementDate": {
+          "asWritten": "December 9, 2025",
+          "value": "December 9, 2025"
+        },
+        "debtType": {
+          "asWritten": "",
+          "value": "tax"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}

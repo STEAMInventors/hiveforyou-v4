@@ -15,7 +15,7 @@ import { emitStructuredEvent } from "@/server/observability/logger";
  * `claim_report_run` compare-and-set in the database.
  */
 
-export const WORK_KINDS = ["document_read", "analysis", "report"] as const;
+export const WORK_KINDS = ["document_read", "analysis", "report", "table"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 export type WorkItem = { readonly kind: WorkKind; readonly id: string };
 

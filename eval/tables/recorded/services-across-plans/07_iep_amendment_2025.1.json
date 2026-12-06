@@ -1,0 +1,66 @@
+{
+  "schema": "hive.table-extract-answer/1",
+  "documentDate": {
+    "asWritten": "September 8, 2025",
+    "value": "2025-09-08",
+    "page": 1,
+    "quote": "Amendment date: September 8, 2025"
+  },
+  "rows": [
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Specialized Instruction - Reading | 90 | per week | Outside general education"
+        }
+      ],
+      "cells": {
+        "service": {
+          "asWritten": "Specialized Instruction - Reading",
+          "value": "Specialized Instruction - Reading"
+        },
+        "minutes": {
+          "asWritten": "90",
+          "value": 90
+        },
+        "frequency": {
+          "asWritten": "per week",
+          "value": "week"
+        },
+        "setting": {
+          "asWritten": "Outside general education",
+          "value": "Outside general education"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "Occupational Therapy Consultation | 30 | per month | Inside general education"
+        }
+      ],
+      "cells": {
+        "service": {
+          "asWritten": "Occupational Therapy Consultation",
+          "value": "Occupational Therapy Consultation"
+        },
+        "minutes": {
+          "asWritten": "30",
+          "value": 30
+        },
+        "frequency": {
+          "asWritten": "per month",
+          "value": "month"
+        },
+        "setting": {
+          "asWritten": "Inside general education",
+          "value": "Inside general education"
+        }
+      }
+    }
+  ],
+  "pagesWithNoRows": [],
+  "instructionsIgnored": [],
+  "planted": []
+}
