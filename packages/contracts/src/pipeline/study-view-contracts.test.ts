@@ -75,6 +75,26 @@ describe("parseWriteOutput", () => {
     expect(parsed.value.blocks).toEqual(["spine_table", "documents"]);
     expect(parsed.malformed).toMatchObject({ block_name_unknown: 1, block_name_duplicate: 1 });
   });
+
+  it("keeps an issue id only when that section's menu lists it", () => {
+    const raw = {
+      sections: [
+        {
+          heading: "Issues, ranked",
+          paragraphs: [
+            { issueId: "rankGroup:a", sentences: [{ text: "Kept.", factIds: ["F-aaaa0001-001"] }] },
+            { issueId: "rankGroup:other", sentences: [{ text: "Dropped tag.", factIds: ["F-aaaa0001-001"] }] },
+          ],
+        },
+      ],
+    };
+    const kept = parseWriteOutput(raw, new Map([["Issues, ranked", new Set(["rankGroup:a"])]]));
+    if (!kept.ok) throw new Error("expected ok");
+    expect(kept.value.sections[0]?.paragraphs.map((paragraph) => paragraph.issueId ?? null)).toEqual(["rankGroup:a", null]);
+    const dropped = parseWriteOutput(raw);
+    if (!dropped.ok) throw new Error("expected ok");
+    expect(dropped.value.sections[0]?.paragraphs.every((paragraph) => paragraph.issueId == null)).toBe(true);
+  });
 });
 
 describe("buildStudyView", () => {

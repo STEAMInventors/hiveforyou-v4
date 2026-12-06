@@ -190,6 +190,37 @@ export type PackReportSection = {
   judgmentBasis?: string[];
   /** Topics the questions block would have rendered. Present only when the template names a question menu. */
   questionMenu?: readonly { readonly id: string; readonly text: string }[];
+  /** Ranked open issues. Present only when the template names an issue menu. */
+  issueMenu?: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly rank: number;
+    readonly checks: readonly { readonly id: string; readonly label: string; readonly verdict: string; readonly finding: string }[];
+    readonly missingDocuments: readonly string[];
+  }[];
+};
+
+export type PackSignal = {
+  id: string;
+  label: string;
+  words: string[];
+  when?: { check: string; verdictNot: string[] };
+};
+
+export type PackRankGroup = {
+  id: string;
+  label: string;
+  rank: number;
+  checks: string[];
+};
+
+export type PackRanking = {
+  id: string;
+  label: string;
+  note: string;
+  openVerdicts: string[];
+  defaultRank: number;
+  groups: PackRankGroup[];
 };
 
 export type PackBasisKind = "calculation" | "check" | "chain" | "note" | "referenceTable";
@@ -254,6 +285,10 @@ export type Pack = {
   judgmentRules?: PackJudgmentRule[];
   /** Definition id to the label a reader sees. Used to replace internal ids in the report. */
   definitionLabels?: readonly { readonly id: string; readonly label: string }[];
+  /** Request phrases the writer may follow only when the request contains them. */
+  signals?: PackSignal[];
+  /** Declared order of open issues. */
+  rankings?: PackRanking[];
 };
 
 export type PackParse =

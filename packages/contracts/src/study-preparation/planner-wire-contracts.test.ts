@@ -15,6 +15,7 @@ import {
   PIPELINE_PROMPT_IDS_V4,
   PIPELINE_PROMPT_IDS_V5,
   PIPELINE_PROMPT_IDS_V6,
+  PIPELINE_PROMPT_IDS_V7,
   plannerCompletionAcceptsPrompt,
   READ_STUDY_PROMPT_IDS,
   PLANNER_MAX_REQUEST_BYTES_BY_TASK,
@@ -58,6 +59,9 @@ describe("planner tasks", () => {
     expect(PIPELINE_PROMPT_IDS_V6.write).toBe("hive-write/6");
     expect(plannerCompletionAcceptsPrompt("write", "hive-write/6")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-write/6")).toBe(false);
+    expect(PIPELINE_PROMPT_IDS_V7.write).toBe("hive-write/7");
+    expect(plannerCompletionAcceptsPrompt("write", "hive-write/7")).toBe(true);
+    expect(plannerCompletionAcceptsPrompt("canonicalize", "hive-write/7")).toBe(false);
     expect(plannerCompletionAcceptsPrompt("judgment_check", "hive-judgment-check/1")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("judgment_check", "hive-judgment-check/2")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("write", "hive-judgment-check/1")).toBe(false);

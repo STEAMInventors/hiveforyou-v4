@@ -15,6 +15,7 @@ import {
   buildUnansweredRows,
   redactCustomerPackBlockRows,
 } from "./pack-study-view";
+import { buildOpenIssues } from "./open-issues";
 import { CUSTOMER_QUESTION_CAP, PROFESSIONAL_QUESTION_CAP, headingMatchKeys, sectionAsksForNarrative, sectionTemplateText } from "./pack-write";
 import type { StudyViewDocumentRequestList } from "./study-view-contracts";
 import type {
@@ -417,6 +418,7 @@ export function assemblePackReportSections(input: {
   }
   const subjectNoun = report?.subjectNoun ?? null;
   const basisLabels = new Map((input.pack.basisLabels ?? []).map((row) => [row.id, row.label]));
+  for (const issue of buildOpenIssues(input.study, input.pack)) basisLabels.set(issue.id, issue.label);
   const reportNarrative = input.writeSections
     .flatMap((section) => section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text)))
     .join("\n");

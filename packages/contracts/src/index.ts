@@ -84,6 +84,7 @@ export * from "./pipeline/reader-facing-text";
 export * from "./pipeline/study-view-contracts";
 export * from "./pipeline/judgment-guard";
 export * from "./pipeline/judgment-evidence";
+export * from "./pipeline/open-issues";
 export { primarySubjectFirstName } from "./pipeline/primary-subject";
 export * from "./pipeline/study-view-reference-match";
 export * from "./pipeline/write-audience";

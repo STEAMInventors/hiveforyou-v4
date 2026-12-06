@@ -57,6 +57,16 @@ export type JudgmentBasisEvidence =
       readonly kind: "note";
       readonly label: string;
       readonly text: string;
+    }
+  | {
+      readonly id: string;
+      readonly kind: "rankGroup";
+      readonly label: string;
+      readonly rank: number;
+      readonly rankRule: string;
+      readonly position: number;
+      readonly checks: readonly { readonly id: string; readonly label: string; readonly verdict: string; readonly finding: string }[];
+      readonly missingDocuments: readonly string[];
     };
 
 const TABLE_ROW_CAP = 12;
@@ -76,6 +86,16 @@ export type JudgmentEvidenceInput = {
   }[];
   readonly notes: readonly { readonly id: string; readonly text: string }[];
   readonly facts: readonly { readonly id: string; readonly quote: string; readonly valueAsWritten: string }[];
+  /** Ranked open issues. A rank-group basis is this row, including its checks. */
+  readonly issues?: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly rank: number;
+    readonly checks: readonly { readonly id: string; readonly label: string; readonly verdict: string; readonly finding: string }[];
+    readonly missingDocuments: readonly string[];
+  }[];
+  /** Text of the ranking note. The same rule applies to every issue in the menu. */
+  readonly rankRule?: string;
 };
 
 function factOf(facts: ReadonlyMap<string, { quote: string; value: string }>, id: string): JudgmentEvidenceFact {
@@ -144,10 +164,25 @@ export function judgmentBasisEvidence(input: JudgmentEvidenceInput): JudgmentBas
   const chainRows = new Map(input.chainRows.map((row) => [row.chainId, row.rows]));
   const notes = new Map(input.notes.map((row) => [row.id, row.text]));
   const facts = new Map(input.facts.map((fact) => [fact.id, { quote: fact.quote, value: fact.valueAsWritten }]));
+  const issues = input.issues ?? [];
+  const issueById = new Map(issues.map((issue, index) => [issue.id, { issue, position: index + 1 }] as const));
 
   return input.basisIds.map((id): JudgmentBasisEvidence => {
     const defined = labels.get(id);
-    const kind = defined?.kind ?? (id.startsWith("note:") ? "note" : id.startsWith("referenceTable:") ? "referenceTable" : id.startsWith("calculation:") ? "calculation" : id.startsWith("check:") ? "check" : id.startsWith("chain:") ? "chain" : "");
+    const kind = defined?.kind ?? (id.startsWith("rankGroup:") ? "rankGroup" : id.startsWith("note:") ? "note" : id.startsWith("referenceTable:") ? "referenceTable" : id.startsWith("calculation:") ? "calculation" : id.startsWith("check:") ? "check" : id.startsWith("chain:") ? "chain" : "");
+    if (kind === "rankGroup") {
+      const found = issueById.get(id);
+      return {
+        id,
+        kind: "rankGroup",
+        label: found?.issue.label ?? defined?.label ?? id,
+        rank: found?.issue.rank ?? 0,
+        rankRule: input.rankRule ?? "",
+        position: found?.position ?? 0,
+        checks: found?.issue.checks ?? [],
+        missingDocuments: found?.issue.missingDocuments ?? [],
+      };
+    }
     const label = defined?.label ?? id;
     const description = defined?.description ?? "";
     if (kind === "calculation") {

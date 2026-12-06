@@ -70,7 +70,7 @@ export const SUPPLEMENTAL_SCHEMAS = [
 ] as const;
 export type SupplementalSchema = (typeof SUPPLEMENTAL_SCHEMAS)[number];
 
-const PRESENTATION_KINDS = new Set(["persona", "report", "term", "note", "guideline", "referenceTable"]);
+const PRESENTATION_KINDS = new Set(["persona", "report", "term", "note", "guideline", "referenceTable", "signal", "ranking"]);
 const SUBJECT_KINDS = new Set(["check", "calculation", "question"]);
 const PRIMARY_VERIFICATION = new Set(["VERIFIED_PRIMARY_EXCERPT", "VERIFIED_PRIMARY_PARAPHRASE"]);
 
@@ -258,7 +258,7 @@ export type DomainInvestigationPlan = {
   };
   presentation: Array<{
     definitionId: string;
-    kind: "persona" | "report" | "term" | "note" | "guideline" | "referenceTable";
+    kind: "persona" | "report" | "term" | "note" | "guideline" | "referenceTable" | "signal" | "ranking";
     authorities: readonly PlanAuthority[];
   }>;
   tasks: readonly InvestigationTask[];

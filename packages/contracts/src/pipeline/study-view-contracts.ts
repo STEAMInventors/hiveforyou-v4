@@ -211,9 +211,15 @@ export type WriteSentence = {
   readonly basis?: readonly string[];
 };
 
+export type WriteParagraph = {
+  readonly sentences: readonly WriteSentence[];
+  /** An id from that section's issue menu. Absent when the paragraph is not about one issue. */
+  readonly issueId?: string;
+};
+
 export type WriteSection = {
   readonly heading: string;
-  readonly paragraphs: readonly { readonly sentences: readonly WriteSentence[] }[];
+  readonly paragraphs: readonly WriteParagraph[];
 };
 
 export type StudyViewDrops = {
@@ -249,8 +255,33 @@ function blockName(value: unknown): StudyViewBlockName | null {
   return BLOCK_NAME_SET.has(text) ? (text as StudyViewBlockName) : null;
 }
 
+/**
+ * Keeps a paragraph issue id only when that section's menu lists it.
+ * A section with no menu, or an id outside the menu, loses the tag.
+ */
+export function retainParagraphIssueIds<T extends { readonly heading: string; readonly paragraphs: readonly { readonly issueId?: string }[] }>(
+  sections: readonly T[],
+  menusByHeading: ReadonlyMap<string, ReadonlySet<string>>,
+): T[] {
+  return sections.map((section) => {
+    const allowed = menusByHeading.get(section.heading);
+    return {
+      ...section,
+      paragraphs: section.paragraphs.map((paragraph) => {
+        if (!paragraph.issueId) return paragraph;
+        if (allowed?.has(paragraph.issueId)) return paragraph;
+        const { issueId: _ignored, ...rest } = paragraph;
+        return rest;
+      }),
+    };
+  });
+}
+
 /** Lenient parse of one `hive-write/1` answer. Never throws. */
-export function parseWriteOutput(raw: unknown): WriteOutputParse {
+export function parseWriteOutput(
+  raw: unknown,
+  issueMenusByHeading?: ReadonlyMap<string, ReadonlySet<string>>,
+): WriteOutputParse {
   if (!isRecord(raw)) {
     return { ok: false, reason: "write_root_invalid", message: "The answer is not a JSON object." };
   }
@@ -266,12 +297,13 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
       tally.count("section_heading_missing");
       continue;
     }
-    const paragraphs: WriteSection["paragraphs"][number][] = [];
+    const paragraphs: WriteParagraph[] = [];
     for (const paragraph of arr(section.paragraphs)) {
       if (!isRecord(paragraph)) {
         tally.count("paragraph_not_object");
         continue;
       }
+      const issueId = typeof paragraph.issueId === "string" ? paragraph.issueId.trim() : "";
       const sentences: WriteSentence[] = [];
       for (const sentence of arr(paragraph.sentences)) {
         if (!isRecord(sentence)) {
@@ -288,7 +320,7 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
         const basis = kind === "judgment" ? strings(sentence.basis) : undefined;
         sentences.push({ text, factIds, ...(kind ? { kind } : {}), ...(basis ? { basis } : {}) });
       }
-      if (sentences.length > 0) paragraphs.push({ sentences });
+      if (sentences.length > 0) paragraphs.push({ sentences, ...(issueId !== "" ? { issueId } : {}) });
     }
     if (paragraphs.length > 0) sections.push({ heading, paragraphs });
   }
@@ -324,7 +356,8 @@ export function parseWriteOutput(raw: unknown): WriteOutputParse {
     seenComponents.add(parsed.name);
     components.push(parsed);
   }
-  return { ok: true, value: { sections, blocks, components }, malformed: tally.counts };
+  const kept = retainParagraphIssueIds(sections, issueMenusByHeading ?? new Map());
+  return { ok: true, value: { sections: kept, blocks, components }, malformed: tally.counts };
 }
 
 function parseWriteDocumentRequestProposal(
