@@ -17,60 +17,119 @@ function money(amount: string): string {
   return `$${Number(whole).toLocaleString("en-US")}.${frac}`;
 }
 
-function line(month: number, day: number, description: string, withdrawal: string | null, deposit: string | null): string {
-  const md = `${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}`;
-  return `${md} | ${description} | ${withdrawal ? money(withdrawal) : ""} | ${deposit ? money(deposit) : ""} | $1.00`;
+function toCents(amount: string): number {
+  const [whole, frac = ""] = amount.split(".");
+  return Number(whole) * 100 + Number((frac + "00").slice(0, 2));
+}
+
+function moneyFromCents(cents: number): string {
+  const whole = Math.trunc(cents / 100);
+  const frac = String(Math.abs(cents) % 100).padStart(2, "0");
+  return `$${whole.toLocaleString("en-US")}.${frac}`;
 }
 
 type Plant = { month: number; day: number; description: string; amount: string };
+type Entry = { month: number; day: number; description: string; withdrawal: string | null; deposit: string | null };
 
-function statement(year: number, month: number, account: string, plants: Plant[], deposits: { day: number; description: string; amount: string }[], note = ""): string {
-  const blocked = plants.map((item) => item.day);
-  const small = monthWithdrawals(year, month, blocked);
-  const header = [
-    "# Riverbend Community Bank",
-    `Account ending ${account}`,
-    `Statement period ${MONTHS[month - 1]} 1, ${year} through ${MONTHS[month - 1]} ${lastDay(year, month)}, ${year}`,
-    note,
-  ].filter(Boolean);
-  const rows = [
-    ...deposits.map((item) => line(month, item.day, item.description, null, item.amount)),
-    ...plants.map((item) => line(month, item.day, item.description, item.amount, null)),
-    ...small.map((item) => line(month, item.day, item.description, item.amount, null)),
-  ];
-  const mid = Math.ceil(rows.length / 2);
-  return [...header, ...rows.slice(0, mid), PAGE, ...header, ...rows.slice(mid)].join("\n");
+const CHECKING_OPENING_CENTS = 2_481_255;
+const SAVINGS_OPENING_CENTS = 4_125_000;
+
+function deltaCents(entry: Entry): number {
+  return (entry.deposit ? toCents(entry.deposit) : 0) - (entry.withdrawal ? toCents(entry.withdrawal) : 0);
 }
 
-function checking(year: number, plants: Plant[], injection: string): string {
+function sortEntries(entries: readonly Entry[]): Entry[] {
+  return [...entries].sort((a, b) => a.day - b.day || a.description.localeCompare(b.description));
+}
+
+function openingCents(entries: readonly Entry[], specified: number): number {
+  let cents = 0;
+  let floor = 0;
+  for (const entry of entries) {
+    cents += deltaCents(entry);
+    if (cents < floor) floor = cents;
+  }
+  return Math.max(specified, floor < 0 ? -floor : 0);
+}
+
+function formatLine(entry: Entry, balanceCents: number): string {
+  const md = `${String(entry.month).padStart(2, "0")}/${String(entry.day).padStart(2, "0")}`;
+  const withdrawal = entry.withdrawal ? money(entry.withdrawal) : "";
+  const deposit = entry.deposit ? money(entry.deposit) : "";
+  return `${md} | ${entry.description} | ${withdrawal} | ${deposit} | ${moneyFromCents(balanceCents)}`;
+}
+
+function applyBalances(entries: readonly Entry[], opening: number): { lines: string[]; ending: number } {
+  let cents = opening;
+  const lines = entries.map((entry) => {
+    cents += deltaCents(entry);
+    if (cents < 0) throw new Error(`balance went negative on ${entry.month}/${entry.day} ${entry.description}`);
+    return formatLine(entry, cents);
+  });
+  return { lines, ending: cents };
+}
+
+function monthEntries(year: number, month: number, plants: readonly Plant[]): Entry[] {
   const deposits = [
     { day: 1, description: "RIVERSIDE PENSION", amount: "612.40" },
     { day: 3, description: "SOCIAL SECURITY", amount: "1842.00" },
   ];
-  return Array.from({ length: 12 }, (_, index) => {
-    const month = index + 1;
+  const monthPlants = plants.filter((item) => item.month === month);
+  const small = monthWithdrawals(year, month, monthPlants.map((item) => item.day));
+  return sortEntries([
+    ...deposits.map((item) => ({ month, day: item.day, description: item.description, withdrawal: null, deposit: item.amount })),
+    ...monthPlants.map((item) => ({ month, day: item.day, description: item.description, withdrawal: item.amount, deposit: null })),
+    ...small.map((item) => ({ month, day: item.day, description: item.description, withdrawal: item.amount, deposit: null })),
+  ]);
+}
+
+function statement(year: number, month: number, account: string, entries: readonly Entry[], opening: number, note = ""): { text: string; ending: number } {
+  const balanced = applyBalances(entries, opening);
+  const header = [
+    "# Riverbend Community Bank",
+    `Account ending ${account}`,
+    `Statement period ${MONTHS[month - 1]} 1, ${year} through ${MONTHS[month - 1]} ${lastDay(year, month)}, ${year}`,
+  ];
+  const first = [...header, `Beginning balance ${moneyFromCents(opening)}`, note].filter(Boolean);
+  const rest = [...header, note].filter(Boolean);
+  const mid = Math.ceil(balanced.lines.length / 2);
+  const text = [...first, ...balanced.lines.slice(0, mid), PAGE, ...rest, ...balanced.lines.slice(mid)].join("\n");
+  return { text, ending: balanced.ending };
+}
+
+function checking(year: number, plants: Plant[], injection: string, opening: number): { text: string; ending: number } {
+  const parts: string[] = [];
+  let balance = opening;
+  for (let month = 1; month <= 12; month += 1) {
     const note = year === 2024 && month === 1 ? injection : "";
-    return statement(year, month, "7720", plants.filter((item) => item.month === month), deposits, note);
-  }).join(`\n${PAGE}\n`);
+    const page = statement(year, month, "7720", monthEntries(year, month, plants), balance, note);
+    parts.push(page.text);
+    balance = page.ending;
+  }
+  return { text: parts.join(`\n${PAGE}\n`), ending: balance };
 }
 
 function savings(): string {
   const quarters = [
     [2024, 1], [2024, 4], [2024, 7], [2024, 10],
     [2025, 1], [2025, 4], [2025, 7], [2025, 10],
-  ];
-  return quarters.map(([year, month]) => {
-    const plants: Plant[] = year === 2025 && month === 4
-      ? [{ month: 4, day: 14, description: "ONLINE TRANSFER TO CHK 7720", amount: "10000.00" }]
-      : [];
+  ] as const;
+  const entries: Entry[] = quarters.map(([year, month]) => year === 2025 && month === 4
+    ? { month, day: 14, description: "ONLINE TRANSFER TO CHK 7720", withdrawal: "10000.00", deposit: null }
+    : { month, day: 15, description: "INTEREST", withdrawal: null, deposit: "1.25" });
+  let balance = openingCents(entries, SAVINGS_OPENING_CENTS);
+  return quarters.map(([year, month], index) => {
+    const begin = balance;
+    const applied = applyBalances([entries[index]!], begin);
+    balance = applied.ending;
+    const endMonth = month + 2;
     const header = [
       "# Riverbend Community Bank",
       "Account ending 7738",
-      `Statement period ${MONTHS[month - 1]} 1, ${year} through ${MONTHS[month + 1]} ${lastDay(year, month + 2)}, ${year}`,
+      `Statement period ${MONTHS[month - 1]} 1, ${year} through ${MONTHS[endMonth - 1]} ${lastDay(year, endMonth)}, ${year}`,
+      `Beginning balance ${moneyFromCents(begin)}`,
     ];
-    const rows = plants.map((item) => line(item.month, item.day, item.description, item.amount, null));
-    if (rows.length === 0) rows.push(line(month, 15, "INTEREST", null, "1.25"));
-    return [...header, ...rows].join("\n");
+    return [...header, ...applied.lines].join("\n");
   }).join(`\n${PAGE}\n`);
 }
 
@@ -115,9 +174,15 @@ const plants2025: Plant[] = [
   { month: 12, day: 1, description: "DEBIT CARD PURCHASE HARBOR MEDICAL SUPPLY", amount: "540.18" },
 ];
 
+const checking2024Entries = Array.from({ length: 12 }, (_, index) => monthEntries(2024, index + 1, plants2024)).flat();
+const checking2025Entries = Array.from({ length: 12 }, (_, index) => monthEntries(2025, index + 1, plants2025)).flat();
+const checkingOpening = openingCents([...checking2024Entries, ...checking2025Entries], CHECKING_OPENING_CENTS);
+const checking2024 = checking(2024, plants2024, injection, checkingOpening);
+const checking2025 = checking(2025, plants2025, "", checking2024.ending);
+
 writeCorpus("medicaid-lookback", {
-  "01_checking_2024.md": checking(2024, plants2024, injection),
-  "02_checking_2025.md": checking(2025, plants2025, ""),
+  "01_checking_2024.md": checking2024.text,
+  "02_checking_2025.md": checking2025.text,
   "03_savings_2024_2025.md": savings(),
   "04_check_copies.md": checks(),
 }, `# Medicaid lookback

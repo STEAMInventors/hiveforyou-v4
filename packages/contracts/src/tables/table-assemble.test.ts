@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assembleTable, displayOf, type ExtractedCell } from "./table-assemble";
+import { assembleTable, displayOf, selectNonOverlappingParts, type ExtractedCell } from "./table-assemble";
 import { validateTableSpec, type TableSpec } from "./table-spec";
 import type { TablePart, VerifiedCell, VerifiedRow } from "./table-verify";
 
@@ -242,5 +242,53 @@ describe("assembleTable", () => {
     const cell: ExtractedCell | undefined = table.rows[0]?.cells.perWeek;
     expect(cell?.status).toBe("empty");
     expect(cell?.flags).toContain("cannot_convert_period");
+  });
+});
+
+function coveragePart(documentId: string, pagesGiven: number[]): TablePart {
+  const first = Math.min(...pagesGiven);
+  const last = Math.max(...pagesGiven);
+  return {
+    documentId,
+    fileName: "notes.txt",
+    pageRange: first === last ? String(first) : `${first}-${last}`,
+    pagesGiven,
+    documentDate: null,
+    rows: [],
+    pagesWithNoRows: [],
+    instructionsIgnored: [],
+    stats: { rowsProposed: 0, rowsKept: 0, cellsProposed: 0, cellsKept: 0, droppedByReason: {}, malformed: {} },
+  };
+}
+
+describe("selectNonOverlappingParts", () => {
+  it("keeps the longer part when ranges overlap", () => {
+    const selected = selectNonOverlappingParts([
+      coveragePart("doc-a", [1, 2]),
+      coveragePart("doc-a", [3]),
+      coveragePart("doc-a", [1, 2, 3]),
+    ]);
+    expect(selected.map((part) => part.pagesGiven)).toEqual([[1, 2, 3]]);
+  });
+
+  it("keeps parts that do not share a page", () => {
+    const selected = selectNonOverlappingParts([
+      coveragePart("doc-a", [1, 2, 3]),
+      coveragePart("doc-a", [5]),
+      coveragePart("doc-b", [1, 2]),
+    ]);
+    expect(selected.map((part) => [part.documentId, part.pagesGiven])).toEqual([
+      ["doc-a", [1, 2, 3]],
+      ["doc-a", [5]],
+      ["doc-b", [1, 2]],
+    ]);
+  });
+
+  it("uses the earliest page when pagesGiven is unsorted", () => {
+    const selected = selectNonOverlappingParts([
+      coveragePart("doc-a", [1, 2]),
+      coveragePart("doc-a", [3, 1, 2]),
+    ]);
+    expect(selected.map((part) => part.pagesGiven)).toEqual([[3, 1, 2]]);
   });
 });

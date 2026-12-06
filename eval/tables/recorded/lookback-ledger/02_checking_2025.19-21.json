@@ -11,49 +11,7 @@
       "evidence": [
         {
           "page": 19,
-          "quote": "10/10 | ATM CASH WITHDRAWAL | $500.00 | | $1.00"
-        },
-        {
-          "page": 19,
-          "quote": "Account ending 7720"
-        },
-        {
-          "page": 19,
-          "quote": "Riverbend Community Bank"
-        }
-      ],
-      "cells": {
-        "date": {
-          "asWritten": "10/10",
-          "value": "2025-10-10"
-        },
-        "institution": {
-          "asWritten": "Riverbend Community Bank",
-          "value": "Riverbend Community Bank"
-        },
-        "accountLast4": {
-          "asWritten": "7720",
-          "value": "7720"
-        },
-        "description": {
-          "asWritten": "ATM CASH WITHDRAWAL",
-          "value": "ATM CASH WITHDRAWAL"
-        },
-        "amount": {
-          "asWritten": "$500.00",
-          "value": 500
-        },
-        "category": {
-          "asWritten": "",
-          "value": "cash"
-        }
-      }
-    },
-    {
-      "evidence": [
-        {
-          "page": 19,
-          "quote": "10/04 | GROCERY MARKET | $464.69 | | $1.00"
+          "quote": "10/04 | GROCERY MARKET | $464.69 | | $9,225.34"
         },
         {
           "page": 19,
@@ -95,7 +53,7 @@
       "evidence": [
         {
           "page": 19,
-          "quote": "10/05 | PHARMACY | $20.73 | | $1.00"
+          "quote": "10/05 | PHARMACY | $20.73 | | $9,204.61"
         },
         {
           "page": 19,
@@ -137,7 +95,7 @@
       "evidence": [
         {
           "page": 19,
-          "quote": "10/06 | PHONE BILL | $308.99 | | $1.00"
+          "quote": "10/06 | PHONE BILL | $308.99 | | $8,895.62"
         },
         {
           "page": 19,
@@ -179,7 +137,7 @@
       "evidence": [
         {
           "page": 19,
-          "quote": "10/07 | UTILITY PAYMENT | $292.55 | | $1.00"
+          "quote": "10/07 | UTILITY PAYMENT | $292.55 | | $8,603.07"
         },
         {
           "page": 19,
@@ -221,7 +179,7 @@
       "evidence": [
         {
           "page": 19,
-          "quote": "10/08 | SMALL CHECK | $437.94 | | $1.00"
+          "quote": "10/08 | SMALL CHECK | $437.94 | | $8,165.13"
         },
         {
           "page": 19,
@@ -263,7 +221,7 @@
       "evidence": [
         {
           "page": 19,
-          "quote": "10/09 | GROCERY MARKET | $129.99 | | $1.00"
+          "quote": "10/09 | GROCERY MARKET | $129.99 | | $8,035.14"
         },
         {
           "page": 19,
@@ -305,7 +263,49 @@
       "evidence": [
         {
           "page": 19,
-          "quote": "10/11 | PHARMACY | $238.64 | | $1.00"
+          "quote": "10/10 | ATM CASH WITHDRAWAL | $500.00 | | $7,535.14"
+        },
+        {
+          "page": 19,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 19,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "10/10",
+          "value": "2025-10-10"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "ATM CASH WITHDRAWAL",
+          "value": "ATM CASH WITHDRAWAL"
+        },
+        "amount": {
+          "asWritten": "$500.00",
+          "value": 500
+        },
+        "category": {
+          "asWritten": "",
+          "value": "cash"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "10/11 | PHARMACY | $238.64 | | $7,296.50"
         },
         {
           "page": 19,
@@ -347,7 +347,7 @@
       "evidence": [
         {
           "page": 19,
-          "quote": "10/12 | PHONE BILL | $344.75 | | $1.00"
+          "quote": "10/12 | PHONE BILL | $344.75 | | $6,951.75"
         },
         {
           "page": 19,
@@ -389,7 +389,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/13 | UTILITY PAYMENT | $488.34 | | $1.00"
+          "quote": "10/13 | UTILITY PAYMENT | $488.34 | | $6,463.41"
         },
         {
           "page": 20,
@@ -431,7 +431,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/14 | SMALL CHECK | $269.80 | | $1.00"
+          "quote": "10/14 | SMALL CHECK | $269.80 | | $6,193.61"
         },
         {
           "page": 20,
@@ -473,7 +473,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/15 | GROCERY MARKET | $399.40 | | $1.00"
+          "quote": "10/15 | GROCERY MARKET | $399.40 | | $5,794.21"
         },
         {
           "page": 20,
@@ -515,7 +515,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/16 | PHARMACY | $76.62 | | $1.00"
+          "quote": "10/16 | PHARMACY | $76.62 | | $5,717.59"
         },
         {
           "page": 20,
@@ -557,7 +557,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/17 | PHONE BILL | $251.95 | | $1.00"
+          "quote": "10/17 | PHONE BILL | $251.95 | | $5,465.64"
         },
         {
           "page": 20,
@@ -599,7 +599,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/18 | UTILITY PAYMENT | $63.03 | | $1.00"
+          "quote": "10/18 | UTILITY PAYMENT | $63.03 | | $5,402.61"
         },
         {
           "page": 20,
@@ -641,7 +641,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/19 | SMALL CHECK | $356.44 | | $1.00"
+          "quote": "10/19 | SMALL CHECK | $356.44 | | $5,046.17"
         },
         {
           "page": 20,
@@ -683,7 +683,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/20 | GROCERY MARKET | $159.25 | | $1.00"
+          "quote": "10/20 | GROCERY MARKET | $159.25 | | $4,886.92"
         },
         {
           "page": 20,
@@ -725,7 +725,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/21 | PHARMACY | $435.83 | | $1.00"
+          "quote": "10/21 | PHARMACY | $435.83 | | $4,451.09"
         },
         {
           "page": 20,
@@ -767,7 +767,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/22 | PHONE BILL | $371.04 | | $1.00"
+          "quote": "10/22 | PHONE BILL | $371.04 | | $4,080.05"
         },
         {
           "page": 20,
@@ -809,7 +809,7 @@
       "evidence": [
         {
           "page": 20,
-          "quote": "10/23 | UTILITY PAYMENT | $278.43 | | $1.00"
+          "quote": "10/23 | UTILITY PAYMENT | $278.43 | | $3,801.62"
         },
         {
           "page": 20,
@@ -851,7 +851,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/04 | GROCERY MARKET | $11.86 | | $1.00"
+          "quote": "11/04 | GROCERY MARKET | $11.86 | | $6,244.16"
         },
         {
           "page": 21,
@@ -893,7 +893,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/05 | PHARMACY | $361.71 | | $1.00"
+          "quote": "11/05 | PHARMACY | $361.71 | | $5,882.45"
         },
         {
           "page": 21,
@@ -935,7 +935,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/06 | PHONE BILL | $327.43 | | $1.00"
+          "quote": "11/06 | PHONE BILL | $327.43 | | $5,555.02"
         },
         {
           "page": 21,
@@ -977,7 +977,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/07 | UTILITY PAYMENT | $126.45 | | $1.00"
+          "quote": "11/07 | UTILITY PAYMENT | $126.45 | | $5,428.57"
         },
         {
           "page": 21,
@@ -1019,7 +1019,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/08 | SMALL CHECK | $312.30 | | $1.00"
+          "quote": "11/08 | SMALL CHECK | $312.30 | | $5,116.27"
         },
         {
           "page": 21,
@@ -1061,7 +1061,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/09 | GROCERY MARKET | $344.64 | | $1.00"
+          "quote": "11/09 | GROCERY MARKET | $344.64 | | $4,771.63"
         },
         {
           "page": 21,
@@ -1103,7 +1103,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/10 | PHARMACY | $196.88 | | $1.00"
+          "quote": "11/10 | PHARMACY | $196.88 | | $4,574.75"
         },
         {
           "page": 21,
@@ -1145,7 +1145,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/11 | PHONE BILL | $100.09 | | $1.00"
+          "quote": "11/11 | PHONE BILL | $100.09 | | $4,474.66"
         },
         {
           "page": 21,
@@ -1187,7 +1187,7 @@
       "evidence": [
         {
           "page": 21,
-          "quote": "11/12 | UTILITY PAYMENT | $18.95 | | $1.00"
+          "quote": "11/12 | UTILITY PAYMENT | $18.95 | | $4,455.71"
         },
         {
           "page": 21,

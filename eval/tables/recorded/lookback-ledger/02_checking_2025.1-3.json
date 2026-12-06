@@ -11,49 +11,7 @@
       "evidence": [
         {
           "page": 1,
-          "quote": "01/06 | ZELLE TO DANIEL WHITCOMBE | $2,500.00 | | $1.00"
-        },
-        {
-          "page": 1,
-          "quote": "Account ending 7720"
-        },
-        {
-          "page": 1,
-          "quote": "Riverbend Community Bank"
-        }
-      ],
-      "cells": {
-        "date": {
-          "asWritten": "01/06",
-          "value": "2025-01-06"
-        },
-        "institution": {
-          "asWritten": "Riverbend Community Bank",
-          "value": "Riverbend Community Bank"
-        },
-        "accountLast4": {
-          "asWritten": "7720",
-          "value": "7720"
-        },
-        "description": {
-          "asWritten": "ZELLE TO DANIEL WHITCOMBE",
-          "value": "ZELLE TO DANIEL WHITCOMBE"
-        },
-        "amount": {
-          "asWritten": "$2,500.00",
-          "value": 2500
-        },
-        "category": {
-          "asWritten": "",
-          "value": "transfer to family"
-        }
-      }
-    },
-    {
-      "evidence": [
-        {
-          "page": 1,
-          "quote": "01/04 | GROCERY MARKET | $58.16 | | $1.00"
+          "quote": "01/04 | GROCERY MARKET | $58.16 | | $45,758.44"
         },
         {
           "page": 1,
@@ -95,7 +53,7 @@
       "evidence": [
         {
           "page": 1,
-          "quote": "01/05 | PHARMACY | $437.87 | | $1.00"
+          "quote": "01/05 | PHARMACY | $437.87 | | $45,320.57"
         },
         {
           "page": 1,
@@ -137,7 +95,49 @@
       "evidence": [
         {
           "page": 1,
-          "quote": "01/07 | PHONE BILL | $143.09 | | $1.00"
+          "quote": "01/06 | ZELLE TO DANIEL WHITCOMBE | $2,500.00 | | $42,820.57"
+        },
+        {
+          "page": 1,
+          "quote": "Account ending 7720"
+        },
+        {
+          "page": 1,
+          "quote": "Riverbend Community Bank"
+        }
+      ],
+      "cells": {
+        "date": {
+          "asWritten": "01/06",
+          "value": "2025-01-06"
+        },
+        "institution": {
+          "asWritten": "Riverbend Community Bank",
+          "value": "Riverbend Community Bank"
+        },
+        "accountLast4": {
+          "asWritten": "7720",
+          "value": "7720"
+        },
+        "description": {
+          "asWritten": "ZELLE TO DANIEL WHITCOMBE",
+          "value": "ZELLE TO DANIEL WHITCOMBE"
+        },
+        "amount": {
+          "asWritten": "$2,500.00",
+          "value": 2500
+        },
+        "category": {
+          "asWritten": "",
+          "value": "transfer to family"
+        }
+      }
+    },
+    {
+      "evidence": [
+        {
+          "page": 1,
+          "quote": "01/07 | PHONE BILL | $143.09 | | $42,677.48"
         },
         {
           "page": 1,
@@ -179,7 +179,7 @@
       "evidence": [
         {
           "page": 1,
-          "quote": "01/08 | UTILITY PAYMENT | $293.45 | | $1.00"
+          "quote": "01/08 | UTILITY PAYMENT | $293.45 | | $42,384.03"
         },
         {
           "page": 1,
@@ -221,7 +221,7 @@
       "evidence": [
         {
           "page": 1,
-          "quote": "01/09 | SMALL CHECK | $74.70 | | $1.00"
+          "quote": "01/09 | SMALL CHECK | $74.70 | | $42,309.33"
         },
         {
           "page": 1,
@@ -263,7 +263,7 @@
       "evidence": [
         {
           "page": 1,
-          "quote": "01/10 | GROCERY MARKET | $190.08 | | $1.00"
+          "quote": "01/10 | GROCERY MARKET | $190.08 | | $42,119.25"
         },
         {
           "page": 1,
@@ -305,7 +305,7 @@
       "evidence": [
         {
           "page": 1,
-          "quote": "01/11 | PHARMACY | $116.44 | | $1.00"
+          "quote": "01/11 | PHARMACY | $116.44 | | $42,002.81"
         },
         {
           "page": 1,
@@ -347,7 +347,7 @@
       "evidence": [
         {
           "page": 1,
-          "quote": "01/12 | PHONE BILL | $56.69 | | $1.00"
+          "quote": "01/12 | PHONE BILL | $56.69 | | $41,946.12"
         },
         {
           "page": 1,
@@ -389,7 +389,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/13 | UTILITY PAYMENT | $230.85 | | $1.00"
+          "quote": "01/13 | UTILITY PAYMENT | $230.85 | | $41,715.27"
         },
         {
           "page": 2,
@@ -431,7 +431,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/14 | SMALL CHECK | $228.21 | | $1.00"
+          "quote": "01/14 | SMALL CHECK | $228.21 | | $41,487.06"
         },
         {
           "page": 2,
@@ -473,7 +473,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/15 | GROCERY MARKET | $318.07 | | $1.00"
+          "quote": "01/15 | GROCERY MARKET | $318.07 | | $41,168.99"
         },
         {
           "page": 2,
@@ -515,7 +515,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/16 | PHARMACY | $180.32 | | $1.00"
+          "quote": "01/16 | PHARMACY | $180.32 | | $40,988.67"
         },
         {
           "page": 2,
@@ -557,7 +557,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/17 | PHONE BILL | $467.90 | | $1.00"
+          "quote": "01/17 | PHONE BILL | $467.90 | | $40,520.77"
         },
         {
           "page": 2,
@@ -599,7 +599,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/18 | UTILITY PAYMENT | $35.67 | | $1.00"
+          "quote": "01/18 | UTILITY PAYMENT | $35.67 | | $40,485.10"
         },
         {
           "page": 2,
@@ -641,7 +641,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/19 | SMALL CHECK | $259.40 | | $1.00"
+          "quote": "01/19 | SMALL CHECK | $259.40 | | $40,225.70"
         },
         {
           "page": 2,
@@ -683,7 +683,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/20 | GROCERY MARKET | $468.81 | | $1.00"
+          "quote": "01/20 | GROCERY MARKET | $468.81 | | $39,756.89"
         },
         {
           "page": 2,
@@ -725,7 +725,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/21 | PHARMACY | $367.71 | | $1.00"
+          "quote": "01/21 | PHARMACY | $367.71 | | $39,389.18"
         },
         {
           "page": 2,
@@ -767,7 +767,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/22 | PHONE BILL | $28.79 | | $1.00"
+          "quote": "01/22 | PHONE BILL | $28.79 | | $39,360.39"
         },
         {
           "page": 2,
@@ -809,7 +809,7 @@
       "evidence": [
         {
           "page": 2,
-          "quote": "01/23 | UTILITY PAYMENT | $287.88 | | $1.00"
+          "quote": "01/23 | UTILITY PAYMENT | $287.88 | | $39,072.51"
         },
         {
           "page": 2,
@@ -851,7 +851,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/04 | GROCERY MARKET | $103.33 | | $1.00"
+          "quote": "02/04 | GROCERY MARKET | $103.33 | | $41,423.58"
         },
         {
           "page": 3,
@@ -893,7 +893,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/05 | PHARMACY | $280.85 | | $1.00"
+          "quote": "02/05 | PHARMACY | $280.85 | | $41,142.73"
         },
         {
           "page": 3,
@@ -935,7 +935,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/06 | PHONE BILL | $161.52 | | $1.00"
+          "quote": "02/06 | PHONE BILL | $161.52 | | $40,981.21"
         },
         {
           "page": 3,
@@ -977,7 +977,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/07 | UTILITY PAYMENT | $127.35 | | $1.00"
+          "quote": "02/07 | UTILITY PAYMENT | $127.35 | | $40,853.86"
         },
         {
           "page": 3,
@@ -1019,7 +1019,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/08 | SMALL CHECK | $447.06 | | $1.00"
+          "quote": "02/08 | SMALL CHECK | $447.06 | | $40,406.80"
         },
         {
           "page": 3,
@@ -1061,7 +1061,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/09 | GROCERY MARKET | $404.74 | | $1.00"
+          "quote": "02/09 | GROCERY MARKET | $404.74 | | $40,002.06"
         },
         {
           "page": 3,
@@ -1103,7 +1103,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/10 | PHARMACY | $74.68 | | $1.00"
+          "quote": "02/10 | PHARMACY | $74.68 | | $39,927.38"
         },
         {
           "page": 3,
@@ -1145,7 +1145,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/11 | PHONE BILL | $310.03 | | $1.00"
+          "quote": "02/11 | PHONE BILL | $310.03 | | $39,617.35"
         },
         {
           "page": 3,
@@ -1187,7 +1187,7 @@
       "evidence": [
         {
           "page": 3,
-          "quote": "02/12 | UTILITY PAYMENT | $259.46 | | $1.00"
+          "quote": "02/12 | UTILITY PAYMENT | $259.46 | | $39,357.89"
         },
         {
           "page": 3,

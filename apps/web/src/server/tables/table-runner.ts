@@ -2,6 +2,7 @@ import {
   assembleTable,
   planTableParts,
   renderPageRange,
+  selectNonOverlappingParts,
   validateTableAnswer,
   validateTableSpec,
   verifyTableAnswer,
@@ -53,7 +54,11 @@ export type TableDb = {
     part: TablePart;
     modelAlias: string | null;
   }): Promise<void>;
-  loadParts(hiveId: string, extractionDigest: string, documentIds: readonly string[]): Promise<TablePart[]>;
+  loadParts(
+    hiveId: string,
+    extractionDigest: string,
+    documents: readonly { documentId: string; pageSetDigest: string }[],
+  ): Promise<TablePart[]>;
   touch(tableRunId: string, leaseToken: string): Promise<boolean>;
   write(tableRunId: string, leaseToken: string, patch: RunPatch): Promise<boolean>;
 };
@@ -126,6 +131,22 @@ function rowsOf(data: unknown): Record<string, unknown>[] {
 
 export function supabaseTableDb(client: TableClient): TableDb {
   const hive = () => client.schema("hive");
+  async function readCachedParts(input: {
+    hiveId: string;
+    extractionDigest: string;
+    documentId: string;
+    pageSetDigest: string;
+  }): Promise<TablePart[]> {
+    const { data, error } = await hive()
+      .from("table_extract_parts")
+      .select("part")
+      .eq("hive_id", input.hiveId)
+      .eq("extraction_digest", input.extractionDigest)
+      .eq("source_document_id", input.documentId)
+      .eq("page_set_digest", input.pageSetDigest);
+    if (error) return [];
+    return rowsOf(data).flatMap((row) => (asRecord(row.part) ? [row.part as TablePart] : []));
+  }
   return {
     async claim(tableRunId) {
       const { data, error } = await client.rpc("claim_table_run", { p_table_run_id: tableRunId });
@@ -153,15 +174,7 @@ export function supabaseTableDb(client: TableClient): TableDb {
       });
     },
     async cachedParts(input) {
-      const { data, error } = await hive()
-        .from("table_extract_parts")
-        .select("part")
-        .eq("hive_id", input.hiveId)
-        .eq("extraction_digest", input.extractionDigest)
-        .eq("source_document_id", input.documentId)
-        .eq("page_set_digest", input.pageSetDigest);
-      if (error) return [];
-      return rowsOf(data).flatMap((row) => (asRecord(row.part) ? [row.part as TablePart] : []));
+      return readCachedParts(input);
     },
     async savePart(input) {
       await hive().from("table_extract_parts").upsert(
@@ -178,16 +191,17 @@ export function supabaseTableDb(client: TableClient): TableDb {
         { onConflict: "hive_id,extraction_digest,source_document_id,page_set_digest,page_range", ignoreDuplicates: true },
       );
     },
-    async loadParts(hiveId, extractionDigest, documentIds) {
-      if (documentIds.length === 0) return [];
-      const { data, error } = await hive()
-        .from("table_extract_parts")
-        .select("part")
-        .eq("hive_id", hiveId)
-        .eq("extraction_digest", extractionDigest)
-        .in("source_document_id", documentIds);
-      if (error) return [];
-      return rowsOf(data).flatMap((row) => (asRecord(row.part) ? [row.part as TablePart] : []));
+    async loadParts(hiveId, extractionDigest, documents) {
+      const parts: TablePart[] = [];
+      for (const document of documents) {
+        parts.push(...await readCachedParts({
+          hiveId,
+          extractionDigest,
+          documentId: document.documentId,
+          pageSetDigest: document.pageSetDigest,
+        }));
+      }
+      return parts;
     },
     async touch(tableRunId, leaseToken) {
       const { data, error } = await hive()
@@ -210,6 +224,37 @@ export function supabaseTableDb(client: TableClient): TableDb {
   };
 }
 
+function unreadFromStats(
+  stats: Record<string, unknown> | null,
+  documents: readonly SnapshotDocument[],
+): Map<string, { page: number; reason: string }[]> {
+  const unread = new Map<string, { page: number; reason: string }[]>();
+  for (const document of documents) unread.set(document.sourceDocumentId, []);
+  const raw = asRecord(stats?.pagesUnread);
+  if (!raw) return unread;
+  const allowed = new Set(documents.map((document) => document.sourceDocumentId));
+  for (const [documentId, value] of Object.entries(raw)) {
+    if (!allowed.has(documentId) || !Array.isArray(value)) continue;
+    const list = unread.get(documentId)!;
+    const seen = new Set<number>();
+    for (const item of value) {
+      const row = asRecord(item);
+      if (!row || typeof row.page !== "number" || !Number.isInteger(row.page) || typeof row.reason !== "string") continue;
+      if (seen.has(row.page)) continue;
+      seen.add(row.page);
+      list.push({ page: row.page, reason: row.reason });
+    }
+  }
+  return unread;
+}
+
+function failureLog(error: unknown): { errorCode: string } | { exceptionType: string } {
+  const coded = hiveError(error);
+  if (coded && /^[A-Z][A-Z0-9_]*$/.test(coded.errorCode)) return { errorCode: coded.errorCode };
+  const name = error instanceof Error ? error.name : "";
+  return { exceptionType: name || "Unknown" };
+}
+
 function documentsOf(snapshot: unknown): SnapshotDocument[] {
   const record = asRecord(snapshot);
   const documents = Array.isArray(record?.documents) ? record.documents : [];
@@ -227,13 +272,15 @@ export async function processTableRun(deps: TableProcessDeps, tableRunId: string
   const clock = deps.clock ?? Date.now;
   const sleep = deps.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
   const plan = deps.callPlannerImpl ?? defaultCallPlanner;
+  let correlationId = deps.correlationId ?? "";
   try {
     const claimed = await db.claim(tableRunId);
     if (!claimed || claimed.claimed !== true || typeof claimed.leaseToken !== "string") return;
     const leaseToken = claimed.leaseToken;
     const tableRun = asRecord(claimed.tableRun);
     const hiveId = typeof tableRun?.hiveId === "string" ? tableRun.hiveId : "";
-    const correlationId = (await db.correlationId(tableRunId)) ?? deps.correlationId ?? "";
+    const correlationFromRun = await db.correlationId(tableRunId);
+    if (correlationFromRun) correlationId = correlationFromRun;
     const validated = validateTableSpec(claimed.spec);
     if (!validated.ok || !hiveId) {
       await finish(db, tableRunId, leaseToken, "TABLE_SPEC_INVALID", "This table spec is not valid.", null, claimed);
@@ -255,12 +302,9 @@ export async function processTableRun(deps: TableProcessDeps, tableRunId: string
     }
     let partsFromCache = typeof priorStats?.partsFromCache === "number" ? priorStats.partsFromCache : 0;
     let partsRun = typeof priorStats?.partsRun === "number" ? priorStats.partsRun : 0;
-    const unread = new Map<string, { page: number; reason: string }[]>();
+    const unread = unreadFromStats(priorStats, documents);
     const covered = new Map<string, Set<number>>();
-    for (const document of documents) {
-      unread.set(document.sourceDocumentId, []);
-      covered.set(document.sourceDocumentId, new Set());
-    }
+    for (const document of documents) covered.set(document.sourceDocumentId, new Set());
     const queue: WorkPart[] = [];
     let partsTotal = 0;
     let partsDone = 0;
@@ -281,8 +325,14 @@ export async function processTableRun(deps: TableProcessDeps, tableRunId: string
       partsDone,
     });
     function documentDone(document: SnapshotDocument): boolean {
-      const have = (covered.get(document.sourceDocumentId)?.size ?? 0) + (unread.get(document.sourceDocumentId)?.length ?? 0);
-      return document.totalPhysicalPages > 0 && have >= document.totalPhysicalPages && !queue.some((part) => part.documentId === document.sourceDocumentId);
+      const pages = new Set<number>();
+      for (const page of covered.get(document.sourceDocumentId) ?? []) {
+        if (page >= 1 && page <= document.totalPhysicalPages) pages.add(page);
+      }
+      for (const item of unread.get(document.sourceDocumentId) ?? []) {
+        if (item.page >= 1 && item.page <= document.totalPhysicalPages) pages.add(item.page);
+      }
+      return document.totalPhysicalPages > 0 && pages.size >= document.totalPhysicalPages && !queue.some((part) => part.documentId === document.sourceDocumentId);
     }
     async function persist(extra: RunPatch = {}): Promise<boolean> {
       if (lost) return false;
@@ -303,14 +353,8 @@ export async function processTableRun(deps: TableProcessDeps, tableRunId: string
       delete inFlight[`${part.documentId}:${part.pageRange}`];
       partsDone += 1;
     }
-    function enqueue(part: WorkPart, cached: TablePart | undefined): void {
+    function enqueue(part: WorkPart): void {
       partsTotal += 1;
-      if (cached) {
-        partsFromCache += 1;
-        partsDone += 1;
-        cover(part);
-        return;
-      }
       queue.push(part);
     }
 
@@ -323,25 +367,32 @@ export async function processTableRun(deps: TableProcessDeps, tableRunId: string
         pageSetDigest: document.pageSetDigest,
       });
       cachedByDoc.set(document.sourceDocumentId, new Map(cached.map((part) => [part.pageRange, part])));
+      const coveredPages = covered.get(document.sourceDocumentId)!;
+      for (const part of cached) {
+        for (const page of part.pagesGiven) {
+          if (Number.isInteger(page)) coveredPages.add(page);
+        }
+        partsFromCache += 1;
+        partsTotal += 1;
+        partsDone += 1;
+      }
       const loaded = await db.pages(document.sourceDocumentId, document.pageSetDigest);
       const byNumber = new Map(loaded.map((page) => [page.pageNumber, page]));
       const missing = unread.get(document.sourceDocumentId)!;
       for (let page = 1; page <= document.totalPhysicalPages; page += 1) {
-        if (!byNumber.has(page)) missing.push({ page, reason: "missing" });
+        if (!byNumber.has(page) && !missing.some((item) => item.page === page)) missing.push({ page, reason: "missing" });
       }
-      const present = [...byNumber.values()];
+      const skip = new Set<number>([...coveredPages, ...missing.map((item) => item.page)]);
+      const present = [...byNumber.values()].filter((page) => !skip.has(page.pageNumber));
       for (const planned of planTableParts(present, spec.pageBatch)) {
-        enqueue(
-          {
-            documentId: document.sourceDocumentId,
-            fileName: document.fileName,
-            pageSetDigest: document.pageSetDigest,
-            totalPages: document.totalPhysicalPages,
-            pageRange: planned.pageRange,
-            pages: planned.pages,
-          },
-          cachedByDoc.get(document.sourceDocumentId)?.get(planned.pageRange),
-        );
+        enqueue({
+          documentId: document.sourceDocumentId,
+          fileName: document.fileName,
+          pageSetDigest: document.pageSetDigest,
+          totalPages: document.totalPhysicalPages,
+          pageRange: planned.pageRange,
+          pages: planned.pages,
+        });
       }
     }
 
@@ -559,9 +610,13 @@ export async function processTableRun(deps: TableProcessDeps, tableRunId: string
       return;
     }
     if (!(await persist())) return;
-    const loaded = await db.loadParts(hiveId, extractionDigest, documents.map((document) => document.sourceDocumentId));
+    const loaded = await db.loadParts(hiveId, extractionDigest, documents.map((document) => ({
+      documentId: document.sourceDocumentId,
+      pageSetDigest: document.pageSetDigest,
+    })));
+    const selected = selectNonOverlappingParts(loaded);
     for (const document of documents) {
-      const have = new Set(loaded.filter((part) => part.documentId === document.sourceDocumentId).flatMap((part) => part.pagesGiven));
+      const have = new Set(selected.filter((part) => part.documentId === document.sourceDocumentId).flatMap((part) => part.pagesGiven));
       const list = unread.get(document.sourceDocumentId)!;
       for (let page = 1; page <= document.totalPhysicalPages; page += 1) {
         if (!have.has(page) && !list.some((item) => item.page === page)) list.push({ page, reason: "missing" });
@@ -572,7 +627,7 @@ export async function processTableRun(deps: TableProcessDeps, tableRunId: string
       spec,
       caseDate,
       documents.map((document) => ({ documentId: document.sourceDocumentId, fileName: document.fileName, totalPages: document.totalPhysicalPages })),
-      loaded,
+      selected,
       failedPages,
     );
     const totalPages = documents.reduce((sum, document) => sum + document.totalPhysicalPages, 0);
@@ -582,8 +637,17 @@ export async function processTableRun(deps: TableProcessDeps, tableRunId: string
       return;
     }
     await finish(db, tableRunId, leaseToken, null, null, table, claimed, statsBody(), progressBody());
-  } catch {
-    // A lease that is still held expires; the next claim continues the run.
+  } catch (error) {
+    emitStructuredEvent({
+      eventName: "table.run_error",
+      severity: "ERROR",
+      timestamp: new Date().toISOString(),
+      component: "tables",
+      operation: "table_extract",
+      correlationId,
+      processingRunId: tableRunId,
+      ...failureLog(error),
+    });
   }
 }
 

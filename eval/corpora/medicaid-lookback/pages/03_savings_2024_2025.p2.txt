@@ -1,5 +1,6 @@
 Riverbend Community Bank
 Account ending 7738
 Statement period April 1, 2024 through June 30, 2024
-04/15 | INTEREST | | $1.25 | $1.00
+Beginning balance $41,251.25
+04/15 | INTEREST | | $1.25 | $41,252.50
 SYNTHETIC TEST DOCUMENT - fictional names and data - 03_savings_2024_2025.pdf - Page 2 of 8

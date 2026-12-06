@@ -722,4 +722,31 @@ export function assembleTable(
   };
 }
 
+function partFirstPage(part: TablePart): number {
+  let first = Number.POSITIVE_INFINITY;
+  for (const page of part.pagesGiven) if (page < first) first = page;
+  return first;
+}
+
+/** One non-overlapping set per document: earlier first page, then the longer part. */
+export function selectNonOverlappingParts(parts: readonly TablePart[]): TablePart[] {
+  const byDocument = new Map<string, TablePart[]>();
+  for (const part of parts) {
+    const list = byDocument.get(part.documentId);
+    if (list) list.push(part);
+    else byDocument.set(part.documentId, [part]);
+  }
+  const selected: TablePart[] = [];
+  for (const group of byDocument.values()) {
+    const sorted = [...group].sort((a, b) => partFirstPage(a) - partFirstPage(b) || b.pagesGiven.length - a.pagesGiven.length);
+    const taken = new Set<number>();
+    for (const part of sorted) {
+      if (part.pagesGiven.length === 0 || part.pagesGiven.some((page) => taken.has(page))) continue;
+      for (const page of part.pagesGiven) taken.add(page);
+      selected.push(part);
+    }
+  }
+  return selected;
+}
+
 export type { TablePartStats };
