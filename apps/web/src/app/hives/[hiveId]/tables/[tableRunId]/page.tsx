@@ -34,6 +34,8 @@ export default async function TableRunPage({ params }: TableRunPageProps) {
       initialRun={loaded.body.tableRun}
       initialResult={loaded.body.result}
       initialSpec={loaded.body.spec}
+      initialView={loaded.body.view}
+      initialViewVersion={typeof loaded.body.viewVersion === "number" ? loaded.body.viewVersion : 0}
     />
   );
 }

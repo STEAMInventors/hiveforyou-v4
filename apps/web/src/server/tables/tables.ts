@@ -2,14 +2,17 @@ import {
   TABLE_ENGINE_VERSION,
   extractionDigest,
   isValidUuid,
+  normalizeTableView,
   specDigest,
   validateTableSpec,
   type TableSpec,
 } from "@hiveforyou/contracts";
 
+import { emitStructuredEvent } from "@/server/observability/logger";
 import { loadPromptCatalog, type PromptCatalog } from "@/server/study-preparation/prompt-catalog";
 
 const BODY_MAX_BYTES = 64 * 1024;
+const VIEW_MAX_BYTES = 256 * 1024;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 type RpcClient = {
@@ -43,7 +46,7 @@ function mapStartError(message: string): TableRouteResult | null {
   return null;
 }
 
-function readBody(rawBody: unknown): { spec: unknown; caseDate: string | null; requestId: string } | TableRouteResult {
+function readBody(rawBody: unknown): { spec: unknown; caseDate: string | null; requestId: string; fromTableRunId: string | null } | TableRouteResult {
   if (JSON.stringify(rawBody).length > BODY_MAX_BYTES) return fail(400, { error: "Request body is too large." });
   if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) return fail(400, { error: "The table request is not valid." });
   const body = rawBody as Record<string, unknown>;
@@ -54,7 +57,14 @@ function readBody(rawBody: unknown): { spec: unknown; caseDate: string | null; r
     return fail(400, { error: "The table request is not valid." });
   }
   if (typeof body.requestId !== "string" || !isValidUuid(body.requestId)) return fail(400, { error: "The table request is not valid." });
-  return { spec: body.spec, caseDate: body.caseDate, requestId: body.requestId.trim().toLowerCase() };
+  let fromTableRunId: string | null = null;
+  if (body.fromTableRunId != null && body.fromTableRunId !== "") {
+    if (typeof body.fromTableRunId !== "string" || !isValidUuid(body.fromTableRunId)) {
+      return fail(400, { error: "The table request is not valid." });
+    }
+    fromTableRunId = body.fromTableRunId.trim().toLowerCase();
+  }
+  return { spec: body.spec, caseDate: body.caseDate, requestId: body.requestId.trim().toLowerCase(), fromTableRunId };
 }
 
 export async function startTableRun(
@@ -84,6 +94,15 @@ export async function startTableRun(
   if (error) return mapStartError(rpcMessage(error)) ?? fail(500, { error: "Could not start the table. Please try again." });
   const payload = data as { tableRun?: { id?: string }; created?: boolean; cached?: boolean } | null;
   const tableRunId = payload?.tableRun?.id ?? null;
+  if (parsed.fromTableRunId && tableRunId) {
+    await carryTableView(client, {
+      hiveId: input.hiveId,
+      tableRunId,
+      fromTableRunId: parsed.fromTableRunId,
+      spec,
+      correlationId: input.correlationId,
+    });
+  }
   return {
     status: 202,
     body: { tableRun: payload?.tableRun ?? null, created: payload?.created === true, cached: payload?.cached === true },
@@ -109,14 +128,117 @@ export async function getTableRun(
     }
     return fail(500, { error: "Could not load the table. Please try again." });
   }
-  const payload = data as { tableRun?: unknown; result?: unknown; spec?: unknown; needsDispatch?: boolean } | null;
+  const payload = data as { tableRun?: unknown; result?: unknown; spec?: unknown; view?: unknown; viewVersion?: unknown; needsDispatch?: boolean } | null;
+  const validated = payload?.spec ? validateTableSpec(payload.spec) : null;
+  const view = validated?.ok ? normalizeTableView(payload?.view, validated.value) : null;
+  const viewVersion = typeof payload?.viewVersion === "number" ? payload.viewVersion : 0;
   return {
     status: 200,
-    body: { tableRun: payload?.tableRun ?? null, result: payload?.result ?? null, spec: payload?.spec ?? null },
+    body: {
+      tableRun: payload?.tableRun ?? null,
+      result: payload?.result ?? null,
+      spec: payload?.spec ?? null,
+      view,
+      viewVersion,
+    },
     created: false,
     tableRunId: input.tableRunId,
     needsDispatch: payload?.needsDispatch === true,
   };
+}
+
+export async function saveTableRunView(
+  client: RpcClient,
+  input: { hiveId: string; tableRunId: string; rawBody: unknown; correlationId: string },
+): Promise<TableRouteResult> {
+  if (!isValidUuid(input.hiveId) || !isValidUuid(input.tableRunId)) return fail(400, { error: "The table request is not valid." });
+  if (JSON.stringify(input.rawBody ?? null).length > VIEW_MAX_BYTES) return fail(400, { error: "Request body is too large." });
+  if (!input.rawBody || typeof input.rawBody !== "object" || Array.isArray(input.rawBody)) {
+    return fail(400, { error: "The table request is not valid." });
+  }
+  const body = input.rawBody as Record<string, unknown>;
+  if (!("view" in body) || typeof body.viewVersion !== "number" || !Number.isInteger(body.viewVersion)) {
+    return fail(400, { error: "The table request is not valid." });
+  }
+  const loaded = await getTableRun(client, { hiveId: input.hiveId, tableRunId: input.tableRunId, correlationId: input.correlationId });
+  if (loaded.status !== 200) return fail(loaded.status, loaded.body);
+  const validated = validateTableSpec(loaded.body.spec);
+  if (!validated.ok) return fail(400, { errors: validated.errors });
+  const view = normalizeTableView(body.view, validated.value);
+  const saved = await client.rpc("save_table_run_view", {
+    p_hive_id: input.hiveId,
+    p_table_run_id: input.tableRunId,
+    p_view: view,
+    p_expected_version: body.viewVersion,
+  });
+  if (saved.error) {
+    const message = rpcMessage(saved.error);
+    if (message.includes("view_conflict")) {
+      const current = await getTableRun(client, { hiveId: input.hiveId, tableRunId: input.tableRunId, correlationId: input.correlationId });
+      return {
+        status: 409,
+        body: { view: current.body.view ?? null, viewVersion: current.body.viewVersion ?? 0 },
+        created: false,
+        tableRunId: input.tableRunId,
+        needsDispatch: false,
+      };
+    }
+    if (message.includes("hive_not_found") || message.includes("table_run_not_found")) {
+      return fail(404, { error: "We could not find that table." });
+    }
+    return fail(500, { error: "Could not save the table. Please try again." });
+  }
+  const payload = saved.data as { view?: unknown; viewVersion?: number } | null;
+  const returned = normalizeTableView(payload?.view ?? view, validated.value);
+  const pickCells = Object.values(returned.picks).reduce((sum, row) => sum + Object.keys(row).length, 0);
+  emitStructuredEvent({
+    eventName: "table.view_saved",
+    severity: "INFO",
+    timestamp: new Date().toISOString(),
+    component: "tables",
+    operation: "save_view",
+    correlationId: input.correlationId,
+    hiveId: input.hiveId,
+    processingRunId: input.tableRunId,
+    status: "ok",
+    outputCount: returned.columns.length,
+    componentCount: returned.excludedRows.length,
+    rejectedUnits: pickCells,
+  });
+  return {
+    status: 200,
+    body: { view: returned, viewVersion: typeof payload?.viewVersion === "number" ? payload.viewVersion : body.viewVersion + 1 },
+    created: false,
+    tableRunId: input.tableRunId,
+    needsDispatch: false,
+  };
+}
+
+async function carryTableView(
+  client: RpcClient,
+  input: { hiveId: string; tableRunId: string; fromTableRunId: string; spec: TableSpec; correlationId: string },
+): Promise<void> {
+  if (input.fromTableRunId === input.tableRunId) return;
+  const current = await getTableRun(client, {
+    hiveId: input.hiveId,
+    tableRunId: input.tableRunId,
+    correlationId: input.correlationId,
+  });
+  if (current.status !== 200 || current.body.viewVersion !== 0) return;
+  const source = await getTableRun(client, {
+    hiveId: input.hiveId,
+    tableRunId: input.fromTableRunId,
+    correlationId: input.correlationId,
+  });
+  if (source.status !== 200 || !source.body.view) return;
+  const adapted = normalizeTableView(source.body.view, input.spec);
+  const saved = await client.rpc("save_table_run_view", {
+    p_hive_id: input.hiveId,
+    p_table_run_id: input.tableRunId,
+    p_view: adapted,
+    p_expected_version: 0,
+  });
+  if (saved.error && !rpcMessage(saved.error).includes("view_conflict")) return;
 }
 
 export async function listTableRuns(

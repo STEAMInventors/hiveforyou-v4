@@ -22,9 +22,10 @@ type TableBuilderProps = {
   hiveId: string;
   initialSpec?: unknown;
   initialCaseDate?: string | null;
+  fromTableRunId?: string | null;
 };
 
-export function TableBuilder({ hiveId, initialSpec = null, initialCaseDate = null }: TableBuilderProps) {
+export function TableBuilder({ hiveId, initialSpec = null, initialCaseDate = null, fromTableRunId = null }: TableBuilderProps) {
   const router = useRouter();
   const seeded = initialSpec ? validateTableSpec(initialSpec) : null;
   const [spec, setSpec] = useState<TableSpec | null>(seeded && seeded.ok ? seeded.value : null);
@@ -167,6 +168,7 @@ export function TableBuilder({ hiveId, initialSpec = null, initialCaseDate = nul
       onNotes={(next) => setNotes(next)}
       onStartOver={startOver}
       onBuilt={(tableRunId) => router.push(`/hives/${hiveId}/tables/${tableRunId}`)}
+      fromTableRunId={fromTableRunId}
     />
   );
 }

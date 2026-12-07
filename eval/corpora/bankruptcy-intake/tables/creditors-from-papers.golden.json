@@ -99,14 +99,6 @@
     {
       "rowId": "R002",
       "column": "address1"
-    },
-    {
-      "rowId": "R002",
-      "column": "document"
-    },
-    {
-      "rowId": "R005",
-      "column": "document"
     }
   ],
   "rowCount": 6

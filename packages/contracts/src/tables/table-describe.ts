@@ -35,7 +35,11 @@ export function describeTableSpec(spec: TableSpec): { rules: string[]; actions: 
     push(`${joined}${empty}`);
 
     for (const column of spec.columns) {
-      const policy = spec.merge.policies[column.key];
+      const policy = spec.merge.policies[column.key] ?? (
+        column.source === "document" && (column.document === "fileName" || column.document === "pages")
+          ? { policy: "join" as const }
+          : undefined
+      );
       if (!policy || policy.policy === "conflict") continue;
       if (policy.policy === "earliest") push(`If the documents give different ${column.header}, the earliest is used.`, { kind: "policy", columnKey: column.key });
       else if (policy.policy === "latest") push(`If the documents give different ${column.header}, the latest is used.`, { kind: "policy", columnKey: column.key });

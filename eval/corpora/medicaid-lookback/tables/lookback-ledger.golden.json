@@ -147,30 +147,6 @@
     {
       "rowId": "R001",
       "column": "amount"
-    },
-    {
-      "rowId": "R001",
-      "column": "document"
-    },
-    {
-      "rowId": "R001",
-      "column": "pages"
-    },
-    {
-      "rowId": "R004",
-      "column": "document"
-    },
-    {
-      "rowId": "R004",
-      "column": "pages"
-    },
-    {
-      "rowId": "R008",
-      "column": "document"
-    },
-    {
-      "rowId": "R008",
-      "column": "pages"
     }
   ],
   "rowCount": 10

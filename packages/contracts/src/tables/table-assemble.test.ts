@@ -226,6 +226,51 @@ describe("assembleTable", () => {
     expect(displayOf("percent", 45.5)).toBe("45.50");
   });
 
+  it("joins document and pages from two documents and does not conflict", () => {
+    const joined = specOf({
+      columns: [
+        { key: "name", header: "Name", type: "text", source: "read", required: true },
+        { key: "document", header: "Document", type: "text", source: "document", document: "fileName" },
+        { key: "pages", header: "Pages", type: "text", source: "document", document: "pages" },
+        { key: "issued", header: "Issued", type: "date", source: "document", document: "documentDate" },
+      ],
+      merge: { by: ["name"], policies: {} },
+    });
+    const named = (pages: number[]): VerifiedRow => ({
+      cells: { name: { ...verified("Ada"), source: { page: pages[0] ?? 1, quote: "Ada" } } },
+      evidence: pages.map((page) => ({ page, quote: "Ada" })),
+      position: 0,
+    });
+    const docs = [
+      { documentId: "doc-a", fileName: "a.pdf", totalPages: 2 },
+      { documentId: "doc-b", fileName: "b.pdf", totalPages: 2 },
+    ];
+    const table = assembleTable(joined, null, docs, [
+      part("doc-a", "a.pdf", [named([1, 2])], "1-2", "2024-01-01"),
+      part("doc-b", "b.pdf", [named([2])], "2", "2024-06-01"),
+    ]);
+    expect(table.rows).toHaveLength(1);
+    expect(table.rows[0]?.cells.document?.display).toBe("a.pdf / b.pdf");
+    expect(table.rows[0]?.cells.document?.status).toBe("ok");
+    expect(table.rows[0]?.cells.pages?.display).toBe("1, 2");
+    expect(table.rows[0]?.cells.pages?.status).toBe("ok");
+    expect(table.rows[0]?.cells.issued?.status).toBe("conflict");
+    expect(table.conflicts.map((item) => item.column)).toEqual(["issued"]);
+
+    const forced = specOf({
+      columns: [
+        { key: "name", header: "Name", type: "text", source: "read", required: true },
+        { key: "document", header: "Document", type: "text", source: "document", document: "fileName" },
+      ],
+      merge: { by: ["name"], policies: { document: { policy: "conflict" } } },
+    });
+    const conflicted = assembleTable(forced, null, docs, [
+      part("doc-a", "a.pdf", [row({ name: verified("Ada") })]),
+      part("doc-b", "b.pdf", [row({ name: verified("Ada") })]),
+    ]);
+    expect(conflicted.rows[0]?.cells.document?.status).toBe("conflict");
+  });
+
   it("flags a day period that cannot be converted", () => {
     const plans = specOf({
       shape: "party",

@@ -1,8 +1,22 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-06): EX-2 Tables screen.** A hive has a Tables page. A professional describes a table in plain words or pastes a header row. Hive drafts a spec with `table_spec` (`hive-table-spec/1`). The professional reviews the columns and rules, then builds the table. Every filled cell opens the quote and page. The migration is not applied. Oracle needs a rebuild after merge.
+> **Active ticket (2026-12-07): EX-3 Table page for export.** The ready table is a spreadsheet grid. Export downloads CSV, a sources CSV, or Excel from the saved view. Columns, picks, ticked rows, and export settings are one view per run. The migration is not applied. No Oracle change.
 
-## Active ticket — EX-2 Tables screen
+## Active ticket — EX-3 Table page for export
+
+**Page:** `/hives/{hiveId}/tables/{tableRunId}` shows the ready table as a grid: tick boxes, sortable headers, corner marks, and the quote in a side panel. Columns can be shown, hidden, reordered, and renamed. Add a column drafts one change and rebuilds. Chips and the row filter change the grid only. Export uses the saved view.
+
+**Export:** `GET /api/v1/hives/{hiveId}/tables/runs/{tableRunId}/export?format=csv|sources|xlsx` writes the file on the server. CSV is UTF-8 with CRLF. Sources is one line per quote. Excel has the table, a Sources sheet, and an About sheet. `exceljs` 4.4.0 is a dependency of the web app and is imported only from the server export module.
+
+**View:** `hive.table-view/1` holds columns, headers, order, sort, picks, unticked rows, and export settings. `PUT /api/v1/hives/{hiveId}/tables/runs/{tableRunId}/view` saves it. Building again from an existing run can carry that view onto the new spec. `POST /api/v1/hives/{hiveId}/tables/runs` accepts `fromTableRunId`.
+
+**Migration:** `supabase/migrations/20261208120000_table_run_views.sql` adds the view columns and `save_table_run_view`, and replaces `get_table_run`. It is not applied. Run it by hand before merging. The EX-1 and EX-2 migrations are also not applied.
+
+**Oracle:** No change. No new environment variables.
+
+**Verification (2026-12-07):** No live model. The migration was not applied. `npm run typecheck` passed. `npm run lint` on the table files is clean. The full web lint was 0 errors and 40 warnings, one of them a new hook warning in `TableRunView`; that dependency was corrected and those table files then linted with no warnings, which puts the warning count back at 39. `npm test`: contracts 144 files, 1102 passed. Web 237 files passed, 1 skipped, 6 failed; 1455 tests passed, 3 skipped, 5 failed. Five failures were timeouts inside the full suite (`page.test.tsx`, `wording-to-review`, `investigation-rebuild`, `investigation-window-runner`, `pack-guided-rebuild`); run together they passed (30 tests). The remaining failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. `npm run build` passed. `exceljs` is in the server export route bundle and in no client chunk. Client chunks contain no `node:` builtin. The middleware bundle contains one `require("node:buffer")` edge external and no `exceljs`. A signed-in table page was not opened.
+
+## Parked — EX-2 Tables screen
 
 **Screens:** `/hives/{hiveId}/tables` lists runs. `/hives/{hiveId}/tables/new` drafts a spec from plain words, a pasted header, or JSON. `/hives/{hiveId}/tables/{tableRunId}` shows progress, then the table, conflicts, missing values, unread pages, and totals. The Tables tab shows for firm staff on a client hive and for a professional starting view.
 

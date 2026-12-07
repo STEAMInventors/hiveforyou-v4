@@ -118,15 +118,21 @@ function foldKey(text: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
+/** Same token the merge uses. Text-like types are folded; other types stay as written. */
+export function mergeKeyToken(type: ColumnType, token: string): string | null {
+  if (token === "") return null;
+  if (type === "text" || type === "option" || type === "yesno") {
+    const folded = foldKey(token);
+    return folded === "" ? null : folded;
+  }
+  return token;
+}
+
 function keyPart(column: Column, cell: ExtractedCell | undefined): string | null {
   if (!cell || cell.status === "empty" || cell.status === "unparsed" || cell.status === "conflict" || cell.value === null || cell.value === "") {
     return null;
   }
-  if (column.type === "text" || column.type === "option" || column.type === "yesno") {
-    const folded = foldKey(String(cell.value));
-    return folded === "" ? null : folded;
-  }
-  return String(cell.value);
+  return mergeKeyToken(column.type, String(cell.value));
 }
 
 function earlier(a: Origin, b: Origin): Origin {
@@ -202,6 +208,57 @@ function byDate(row: WorkRow, key: string): string | null {
   const cell = row.cells[key];
   if (!cell || (cell.status !== "ok" && cell.status !== "computed") || typeof cell.value !== "string" || cell.value === "") return null;
   return cell.value;
+}
+
+function pageNumbers(cell: ExtractedCell): number[] {
+  const parsed = cell.display
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => /^[0-9]+$/.test(part))
+    .map((part) => Number(part));
+  if (parsed.length > 0 || cell.display === "") return parsed;
+  return [...new Set(cell.sources.map((source) => source.page))].sort((a, b) => a - b);
+}
+
+/** Page lists in row order (document order), with a page number kept once. */
+function joinPageLists(rows: readonly WorkRow[], column: Column): ExtractedCell {
+  const present = rows.flatMap((row) => (row.cells[column.key] ? [row.cells[column.key]!] : []));
+  if (present.length === 0) return emptyCell();
+  const parsed = present.filter((cell) => cell.status === "ok" || cell.status === "computed");
+  const unparsed = present.filter((cell) => cell.status === "unparsed").map(candidateOf);
+  if (parsed.length === 0) {
+    const first = present.find((cell) => cell.status === "unparsed") ?? present[0]!;
+    return { ...cloneCell(first), sources: present.flatMap((cell) => cell.sources) };
+  }
+  const seen = new Set<number>();
+  const pages: number[] = [];
+  for (const row of rows) {
+    const cell = row.cells[column.key];
+    if (!cell || (cell.status !== "ok" && cell.status !== "computed")) continue;
+    for (const page of pageNumbers(cell)) {
+      if (seen.has(page)) continue;
+      seen.add(page);
+      pages.push(page);
+    }
+  }
+  const text = pages.join(", ");
+  const distinct = distinctParsed(parsed);
+  if (distinct.length <= 1 && (distinct[0]?.display ?? "") === text) return chosenCell(distinct[0] ?? parsed[0]!, parsed, unparsed);
+  return {
+    value: text,
+    display: text,
+    status: "ok",
+    asWritten: null,
+    sources: parsed.flatMap((cell) => cell.sources),
+    flags: [],
+  };
+}
+
+function policyFor(spec: TableSpec, column: Column): MergePolicy {
+  const given = spec.merge!.policies[column.key];
+  if (given) return given;
+  if (column.source === "document" && (column.document === "fileName" || column.document === "pages")) return { policy: "join" };
+  return { policy: "conflict" };
 }
 
 function mergeCells(rows: readonly WorkRow[], column: Column, policy: MergePolicy): ExtractedCell {
@@ -296,8 +353,10 @@ function mergeRows(spec: TableSpec, rows: WorkRow[]): { rows: WorkRow[]; rowsMer
         cells[column.key] = { ...cloneCell(first), sources: group.flatMap((row) => row.cells[column.key]?.sources ?? []) };
         continue;
       }
-      const policy = spec.merge!.policies[column.key] ?? { policy: "conflict" as const };
-      cells[column.key] = mergeCells(group, column, policy);
+      const policy = policyFor(spec, column);
+      cells[column.key] = column.source === "document" && column.document === "pages" && policy.policy === "join"
+        ? joinPageLists(group, column)
+        : mergeCells(group, column, policy);
     }
     return {
       cells,
@@ -528,7 +587,13 @@ function sortRows(spec: TableSpec, rows: WorkRow[]): WorkRow[] {
   });
 }
 
-function whereMatches(row: { cells: Record<string, ExtractedCell> }, where: Total["where"]): boolean {
+type TotalCell = {
+  value: string | number | null;
+  status: string;
+  candidates?: readonly { value: string | number | null }[];
+};
+
+function whereMatches(row: { cells: Record<string, TotalCell | undefined> }, where: Total["where"]): boolean {
   if (!where) return true;
   const cell = row.cells[where.column];
   if (!cell) return false;
@@ -536,8 +601,69 @@ function whereMatches(row: { cells: Record<string, ExtractedCell> }, where: Tota
   return String(cell.value) === where.equals;
 }
 
-function countable(cell: ExtractedCell | undefined): cell is ExtractedCell & { value: number } {
-  return !!cell && (cell.status === "ok" || cell.status === "computed") && typeof cell.value === "number";
+function countable(cell: TotalCell | undefined): cell is TotalCell & { value: number } {
+  return !!cell && (cell.status === "ok" || cell.status === "computed" || cell.status === "picked") && typeof cell.value === "number";
+}
+
+function skipBucket(cell: TotalCell | undefined): "missing" | "unreadable" | "toPick" {
+  if (cell?.status === "conflict") return "toPick";
+  if (cell?.status === "unparsed") return "unreadable";
+  if (cell && (cell.status === "ok" || cell.status === "computed" || cell.status === "picked") && cell.value !== null && cell.value !== "") {
+    return "unreadable";
+  }
+  return "missing";
+}
+
+export type TableTotal = {
+  label: string;
+  column: string;
+  op: Total["op"];
+  value: number | null;
+  rowsCounted: number;
+  rowsSkipped: number;
+  skippedReasons: { missing: number; unreadable: number; toPick: number };
+};
+
+/** Totals over the given rows. Skipped rows are counted, with a reason when the cell itself cannot be used. */
+export function computeTableTotals(
+  spec: TableSpec,
+  rows: readonly { cells: Record<string, TotalCell | undefined> }[],
+  caseDate: string | null,
+): TableTotal[] {
+  return spec.totals.map((total) => {
+    const dateColumn = total.op === "monthly_average_over_window" && total.window ? windowDateColumn(spec, total.window) : null;
+    const skippedReasons = { missing: 0, unreadable: 0, toPick: 0 };
+    const counted: { cells: Record<string, TotalCell | undefined> }[] = [];
+    for (const row of rows) {
+      const whereOk = whereMatches(row, total.where);
+      const cell = row.cells[total.column];
+      const ready = countable(cell);
+      let inWindow = true;
+      if (total.op === "monthly_average_over_window" && total.window && dateColumn) {
+        const date = row.cells[dateColumn];
+        inWindow = !!date && typeof date.value === "string" && !!caseDate && dateInWindow(date.value, caseDate, total.window);
+      }
+      if (whereOk && ready && inWindow) {
+        counted.push(row);
+        continue;
+      }
+      if (!whereOk || (ready && !inWindow)) continue;
+      skippedReasons[skipBucket(cell)] += 1;
+    }
+    const rowsCounted = counted.length;
+    const rowsSkipped = rows.length - rowsCounted;
+    let value: number | null = null;
+    if (total.op === "count") value = rowsCounted;
+    else if (rowsCounted > 0) {
+      const sum = counted.reduce((totalValue, row) => totalValue + (row.cells[total.column]!.value as number), 0);
+      if (total.op === "average") value = roundHalfAway(sum / rowsCounted, 2);
+      else if (total.op === "monthly_average_over_window" && total.window) {
+        const months = monthsInWindow(total.window);
+        value = months ? roundHalfAway(sum / months, 2) : null;
+      } else value = roundHalfAway(sum, 2);
+    }
+    return { label: total.label, column: total.column, op: total.op, value, rowsCounted, rowsSkipped, skippedReasons };
+  });
 }
 
 function windowDateColumn(spec: TableSpec, window: Window): string | null {
@@ -639,30 +765,14 @@ export function assembleTable(
     ...(row.version !== undefined ? { version: row.version } : {}),
     ...(row.change !== undefined ? { change: row.change } : {}),
   }));
-  const totals = spec.totals.map((total) => {
-    const dateColumn = total.op === "monthly_average_over_window" && total.window ? windowDateColumn(spec, total.window) : null;
-    const counted = rows.filter((row) => {
-      if (!whereMatches(row, total.where) || !countable(row.cells[total.column])) return false;
-      if (total.op === "monthly_average_over_window" && total.window && dateColumn) {
-        const date = row.cells[dateColumn];
-        return !!date && typeof date.value === "string" && !!caseDate && dateInWindow(date.value, caseDate, total.window);
-      }
-      return true;
-    });
-    const rowsCounted = counted.length;
-    const rowsSkipped = rows.length - rowsCounted;
-    let value: number | null = null;
-    if (total.op === "count") value = rowsCounted;
-    else if (rowsCounted > 0) {
-      const sum = counted.reduce((totalValue, row) => totalValue + (row.cells[total.column]!.value as number), 0);
-      if (total.op === "average") value = roundHalfAway(sum / rowsCounted, 2);
-      else if (total.op === "monthly_average_over_window" && total.window) {
-        const months = monthsInWindow(total.window);
-        value = months ? roundHalfAway(sum / months, 2) : null;
-      } else value = roundHalfAway(sum, 2);
-    }
-    return { label: total.label, column: total.column, op: total.op, value, rowsCounted, rowsSkipped };
-  });
+  const totals = computeTableTotals(spec, rows, caseDate).map((total) => ({
+    label: total.label,
+    column: total.column,
+    op: total.op,
+    value: total.value,
+    rowsCounted: total.rowsCounted,
+    rowsSkipped: total.rowsSkipped,
+  }));
   const missing = rows.flatMap((row) =>
     spec.columns
       .filter((column) => column.required && (column.source === "read" || column.source === "classify"))

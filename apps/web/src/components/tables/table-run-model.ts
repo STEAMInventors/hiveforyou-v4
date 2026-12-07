@@ -1,5 +1,7 @@
 import { formatTableDates, type ExtractedTable } from "@hiveforyou/contracts";
 
+import { plural } from "./plural";
+
 export type TableRunRecord = {
   id: string;
   specTitle: string;
@@ -73,8 +75,8 @@ export function proseDate(iso: string | null): string {
 
 export function runMeta(run: TableRunRecord): string {
   const parts = [statusWords(run.status)];
-  if (run.rowCount != null) parts.push(`${run.rowCount} rows`);
-  if (run.conflictCount != null) parts.push(`${run.conflictCount} conflicts`);
+  if (run.rowCount != null) parts.push(plural(run.rowCount, "row", "rows"));
+  if (run.conflictCount != null) parts.push(plural(run.conflictCount, "conflict", "conflicts"));
   if (run.missingCount != null) parts.push(`${run.missingCount} missing`);
   const when = formatRunWhen(run.createdAt);
   if (when) parts.push(when);

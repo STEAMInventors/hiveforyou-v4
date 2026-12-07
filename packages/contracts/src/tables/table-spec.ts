@@ -686,6 +686,8 @@ export function validateTableSpec(raw: unknown): TableSpecValidation {
         }
         for (const column of columns) {
           if (byKeys.includes(column.key) || policies[column.key]) continue;
+          // fileName and pages stay unset so the merge step can join them. A policy set here is kept.
+          if (column.source === "document" && (column.document === "fileName" || column.document === "pages")) continue;
           policies[column.key] = { policy: "conflict" };
         }
       }

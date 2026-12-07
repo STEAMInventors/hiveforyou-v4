@@ -18,7 +18,10 @@ import type { TableRouteResult } from "./tables";
 import { renderTableSpecUserMessage, type TableSpecDocumentLine } from "./render-table-spec";
 
 const BODY_MAX_BYTES = 64 * 1024;
-const DRAFT_TIMEOUT_MS = 150_000;
+const DRAFT_DEADLINE_MS = 165_000;
+const DRAFT_RESERVE_MS = 10_000;
+const DRAFT_FIRST_CAP_MS = 150_000;
+const DRAFT_RETRY_MIN_LEFT_MS = 30_000;
 const DRAFT_SCHEMA = "hive.table-spec-draft/1";
 const TIMEOUT_MESSAGE = "Drafting took too long. Please try again.";
 const UNAVAILABLE_MESSAGE = "Drafting is not available right now. Please try again.";
@@ -151,6 +154,7 @@ async function draftOnce(
     message: string;
     correlationId: string;
     requestId: string;
+    timeoutMs: number;
   },
 ) {
   return call(deps, {
@@ -159,14 +163,14 @@ async function draftOnce(
     correlationId: input.correlationId,
     processingRunId: input.requestId,
     forceAsyncJob: true,
-    timeoutMs: DRAFT_TIMEOUT_MS,
+    timeoutMs: input.timeoutMs,
   });
 }
 
 export async function draftTableSpec(
   client: RpcClient,
   input: { hiveId: string; rawBody: unknown; correlationId: string; userId: string },
-  deps: { planner: DraftPlanner; callPlanner?: DraftCall; documents?: TableSpecDocumentLine[]; catalog?: PromptCatalog },
+  deps: { planner: DraftPlanner; callPlanner?: DraftCall; documents?: TableSpecDocumentLine[]; catalog?: PromptCatalog; now?: () => number },
 ): Promise<TableRouteResult> {
   if (!isValidUuid(input.hiveId)) return fail(400, { error: "The table request is not valid." });
   const parsed = readDraftBody(input.rawBody);
@@ -188,6 +192,13 @@ export async function draftTableSpec(
     currentSpec = validated.value;
   }
 
+  const clock = deps.now ?? Date.now;
+  const startedAt = clock();
+  const timeLeft = () => DRAFT_DEADLINE_MS - (clock() - startedAt);
+  const budget = (cap: number | null) => {
+    const available = timeLeft() - DRAFT_RESERVE_MS;
+    return cap == null ? available : Math.min(cap, available);
+  };
   const catalog = deps.catalog ?? loadPromptCatalog();
   const documents = deps.documents ?? (await listDraftDocuments(client, {
     hiveId: input.hiveId,
@@ -201,13 +212,14 @@ export async function draftTableSpec(
   });
   const plan = deps.callPlanner ?? callPlanner;
 
-  const run = async (userMessage: string, attempt: number) => {
+  const run = async (userMessage: string, attempt: number, timeoutMs: number) => {
     try {
       const result = await draftOnce(plan, deps.planner, {
         catalog,
         message: userMessage,
         correlationId: input.correlationId,
         requestId: parsed.requestId,
+        timeoutMs,
       });
       return { ok: true as const, result, attempt };
     } catch (error) {
@@ -227,7 +239,9 @@ export async function draftTableSpec(
     }
   };
 
-  const first = await run(message, 1);
+  const firstBudget = budget(DRAFT_FIRST_CAP_MS);
+  if (firstBudget <= 0) return fail(422, { error: INVALID_MESSAGE });
+  const first = await run(message, 1, firstBudget);
   if (!first.ok) return fail(first.status, { error: first.error });
 
   const interpreted = interpretDraft(first.result.contentJson);
@@ -261,9 +275,10 @@ export async function draftTableSpec(
     return { status: 200, body: { spec: interpreted.spec, notes: interpreted.notes }, created: false, tableRunId: null, needsDispatch: false };
   }
 
+  if (timeLeft() < DRAFT_RETRY_MIN_LEFT_MS) return fail(422, { error: INVALID_MESSAGE });
   const shown = interpreted.errors.slice(0, 20).map((error) => `- ${error}`).join("\n");
   const retryMessage = `${message}\n\nYour spec failed these checks. Fix them and return the whole object again:\n${shown}`;
-  const second = await run(retryMessage, 2);
+  const second = await run(retryMessage, 2, budget(null));
   if (!second.ok) return fail(second.status, { error: second.error });
   const again = interpretDraft(second.result.contentJson);
   logDraft({
