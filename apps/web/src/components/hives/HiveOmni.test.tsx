@@ -114,7 +114,7 @@ describe("HiveOmni (find only)", () => {
     fireEvent.focus(box());
     fireEvent.change(box(), { target: { value: "What is the premium?" } });
 
-    fireEvent.click(screen.getByRole("option", { name: /Ask Rowan: What is the premium\?/ }));
+    fireEvent.click(screen.getByRole("option", { name: /Ask: What is the premium\?/ }));
 
     await waitFor(() => expect(state.posts).toHaveLength(1));
     expect(state.posts[0]).toMatchObject({ channel: "assistant", body: "What is the premium?" });

@@ -44,6 +44,23 @@ const pages = [
   "table-run",
 ];
 
+/** Gallery pages that render the staff/parent hive frame, including the phone bars. */
+const hivePhonePages = new Set([
+  "personal-board",
+  "home-staff",
+  "home-firmless",
+  "documents",
+  "documents-empty",
+  "report",
+  "report-pro",
+  "audit",
+  "notes",
+  "overview-parent",
+  "overview-pro",
+  "timeline",
+  "table-run",
+]);
+
 function probe(url: string, timeoutMs = 4000): Promise<boolean> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
@@ -205,6 +222,24 @@ async function measure(page: Page, width: number): Promise<ShotResult> {
   }, width === 390);
 }
 
+async function phoneBarsInView(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const height = window.innerHeight;
+    const problems: string[] = [];
+    for (const id of ["hive-phone-tabs", "hive-phone-action"]) {
+      const el = document.querySelector(`[data-testid="${id}"]`);
+      if (!el) {
+        problems.push(`${id} missing`);
+        continue;
+      }
+      const box = el.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) problems.push(`${id} not visible`);
+      else if (box.bottom > height + 1) problems.push(`${id} bottom ${Math.round(box.bottom)} outside ${height}`);
+    }
+    return problems.length > 0 ? problems.join("; ") : null;
+  });
+}
+
 async function main() {
   const child = await ensureServer();
   const browser = await chromium.launch();
@@ -218,16 +253,32 @@ async function main() {
       for (const name of pages) {
         const page = await browser.newPage({ viewport: { width, height } });
         const url = `${baseUrl}/dev/gallery/${name}`;
+        const pageProblems: string[] = [];
+        page.on("pageerror", (error) => {
+          pageProblems.push(error.message.split("\n")[0] ?? "pageerror");
+        });
+        page.on("console", (msg) => {
+          if (msg.type() !== "error") return;
+          const text = msg.text();
+          if (/hydrat/i.test(text)) pageProblems.push(text.split("\n")[0] ?? text);
+        });
+        const noteProblems = () => {
+          if (pageProblems.length > 0) {
+            failures.push(`${name} @ ${width}: ${pageProblems.slice(0, 3).join(" | ")}`);
+          }
+        };
         try {
           const response = await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
           if (!response || response.status() >= 400) {
             failures.push(`${name} @ ${width}: HTTP ${response?.status() ?? "none"}`);
+            noteProblems();
             continue;
           }
           try {
             await page.waitForFunction(() => document.documentElement.dataset.hydrated === "1", { timeout: 15_000 });
           } catch {
             failures.push(`${name} @ ${width}: not hydrated`);
+            noteProblems();
             continue;
           }
           const finalPath = new URL(page.url()).pathname;
@@ -235,6 +286,7 @@ async function main() {
           shots += 1;
           if (finalPath !== `/dev/gallery/${name}`) {
             failures.push(`${name} @ ${width}: redirected to ${finalPath}`);
+            noteProblems();
             continue;
           }
           const result = await measure(page, width);
@@ -244,7 +296,19 @@ async function main() {
             const extra = result.offenders.length > 10 ? ` (+${result.offenders.length - 10} more)` : "";
             failures.push(`${name} @ 390: under 44px — ${shown}${extra}`);
           }
+          if (width === 390 && hivePhonePages.has(name)) {
+            const bars = await phoneBarsInView(page);
+            if (bars) failures.push(`${name} @ 390: phone bars — ${bars}`);
+          }
+          if (name === "overview-parent" && width === 390) {
+            const action = await page.locator('[data-testid="hive-phone-action"]').innerText();
+            if (!action.includes("See what needs your eye")) {
+              failures.push("overview-parent @ 390: action bar missing See what needs your eye");
+            }
+          }
+          noteProblems();
         } catch (error) {
+          noteProblems();
           const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
           const finalPath = (() => {
             try {
@@ -265,7 +329,13 @@ async function main() {
     }
   } finally {
     await browser.close();
-    child?.kill();
+    if (child?.pid) {
+      if (process.platform === "win32") {
+        spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore", shell: true });
+      } else {
+        child.kill();
+      }
+    }
   }
   console.log(`ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}). Failures: ${failures.length}.`);
   for (const failure of failures) console.log(`  ${failure}`);

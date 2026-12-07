@@ -108,7 +108,7 @@ export function GalleryBoardLayout({
   }, [mockAssistantFetch]);
 
   return (
-    <AppShell account={account}>
+    <AppShell account={account} hiveWorkspace>
       <GalleryViewSync view={view} />
       <WorkspaceShell
         hive={

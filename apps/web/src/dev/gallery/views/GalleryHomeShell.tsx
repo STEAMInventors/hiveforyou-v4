@@ -19,6 +19,7 @@ export function GalleryHomeShell({ titleSlug, props }: { titleSlug: string; prop
   return (
     <GalleryFrame>
       <AppShell
+        hiveWorkspace
         account={{
           initials: "PS",
           displayName: "Priya Shah",

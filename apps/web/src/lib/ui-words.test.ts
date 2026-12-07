@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { HIVE_MENU_NAV } from "./hive-menu-tabs";
-import { checkedLine, sectionLabel } from "./ui-words";
+import { checkedLine, sectionLabel, sectionRailLabel } from "./ui-words";
 
 /** Parent and client screens. The scan reads the copy they render, not identifiers or comments. */
 const PARENT_AND_CLIENT_COMPONENTS = [
@@ -62,6 +62,16 @@ describe("ui-words", () => {
     ]);
     expect(sectionLabel("documents", "client")).toBe("Your papers");
     expect(sectionLabel("audit", "client")).toBe("Activity");
+  });
+
+  it("uses short rail labels for the professional tablet column", () => {
+    expect(sectionRailLabel("documents", "pro")).toBe("Docs");
+    expect(sectionRailLabel("audit", "pro")).toBe("Audit");
+    expect(sectionRailLabel("notes", "pro")).toBe("Notes");
+    expect(sectionRailLabel("documents", "parent")).toBe("Papers");
+    expect(sectionLabel("documents", "pro")).toBe("Documents");
+    expect(sectionLabel("notes", "pro")).toBe("Team notes");
+    expect(sectionLabel("audit", "pro")).toBe("Audit trail");
   });
 
   it("builds the checked line and drops a zero documents-since clause", () => {

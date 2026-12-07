@@ -78,6 +78,18 @@ export function sectionShortLabel(section: HiveWorkspaceSection, audience: UiAud
   return SECTION_SHORT[menuAudience(audience)][section];
 }
 
+/** Tablet rail. Shorter than the sidebar so a 72px column does not ellipsize. */
+const PRO_RAIL: Partial<Record<HiveWorkspaceSection, string>> = {
+  documents: "Docs",
+  notes: "Notes",
+  audit: "Audit",
+};
+
+export function sectionRailLabel(section: HiveWorkspaceSection, audience: UiAudience): string {
+  if (menuAudience(audience) === "pro") return PRO_RAIL[section] ?? sectionShortLabel(section, audience);
+  return sectionShortLabel(section, audience);
+}
+
 /** Phone tab bar: Overview, papers/documents, found/findings, report, and More. */
 export function phoneTabLabel(section: HiveWorkspaceSection | "more", audience: UiAudience): string {
   if (section === "more") return "More";

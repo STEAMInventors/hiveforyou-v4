@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Hive } from "@hiveforyou/contracts";
@@ -137,6 +139,18 @@ describe("hive layouts", () => {
     expect(screen.getByTestId("hive-menu-rail").className).toContain("min-[760px]:flex");
     expect(screen.getByTestId("hive-phone-tabs").className).toContain("min-[760px]:hidden");
     expect(screen.getByTestId("hive-left-menu").className).toContain("hidden");
+    const documents = screen.getByTestId("hive-menu-rail").querySelector('[data-tab="documents"]');
+    expect(documents?.getAttribute("aria-label")).toBe("Documents");
+    expect(documents?.getAttribute("title")).toBe("Documents");
+    expect(documents?.textContent).toContain("Docs");
+    expect(documents?.textContent).not.toContain("…");
+    expect(documents?.querySelector(".truncate")).toBeNull();
+    const notes = screen.getByTestId("hive-menu-rail").querySelector('[data-tab="notes"]');
+    expect(notes?.textContent).toContain("Notes");
+    expect(notes?.getAttribute("aria-label")).toBe("Team notes");
+    const audit = screen.getByTestId("hive-menu-rail").querySelector('[data-tab="audit"]');
+    expect(audit?.textContent).toContain("Audit");
+    expect(audit?.getAttribute("aria-label")).toBe("Audit trail");
     fireEvent.click(screen.getByTestId("hive-rail-toggle"));
     const overlay = screen.getByTestId("hive-menu-overlay");
     expect(overlay.querySelector("[data-testid='hive-left-menu']")).toBeTruthy();
@@ -171,6 +185,44 @@ describe("hive layouts", () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     expect(input.getAttribute("capture")).toBe("environment");
     expect(input.getAttribute("accept")).toBeTruthy();
+  });
+});
+
+describe("phone primary hydration", () => {
+  it("matches the server HTML on the first client render, then portals after mount", () => {
+    const tree = (
+      <PhonePrimaryProvider>
+        <SectionPrimary label="See what needs your eye">
+          <button type="button">See what needs your eye</button>
+        </SectionPrimary>
+        <PhoneActionBar />
+      </PhonePrimaryProvider>
+    );
+    const html = renderToString(tree);
+    expect(html.match(/data-phone-primary/g)).toHaveLength(1);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    container.innerHTML = html;
+    const errors: string[] = [];
+    const warn = console.error;
+    console.error = (...args: unknown[]) => {
+      errors.push(args.map(String).join(" "));
+      warn(...args);
+    };
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      act(() => {
+        root = hydrateRoot(container, tree);
+      });
+    } finally {
+      console.error = warn;
+    }
+    expect(errors.some((line) => /hydration|did not match/i.test(line))).toBe(false);
+    expect(container.querySelector("[data-testid='hive-phone-action']")?.textContent).toContain("See what needs your eye");
+    act(() => {
+      root?.unmount();
+    });
+    container.remove();
   });
 });
 

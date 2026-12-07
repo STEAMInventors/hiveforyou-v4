@@ -171,7 +171,7 @@ describe("HiveHomeSidePanel", () => {
           <ChatSheet />
         </ChatWrap>,
       );
-      expect(screen.getByTestId("ask-bar").textContent).toBe("Ask Rowan about these documents");
+      expect(screen.getByTestId("ask-bar").textContent).toBe("Ask");
       fireEvent.click(screen.getByTestId("ask-bar"));
       expect(screen.getByRole("dialog")).toBeTruthy();
     });

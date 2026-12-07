@@ -8,7 +8,7 @@ import type { StartingView } from "@/lib/auth/profile";
 import { hiveMenuNavForHive } from "@/lib/hive-menu-tabs";
 import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
-import { sectionShortLabel, uiAudienceForHive } from "@/lib/ui-words";
+import { sectionLabel, sectionRailLabel, uiAudienceForHive } from "@/lib/ui-words";
 
 import { HiveSidebar } from "./HiveSidebar";
 import type { HiveSidebarCounts } from "./sidebar-counts";
@@ -70,18 +70,21 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
         {items.map((item) => {
           const current = item.section === active || (item.section === "study" && active === "findings");
           const Icon = ICONS[item.section];
+          const full = sectionLabel(item.section, audience);
           return (
             <Link
               key={item.section}
               href={hiveSectionPath(hive.id, item.section)}
               data-tab={item.tab}
+              aria-label={full}
+              title={full}
               aria-current={current ? "page" : undefined}
               className={`flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-[9px] px-0.5 py-1 text-center text-[11px] font-medium leading-[1.15] no-underline ${
                 current ? "bg-blue-wash text-blue-deep" : "text-ink-2 hover:bg-hover"
               }`}
             >
               {Icon ? <Icon /> : null}
-              <span className="max-w-full truncate">{sectionShortLabel(item.section, audience)}</span>
+              <span className="max-w-full whitespace-normal">{sectionRailLabel(item.section, audience)}</span>
             </Link>
           );
         })}

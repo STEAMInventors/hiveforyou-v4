@@ -20,7 +20,7 @@ export function HivePageChrome({
   children: ReactNode;
 }) {
   return (
-    <AppShell account={account} chatConfig={chatConfig}>
+    <AppShell account={account} chatConfig={chatConfig} hiveWorkspace>
       <WorkspaceShell {...shellProps} chatConfig={chatConfig} viewerDisplayName={account.displayName ?? null}>
         {children}
       </WorkspaceShell>

@@ -50,16 +50,20 @@ export function AppShell({
   children,
   account,
   chatConfig = null,
+  hiveWorkspace: hiveWorkspaceProp = false,
 }: {
   children: ReactNode;
   account?: AppShellAccount;
   /** When set (hive workspace), must match server render and first client render. */
   chatConfig?: HiveChatConfig | null;
+  /** Gallery hive pages are not under `/hives`. Production paths are detected from the URL. */
+  hiveWorkspace?: boolean;
 }) {
   const [workspace, setWorkspace] = useState<HiveHeaderWorkspace | null>(null);
   const contextValue = useMemo(() => ({ workspace, setWorkspace }), [workspace]);
   const pathname = usePathname() ?? "";
-  const hiveWorkspace = /^\/hives\/[0-9a-f-]{36}/i.test(pathname) || pathname === "/hives";
+  const hiveWorkspace =
+    hiveWorkspaceProp || /^\/hives\/[0-9a-f-]{36}/i.test(pathname) || pathname === "/hives";
 
   return (
     <HiveHeaderContext.Provider value={contextValue}>

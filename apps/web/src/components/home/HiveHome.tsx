@@ -128,31 +128,47 @@ function stepDot(kind: "missing" | "difference" | "needs") {
 function NextStepRow({ step, requestAction }: { step: HomeStep; requestAction?: ReactNode }) {
   const viewer = useEvidenceViewer();
   const chip = step.ref;
+  const text = (
+    <span className="min-w-0 w-full flex-1">
+      <span className="block text-[15px] font-semibold text-ink">{step.title}</span>
+      {step.detail ? <span className="mt-0.5 block text-[13px] text-ink-3">{step.detail}</span> : null}
+    </span>
+  );
+  const bodyClass =
+    "flex min-h-11 min-w-0 flex-1 flex-col items-start gap-1 min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3";
   return (
-    <div className="flex items-center gap-3 border-b border-line py-2.5" data-testid="next-step-row">
+    <div
+      className="flex min-h-11 flex-col items-stretch gap-1 border-b border-line py-2.5 min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3"
+      data-testid="next-step-row"
+    >
       {chip ? (
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-3 border-0 bg-transparent p-0 text-left"
+          className={`${bodyClass} border-0 bg-transparent p-0 text-left`}
           onClick={(event) => viewer.open(chip, event.currentTarget, { itemId: step.id })}
         >
           {step.dot}
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold text-ink">{step.title}</span>
-            {step.detail ? <span className="mt-0.5 block text-[13px] text-ink-3">{step.detail}</span> : null}
+          {text}
+          <span className="hidden min-[760px]:inline-flex">
+            <SourceRef chip={chip} inert />
           </span>
-          <SourceRef chip={chip} inert />
         </button>
       ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className={bodyClass}>
           {step.dot}
-          <span className="min-w-0">
-            <span className="block text-[15px] font-semibold text-ink">{step.title}</span>
-            {step.detail ? <span className="mt-0.5 block text-[13px] text-ink-3">{step.detail}</span> : null}
-          </span>
+          {text}
         </div>
       )}
-      {requestAction}
+      {chip || requestAction ? (
+        <div className="flex items-center justify-start gap-3 min-[760px]:contents">
+          {chip ? (
+            <span className="min-[760px]:hidden">
+              <SourceRef chip={chip} inert />
+            </span>
+          ) : null}
+          {requestAction}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -355,8 +371,8 @@ function HiveHomeBody({
           ) : undefined
         }
       />
-      <div className="w-full max-w-col-read">
-      <div className={`min-w-0 ${showAskBar ? "pb-[120px]" : "pb-8"}`} data-testid="hive-home-brief">
+      <div className={`w-full max-w-col-read ${showAskBar ? "pb-[120px]" : ""}`}>
+      <div className="min-w-0 pb-8" data-testid="hive-home-brief">
         {loadError ? (
           <WorkspaceLoadError message={loadError.message} correlationId={loadError.correlationId} retryable={loadError.retryable} />
         ) : null}

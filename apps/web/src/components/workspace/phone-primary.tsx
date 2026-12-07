@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, cloneElement, createContext, isValidElement, useContext, useState, type ReactNode } from "react";
+import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { useHiveChat } from "@/lib/hive-chat-context";
@@ -27,12 +27,16 @@ export function PhonePrimaryProvider({ children }: { children: ReactNode }) {
  */
 export function SectionPrimary({ label, children }: { label: string; children: ReactNode }) {
   const slot = useContext(PhoneSlotContext);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   return (
     <>
       <div data-phone-primary={label} className="min-w-0 max-[759px]:hidden">
         {children}
       </div>
-      {slot
+      {mounted && slot
         ? createPortal(
             <div data-phone-primary={label} className="min-w-0">
               {copyChildren(children)}

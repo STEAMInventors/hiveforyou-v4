@@ -17,6 +17,7 @@ export function GalleryShell() {
   return (
     <GalleryFrame>
       <AppShell
+        hiveWorkspace
         account={{
           initials: "PS",
           displayName: "Priya Shah",
