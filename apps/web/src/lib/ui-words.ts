@@ -39,7 +39,7 @@ export function menuAudience(audience: UiAudience): MenuAudience {
 
 export function uiAudienceForHive(hive: Pick<Hive, "kind" | "firmId" | "membershipRole">, startingView: StartingView): UiAudience {
   if (hive.membershipRole === "client") return "client";
-  const staffOnClientHive = hive.kind === "client" && Boolean(hive.firmId) && hive.membershipRole !== "client";
+  const staffOnClientHive = hive.kind === "client" && Boolean(hive.firmId);
   if (startingView === "clients" || staffOnClientHive) return "pro";
   return "parent";
 }

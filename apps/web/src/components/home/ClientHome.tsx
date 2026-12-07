@@ -113,7 +113,7 @@ function ClientHomeBody(props: ClientHomeProps) {
   const [toast, setToast] = useState<string | null>(null);
 
   const staffName = staffDisplayName?.trim() || "your team";
-  const staffFirst = staffDisplayName?.trim() ? personFirstName(staffDisplayName) : "your team";
+  const staffFirst = personFirstName(staffDisplayName) ?? "your team";
   const teamVisibility =
     staffDisplayName?.trim() ? `Only you and ${staffFirst}'s team` : "Only you and your team";
   const missingCount = stillToSendSectionCount(checklist);

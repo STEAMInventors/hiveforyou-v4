@@ -342,7 +342,7 @@ export function AskChat({
   const viewerIsClient = audience === "client" && !firmless;
   const staffView = audience === "staff" && !firmless;
   const staffFirst = config.staffFirstName?.trim() ? personFirstName(config.staffFirstName) : null;
-  const clientFirst = config.clientName?.trim() ? personFirstName(config.clientName) : "the client";
+  const clientFirst = personFirstName(config.clientName) ?? "the client";
 
   const assistantInitial = config.initialAssistant;
   const [awaiting, setAwaiting] = useState(false);

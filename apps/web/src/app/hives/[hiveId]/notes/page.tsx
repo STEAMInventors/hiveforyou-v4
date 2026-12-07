@@ -21,7 +21,7 @@ export default async function NotesPage({ params }: { params: Promise<{ hiveId: 
   const firm = await loadFirm(auth.client);
   const notes = await loadTeamNotes(auth.client, hive.id);
   const firmName = firm?.firm?.name ?? "your firm";
-  const clientName = personFirstName(hive.name);
+  const clientName = personFirstName(hive.name) ?? hive.name;
 
   return (
     <>

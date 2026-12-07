@@ -105,8 +105,7 @@ export type HiveConversationProps = {
 const noopSubscribe = () => () => undefined;
 
 function teamHandoffLabel(teamMemberFirstName: string | null | undefined): string {
-  const trimmed = teamMemberFirstName?.trim();
-  return trimmed ? personFirstName(trimmed) : "the team";
+  return personFirstName(teamMemberFirstName) ?? "the team";
 }
 
 type ConversationPreviewSelectProps = {
