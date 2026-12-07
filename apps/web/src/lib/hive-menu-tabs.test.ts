@@ -13,6 +13,7 @@ describe("hive-menu-tabs", () => {
     expect(hiveMenuTabForSection("timeline")).toBe("timeline");
     expect(hiveMenuTabForSection("findings")).toBe("home");
     expect(hiveMenuTabForSection("reports")).toBe("report");
+    expect(hiveMenuTabForSection("tables")).toBe("tables");
     expect(hiveMenuTabForSection("audit")).toBe("audit");
     expect(hiveMenuTabForSection("notes")).toBe("notes");
   });
@@ -22,15 +23,19 @@ describe("hive-menu-tabs", () => {
       expect(hiveSectionPath(HIVE, item.section)).toMatch(new RegExp(`/hives/${HIVE}(/|$)`));
     }
     expect(hiveSectionPath(HIVE, "reports")).toBe(`/hives/${HIVE}/reports`);
+    expect(hiveSectionPath(HIVE, "tables")).toBe(`/hives/${HIVE}/tables`);
     expect(hiveSectionPath(HIVE, "timeline")).toBe(`/hives/${HIVE}/timeline`);
     expect(HIVE_MENU_NAV.find((row) => row.tab === "report")?.section).toBe("reports");
   });
 
-  it("hides Team notes outside firm client hives", () => {
-    const staff = hiveMenuNavForHive(true).map((row) => row.tab);
-    const own = hiveMenuNavForHive(false).map((row) => row.tab);
-    expect(staff).toEqual(["home", "documents", "study", "timeline", "report", "audit", "notes"]);
+  it("hides Team notes outside firm client hives and hides Tables from an own starting view", () => {
+    const staff = hiveMenuNavForHive({ staffClientHive: true, professional: false }).map((row) => row.tab);
+    const own = hiveMenuNavForHive({ staffClientHive: false, professional: false }).map((row) => row.tab);
+    const professional = hiveMenuNavForHive({ staffClientHive: false, professional: true }).map((row) => row.tab);
+    expect(staff).toEqual(["home", "documents", "study", "timeline", "report", "tables", "audit", "notes"]);
     expect(own).toEqual(["home", "documents", "study", "timeline", "report", "audit"]);
+    expect(professional).toContain("tables");
     expect(HIVE_MENU_NAV.find((row) => row.tab === "notes")?.staffOnly).toBe(true);
+    expect(HIVE_MENU_NAV.find((row) => row.tab === "tables")?.proOnly).toBe(true);
   });
 });

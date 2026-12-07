@@ -26,6 +26,7 @@ describe("HiveSectionTabs", () => {
     render(
       <HiveSectionTabs
         hive={hive}
+        startingView="clients"
         active="board"
         counts={{ toReviewCount: null, documents: 4, reports: null, teamNotes: null, unreadMessages: null }}
       />,
@@ -37,6 +38,7 @@ describe("HiveSectionTabs", () => {
       "study",
       "timeline",
       "report",
+      "tables",
       "audit",
       "notes",
     ]);

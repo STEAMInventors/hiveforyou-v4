@@ -35,6 +35,7 @@ describe("HiveWorkspaceHead", () => {
     render(
       <HiveWorkspaceHead
         hive={hive}
+        startingView="clients"
         active="board"
         counts={{ toReviewCount: null, documents: 3, reports: null, teamNotes: null, unreadMessages: null }}
         assigneeLabel="Priya"
@@ -50,6 +51,7 @@ describe("HiveWorkspaceHead", () => {
     render(
       <HiveWorkspaceHead
         hive={hive}
+        startingView="clients"
         active="board"
         counts={{ toReviewCount: null, documents: 3, reports: null, teamNotes: null, unreadMessages: null }}
         assigneeLabel="Priya"

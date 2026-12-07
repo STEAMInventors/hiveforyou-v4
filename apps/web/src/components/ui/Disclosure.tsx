@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 function Chevron() {
   return (
@@ -22,14 +22,17 @@ export function Disclosure({
   hint,
   children,
   defaultOpen = false,
+  detailsRef,
 }: {
   title: string;
   hint?: string;
   children: ReactNode;
   defaultOpen?: boolean;
+  /** Lets a nearby button open this section. */
+  detailsRef?: Ref<HTMLDetailsElement>;
 }) {
   return (
-    <details className="group border-b border-line" open={defaultOpen || undefined}>
+    <details ref={detailsRef} className="group border-b border-line" open={defaultOpen || undefined}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 [&::-webkit-details-marker]:hidden">
         <span className="text-[14.5px] font-semibold text-ink">{title}</span>
         {hint ? <span className="ms-auto text-meta text-ink-3">{hint}</span> : null}

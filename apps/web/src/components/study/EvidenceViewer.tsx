@@ -175,6 +175,7 @@ function backTabLabel(pathname: string, hiveId: string): string {
   if (section === "reports") return "Report";
   if (section === "audit") return "Audit trail";
   if (section === "notes") return "Team notes";
+  if (section === "tables") return "Tables";
   if (section === "findings") return "Home";
   return "Home";
 }

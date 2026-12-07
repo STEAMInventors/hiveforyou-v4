@@ -205,6 +205,7 @@ describe("buildPromptCatalog", () => {
       "hive-writer/hive.writer-report-1.schema.json": "{}",
       "hive-extract/HiveForYou-Extract-v1.md": [planner("hive-extract/1"), "## User (template)", "Document id: `{{documentId}}`"].join(eol),
       "hive-table-extract/HiveForYou-TableExtract-v1.md": [planner("hive-table-extract/1"), "## User (template)", "Table: {{title}}"].join(eol),
+      "hive-table-spec/HiveForYou-TableSpec-v1.md": [planner("hive-table-spec/1"), "## User (template)", "Request:\n{{request}}"].join(eol),
       "hive-canonicalize/HiveForYou-Canonicalize-v1.md": [planner("hive-canonicalize/1"), "## Output", "Return JSON."].join(eol),
       "hive-canonicalize/HiveForYou-Canonicalize-v2.md": [planner("hive-canonicalize/2"), "## Output", "Return JSON."].join(eol),
       "hive-canonicalize/HiveForYou-Canonicalize-v3.md": [planner("hive-canonicalize/3"), "## Output", "Return JSON."].join(eol),

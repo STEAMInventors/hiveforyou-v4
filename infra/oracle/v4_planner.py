@@ -69,6 +69,7 @@ TASK_PROMPT_IDS: dict[str, str] = {
     "assistant_reply": "hive-assistant-reply/3",
     "judgment_check": "hive-judgment-check/1",
     "table_extract": "hive-table-extract/1",
+    "table_spec": "hive-table-spec/1",
 }
 PIPELINE_PROMPT_IDS_V2: dict[str, str] = {
     "canonicalize": "hive-canonicalize/2",
@@ -169,6 +170,8 @@ def _prompt_id_allowed(task: str, prompt_id: str) -> bool:
         return True
     if task == "table_extract":
         return prompt_id == TASK_PROMPT_IDS["table_extract"]
+    if task == "table_spec":
+        return prompt_id == TASK_PROMPT_IDS["table_spec"]
     if prompt_id == TASK_PROMPT_IDS.get(task):
         return True
     if PIPELINE_PROMPT_IDS_V2.get(task) == prompt_id:
@@ -200,6 +203,7 @@ TASK_MODEL_ALIASES: dict[str, str] = {
     "checklist_tailor": "sorter",
     "judgment_check": "harvester",
     "table_extract": "harvester",
+    "table_spec": "harvester",
 }
 # Study and Writer need deep-analysis models: each must be configured explicitly (D-041) and never
 # falls back to the classification alias. Unset fails closed with MODEL_UNAVAILABLE.
@@ -225,6 +229,7 @@ TASK_MAX_OUTPUT_TOKENS: dict[str, int] = {
     "assistant_reply": 1500,
     "judgment_check": 2000,
     "table_extract": 16000,
+    "table_spec": 8000,
 }
 MAX_OUTPUT_TOKENS = max(TASK_MAX_OUTPUT_TOKENS.values())
 TASK_MAX_REQUEST_BYTES: dict[str, int] = {
@@ -239,6 +244,7 @@ TASK_MAX_REQUEST_BYTES: dict[str, int] = {
     "assistant_reply": 192 * 1024,
     "judgment_check": 256 * 1024,
     "table_extract": 1536 * 1024,
+    "table_spec": 256 * 1024,
 }
 MAX_REQUEST_BYTES = max(TASK_MAX_REQUEST_BYTES.values())
 TASK_MAX_SYSTEM_PROMPT_CHARS: dict[str, int] = {
@@ -253,6 +259,7 @@ TASK_MAX_SYSTEM_PROMPT_CHARS: dict[str, int] = {
     "assistant_reply": 64_000,
     "judgment_check": 64_000,
     "table_extract": 64_000,
+    "table_spec": 64_000,
 }
 MAX_SYSTEM_PROMPT_CHARS = max(TASK_MAX_SYSTEM_PROMPT_CHARS.values())
 LITELLM_TIMEOUT_SECONDS = 150.0
@@ -265,6 +272,7 @@ TASK_LITELLM_TIMEOUT_SECONDS: dict[str, float] = {
     "assistant_reply": 40.0,
     "judgment_check": 90.0,
     "table_extract": 260.0,
+    "table_spec": 120.0,
 }
 
 # study-agent-turn@1 ceilings; the web budget stays below them.
@@ -382,6 +390,7 @@ class PlannerCompletionRequest(BaseModel):
         "assistant_reply",
         "judgment_check",
         "table_extract",
+        "table_spec",
     ]
     prompt_id: str = Field(min_length=1, max_length=64)
     prompt_digest: str = Field(min_length=1, max_length=80)

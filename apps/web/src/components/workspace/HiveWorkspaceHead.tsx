@@ -4,6 +4,7 @@ import type { Hive } from "@hiveforyou/contracts";
 
 import { useLeftMenuWide } from "@/lib/use-left-menu-wide";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
+import type { StartingView } from "@/lib/auth/profile";
 import type { HiveWorkspaceSection } from "@/lib/hive-routes";
 
 import { HivePeopleLine } from "./HivePeopleLine";
@@ -12,13 +13,14 @@ import type { HiveSidebarCounts } from "./sidebar-counts";
 
 type HiveWorkspaceHeadProps = {
   hive: Hive;
+  startingView: StartingView;
   active: HiveWorkspaceSection;
   counts: HiveSidebarCounts;
   assigneeLabel: string | null;
   assistantName: string;
 };
 
-export function HiveWorkspaceHead({ hive, active, counts, assigneeLabel, assistantName }: HiveWorkspaceHeadProps) {
+export function HiveWorkspaceHead({ hive, startingView, active, counts, assigneeLabel, assistantName }: HiveWorkspaceHeadProps) {
   const wide = useLeftMenuWide();
   const ownHive = hive.kind === "own" || !hive.firmId;
   const purpose = hive.description?.trim();
@@ -58,7 +60,7 @@ export function HiveWorkspaceHead({ hive, active, counts, assigneeLabel, assista
       </div>
       {!wide ? (
         <div className="min-[1100px]:hidden">
-          <HiveSectionTabs hive={hive} active={active} counts={counts} />
+          <HiveSectionTabs hive={hive} startingView={startingView} active={active} counts={counts} />
         </div>
       ) : null}
     </header>

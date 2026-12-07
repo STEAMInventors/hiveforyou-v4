@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import type { StartingView } from "@/lib/auth/profile";
 import { hiveMenuNavForHive, hiveMenuTabForSection, type HiveMenuTab } from "@/lib/hive-menu-tabs";
 import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
@@ -15,6 +16,7 @@ import { countAccessibleLabel } from "./sidebar-counts";
 
 type HiveSectionTabsProps = {
   hive: Hive;
+  startingView: StartingView;
   active: HiveWorkspaceSection;
   counts: HiveSidebarCounts;
 };
@@ -36,9 +38,9 @@ function countLabel(section: HiveWorkspaceSection): string | undefined {
   return undefined;
 }
 
-export function HiveSectionTabs({ hive, active, counts }: HiveSectionTabsProps) {
+export function HiveSectionTabs({ hive, startingView, active, counts }: HiveSectionTabsProps) {
   const staffClientHive = showsFirmThreePane(hive);
-  const items = hiveMenuNavForHive(staffClientHive);
+  const items = hiveMenuNavForHive({ staffClientHive, professional: startingView === "clients" });
   const activeTab: HiveMenuTab = hiveMenuTabForSection(active);
 
   return (

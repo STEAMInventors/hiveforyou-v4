@@ -1,8 +1,20 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-06): EX-1 table engine.** One Hive can hold a table run: a spec, quote-checked parts, and a code-built table. No screen. The planner task is `table_extract`. An Oracle redeploy is required. The migration is not applied.
+> **Active ticket (2026-12-06): EX-2 Tables screen.** A hive has a Tables page. A professional describes a table in plain words or pastes a header row. Hive drafts a spec with `table_spec` (`hive-table-spec/1`). The professional reviews the columns and rules, then builds the table. Every filled cell opens the quote and page. The migration is not applied. Oracle needs a rebuild after merge.
 
-## Active ticket — EX-1 table engine
+## Active ticket — EX-2 Tables screen
+
+**Screens:** `/hives/{hiveId}/tables` lists runs. `/hives/{hiveId}/tables/new` drafts a spec from plain words, a pasted header, or JSON. `/hives/{hiveId}/tables/{tableRunId}` shows progress, then the table, conflicts, missing values, unread pages, and totals. The Tables tab shows for firm staff on a client hive and for a professional starting view.
+
+**Draft task:** `table_spec` accepts only `hive-table-spec/1` and uses the `harvester` alias as a code constant. `POST /api/v1/hives/{hiveId}/tables/drafts` makes that one call. Nothing is stored until Build. `GET /api/v1/hives/{hiveId}/tables/runs` lists runs.
+
+**Migration:** `supabase/migrations/20261207120000_table_runs_list.sql` adds `list_table_runs` and returns the spec from `get_table_run`. It is not applied. Run it by hand before a live table. The EX-1 migration `20261206120000_table_runs.sql` is also not applied.
+
+**Oracle:** Redeploy the planner after merge so `table_spec` is accepted. No new environment variables.
+
+**Verification (2026-12-06):** No live model. The migration was not applied. `npm run typecheck` passed. The production build linted the web app with 0 errors and 39 warnings, the same warnings as before this ticket. `npm test`: contracts 142 files, 1092 passed. Web 237 files passed, 1 skipped, 3 failed; 1438 tests passed, 1 skipped, 3 failed. Two failures were 5000 ms timeouts inside the full suite (`pack-guided-rebuild`, `read-study`); run together they passed (15 tests). The remaining failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. `py -m pytest infra/oracle/test_v4_planner.py -q` — 170 passed, 1 warning. `npm run build` passed. Client chunks and the middleware bundle contain no `node:` built-in. The tables screens were not opened in a browser.
+
+## Parked — EX-1 table engine
 
 **What shipped:** A domain-agnostic table spec (`hive.table-spec/1`), the `hive-table-extract/1` prompt, quote-checked parts, and code-side merge, windows, versions, and totals. The web app starts and reads a table run. There is no screen.
 

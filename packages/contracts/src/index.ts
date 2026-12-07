@@ -55,6 +55,8 @@ export * from "./tables/table-answer";
 export * from "./tables/table-plan";
 export * from "./tables/table-verify";
 export * from "./tables/table-assemble";
+export * from "./tables/table-describe";
+export * from "./tables/table-edit";
 export * from "./study-preparation/planner-job-contracts";
 export * from "./study-preparation/execution-manifest-contracts";
 export * from "./study-preparation/study-tab-view-contracts";

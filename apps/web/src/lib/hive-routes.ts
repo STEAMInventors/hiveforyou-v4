@@ -17,7 +17,7 @@ export function clientsSignInPath(email?: string): string {
   return trimmed ? `${base}&prefill=${encodeURIComponent(trimmed)}` : base;
 }
 
-export type HiveWorkspaceSection = "board" | "documents" | "study" | "findings" | "timeline" | "reports" | "audit" | "notes";
+export type HiveWorkspaceSection = "board" | "documents" | "study" | "findings" | "timeline" | "reports" | "tables" | "audit" | "notes";
 
 export const HIVE_SECTION_LABELS: Record<HiveWorkspaceSection, string> = {
   board: "Hive board",
@@ -26,6 +26,7 @@ export const HIVE_SECTION_LABELS: Record<HiveWorkspaceSection, string> = {
   findings: "Findings",
   timeline: "Timeline",
   reports: "Reports",
+  tables: "Tables",
   audit: "Audit trail",
   notes: "Team notes",
 };
@@ -114,6 +115,10 @@ export function hiveReportsPath(hiveId: string): string {
   return `${MY_HIVES_PATH}/${hiveId}/reports`;
 }
 
+export function hiveTablesPath(hiveId: string): string {
+  return `${MY_HIVES_PATH}/${hiveId}/tables`;
+}
+
 export function parseFindingsTab(value: string | string[] | undefined): FindingsTab {
   const raw = Array.isArray(value) ? value[0] : value;
   const key = raw?.trim().toLowerCase() ?? "";
@@ -135,6 +140,8 @@ export function hiveSectionPath(hiveId: string, section: HiveWorkspaceSection): 
       return hiveTimelinePath(hiveId);
     case "reports":
       return hiveReportsPath(hiveId);
+    case "tables":
+      return hiveTablesPath(hiveId);
     case "audit":
       return hiveAuditPath(hiveId);
     case "notes":
@@ -160,6 +167,7 @@ export function hiveSectionFromPathname(pathname: string, hiveId: string): HiveW
     return "findings";
   }
   if (pathname.startsWith(`${base}/reports`)) return "reports";
+  if (pathname.startsWith(`${base}/tables`)) return "tables";
   if (pathname.startsWith(`${base}/audit`) || pathname.startsWith(`${base}/activity`)) return "audit";
   if (pathname.startsWith(`${base}/notes`)) return "notes";
   return null;
