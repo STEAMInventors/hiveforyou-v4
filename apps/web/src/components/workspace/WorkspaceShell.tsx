@@ -15,6 +15,8 @@ import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 
 import { HiveSidebar, type StudyRailRevision } from "./HiveSidebar";
 import { HiveWorkspaceHead } from "./HiveWorkspaceHead";
+import { uiAudienceForHive } from "@/lib/ui-words";
+
 import { WorkspaceChromeProvider } from "./workspace-context";
 import type { HiveSidebarCounts } from "./sidebar-counts";
 
@@ -66,6 +68,7 @@ export function WorkspaceShell({
   const clientFirmHive =
     hive.kind === "client" && Boolean(hive.firmId) && hive.membershipRole === "client";
   const frameWidth = section === "board" ? "max-w-none" : "max-w-col-wide";
+  const audience = uiAudienceForHive(hive, startingView);
 
   const chatConfig = useMemo(
     () =>
@@ -133,7 +136,7 @@ export function WorkspaceShell({
 
   if (clientFirmHive) {
     return wrapChat(
-      <WorkspaceChromeProvider>
+      <WorkspaceChromeProvider audience={audience}>
         <div className="flex min-h-full flex-1 flex-col bg-mist">
           <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col px-5 pb-[120px] pt-[22px]">
             {children}
@@ -144,7 +147,7 @@ export function WorkspaceShell({
   }
 
   return wrapChat(
-    <WorkspaceChromeProvider>
+    <WorkspaceChromeProvider audience={audience}>
       <div className="hv flex min-h-full flex-1 flex-col bg-canvas min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
         <HiveSidebar
           hive={hive}

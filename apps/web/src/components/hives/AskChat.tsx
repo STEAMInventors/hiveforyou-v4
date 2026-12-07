@@ -135,9 +135,6 @@ function ChatHeader({
       <div className="min-w-0 flex-1">
         <p className="m-0 flex items-center gap-2">
           <span className="truncate font-brand text-[16px] font-semibold leading-tight text-ink">{assistantName}</span>
-          <span className="shrink-0 rounded-tag border border-line-strong px-[5px] text-[11px] font-semibold leading-[17px] text-ink-2">
-            AI assistant
-          </span>
         </p>
         <p className="m-0 mt-0.5 text-[12.5px] text-ink-3">Answers only from the documents in this hive</p>
       </div>

@@ -137,7 +137,7 @@ describe("MyWorkPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "I can't send this" }));
     fireEvent.click(screen.getByLabelText("It doesn't apply to me"));
-    fireEvent.change(screen.getByLabelText("Note for your Pro"), { target: { value: "Not employed then" } });
+    fireEvent.change(screen.getByLabelText("Note for your professional"), { target: { value: "Not employed then" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
     });
@@ -209,7 +209,7 @@ describe("MyWorkPanel", () => {
         otherFirstName={null}
       />,
     );
-    expect(screen.getByTestId("my-work-empty").textContent).toBe("No requests from a Pro yet.");
+    expect(screen.getByTestId("my-work-empty").textContent).toBe("No requests from your professional yet.");
     expect(screen.getByText("maya-lease.pdf")).toBeTruthy();
     expect(screen.queryByText("Study suggestion")).toBeNull();
   });

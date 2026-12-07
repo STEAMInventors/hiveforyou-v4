@@ -1,8 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { HiveTeamNotesPanel } from "@/components/hives/HiveTeamNotesPanel";
-import { SectionHead } from "@/components/workspace/SectionHead";
-import { HIVE_SECTION_LABELS } from "@/lib/hive-routes";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { personFirstName, showsFirmThreePane } from "@/lib/hives/firm-board";
 import { loadTeamNotes } from "@/server/firm/load-firm-board";
 import { loadFirm } from "@/server/firm/load-firm";
@@ -26,8 +25,8 @@ export default async function NotesPage({ params }: { params: Promise<{ hiveId: 
 
   return (
     <>
-      <SectionHead
-        title={HIVE_SECTION_LABELS.notes}
+      <HiveSectionTitle
+        section="notes"
         meta={`Only people at ${firmName} see these. Never shown to ${clientName}.`}
       />
       <HiveTeamNotesPanel hive={hive} firmName={firmName} clientName={clientName} notes={notes} />

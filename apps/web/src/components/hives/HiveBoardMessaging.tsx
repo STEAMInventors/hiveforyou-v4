@@ -9,6 +9,7 @@ import type { ConversationViewer } from "@/components/hives/hive-conversation-vi
 import { Tabs } from "@/components/ui/Tabs";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
 import { personFirstName } from "@/lib/hives/firm-board";
+import { messagesWithLabel, professionalName } from "@/lib/ui-words";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 
@@ -19,14 +20,14 @@ export type HiveBoardMessagingProps = Omit<HiveBoardConversationProps, "initial"
   readonly initialPeople: ConversationLoad;
   readonly initialAsk: ConversationLoad;
   readonly teamMemberFirstName: string | null;
-  /** Personal Hive: Ask AI and Pro Conversation, including when no firm is attached. */
+  /** Personal hive: ask and messages, including when no firm is attached. */
   readonly personal?: boolean;
   /** Hides the shared composer until a professional membership is accepted. */
   readonly sharedClosed?: string | null;
   readonly peopleHint?: string | null;
   /** Pending professional: Join sits in place of the shared composer. */
   readonly joinRequired?: boolean;
-  /** Owner invite control, shown in the shared empty state until a Pro joins. */
+  /** Owner invite control, shown in the shared empty state until a professional joins. */
   readonly inviteAction?: ReactNode;
   /** Dev gallery: open on another member's Ask thread without waiting for a click. */
   readonly defaultAskThreadOwnerId?: string | null;
@@ -156,13 +157,13 @@ export function HiveBoardMessaging({
       data-testid="hive-board-view-tabs"
     >
       <Tabs
-        ariaLabel="Hive board"
+        ariaLabel="Overview"
         className="mb-0"
         options={
           personal
             ? [
-                { id: "ask" as const, label: "Ask AI (private)" },
-                { id: "conversation" as const, label: "Pro Conversation (shared)" },
+                { id: "ask" as const, label: "Ask about your papers" },
+                { id: "conversation" as const, label: messagesWithLabel("parent", teamMemberFirstName) },
               ]
             : [
                 { id: "conversation" as const, label: "Conversation" },
@@ -254,23 +255,23 @@ export function HiveBoardMessaging({
     const sharedDetail = joinRequired
       ? "You haven't joined yet."
       : sharedClosed
-        ? "Waiting for a Pro to join."
+        ? `Waiting for ${professionalName(teamMemberFirstName)} to join.`
         : viewerIsClient
           ? teamMemberFirstName
             ? `With ${teamMemberFirstName}.`
-            : "Shared once a Pro joins."
+            : `Shared once ${professionalName(null)} joins.`
           : `With ${personFirstName(clientName ?? "the owner")}.`;
     return (
       <div className="contents" data-testid="personal-hive-channels">
         <div className="min-w-0 min-[1480px]:contents">
           {tabs}
           <section
-            aria-label="Ask AI — Private"
+            aria-label="Ask about your papers"
             data-testid="personal-ask-panel"
             className={`${panelVisibility(view === "ask")} ${PANEL_CLASS}`}
           >
             <WorkspaceSurface
-              title="Ask AI"
+              title="Ask about your papers"
               detail="Only you can see this."
               meta={<span className="text-blue-deep">Private</span>}
               tone="blue"
@@ -281,12 +282,12 @@ export function HiveBoardMessaging({
             </WorkspaceSurface>
           </section>
           <section
-            aria-label="Pro Conversation — Shared"
+            aria-label={messagesWithLabel("parent", teamMemberFirstName)}
             data-testid="personal-pro-panel"
             className={`${panelVisibility(view === "conversation")} ${PANEL_CLASS}`}
           >
             <WorkspaceSurface
-              title="Pro Conversation"
+              title={messagesWithLabel("parent", teamMemberFirstName)}
               detail={sharedDetail}
               meta="Shared"
               tone="mist"

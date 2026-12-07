@@ -21,8 +21,7 @@ import { Section } from "@/components/ui/Section";
 import { ShowFewer, ShowMore } from "@/components/ui/ShowMore";
 import { SourceRefs } from "@/components/ui/SourceRefs";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { SectionHead } from "@/components/workspace/SectionHead";
-import { HIVE_SECTION_LABELS } from "@/lib/hive-routes";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 
 const ROW_LIMIT = 6;
 
@@ -142,10 +141,7 @@ export function AuditTrailPageView({
 
   const content = (
     <div className="flex w-full max-w-col-read flex-col gap-4" data-testid="audit-trail">
-      <SectionHead
-        title={HIVE_SECTION_LABELS.audit}
-        meta="Checks, study versions, and activity recorded for this hive."
-      />
+      <HiveSectionTitle section="audit" meta="Checks and activity recorded for this hive." />
       {entries.length === 0 ? (
         <p className="m-0 text-body text-ink-2" data-testid="audit-empty">
           Checks will appear here after a study is accepted.

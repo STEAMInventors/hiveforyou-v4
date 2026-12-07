@@ -6,20 +6,19 @@ export type HiveMenuTab = "home" | "documents" | "study" | "timeline" | "report"
 export type HiveMenuNavItem = {
   tab: HiveMenuTab;
   section: HiveWorkspaceSection;
-  label: string;
   staffOnly?: boolean;
   proOnly?: boolean;
 };
 
 export const HIVE_MENU_NAV: readonly HiveMenuNavItem[] = [
-  { tab: "home", section: "board", label: "Hive Board" },
-  { tab: "documents", section: "documents", label: "Documents" },
-  { tab: "study", section: "study", label: "Study" },
-  { tab: "timeline", section: "timeline", label: "Timeline" },
-  { tab: "report", section: "reports", label: "Report" },
-  { tab: "tables", section: "tables", label: "Tables", proOnly: true },
-  { tab: "audit", section: "audit", label: "Audit trail" },
-  { tab: "notes", section: "notes", label: "Team notes", staffOnly: true },
+  { tab: "home", section: "board" },
+  { tab: "documents", section: "documents" },
+  { tab: "study", section: "study" },
+  { tab: "timeline", section: "timeline" },
+  { tab: "report", section: "reports" },
+  { tab: "tables", section: "tables", proOnly: true },
+  { tab: "audit", section: "audit" },
+  { tab: "notes", section: "notes", staffOnly: true },
 ];
 
 export function hiveMenuTabForSection(section: HiveWorkspaceSection): HiveMenuTab {

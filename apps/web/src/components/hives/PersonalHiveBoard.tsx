@@ -20,10 +20,11 @@ import { BoardStateBar } from "@/components/home/BoardStateBar";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
-import { SectionHead } from "@/components/workspace/SectionHead";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { personFirstName } from "@/lib/hives/firm-board";
-import { HIVE_SECTION_LABELS, hiveDocumentsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath } from "@/lib/hive-routes";
+import { checkedLine, professionalName } from "@/lib/ui-words";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
 
 import {
@@ -131,7 +132,7 @@ export function PersonalHiveBoard({
 
   return (
     <main className="w-full min-w-0 pb-4" data-testid="personal-hive-board">
-      <SectionHead title={HIVE_SECTION_LABELS.board} />
+      <HiveSectionTitle section="board" />
       {loadError ? (
         <WorkspaceLoadError
           message={loadError.message}
@@ -191,11 +192,11 @@ export function PersonalHiveBoard({
               }
             />
             <CaseIndicator
-              label="Study"
-              value={summary.study ? `v${summary.study.revisionNumber}` : "—"}
+              label="Checked"
+              value={summary.study?.acceptedLabel || "—"}
               status={
                 summary.hasStudy && summary.study ? (
-                  <StatusDot state="checked" label="Accepted" />
+                  <StatusDot state="checked" label="Read" />
                 ) : (
                   <StatusDot state="grey" label="Not started" />
                 )
@@ -216,22 +217,14 @@ export function PersonalHiveBoard({
           </div>
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-mist px-3.5 py-2.5">
-          {summary?.hasStudy && summary.study ? (
-            <p className="m-0 text-meta text-ink-2">
-              Study v{summary.study.revisionNumber}
-              {summary.study.acceptedLabel ? `, accepted ${summary.study.acceptedLabel}` : ""}. The full study is on its
-              own page.
-            </p>
+          {summary?.hasStudy && summary.study?.acceptedLabel ? (
+            <p className="m-0 text-[13px] text-ink-2">{checkedLine("parent", summary.study.acceptedLabel)}</p>
           ) : (
-            <p className="m-0 text-body text-ink-2">Your study builds once documents are read.</p>
+            <p className="m-0 text-[15px] text-ink-2">Your papers are still being read.</p>
           )}
-          {summary?.hasStudy ? (
-            <Link href={hiveStudyPath(hive.id)} className={STUDY_LINK}>
-              Open the study
-            </Link>
-          ) : (
+          {summary?.hasStudy ? null : (
             <Link href={hiveDocumentsPath(hive.id)} className={STUDY_LINK}>
-              Go to Documents
+              Go to Your papers
             </Link>
           )}
         </div>
@@ -243,11 +236,11 @@ export function PersonalHiveBoard({
       >
         <div className="min-w-0" data-testid="personal-hive-work">
           <WorkspaceSurface
-            title={activeProfessional ? "Requests" : "My work and Pro requests"}
+            title={activeProfessional ? "Requests" : "What we need from you"}
             detail={
               activeProfessional
-                ? "Ask for documents and track what comes back."
-                : "Your uploads, and requests from your Pro."
+                ? "Ask for papers and track what comes back."
+                : `Your uploads, and requests from ${professionalName(proName ? personFirstName(proName) : null)}.`
             }
             tone="mist"
             className="h-full"
@@ -311,14 +304,14 @@ export function PersonalHiveBoard({
           }
           peopleHint={
             owner
-              ? "Shared with your Pro. The AI assistant doesn't take part here."
-              : `Shared with ${ownerName ? personFirstName(ownerName) : "the owner"}. The AI assistant doesn't take part here.`
+              ? `Shared with ${professionalName(proName ? personFirstName(proName) : null)}. Answers are not part of this conversation.`
+              : `Shared with ${ownerName ? personFirstName(ownerName) : "the owner"}. Answers are not part of this conversation.`
           }
           assistantName={assistantName}
           currentUserId={currentUserId}
           initialPeople={initialPeople}
           initialAsk={initialAsk}
-          teamMemberFirstName={owner ? proName : null}
+          teamMemberFirstName={owner && proName ? personFirstName(proName) : null}
           staffView={false}
           clientName={ownerName ?? hive.name}
           viewerIsClient={owner}

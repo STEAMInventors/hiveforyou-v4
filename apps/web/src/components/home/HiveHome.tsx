@@ -41,7 +41,7 @@ import { StateSentence } from "@/components/ui/StateSentence";
 import { Statement, StatementTopic } from "@/components/ui/Statement";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Step } from "@/components/ui/Step";
-import { SectionHead } from "@/components/workspace/SectionHead";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { personFirstName } from "@/lib/hives/firm-board";
 import {
@@ -53,7 +53,8 @@ import type { StudyLoadError } from "@/server/hives/hive-summary";
 import { EVIDENCE_COMPOSE_PARAM } from "@/lib/hive-compose-query";
 import { HIVE_CHAT_PANEL_MIN_WIDTH, useHiveChat, useMinWidth } from "@/lib/hive-chat-context";
 import { EVIDENCE_SOURCE_PARAM } from "@/lib/evidence-source-query";
-import { HIVE_SECTION_LABELS, hiveDocumentsPath, hiveRequestedItemsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath, hiveRequestedItemsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { checkedLine } from "@/lib/ui-words";
 import {
   mergeOmniCatalog,
   omniDocumentsFromWorkspace,
@@ -343,7 +344,7 @@ function HiveHomeBody({
 
   return (
     <div data-testid="hive-home" className="flex w-full flex-col gap-4">
-      <SectionHead title={HIVE_SECTION_LABELS.board} />
+      <HiveSectionTitle section="board" />
       <div
         className={
           showPanel
@@ -402,10 +403,10 @@ function HiveHomeBody({
                 <HiveStudyRebuildAction hiveId={hiveId} initialPreparation={initialPreparation} focusDocuments />
               </div>
             ) : null}
-            {content.study && canonicalView ? (
-              <p className="m-0 mt-3 text-meta text-ink-3">
-                <Link href={hiveStudyPath(hiveId)} className="font-semibold text-blue-deep" data-testid="open-study-link">
-                  Study revision {content.study.revisionNumber} — open study
+            {content.study && canonicalView && content.study.acceptedLabel ? (
+              <p className="m-0 mt-3 text-[13px] text-ink-3">
+                <Link href={hiveStudyPath(hiveId)} className="font-semibold text-ink no-underline hover:underline" data-testid="open-study-link">
+                  {checkedLine("pro", content.study.acceptedLabel)}
                 </Link>
               </p>
             ) : content.study && hasLegacyContent ? (

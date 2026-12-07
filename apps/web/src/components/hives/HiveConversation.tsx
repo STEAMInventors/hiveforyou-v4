@@ -188,7 +188,7 @@ function MessageRow({
   layout: "flat" | "ask" | "shared";
 }) {
   const assistant = message.authorKind === "assistant";
-  const role = assistant ? "AI assistant" : bylineRole(message);
+  const role = assistant ? "" : bylineRole(message);
   const { displayBody, revealComplete } = useAssistantMessageReveal(message, assistant && revealActive);
   useEffect(() => {
     if (assistant && revealActive && revealComplete) onRevealComplete(message.id);
@@ -223,13 +223,7 @@ function MessageRow({
           {role ? (
             <>
               <span aria-hidden="true">·</span>
-              {assistant ? (
-                <span className="rounded-[5px] border border-line-strong bg-paper px-1.5 text-[11.5px] font-semibold text-ink-2">
-                  AI assistant
-                </span>
-              ) : (
-                <span>{role}</span>
-              )}
+              <span>{role}</span>
             </>
           ) : null}
           <span aria-hidden="true">·</span>
@@ -299,13 +293,7 @@ function MessageRow({
           {role ? (
             <>
               <span aria-hidden="true">·</span>
-              {assistant ? (
-                <span className="rounded-[5px] border border-line-strong px-1.5 text-[11.5px] font-semibold text-ink-2">
-                  AI assistant
-                </span>
-              ) : (
-                <span>{role}</span>
-              )}
+              <span>{role}</span>
             </>
           ) : null}
           <span aria-hidden="true">·</span>
@@ -646,7 +634,7 @@ export function HiveConversation({
         <div className="flex flex-wrap items-center gap-3">
           {conversation.assistantAvailable ? (
             <label className="flex items-center gap-2 text-[13px] text-ink">
-              <span>AI assistant:</span>
+              <span>{conversation.assistantName ?? "Answers"}:</span>
               <button
                 type="button"
                 role="switch"
@@ -665,7 +653,7 @@ export function HiveConversation({
             </label>
           ) : (
             <p className="m-0 max-w-xs text-[12px] text-ink-3" data-testid="hive-assistant-unavailable-note">
-              The AI assistant answers only on hives with test documents for now.
+              Answers are only on hives with test documents for now.
             </p>
           )}
         </div>
@@ -758,7 +746,7 @@ export function HiveConversation({
                     data-testid="hive-pro-conversation-closed"
                   >
                     <h3 className="m-0 font-brand text-[18px] font-semibold tracking-[-0.015em] text-ink">
-                      A shared place for you and your Pro
+                      A shared place for you and your professional
                     </h3>
                     <p className="m-0 mt-2 text-body text-ink-2">{sharedClosed}</p>
                     {closedAction ? <div className="mt-4">{closedAction}</div> : null}

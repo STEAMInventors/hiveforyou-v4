@@ -110,17 +110,17 @@ describe("PersonalHiveBoard", () => {
       vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })),
     );
     renderBoard();
-    expect(screen.getByTestId("personal-case-summary").textContent).toMatch(/Study v4/);
-    expect(screen.getByRole("link", { name: "Open the study" }).getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(screen.getByTestId("personal-case-summary").textContent).toMatch(/Checked Nov 2/);
+    expect(screen.queryByRole("link", { name: "Open the study" })).toBeNull();
     expect(screen.queryByText("What the documents show")).toBeNull();
     expect(screen.queryByText("Study suggestion")).toBeNull();
     expect(screen.getByText("maya-lease.pdf")).toBeTruthy();
-    expect(screen.getByText("No requests from a Pro yet.")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Ask AI (private)" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("tab", { name: "Pro Conversation (shared)" })).toBeTruthy();
+    expect(screen.getByText("No requests from your professional yet.")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Ask about your papers" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Messages with your professional" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Share with a professional" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Pro Conversation (shared)" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Messages with your professional" }));
     expect(nav.replace).toHaveBeenCalledWith(expect.stringContaining("view=conversation"), { scroll: false });
   });
 
@@ -148,7 +148,7 @@ describe("PersonalHiveBoard", () => {
       />,
     );
     const shared = screen.getByTestId("personal-pro-panel");
-    expect(shared.textContent).toMatch(/A shared place for you and your Pro/);
+    expect(shared.textContent).toMatch(/A shared place for you and your professional/);
     expect(shared.textContent).toMatch(/Invite a professional/);
     expect(shared.querySelector("button")?.textContent).toBe("Share with a professional");
     expect(screen.getByTestId("my-work-documents-error").textContent).toMatch(/Could not load your documents/);
@@ -257,11 +257,11 @@ describe("PersonalHiveBoard", () => {
         coverageGaps={[]}
       />,
     );
-    expect(screen.getByRole("heading", { name: /My work and Pro requests/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /What we need from you/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add a request" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Client requests" })).toBeNull();
     expect(screen.getByRole("button", { name: "Share with a professional" })).toBeTruthy();
-    expect(screen.getByTestId("personal-pro-panel").textContent).toMatch(/With Aryya Pro/);
+    expect(screen.getByTestId("personal-pro-panel").textContent).toMatch(/Messages with Aryya/);
     expect(screen.getByRole("textbox", { name: "Message" })).toBeTruthy();
   });
 

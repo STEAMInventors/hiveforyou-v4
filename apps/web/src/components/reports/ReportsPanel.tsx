@@ -21,9 +21,8 @@ import { HiveMissingDocumentsChrome } from "@/components/study/HiveMissingDocume
 import { REPORT_PAPER } from "@/components/study/report-layout";
 import { StudyReport } from "@/components/study/StudyReport";
 import { StudyView } from "@/components/study/StudyView";
-import { SectionHead } from "@/components/workspace/SectionHead";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { HiveClientError } from "@/lib/hives-client";
-import { HIVE_SECTION_LABELS } from "@/lib/hive-routes";
 import { fetchHiveReport, fetchHiveReports, generateHiveReport } from "@/lib/reports-client";
 
 type ReportsPanelProps = {
@@ -232,9 +231,9 @@ export function ReportsPanel({
       <button type="button" className="sr-only" data-testid="print-report" onClick={printReport}>
         Print
       </button>
-      <SectionHead
-        title={HIVE_SECTION_LABELS.reports}
-        meta={`Written from Study v${state.studyRevision.revisionNumber}. Nothing new is analyzed.`}
+      <HiveSectionTitle
+        section="reports"
+        meta="Written from the papers already read. Nothing new is analyzed."
         action={
           <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
             Save as PDF
@@ -282,8 +281,7 @@ export function ReportsPanel({
           <header className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-3">{controls}</div>
             <p className="m-0 text-small text-ink-3">
-              {AUDIENCES.find((option) => option.key === audience)?.description} From study revision{" "}
-              {state.studyRevision.revisionNumber}.
+              {AUDIENCES.find((option) => option.key === audience)?.description} Written from the papers already checked.
             </p>
             {state.studyRevision.coverageGaps.length > 0 ? (
               <details className="text-small text-ink-2" data-testid="reports-limitations">
@@ -304,8 +302,7 @@ export function ReportsPanel({
               <header className="flex flex-col gap-1">
                 <h2 className="m-0 font-brand text-title font-semibold text-ink">{shown.title}</h2>
                 <span className="text-caption text-ink-3">
-                  Written <span className="font-brand">{dateFormat.format(new Date(shown.createdAt))}</span> UTC · study revision{" "}
-                  {shown.revisionNumber}
+                  Written <span className="font-brand">{dateFormat.format(new Date(shown.createdAt))}</span>
                 </span>
               </header>
               <A2uiView view={shown.view} />
@@ -334,8 +331,7 @@ export function ReportsPanel({
                 >
                   {report.title}
                   <span className="ml-2 text-caption text-ink-3">
-                    <span className="font-brand">{dateFormat.format(new Date(report.createdAt))}</span> UTC · revision{" "}
-                    {report.revisionNumber}
+                    <span className="font-brand">{dateFormat.format(new Date(report.createdAt))}</span>
                   </span>
                 </button>
               </li>

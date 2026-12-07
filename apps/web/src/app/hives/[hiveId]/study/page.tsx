@@ -1,9 +1,9 @@
 import Link from "next/link";
 
 import { StudyTabPanel } from "@/components/study/StudyTabPanel";
-import { SectionHead } from "@/components/workspace/SectionHead";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
-import { HIVE_SECTION_LABELS, hiveDocumentsPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { documentPageCounts, loadHiveOverview, workspaceStudyView } from "@/server/hives/hive-summary";
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { canonicalStudyPackRef, loadStudyRebuildAssessmentFrom } from "@/server/study-preparation/study-rebuild-reasons";
@@ -32,7 +32,7 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
   } catch {
     return (
       <>
-        <SectionHead title={HIVE_SECTION_LABELS.study} />
+        <HiveSectionTitle section="study" />
         <WorkspaceLoadError
           message="We couldn't load the study for this hive."
           correlationId={correlationId}
@@ -51,7 +51,7 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
   if (!revision || !workspace.view) {
     return (
       <>
-        <SectionHead title={HIVE_SECTION_LABELS.study} />
+        <HiveSectionTitle section="study" />
         <section className="flex w-full max-w-prose flex-col gap-3" data-testid="study-page-empty">
           <p className="m-0 text-[15px] leading-[1.55] text-ink-2">Your study builds once documents are read.</p>
           <Link href={hiveDocumentsPath(hiveId)} className="text-[15px] font-semibold text-blue-deep">
@@ -63,7 +63,7 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
   }
   return (
     <>
-      <SectionHead title={HIVE_SECTION_LABELS.study} />
+      <HiveSectionTitle section="study" />
       <StudyTabPanel
       hiveId={hiveId}
       revisionFormat={revision.format ?? "canonical-study-1"}

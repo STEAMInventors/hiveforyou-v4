@@ -5,8 +5,6 @@ import {
   type CanonicalStudy,
   type CoverageGap,
   formatStudyRevisionAcceptanceDetail,
-  formatStudyRevisionProvenance,
-  readStudyRevisionIdentity,
   type FindingsOpenItem,
   type FindingsTopic,
   type GetStudyPreparationResponse,
@@ -28,8 +26,9 @@ import { shortDocumentLabels, shortTypeChipLabels } from "@/components/study/Sou
 import { Button } from "@/components/ui/Button";
 import { MetaDot, MetaLine } from "@/components/ui/MetaLine";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
-import { SectionHead } from "@/components/workspace/SectionHead";
-import { HIVE_SECTION_LABELS, hiveReportsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { useUiAudience } from "@/components/workspace/workspace-context";
+import { hiveReportsPath, hiveStudyPath } from "@/lib/hive-routes";
 import { studyAvailability } from "@/lib/hives/study-availability";
 import {
   mergeOmniCatalog,
@@ -108,6 +107,7 @@ export function DocumentsPanel({
   showLegacyRebuild = false,
   rebuildReasonLine = "",
 }: DocumentsPanelProps) {
+  const audience = useUiAudience();
   const router = useRouter();
   const [documents, setDocuments] = useState(initialDocuments);
   const [loadError, setLoadError] = useState<LoadError | null>(initialError);
@@ -313,7 +313,7 @@ export function DocumentsPanel({
 
   const panelBody = (
     <section aria-labelledby="documents-title" className="flex w-full max-w-col-wide flex-col gap-6">
-      <SectionHead title={HIVE_SECTION_LABELS.documents} titleId="documents-title" />
+      <HiveSectionTitle section="documents" titleId="documents-title" />
 
       {documents.length > 0 ? (
         <header className="flex flex-col gap-3 rounded-[12px] border border-line bg-blue-wash px-4 py-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between">
@@ -412,13 +412,12 @@ export function DocumentsPanel({
 
       {acceptedRebuild ? (
         <div role="status" data-testid="rebuild-study-status" className="flex flex-col gap-1 text-meta text-ink">
-          <p className="m-0 font-medium">Study revision {acceptedRebuild.revisionNumber} accepted.</p>
-          <p className="m-0 text-ink-2">{formatStudyRevisionAcceptanceDetail(acceptedRebuild)}</p>
-          <p className="m-0 text-ink-3" data-testid="rebuild-study-identity">
-            {formatStudyRevisionProvenance(readStudyRevisionIdentity({ revision: acceptedRebuild }), acceptedRebuild.revisionNumber)}
-          </p>
+          <p className="m-0 font-medium">Your papers were checked.</p>
+          {audience === "pro" ? (
+            <p className="m-0 text-ink-2">{formatStudyRevisionAcceptanceDetail(acceptedRebuild)}</p>
+          ) : null}
           <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="rebuild-study-link">
-            Open study revision {acceptedRebuild.revisionNumber}
+            Open what we found
           </Link>
         </div>
       ) : null}

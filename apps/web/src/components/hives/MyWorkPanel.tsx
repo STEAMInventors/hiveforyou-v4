@@ -146,7 +146,7 @@ export function MyWorkPanel({
     ? [model.groups.find((g) => g.key === "waiting_on_me")!, ...model.groups.filter((g) => g.key !== "waiting_on_me")]
     : model.groups;
   const leadRows = leadOpen ? first.requests : first.requests.slice(0, LEAD_LIMIT);
-  const otherLabel = otherFirstName?.trim() || (viewer === "client" ? "your Pro" : "the client");
+  const otherLabel = otherFirstName?.trim() || (viewer === "client" ? "your professional" : "the client");
 
   const rowProps = { viewer, busyId, error, otherLabel, act, upload };
 
@@ -180,7 +180,7 @@ export function MyWorkPanel({
       <div data-testid="my-work-panel" data-viewer={viewer}>
         {clientEmpty ? (
           <p className="m-0 pt-2 text-body text-ink-2" data-testid="my-work-empty">
-            No requests from a Pro yet.
+            No requests from your professional yet.
           </p>
         ) : (
         <p className="m-0 pt-2 text-meta text-ink-3" data-testid="my-work-summary">
@@ -256,7 +256,7 @@ export function MyWorkPanel({
   return (
     <section className={className || "mt-[30px]"} aria-labelledby={headingId}>
       <h2 id={headingId} className="m-0 flex items-baseline justify-between text-[16px] font-semibold text-ink">
-        My work and Pro requests
+        What we need from you
         <span className="text-meta font-medium tabular-nums text-ink-3">{visibleRequests.length}</span>
       </h2>
       {body}
@@ -438,7 +438,7 @@ function RequestDetails({ row, viewer }: { row: MyWorkRequest; viewer: MyWorkVie
       {row.messages.length > 0 ? (
         <p className="m-0 mt-2 text-meta text-ink-3">
           {row.messages.length === 1 ? "This reply also appears" : `These ${row.messages.length} replies also appear`} in
-          Messages{viewer === "client" ? " with your Pro" : ""}.
+          {viewer === "client" ? "Messages with your professional" : "Messages"}.
         </p>
       ) : null}
     </div>
@@ -467,7 +467,7 @@ function RespondForm({ busy, onSubmit }: { busy: boolean; onSubmit: (response: C
       }}
     >
       <fieldset className="m-0 flex flex-wrap gap-4 border-0 p-0">
-        <legend className="mb-1 text-meta text-ink-3">Tell your Pro why</legend>
+        <legend className="mb-1 text-meta text-ink-3">Tell your professional why</legend>
         {(
           [
             ["DONT_HAVE", "I don't have it"],
@@ -486,7 +486,7 @@ function RespondForm({ busy, onSubmit }: { busy: boolean; onSubmit: (response: C
         maxLength={1000}
         value={note}
         onChange={(event) => setNote(event.target.value)}
-        aria-label="Note for your Pro"
+        aria-label="Note for your professional"
       />
       <div>
         <Button variant="secondary" size="small" type="submit" disabled={busy}>

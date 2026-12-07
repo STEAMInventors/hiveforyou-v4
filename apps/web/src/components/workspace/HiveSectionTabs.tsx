@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import type { StartingView } from "@/lib/auth/profile";
 import { hiveMenuNavForHive, hiveMenuTabForSection, type HiveMenuTab } from "@/lib/hive-menu-tabs";
+import { sectionLabel, uiAudienceForHive } from "@/lib/ui-words";
 import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import type { Hive } from "@hiveforyou/contracts";
@@ -41,6 +42,7 @@ function countLabel(section: HiveWorkspaceSection): string | undefined {
 export function HiveSectionTabs({ hive, startingView, active, counts }: HiveSectionTabsProps) {
   const staffClientHive = showsFirmThreePane(hive);
   const items = hiveMenuNavForHive({ staffClientHive, professional: startingView === "clients" });
+  const audience = uiAudienceForHive(hive, startingView);
   const activeTab: HiveMenuTab = hiveMenuTabForSection(active);
 
   return (
@@ -64,7 +66,7 @@ export function HiveSectionTabs({ hive, startingView, active, counts }: HiveSect
                 selected ? TAB_SELECTED : TAB_IDLE
               }`}
             >
-              <span>{item.label}</span>
+              <span>{sectionLabel(item.section, audience)}</span>
               {item.tab === "notes" ? <NavIconLock className="h-3.5 w-3.5 text-ink-3" /> : null}
               {count !== null ? (
                 <span

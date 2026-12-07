@@ -69,7 +69,7 @@ describe("AskChat", () => {
     render(<AskChat config={chatConfig()} variant="panel" suggestions={["What is still to come?", "Two", "Three", "Four"]} />);
 
     expect(screen.getByTestId("ask-greeting").textContent).toContain("Hi Priya.");
-    expect(screen.getByText("AI assistant")).toBeTruthy();
+    expect(screen.queryByText("AI assistant")).toBeNull();
     expect(screen.getByText("Answers only from the documents in this hive")).toBeTruthy();
     expect(screen.getByTestId("ask-ready-dot")).toBeTruthy();
     expect(screen.getByRole("log")).toBeTruthy();

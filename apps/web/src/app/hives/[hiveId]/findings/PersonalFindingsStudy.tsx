@@ -1,14 +1,11 @@
 import Link from "next/link";
 
-import { formatStudyRevisionProvenance, readStudyRevisionIdentity } from "@hiveforyou/contracts";
-
 import { StudyView } from "@/components/study/StudyView";
-import { SectionHead } from "@/components/workspace/SectionHead";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
-import { HIVE_SECTION_LABELS, hiveDocumentsPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { documentPageCounts, loadHiveOverview, workspaceStudyView } from "@/server/hives/hive-summary";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
-import { loadApprovedDomainPacks } from "@/server/workflow/domain-pack-selection";
 
 /** The accepted study for a personal Hive. Firm hives keep this content on Home. */
 export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
@@ -21,7 +18,7 @@ export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
   } catch {
     return (
       <>
-        <SectionHead title={HIVE_SECTION_LABELS.findings} />
+        <HiveSectionTitle section="findings" />
         <WorkspaceLoadError
           message="We couldn't load the study for this hive."
           correlationId={correlationId}
@@ -34,7 +31,7 @@ export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
   if (!revision) {
     return (
       <>
-        <SectionHead title={HIVE_SECTION_LABELS.findings} />
+        <HiveSectionTitle section="findings" />
         <section className="flex w-full max-w-prose flex-col gap-3" data-testid="personal-study-empty">
           <p className="m-0 text-[15px] leading-[1.55] text-ink-2">Your study builds once documents are read.</p>
           <Link href={hiveDocumentsPath(hiveId)} className="text-[15px] font-semibold text-blue-deep">
@@ -45,28 +42,9 @@ export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
     );
   }
   const workspace = workspaceStudyView(overview);
-  let knownInvestigationPack: { packId: string; version: string; compiledDigest: string } | null = null;
-  try {
-    const loaded = loadApprovedDomainPacks();
-    const digest = (overview.canonicalStudy?.questionOrder ?? []).find((item) => item.startsWith("pack-digest:"))?.slice("pack-digest:".length);
-    const match = digest ? loaded.packs.find((pack) => pack.compiledDigest === digest) : undefined;
-    knownInvestigationPack = match
-      ? {
-          packId: match.source.identity.packId,
-          version: match.source.identity.version,
-          compiledDigest: match.compiledDigest,
-        }
-      : null;
-  } catch {
-    knownInvestigationPack = null;
-  }
-  const identityLine = formatStudyRevisionProvenance(
-    readStudyRevisionIdentity({ revision, study: overview.canonicalStudy, knownInvestigationPack }),
-    revision.revisionNumber,
-  );
   return (
     <>
-    <SectionHead title={HIVE_SECTION_LABELS.findings} />
+    <HiveSectionTitle section="findings" />
     <StudyView
       hiveId={hiveId}
       revisionFormat={revision.format}
@@ -75,7 +53,6 @@ export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
       revisionNumber={revision.revisionNumber}
       coverageGaps={revision.coverageGaps}
       documentPages={documentPageCounts(overview.preparation)}
-      identityLine={identityLine}
     />
     </>
   );

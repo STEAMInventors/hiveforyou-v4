@@ -7,6 +7,7 @@ import { hiveListBackLink } from "@/lib/hives/hive-list-back";
 import { hiveBadgeInitials } from "@/lib/hives/hive-badge-initials";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { hiveMenuNavForHive, hiveMenuTabForSection } from "@/lib/hive-menu-tabs";
+import { sectionLabel, uiAudienceForHive } from "@/lib/ui-words";
 import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import type { StartingView } from "@/lib/auth/profile";
 
@@ -139,6 +140,7 @@ export function HiveSidebar({
   const ownHive = hive.kind === "own" || !hive.firmId;
   const staffClientHive = showsFirmThreePane(hive);
   const items = hiveMenuNavForHive({ staffClientHive, professional: startingView === "clients" });
+  const audience = uiAudienceForHive(hive, startingView);
   const activeTab = hiveMenuTabForSection(active);
   const back = hiveListBackLink(startingView, hive.kind);
   const showStaffBack = startingView === "clients" && hive.kind === "client";
@@ -180,7 +182,7 @@ export function HiveSidebar({
             hiveId={hive.id}
             tab={item.tab}
             section={item.section}
-            label={item.label}
+            label={sectionLabel(item.section, audience)}
             active={item.tab === activeTab}
             count={menuCount(item.section, counts)}
             countLabelText={countLabel(item.section)}
