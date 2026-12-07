@@ -109,12 +109,29 @@ export async function getTableRun(
     }
     return fail(500, { error: "Could not load the table. Please try again." });
   }
-  const payload = data as { tableRun?: unknown; result?: unknown; needsDispatch?: boolean } | null;
+  const payload = data as { tableRun?: unknown; result?: unknown; spec?: unknown; needsDispatch?: boolean } | null;
   return {
     status: 200,
-    body: { tableRun: payload?.tableRun ?? null, result: payload?.result ?? null },
+    body: { tableRun: payload?.tableRun ?? null, result: payload?.result ?? null, spec: payload?.spec ?? null },
     created: false,
     tableRunId: input.tableRunId,
     needsDispatch: payload?.needsDispatch === true,
   };
+}
+
+export async function listTableRuns(
+  client: RpcClient,
+  input: { hiveId: string; correlationId: string },
+): Promise<TableRouteResult> {
+  if (!isValidUuid(input.hiveId)) return fail(400, { error: "The table request is not valid." });
+  const { data, error } = await client.rpc("list_table_runs", { p_hive_id: input.hiveId, p_limit: 20 });
+  if (error) {
+    const message = rpcMessage(error);
+    if (message.includes("hive_not_found") || message.includes("auth_required")) {
+      return fail(404, { error: "We could not find that Hive." });
+    }
+    return fail(500, { error: "Could not load tables. Please try again." });
+  }
+  const tableRuns = Array.isArray(data) ? data : [];
+  return { status: 200, body: { tableRuns }, created: false, tableRunId: null, needsDispatch: false };
 }

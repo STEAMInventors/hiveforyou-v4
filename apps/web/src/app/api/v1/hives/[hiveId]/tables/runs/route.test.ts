@@ -20,7 +20,7 @@ vi.mock("@/server/study-preparation/planner-client", () => planner);
 vi.mock("@/server/tables/table-runner", () => runner);
 vi.mock("@/server/workflow/worker", () => worker);
 
-import { POST } from "./route";
+import { GET as listRuns, POST } from "./route";
 import { GET } from "./[tableRunId]/route";
 
 const CORRELATION_ID = "2eb8421a-b784-4bf8-ac2b-540299b61d13";
@@ -89,6 +89,17 @@ describe("table run routes", () => {
     expect(res.status).toBe(202);
     expect(nextServer.after).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("start_table_run", expect.objectContaining({ p_hive_id: HIVE_ID }));
+  });
+
+  it("lists table runs for the hive", async () => {
+    rpc.mockResolvedValue({ data: [{ id: RUN_ID, status: "SUCCEEDED" }], error: null });
+    const res = await listRuns(new NextRequest(`http://localhost/api/v1/hives/${HIVE_ID}/tables/runs`, {
+      headers: { "x-correlation-id": CORRELATION_ID },
+    }), { params: Promise.resolve({ hiveId: HIVE_ID }) });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.tableRuns).toEqual([{ id: RUN_ID, status: "SUCCEEDED" }]);
+    expect(rpc).toHaveBeenCalledWith("list_table_runs", { p_hive_id: HIVE_ID, p_limit: 20 });
   });
 
   it("dispatches when the run needs a worker", async () => {

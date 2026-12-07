@@ -23,6 +23,7 @@ import {
   NavIconHome,
   NavIconLock,
   NavIconNote,
+  NavIconTable,
   NavIconTimeline,
 } from "./workspace-nav-icons";
 
@@ -32,6 +33,7 @@ const MENU_ICONS = {
   study: NavIconFindings,
   timeline: NavIconTimeline,
   report: NavIconBarChart,
+  tables: NavIconTable,
   audit: NavIconAudit,
   notes: NavIconNote,
 } as const;
@@ -136,7 +138,7 @@ export function HiveSidebar({
 }: HiveSidebarProps) {
   const ownHive = hive.kind === "own" || !hive.firmId;
   const staffClientHive = showsFirmThreePane(hive);
-  const items = hiveMenuNavForHive(staffClientHive);
+  const items = hiveMenuNavForHive({ staffClientHive, professional: startingView === "clients" });
   const activeTab = hiveMenuTabForSection(active);
   const back = hiveListBackLink(startingView, hive.kind);
   const showStaffBack = startingView === "clients" && hive.kind === "client";

@@ -2,10 +2,10 @@ import Link from "next/link";
 
 import { QUIET_LINK_CLASS } from "@/components/button-classes";
 import { HiveMark } from "@/components/study/HiveMark";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath, hiveTablesPath } from "@/lib/hive-routes";
 
 type TabEmptyStateProps = {
-  variant: "documents" | "study" | "reports";
+  variant: "documents" | "study" | "reports" | "tables";
   hiveId: string;
 };
 
@@ -22,6 +22,10 @@ const copy: Record<TabEmptyStateProps["variant"], { title: string; body: string 
     title: "No reports yet",
     body: "Reports are written from an accepted study. Nothing has been written in this hive yet.",
   },
+  tables: {
+    title: "No tables yet.",
+    body: "",
+  },
 };
 
 export function TabEmptyState({ variant, hiveId }: TabEmptyStateProps) {
@@ -37,8 +41,13 @@ export function TabEmptyState({ variant, hiveId }: TabEmptyStateProps) {
         <HiveMark className="h-5 w-5 shrink-0" />
         {content.title}
       </h2>
-      <p className="m-0 max-w-prose text-body text-ink-2">{content.body}</p>
-      {variant !== "documents" ? (
+      {content.body ? <p className="m-0 max-w-prose text-body text-ink-2">{content.body}</p> : null}
+      {variant === "tables" ? (
+        <Link href={`${hiveTablesPath(hiveId)}/new`} className={QUIET_LINK_CLASS}>
+          New table
+        </Link>
+      ) : null}
+      {variant !== "documents" && variant !== "tables" ? (
         <Link href={hiveDocumentsPath(hiveId)} className={QUIET_LINK_CLASS}>
           Go to Documents
         </Link>

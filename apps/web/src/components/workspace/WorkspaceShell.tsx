@@ -165,6 +165,7 @@ export function WorkspaceShell({
           >
             <HiveWorkspaceHead
               hive={hive}
+              startingView={startingView}
               active={section}
               counts={counts}
               assigneeLabel={assigneeLabel}

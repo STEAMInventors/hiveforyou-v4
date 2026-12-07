@@ -74,6 +74,7 @@
 -- - list_hive_source_documents
 -- - list_hives
 -- - list_requests
+-- - list_table_runs
 -- - list_team_notes
 -- - lookup_firm_invitation
 -- - lookup_invitation

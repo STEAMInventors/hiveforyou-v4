@@ -59,6 +59,7 @@ describe("HiveSidebar (D24 left menu)", () => {
     expect(scoped.getByRole("link", { name: "Study" }).getAttribute("href")).toBe(`/hives/${hive.id}/study`);
     expect(scoped.getByRole("link", { name: /Report/ }).getAttribute("href")).toBe(`/hives/${hive.id}/reports`);
     expect(scoped.getByRole("link", { name: /Timeline/ }).getAttribute("data-tab")).toBe("timeline");
+    expect(scoped.getByRole("link", { name: "Tables" }).getAttribute("data-tab")).toBe("tables");
   });
 
   it("marks Report current on the reports route", () => {
@@ -82,6 +83,7 @@ describe("HiveSidebar (D24 left menu)", () => {
       startingView: "own",
     });
     expect(screen.queryByRole("link", { name: /Team notes/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Tables" })).toBeNull();
     expect(screen.getByTestId("hive-people-line").textContent).toMatch(/You and Sarah/);
   });
 });

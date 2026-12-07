@@ -66,6 +66,10 @@ describe("planner tasks", () => {
     expect(plannerCompletionAcceptsPrompt("judgment_check", "hive-judgment-check/2")).toBe(true);
     expect(plannerCompletionAcceptsPrompt("write", "hive-judgment-check/1")).toBe(false);
     expect(plannerCompletionAcceptsPrompt("write", "hive-judgment-check/2")).toBe(false);
+    expect(plannerCompletionAcceptsPrompt("table_spec", "hive-table-spec/1")).toBe(true);
+    expect(plannerCompletionAcceptsPrompt("table_extract", "hive-table-spec/1")).toBe(false);
+    expect(plannerCompletionAcceptsPrompt("extract", "hive-table-spec/1")).toBe(false);
+    expect(plannerCompletionAcceptsPrompt("table_spec", "hive-table-extract/1")).toBe(false);
     expect(PLANNER_MAX_OUTPUT_TOKENS.canonicalize).toBe(32000);
   });
 
@@ -86,6 +90,7 @@ describe("planner tasks", () => {
       "assistant_reply",
       "judgment_check",
       "table_extract",
+      "table_spec",
     ]);
     expect(PLANNER_MAX_OUTPUT_TOKENS).toEqual({
       intent: 4000,
@@ -98,6 +103,7 @@ describe("planner tasks", () => {
       assistant_reply: 1500,
       judgment_check: 2000,
       table_extract: 16000,
+      table_spec: 8000,
     });
   });
 
