@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { StatusDot, type StatusDotState } from "@/components/ui/StatusDot";
 
 export type BoardStateCounts = {
@@ -15,16 +17,33 @@ const ORDER: readonly { key: keyof BoardStateCounts; state: StatusDotState; word
 ];
 
 /** Brand-guide order: to review, changed, missing, checked. Zero counts are left out. */
-export function BoardStateBar({ counts }: { counts: BoardStateCounts }) {
+export function BoardStateBar({
+  counts,
+  hrefs,
+}: {
+  counts: BoardStateCounts;
+  hrefs?: Partial<Record<keyof BoardStateCounts, string>>;
+}) {
   const shown = ORDER.filter((item) => counts[item.key] > 0);
   if (shown.length === 0) return null;
   return (
     <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0" aria-label="Hive status" data-testid="board-state-bar">
-      {shown.map((item) => (
-        <li key={item.key}>
-          <StatusDot state={item.state} label={`${counts[item.key]} ${item.word}`} />
-        </li>
-      ))}
+      {shown.map((item) => {
+        const label = `${counts[item.key]} ${item.word}`;
+        const href = hrefs?.[item.key];
+        const dot = <StatusDot state={item.state} label={label} />;
+        return (
+          <li key={item.key}>
+            {href ? (
+              <Link href={href} className="text-ink no-underline hover:underline">
+                {dot}
+              </Link>
+            ) : (
+              dot
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -81,6 +81,17 @@ async function listAuthorizedPersonalDocuments(
   }
 }
 
+function overviewReading(overview: HiveOverview | null): { done: number; total: number } | null {
+  if (!overview) return null;
+  const eligibility = overview.preparation.eligibility;
+  const done = eligibility.documents.length;
+  const unread = eligibility.excluded.filter((item) => item.reason === "NOT_READ" || item.reason === "READ_FAILED").length;
+  const total = done + eligibility.excluded.length;
+  if (eligibility.activeReadCount <= 0 && unread <= 0) return null;
+  if (total <= 0) return null;
+  return { done, total };
+}
+
 function homeViewer(hive: { firmId?: string | null; membershipRole?: string | null }): HiveHomeViewer {
   if (hive.firmId == null) return "firmless";
   if (hive.membershipRole === "client") return "client";
@@ -247,11 +258,20 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
                 hasStudy: content.hasStudy,
                 documentsIn: content.documentsIn,
                 checklistSize: content.checklistSize,
-                toReview: content.toReview,
+                toReview: content.reviewSteps.filter((step) => step.kind === "needs").length,
+                missingCount: content.reviewSteps.filter((step) => step.kind === "missing").length,
+                reading: overviewReading(overview),
                 stillToCome: content.stillToCome.length,
                 study: content.study,
               }
             : null
+        }
+        missingItems={
+          content
+            ? content.reviewSteps
+                .filter((step) => step.kind === "missing")
+                .map((step) => ({ id: step.id, title: step.title, chip: step.refs[0] ?? null }))
+            : []
         }
         requests={requests}
         uploadedDocuments={uploaded.documents}
@@ -338,6 +358,7 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       clientName={hive.kind === "client" ? hive.name : null}
       staffName={hive.assigneeDisplayName?.trim() || null}
       assistantName={assistantName}
+      hiveDescription={hive.description}
       content={content}
       requests={viewer === "staff" ? requests : []}
       loadError={loadError}

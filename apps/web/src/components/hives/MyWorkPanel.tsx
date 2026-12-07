@@ -150,6 +150,41 @@ export function MyWorkPanel({
 
   const rowProps = { viewer, busyId, error, otherLabel, act, upload };
 
+  if (viewer === "staff" && !personal) {
+    const nonempty = model.groups.filter((group) => group.requests.length > 0);
+    return (
+      <Section title="Client requests" className={className} tone="rule">
+        <div data-testid="my-work-panel" data-viewer={viewer}>
+          {nonempty.length > 0 ? (
+            <p className="m-0 text-[13px] text-ink-3" data-testid="my-work-summary">
+              {summaryLine(model.groups, otherLabel)}
+            </p>
+          ) : null}
+          {nonempty.length === 0 ? (
+            <p className="m-0 text-[15px] text-ink-2" data-testid="client-requests-clear">
+              Nothing waiting on you or on {otherLabel}.
+            </p>
+          ) : (
+            nonempty.map((group) => (
+              <div key={group.key} className="mt-4 first:mt-0" data-testid={`my-work-${group.key}`}>
+                <h3 className="m-0 text-[13.5px] font-semibold text-ink">{group.label}</h3>
+                {group.requests.map((row) => (
+                  <RequestRow key={row.id} row={row} {...rowProps} />
+                ))}
+              </div>
+            ))
+          )}
+          <AddRequestForm
+            busy={busyId === "new"}
+            emphasis="secondary"
+            onAdd={(title, detail) => run(null, () => addHiveRequest(hiveId, title, detail))}
+          />
+          {error && error.requestId === null ? <ErrorLine error={error} /> : null}
+        </div>
+      </Section>
+    );
+  }
+
   const uploads = personal && viewer === "client" ? (
     <div className="mt-4" data-testid="my-work-uploads">
       <h3 className="m-0 text-[13.5px] font-semibold text-ink">Uploaded</h3>
@@ -543,7 +578,15 @@ function NoteForm({
   );
 }
 
-function AddRequestForm({ busy, onAdd }: { busy: boolean; onAdd: (title: string, detail: string | null) => Promise<boolean> }) {
+function AddRequestForm({
+  busy,
+  onAdd,
+  emphasis = "text",
+}: {
+  busy: boolean;
+  onAdd: (title: string, detail: string | null) => Promise<boolean>;
+  emphasis?: "text" | "secondary";
+}) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [detail, setDetail] = useState("");
@@ -551,7 +594,7 @@ function AddRequestForm({ busy, onAdd }: { busy: boolean; onAdd: (title: string,
   if (!open) {
     return (
       <div className="mt-3">
-        <Button variant="text" size="small" onClick={() => setOpen(true)}>
+        <Button variant={emphasis === "secondary" ? "secondary" : "text"} size="small" onClick={() => setOpen(true)}>
           Add a request
         </Button>
       </div>

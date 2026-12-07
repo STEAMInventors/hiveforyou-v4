@@ -78,7 +78,7 @@ export function personalHiveRoster(data: unknown, currentUserId?: string | null)
     ownerName: text(owner?.displayName),
     pendingEmail: professional
       ? null
-      : text(waiting?.displayName ?? waiting?.email ?? invited?.email) ?? (waiting ? "Your Pro" : null),
+      : text(waiting?.displayName ?? waiting?.email ?? invited?.email) ?? (waiting ? "your professional" : null),
     ...viewerMembership(people, currentUserId),
   };
 }

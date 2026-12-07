@@ -1,12 +1,14 @@
 "use client";
 
-import type {
-  CanonicalStudy,
-  CoverageGap,
-  Hive,
-  RequestItem,
-  StudyView,
-  StudyViewSources,
+import {
+  buildMyWorkModel,
+  isProRequest,
+  type CanonicalStudy,
+  type CoverageGap,
+  type Hive,
+  type RequestItem,
+  type StudyView,
+  type StudyViewSources,
 } from "@hiveforyou/contracts";
 import Link from "next/link";
 import { useCallback, useState, type ReactNode } from "react";
@@ -14,17 +16,28 @@ import { useCallback, useState, type ReactNode } from "react";
 import { WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { HiveBoardMessaging } from "@/components/hives/HiveBoardMessaging";
 import { HiveBoardPeople } from "@/components/hives/HiveBoardPeople";
+import { compareMessages, messageTimeLabel } from "@/components/hives/hive-conversation-view";
 import { MyWorkPanel } from "@/components/hives/MyWorkPanel";
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 import { BoardStateBar } from "@/components/home/BoardStateBar";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
+import { SourceRef } from "@/components/ui/SourceRef";
 import { StatusDot } from "@/components/ui/StatusDot";
+import { Button } from "@/components/ui/Button";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
+import type { ChipRef } from "@/components/study/SourceChip";
 import { personFirstName } from "@/lib/hives/firm-board";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
-import { checkedLine, professionalName } from "@/lib/ui-words";
+import { hiveDocumentsPath, hiveFindingsPath, hiveReportsPath } from "@/lib/hive-routes";
+import {
+  PARENT_OVERVIEW_ACTIONS,
+  parentOverviewPrimary,
+  parentOverviewSentence,
+  type ParentOverviewSummary,
+} from "@/lib/parent-overview";
+import { checkedLine, messagesWithLabel, professionalName } from "@/lib/ui-words";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
 
 import {
@@ -49,12 +62,22 @@ function CaseIndicator({ label, value, status }: { label: string; value: string;
   );
 }
 
+export type PersonalMissingItem = {
+  id: string;
+  title: string;
+  chip: ChipRef | null;
+};
+
 export type PersonalCaseSummary = {
   hasStudy: boolean;
   documentsIn: number;
   checklistSize: number | null;
   toReview: number;
   stillToCome: number;
+  /** Open items of kind missing. Separate from still-to-come papers. */
+  missingCount?: number;
+  /** Set while papers are still being read. */
+  reading?: { done: number; total: number } | null;
   study: { revisionNumber: number; acceptedLabel: string } | null;
 };
 
@@ -82,6 +105,7 @@ export type PersonalHiveBoardProps = {
   canonicalStudy: CanonicalStudy | null;
   coverageGaps: readonly CoverageGap[];
   documentPages?: Readonly<Record<string, number>>;
+  missingItems?: readonly PersonalMissingItem[];
 };
 
 export function PersonalHiveBoard({
@@ -102,6 +126,7 @@ export function PersonalHiveBoard({
   canonicalStudy,
   coverageGaps,
   documentPages,
+  missingItems = [],
 }: PersonalHiveBoardProps) {
   const [roster, setRoster] = useState(initialRoster);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -129,6 +154,28 @@ export function PersonalHiveBoard({
     : ownerName
       ? personFirstName(ownerName)
       : null;
+
+  if (owner) {
+    return (
+      <ParentOverview
+        hive={hive}
+        summary={summary}
+        requests={requests}
+        documentsLoadError={documentsLoadError}
+        initialPeople={initialPeople}
+        currentUserId={currentUserId}
+        inviteOpen={inviteOpen}
+        setInviteOpen={setInviteOpen}
+        onRoster={onRoster}
+        otherFirst={otherFirst}
+        closed={closed}
+        studyLoadError={studyLoadError}
+        loadError={loadError}
+        missingItems={missingItems}
+        view={view}
+      />
+    );
+  }
 
   return (
     <main className="w-full min-w-0 pb-4" data-testid="personal-hive-board">
@@ -325,4 +372,229 @@ export function PersonalHiveBoard({
       </div>
     </main>
   );
+}
+
+const OVERVIEW_CARD = "rounded-[12px] border border-line bg-paper p-4";
+
+function overviewCounts(summary: PersonalCaseSummary | null, missingItems: readonly PersonalMissingItem[]): ParentOverviewSummary {
+  return {
+    reading: Boolean(summary?.reading),
+    documentsDone: summary?.reading?.done ?? 0,
+    documentsTotal: summary?.reading?.total ?? 0,
+    paperCount: summary?.documentsIn ?? 0,
+    missing: summary?.missingCount ?? missingItems.length,
+    toReview: summary?.toReview ?? 0,
+    stillToCome: summary?.stillToCome ?? 0,
+  };
+}
+
+function overviewMeta(summary: PersonalCaseSummary | null): string {
+  const papers = summary?.documentsIn ?? 0;
+  const checked = summary?.study?.acceptedLabel ? checkedLine("parent", summary.study.acceptedLabel) : null;
+  return ["Your hive", `${papers} papers`, checked].filter(Boolean).join(" · ");
+}
+
+function reportQuestions(view: StudyView | null): string[] {
+  const rows = view?.blocks.find((block) => block.name === "questions")?.rows ?? [];
+  return rows.map((row) => (row.statement ?? row.label ?? "").trim()).filter(Boolean);
+}
+
+function ParentOverview({
+  hive,
+  summary,
+  requests,
+  documentsLoadError,
+  initialPeople,
+  currentUserId,
+  inviteOpen,
+  setInviteOpen,
+  onRoster,
+  otherFirst,
+  closed,
+  studyLoadError,
+  loadError,
+  missingItems,
+  view,
+}: {
+  hive: Hive;
+  summary: PersonalCaseSummary | null;
+  requests: readonly RequestItem[];
+  documentsLoadError: { message: string; correlationId: string; retryable: boolean } | null;
+  initialPeople: ConversationLoad;
+  currentUserId: string;
+  inviteOpen: boolean;
+  setInviteOpen: (open: boolean) => void;
+  onRoster: (data: unknown) => void;
+  otherFirst: string | null;
+  closed: string | null;
+  studyLoadError: StudyLoadError | null;
+  loadError: { message: string; correlationId: string; retryable: boolean } | null;
+  missingItems: readonly PersonalMissingItem[];
+  view: StudyView | null;
+}) {
+  const counts = overviewCounts(summary, missingItems);
+  const sentence = summary ? parentOverviewSentence(counts) : null;
+  const primary = parentOverviewPrimary(counts);
+  const primaryHref =
+    primary === "missing"
+      ? hiveFindingsPath(hive.id, "gaps")
+      : primary === "review"
+        ? hiveFindingsPath(hive.id, "review")
+        : hiveReportsPath(hive.id);
+  const questions = reportQuestions(view);
+  const openRequests = buildMyWorkModel(requests.filter(isProRequest), "client", currentUserId).groups.find(
+    (group) => group.key === "waiting_on_me",
+  )?.requests ?? [];
+  const latest = latestPersonMessage(initialPeople);
+  const messagesTitle = messagesWithLabel("parent", otherFirst);
+
+  return (
+    <main className="w-full min-w-0 pb-4" data-testid="personal-hive-board">
+      <SectionHead
+        meta={overviewMeta(summary)}
+        action={
+          <HiveBoardPeople
+            hive={hive}
+            currentUserId={currentUserId}
+            canInvite
+            viewerRole="owner"
+            onRoster={onRoster}
+            appearance="avatars"
+            inviteOpen={inviteOpen}
+            onInviteOpenChange={setInviteOpen}
+          />
+        }
+      />
+      {loadError ? (
+        <WorkspaceLoadError message={loadError.message} correlationId={loadError.correlationId} retryable={loadError.retryable} />
+      ) : null}
+      {documentsLoadError ? (
+        <div data-testid="my-work-documents-error">
+          <WorkspaceLoadError
+            message={documentsLoadError.message}
+            correlationId={documentsLoadError.correlationId}
+            retryable={documentsLoadError.retryable}
+          />
+        </div>
+      ) : null}
+      {studyLoadError ? (
+        <WorkspaceLoadError
+          message={studyLoadError.message}
+          correlationId={studyLoadError.correlationId}
+          retryable={studyLoadError.retryable}
+        />
+      ) : null}
+      {sentence ? (
+        <section className={OVERVIEW_CARD} data-testid="personal-case-summary">
+          <p className="m-0 font-brand text-[22px] font-medium leading-[1.35] tracking-[-0.02em] text-ink min-[760px]:text-[24px]">
+            {sentence}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Link href={primaryHref} className="inline-flex h-[34px] items-center justify-center rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[13.5px] font-semibold text-paper no-underline hover:bg-blue-press max-[759px]:h-11">
+              {PARENT_OVERVIEW_ACTIONS[primary]}
+            </Link>
+            {primary === "report" ? null : (
+              <Link href={hiveReportsPath(hive.id)} className="text-[15px] font-semibold text-ink underline">
+                Read the report
+              </Link>
+            )}
+          </div>
+        </section>
+      ) : null}
+      <div className="grid grid-cols-1 gap-4 min-[760px]:grid-cols-2" data-testid="personal-hive-workspace">
+        <section className={OVERVIEW_CARD} aria-labelledby="overview-missing">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="overview-missing" className="m-0 text-[15px] font-semibold text-ink">
+              What&apos;s missing
+            </h2>
+            <Link href={hiveFindingsPath(hive.id, "gaps")} className="text-[13px] font-semibold text-ink no-underline hover:underline">
+              All {counts.missing}
+            </Link>
+          </div>
+          {missingItems.length === 0 ? (
+            <p className="m-0 mt-3 text-[15px] text-ink-2">Nothing is missing.</p>
+          ) : (
+            <ul className="m-0 mt-2 list-none p-0">
+              {missingItems.slice(0, 3).map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 border-b border-line py-2.5">
+                  <span className="min-w-0 text-[15px] text-ink">{item.title}</span>
+                  {item.chip ? <SourceRef chip={item.chip} inert /> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className={OVERVIEW_CARD} aria-labelledby="overview-questions">
+          <h2 id="overview-questions" className="m-0 text-[15px] font-semibold text-ink">
+            Questions to ask
+          </h2>
+          {questions.length > 0 ? (
+            <ul className="m-0 mt-2 list-none p-0">
+              {questions.slice(0, 3).map((question) => (
+                <li key={question} className="border-b border-line py-2.5 text-[15px] text-ink">
+                  {question}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="m-0 mt-3 text-[15px] text-ink-2">Your report lists the questions to ask.</p>
+          )}
+          <Link href={hiveReportsPath(hive.id)} className="mt-3 inline-flex text-[13px] font-semibold text-ink no-underline hover:underline">
+            See questions
+          </Link>
+        </section>
+        <section className={OVERVIEW_CARD} aria-labelledby="overview-requests">
+          <h2 id="overview-requests" className="m-0 text-[15px] font-semibold text-ink">
+            What we need from you
+          </h2>
+          {openRequests.length === 0 ? (
+            <p className="m-0 mt-3 text-[15px] text-ink-2">Everything else is in.</p>
+          ) : (
+            <ul className="m-0 mt-2 list-none p-0">
+              {openRequests.map((row) => (
+                <li key={row.id} className="border-b border-line py-2.5 text-[15px] text-ink">
+                  {row.title}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className={OVERVIEW_CARD} aria-labelledby="overview-messages" data-testid="personal-pro-panel">
+          <h2 id="overview-messages" className="m-0 text-[15px] font-semibold text-ink">
+            {messagesTitle}
+          </h2>
+          {closed ? (
+            <p className="m-0 mt-3 text-[15px] text-ink-2" data-testid="hive-pro-conversation-closed">
+              {closed}
+            </p>
+          ) : latest.message ? (
+            <div className="mt-3">
+              <p className="m-0 text-[15px] text-ink">{latest.message.body}</p>
+              <p className="m-0 mt-1 flex items-center gap-2 text-[13px] tabular-nums text-ink-3">
+                <span>{messageTimeLabel(latest.message.createdAt)}</span>
+                {latest.unread > 0 ? (
+                  <span className="rounded-full bg-mist px-2 py-0.5 text-[13px] font-semibold text-ink">{latest.unread}</span>
+                ) : null}
+              </p>
+              <Button variant="secondary" className="mt-3" data-testid="overview-messages-reply">
+                Reply
+              </Button>
+            </div>
+          ) : (
+            <p className="m-0 mt-3 text-[15px] text-ink-2">No messages yet.</p>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function latestPersonMessage(load: ConversationLoad): { message: { body: string; createdAt: string } | null; unread: number } {
+  if (!load.ok) return { message: null, unread: 0 };
+  const people = load.page.messages.filter((message) => message.authorKind === "person");
+  const sorted = [...people].sort(compareMessages);
+  const message = sorted.length > 0 ? sorted[sorted.length - 1] : null;
+  const readAt = load.page.viewerLastReadAt;
+  const unread = people.filter((item) => !item.isMine && (readAt == null || item.createdAt > readAt)).length;
+  return { message: message ? { body: message.body, createdAt: message.createdAt } : null, unread };
 }
