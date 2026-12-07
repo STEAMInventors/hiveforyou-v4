@@ -59,6 +59,6 @@ describe("HiveWorkspaceHead", () => {
       />,
     );
     expect(screen.queryByTestId("hive-tabs")).toBeNull();
-    expect(screen.getByTestId("hive-people-line")).toBeTruthy();
+    expect(screen.queryByTestId("hive-people-line")).toBeNull();
   });
 });

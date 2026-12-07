@@ -43,6 +43,14 @@ type HiveBoardPeopleProps = {
   appearance?: "list" | "avatars";
 };
 
+function personAvatarName(person: { displayName?: string | null; email?: string | null }): string {
+  const display = person.displayName?.trim();
+  if (display && display.toLowerCase() !== "you") return display;
+  const email = person.email?.trim();
+  if (email) return email.split("@")[0] ?? email;
+  return "";
+}
+
 function personInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
@@ -234,6 +242,7 @@ export function HiveBoardPeople({
     role?: string;
     removeUserId?: string;
     removeLabel: string;
+    avatarName: string;
   };
 
   const viewerRoleLabel = memberRoleLabel(viewerRole ?? hive.membershipRole ?? (hive.isOwner ? "owner" : undefined));
@@ -253,6 +262,7 @@ export function HiveBoardPeople({
         line,
         removeUserId: p.role !== "owner" && p.userId ? p.userId : undefined,
         removeLabel: name,
+        avatarName: personAvatarName(p),
       };
     }),
     ...pending.map((p) => ({
@@ -262,11 +272,14 @@ export function HiveBoardPeople({
       email: p.email?.trim().toLowerCase(),
       role: p.role,
       removeLabel: p.email?.trim() || "Invited",
+      avatarName: personAvatarName(p),
     })),
   ];
 
-  const avatarLabels = rows.map((row) => row.removeLabel).filter((label) => label.trim() !== "");
-  const avatarShown = (avatarLabels.length > 0 ? avatarLabels : ["You"]).slice(0, 4);
+  const avatarLabels = rows
+    .map((row) => row.avatarName)
+    .filter((label) => label.trim() !== "" && label.trim().toLowerCase() !== "you");
+  const avatarShown = avatarLabels.slice(0, 4);
   const avatarExtra = avatarLabels.length > 4 ? avatarLabels.length - 4 : 0;
 
   return (

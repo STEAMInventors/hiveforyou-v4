@@ -56,7 +56,9 @@ export type HiveChatValue = {
   drawerTab: "ask" | "messages";
   setDrawerTab: (tab: "ask" | "messages") => void;
   /** Opens the Messages tab of the drawer and remembers the opener for focus return. */
-  openMessages: () => void;
+  openMessages: (input?: { prefill?: string }) => void;
+  /** Prefill for the Messages composer. The drawer applies it once per nonce. */
+  messageDraft: { nonce: number; text: string } | null;
   closeSheet: () => void;
   consumeRequest: (nonce: number) => void;
   /** The Home side panel calls this while it is mounted at a width that shows it. */
@@ -92,6 +94,7 @@ export function HiveChatProvider({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"ask" | "messages">("ask");
   const [request, setRequest] = useState<HiveChatRequest | null>(null);
+  const [messageDraft, setMessageDraft] = useState<{ nonce: number; text: string } | null>(null);
   const [panelCount, setPanelCount] = useState(0);
   const [hiddenCount, setHiddenCount] = useState(0);
   const [handedOffIds, setHandedOffIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -112,6 +115,7 @@ export function HiveChatProvider({
     setSheetOpen(false);
     setDrawerTab("ask");
     setRequest(null);
+    setMessageDraft(null);
     setHandedOffIds(new Set());
     dirtyRef.current = false;
   }, [hiveId]);
@@ -142,8 +146,9 @@ export function HiveChatProvider({
     [assistantOn],
   );
 
-  const openMessages = useCallback(() => {
+  const openMessages = useCallback((input?: { prefill?: string }) => {
     setDrawerTab("messages");
+    if (input?.prefill != null) setMessageDraft({ nonce: Date.now(), text: input.prefill });
     const active = typeof document !== "undefined" ? document.activeElement : null;
     openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
     setSheetOpen(true);
@@ -198,6 +203,7 @@ export function HiveChatProvider({
             drawerTab,
             setDrawerTab,
             openMessages,
+            messageDraft,
             closeSheet,
             consumeRequest,
             registerPanel,
@@ -213,6 +219,7 @@ export function HiveChatProvider({
       closeSheet,
       config,
       drawerTab,
+      messageDraft,
       openMessages,
       setDrawerTab,
       consumeRequest,

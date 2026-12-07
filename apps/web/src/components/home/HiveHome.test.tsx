@@ -112,6 +112,10 @@ describe("HiveHome timeline source refs", () => {
     const link = screen.getByTestId("open-study-link");
     expect(link.textContent).toBe("Checked Nov 2, 2026");
     expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
+    expect(screen.queryByTestId("hive-conversation")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Messages with Sam" })).toBeTruthy();
+    expect(screen.getByTestId("section-head").textContent).toMatch(/for Sam/);
     expect(screen.queryByText("What the documents show")).toBeNull();
   });
 });

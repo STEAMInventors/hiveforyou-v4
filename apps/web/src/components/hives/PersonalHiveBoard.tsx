@@ -74,6 +74,8 @@ export type PersonalMissingItem = {
 export type PersonalCaseSummary = {
   hasStudy: boolean;
   documentsIn: number;
+  /** Documents in the hive — the same count as the menu badge. Not `documentsIn`. */
+  paperCount?: number;
   checklistSize: number | null;
   toReview: number;
   stillToCome: number;
@@ -378,14 +380,14 @@ export function PersonalHiveBoard({
 }
 
 const OVERVIEW_SENTENCE = "rounded-[12px] bg-mist p-4";
-const OVERVIEW_SECTION = "border-t border-line pt-6";
+const OVERVIEW_SECTION = "border-t border-line";
 
 function overviewCounts(summary: PersonalCaseSummary | null, missingItems: readonly PersonalMissingItem[]): ParentOverviewSummary {
   return {
     reading: Boolean(summary?.reading),
     documentsDone: summary?.reading?.done ?? 0,
     documentsTotal: summary?.reading?.total ?? 0,
-    paperCount: summary?.documentsIn ?? 0,
+    paperCount: summary?.paperCount ?? summary?.documentsIn ?? 0,
     missing: summary?.missingCount ?? missingItems.length,
     toReview: summary?.toReview ?? 0,
     stillToCome: summary?.stillToCome ?? 0,
@@ -393,7 +395,7 @@ function overviewCounts(summary: PersonalCaseSummary | null, missingItems: reado
 }
 
 function overviewMeta(summary: PersonalCaseSummary | null): string {
-  const papers = summary?.documentsIn ?? 0;
+  const papers = summary?.paperCount ?? summary?.documentsIn ?? 0;
   const checked = summary?.study?.acceptedLabel ? checkedLine("parent", summary.study.acceptedLabel) : null;
   return ["Your hive", `${papers} papers`, checked].filter(Boolean).join(" · ");
 }
@@ -454,7 +456,7 @@ function ParentOverview({
   const messagesTitle = messagesWithLabel("parent", otherFirst);
 
   return (
-    <main className="w-full min-w-0 pb-4" data-testid="personal-hive-board">
+    <main className="flex w-full min-w-0 flex-col gap-6 pb-4" data-testid="personal-hive-board">
       <SectionHead
         meta={overviewMeta(summary)}
         action={
@@ -517,9 +519,11 @@ function ParentOverview({
             <h2 id="overview-missing" className="m-0 text-[15px] font-semibold text-ink">
               What&apos;s missing
             </h2>
-            <Link href={hiveFindingsPath(hive.id, "gaps")} className="text-[13px] font-semibold text-ink no-underline hover:underline">
-              All {counts.missing}
-            </Link>
+            {counts.missing > 0 ? (
+              <Link href={hiveFindingsPath(hive.id, "gaps")} className="text-[13px] font-semibold text-ink no-underline hover:underline">
+                All {counts.missing}
+              </Link>
+            ) : null}
           </div>
           {missingItems.length === 0 ? (
             <p className="m-0 mt-3 text-[15px] text-ink-2">Nothing is missing.</p>
@@ -558,15 +562,18 @@ function ParentOverview({
             What we need from you
           </h2>
           {openRequests.length === 0 ? (
-            <p className="m-0 mt-3 text-[15px] text-ink-2">Everything else is in.</p>
+            <p className="m-0 mt-3 text-[15px] text-ink-2">Nothing needed from you right now.</p>
           ) : (
-            <ul className="m-0 mt-2 list-none p-0">
-              {openRequests.map((row) => (
-                <li key={row.id} className="border-b border-line py-2.5 text-[15px] text-ink">
-                  {row.title}
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="m-0 mt-2 list-none p-0">
+                {openRequests.map((row) => (
+                  <li key={row.id} className="border-b border-line py-2.5 text-[15px] text-ink">
+                    {row.title}
+                  </li>
+                ))}
+              </ul>
+              <p className="m-0 mt-3 text-[15px] text-ink-2">Everything else is in.</p>
+            </>
           )}
         </section>
         <section className={OVERVIEW_SECTION} aria-labelledby="overview-messages" data-testid="personal-pro-panel">

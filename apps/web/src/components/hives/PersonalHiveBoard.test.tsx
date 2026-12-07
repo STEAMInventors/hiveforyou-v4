@@ -76,6 +76,7 @@ function renderBoard(search = "") {
       summary={{
         hasStudy: true,
         documentsIn: 2,
+        paperCount: 9,
         checklistSize: 3,
         toReview: 1,
         stillToCome: 1,
@@ -110,7 +111,8 @@ describe("PersonalHiveBoard", () => {
       vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })),
     );
     renderBoard();
-    expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 2 papers · Checked Nov 2/);
+    expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers · Checked Nov 2/);
+    expect(screen.queryByRole("link", { name: /^All / })).toBeNull();
     expect(screen.getByTestId("personal-case-summary").textContent).toMatch(
       /Your papers are read\. One thing needs your eye\. One paper is still to come\./,
     );
@@ -119,10 +121,48 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByText("What the documents show")).toBeNull();
     expect(screen.queryByText("Study suggestion")).toBeNull();
     expect(screen.queryByTestId("board-state-bar")).toBeNull();
-    expect(screen.getByText("Everything else is in.")).toBeTruthy();
+    expect(screen.getByText("Nothing needed from you right now.")).toBeTruthy();
+    expect(screen.queryByText("Everything else is in.")).toBeNull();
     expect(screen.queryByRole("tab", { name: "Ask about your papers" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Messages with your professional" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+  });
+
+  it("lists an open request and hides All only when nothing is missing", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    render(
+      <PersonalHiveBoard
+        hive={hive}
+        assistantName="HiveForYou"
+        summary={{
+          hasStudy: true,
+          documentsIn: 2,
+          paperCount: 9,
+          checklistSize: 3,
+          toReview: 0,
+          stillToCome: 0,
+          missingCount: 1,
+          study: { revisionNumber: 4, acceptedLabel: "Nov 2" },
+        }}
+        missingItems={[{ id: "gap-1", title: "A bank statement", chip: null }]}
+        requests={[{ ...packRequest, source: "staff", title: "Send the lease" }]}
+        uploadedDocuments={[]}
+        initialPeople={emptyThread}
+        initialAsk={emptyThread}
+        currentUserId={OWNER}
+        roster={{ ...EMPTY_PERSONAL_ROSTER, ownerName: "Maya Chen", professionalJoined: true, professionalName: "Pat Pro" }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+      />,
+    );
+    expect(screen.getByText("Send the lease")).toBeTruthy();
+    expect(screen.getByText("Everything else is in.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All 1" })).toBeTruthy();
+    expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers/);
   });
 
   it("puts the invitation in the shared empty state and reports a document load failure", () => {

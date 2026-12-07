@@ -120,13 +120,37 @@ describe("ClientHome", () => {
     expect(screen.getByText(/Only you and your team can see this file/)).toBeTruthy();
   });
 
-  it("puts the Ask button under the meter and before Still to send", () => {
+  it("puts Still to send ahead of Ask, then Messages, unless a message is unread", () => {
     renderHome(clientChat());
-    const ask = screen.getByTestId("client-home-ask");
-    const meter = screen.getByTestId("progress-meter");
     const still = screen.getByRole("heading", { level: 2, name: /Still to send/ });
-    expect(meter.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(ask.compareDocumentPosition(still) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const ask = screen.getByTestId("client-home-ask");
+    const messages = screen.getByRole("heading", { level: 2, name: "Messages with Priya" });
+    expect(still.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(ask.compareDocumentPosition(messages) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    cleanup();
+    renderHome(clientChat(), {
+      initialPeople: {
+        ok: true,
+        page: {
+          messages: [
+            {
+              id: "m1",
+              authorKind: "person",
+              isMine: false,
+              body: "Please send the statements",
+              createdAt: "2026-12-01T15:00:00.000Z",
+            },
+          ],
+          viewerLastReadAt: null,
+        },
+      } as ClientHomeProps["initialPeople"],
+    });
+    const stillUnread = screen.getByRole("heading", { level: 2, name: /Still to send/ });
+    const messagesUnread = screen.getByRole("heading", { level: 2, name: "Messages with Priya" });
+    const askUnread = screen.getByTestId("client-home-ask");
+    expect(stillUnread.compareDocumentPosition(messagesUnread) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(messagesUnread.compareDocumentPosition(askUnread) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("opens the chat sheet from the Ask button, not the top box", async () => {

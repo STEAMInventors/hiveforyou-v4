@@ -178,6 +178,7 @@ export function AskDrawer() {
               assistantName={chat.config.assistantName}
               currentUserId={chat.config.currentUserId ?? ""}
               teamMemberFirstName={otherName}
+              fillDraft={chat.messageDraft}
             />
           ) : (
             <EvidenceViewerOpenOverride open={openChip}>

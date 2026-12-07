@@ -102,34 +102,39 @@ async function main() {
       const page = await browser.newPage({ viewport: { width, height } });
       for (const name of pages) {
         const url = `${baseUrl}/dev/gallery/${name}`;
-        const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
-        if (!response || response.status() >= 400) {
-          failures.push(`${name} @ ${width}: HTTP ${response?.status() ?? "none"}`);
-          continue;
-        }
-        await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
-        shots += 1;
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-        if (overflow) failures.push(`${name} @ ${width}: page scrolls sideways`);
-        if (width === 390) {
-          const small = await page.evaluate(() => {
-            const root = document.querySelector("[data-testid='hive-main-frame'], main") ?? document.body;
-            const nodes = [...root.querySelectorAll("a, button, input, select, textarea")];
-            return nodes
-              .filter((node) => {
-                const box = node.getBoundingClientRect();
-                const style = getComputedStyle(node);
-                if (style.visibility === "hidden" || style.display === "none" || box.width === 0 || box.height === 0) return false;
-                return box.width < 44 || box.height < 44;
-              })
-              .slice(0, 8)
-              .map((node) => {
-                const box = node.getBoundingClientRect();
-                const label = (node.getAttribute("aria-label") || node.textContent || node.tagName).trim().slice(0, 40);
-                return `${label} ${Math.round(box.width)}x${Math.round(box.height)}`;
-              });
-          });
-          if (small.length > 0) failures.push(`${name} @ 390: under 44px — ${small.join("; ")}`);
+        try {
+          const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+          if (!response || response.status() >= 400) {
+            failures.push(`${name} @ ${width}: HTTP ${response?.status() ?? "none"}`);
+            continue;
+          }
+          await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
+          shots += 1;
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+          if (overflow) failures.push(`${name} @ ${width}: page scrolls sideways`);
+          if (width === 390) {
+            const small = await page.evaluate(() => {
+              const root = document.querySelector("[data-testid='hive-main-frame'], main") ?? document.body;
+              const nodes = [...root.querySelectorAll("a, button, input, select, textarea")];
+              return nodes
+                .filter((node) => {
+                  const box = node.getBoundingClientRect();
+                  const style = getComputedStyle(node);
+                  if (style.visibility === "hidden" || style.display === "none" || box.width === 0 || box.height === 0) return false;
+                  return box.width < 44 || box.height < 44;
+                })
+                .slice(0, 8)
+                .map((node) => {
+                  const box = node.getBoundingClientRect();
+                  const label = (node.getAttribute("aria-label") || node.textContent || node.tagName).trim().slice(0, 40);
+                  return `${label} ${Math.round(box.width)}x${Math.round(box.height)}`;
+                });
+            });
+            if (small.length > 0) failures.push(`${name} @ 390: under 44px — ${small.join("; ")}`);
+          }
+        } catch (error) {
+          const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
+          failures.push(`${name} @ ${width}: ${message}`);
         }
       }
       await page.close();

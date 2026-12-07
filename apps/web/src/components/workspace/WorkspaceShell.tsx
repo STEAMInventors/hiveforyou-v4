@@ -180,6 +180,7 @@ export function WorkspaceShell({
                   counts={counts}
                   assigneeLabel={assigneeLabel}
                   assistantName={assistantName}
+                  hideSubline={section === "board"}
                 />
                 {children}
               </div>

@@ -257,6 +257,9 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
             ? {
                 hasStudy: content.hasStudy,
                 documentsIn: content.documentsIn,
+                paperCount: overview
+                  ? overview.preparation.eligibility.documents.length + overview.preparation.eligibility.excluded.length
+                  : 0,
                 checklistSize: content.checklistSize,
                 toReview: content.reviewSteps.filter((step) => step.kind === "needs").length,
                 missingCount: content.reviewSteps.filter((step) => step.kind === "missing").length,

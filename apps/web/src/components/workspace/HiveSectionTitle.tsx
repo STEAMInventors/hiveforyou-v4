@@ -22,7 +22,7 @@ export function HiveSectionTitle({ section, breadcrumb, titleId, meta, action }:
   return (
     <SectionHead
       breadcrumb={breadcrumb}
-      title={sectionLabel(section, audience)}
+      title={section === "board" ? undefined : sectionLabel(section, audience)}
       titleId={titleId}
       meta={meta}
       action={action}
