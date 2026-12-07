@@ -15,7 +15,6 @@ import {
 
 import { AssistantReplyBody } from "@/components/hives/assistant-reply-body";
 import { useAssistantTypingPhase } from "@/components/hives/assistant-conversation-ui";
-import { assistantComposerHint } from "@/components/hives/board-composer-copy";
 import {
   useHiveConversation,
   type ConversationLoad,
@@ -24,11 +23,11 @@ import {
 import type { ChipRef } from "@/components/study/SourceChip";
 import { Avatar } from "@/components/ui/AvatarStack";
 import { Button } from "@/components/ui/Button";
-import { LockIcon } from "@/components/ui/LockIcon";
 import { SendIcon } from "@/components/ui/SendIcon";
 import { useOmniCatalog } from "@/components/ui/omni-catalog";
 import { SourceRefs } from "@/components/ui/SourceRefs";
 import { personFirstName } from "@/lib/hives/firm-board";
+import { answerDisclosure, type UiAudience } from "@/lib/ui-words";
 import {
   useHiveChat,
   type HiveChatConfig,
@@ -56,6 +55,11 @@ function chipsOf(message: HiveMessage): ChipRef[] {
 
 function referenceSnippet(correlationId: string | null): string | null {
   return correlationId ? correlationId.slice(0, 8) : null;
+}
+
+function askAudience(config: { audience: "staff" | "client"; firmless: boolean }): UiAudience {
+  if (config.audience === "client") return "client";
+  return config.firmless ? "parent" : "pro";
 }
 
 function questionCountLabel(count: number): string {
@@ -470,13 +474,6 @@ export function AskChat({
   });
   const empty = messages.length === 0 && pending.length === 0;
   const chips = empty ? suggestions.slice(0, 3) : [];
-  const hint = assistantComposerHint({
-    staffView: audience === "staff",
-    viewerIsClient,
-    firmless,
-    assistantName,
-    teamMemberFirstName: config.staffFirstName,
-  });
 
   let thread: ReactNode;
   if (conversation.unavailable) {
@@ -698,9 +695,8 @@ export function AskChat({
                   </button>
                 </div>
               </div>
-              <p className="m-0 mt-2 inline-flex items-center gap-1.5 px-1 text-[12px] text-ink-3" data-testid="ask-hint">
-                <LockIcon />
-                {hint}
+              <p className="m-0 mt-2 px-1 text-[13px] text-ink-3" data-testid="ask-hint">
+                {answerDisclosure(askAudience(config))}
               </p>
             </div>
           ) : null}

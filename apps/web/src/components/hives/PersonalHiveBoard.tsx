@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useCallback, useState, type ReactNode } from "react";
 
 import { WORKSPACE_SECONDARY } from "@/components/button-classes";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveBoardMessaging } from "@/components/hives/HiveBoardMessaging";
 import { HiveBoardPeople } from "@/components/hives/HiveBoardPeople";
 import { compareMessages, messageTimeLabel } from "@/components/hives/hive-conversation-view";
@@ -30,6 +31,7 @@ import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { personFirstName } from "@/lib/hives/firm-board";
+import { useHiveChat } from "@/lib/hive-chat-context";
 import { hiveDocumentsPath, hiveFindingsPath, hiveReportsPath } from "@/lib/hive-routes";
 import {
   PARENT_OVERVIEW_ACTIONS,
@@ -441,6 +443,7 @@ function ParentOverview({
       : primary === "review"
         ? hiveFindingsPath(hive.id, "review")
         : hiveReportsPath(hive.id);
+  const chat = useHiveChat();
   const questions = reportQuestions(view);
   const openRequests = buildMyWorkModel(requests.filter(isProRequest), "client", currentUserId).groups.find(
     (group) => group.key === "waiting_on_me",
@@ -453,6 +456,8 @@ function ParentOverview({
       <SectionHead
         meta={overviewMeta(summary)}
         action={
+          <>
+          <SectionAskButton />
           <HiveBoardPeople
             hive={hive}
             currentUserId={currentUserId}
@@ -463,6 +468,7 @@ function ParentOverview({
             inviteOpen={inviteOpen}
             onInviteOpenChange={setInviteOpen}
           />
+          </>
         }
       />
       {loadError ? (
@@ -576,7 +582,7 @@ function ParentOverview({
                   <span className="rounded-full bg-mist px-2 py-0.5 text-[13px] font-semibold text-ink">{latest.unread}</span>
                 ) : null}
               </p>
-              <Button variant="secondary" className="mt-3" data-testid="overview-messages-reply">
+              <Button variant="secondary" className="mt-3" data-testid="overview-messages-reply" onClick={() => chat?.openMessages()}>
                 Reply
               </Button>
             </div>

@@ -19,6 +19,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { AskBar } from "@/components/hives/AskBar";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { CanonicalStudyNotice } from "@/components/hives/CanonicalStudyNotice";
 import { HiveStudyRebuildAction } from "@/components/hives/HiveStudyRebuildAction";
 import { HiveConversation } from "@/components/hives/HiveConversation";
@@ -359,6 +360,7 @@ function HiveHomeBody({
     <div data-testid="hive-home" className="flex w-full flex-col gap-4">
       <HiveSectionTitle
         section="board"
+        action={<SectionAskButton />}
         meta={
           checkedMeta ? (
             <>

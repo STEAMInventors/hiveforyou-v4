@@ -104,13 +104,13 @@ describe("ChatSheet", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
     await waitFor(() => expect(document.activeElement).toBe(composer()));
-    const close = screen.getByRole("button", { name: "Close" });
+    const askTab = screen.getByRole("tab", { name: "Ask about this hive" });
 
     // The send button is disabled while the composer is empty, so the composer is the last stop.
     fireEvent.keyDown(composer(), { key: "Tab" });
-    expect(document.activeElement).toBe(close);
+    expect(document.activeElement).toBe(askTab);
 
-    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    fireEvent.keyDown(askTab, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(composer());
   });
 

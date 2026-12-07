@@ -19,6 +19,7 @@ import { HiveStudyRebuildAction } from "@/components/hives/HiveStudyRebuildActio
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
 import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-model";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import type { StudyAvailability } from "@/lib/hives/study-availability";
@@ -227,7 +228,7 @@ export function HiveTimelinePanel(props: HiveTimelinePanelProps) {
 
   return (
     <div className="w-full max-w-col-read pb-24" data-testid="hive-timeline-panel">
-      <HiveSectionTitle section="timeline" meta="Dated events from the documents. Each row opens its source page." />
+      <HiveSectionTitle section="timeline" meta="Dated events from the documents. Each row opens its source page." action={<SectionAskButton />} />
       {evidence ? (
         <EvidenceViewerProvider
           hiveId={props.hiveId}

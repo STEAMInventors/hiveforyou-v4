@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { StudyView } from "@/components/study/StudyView";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { hiveDocumentsPath } from "@/lib/hive-routes";
@@ -18,7 +19,7 @@ export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
   } catch {
     return (
       <>
-        <HiveSectionTitle section="findings" />
+        <HiveSectionTitle section="findings" action={<SectionAskButton />} />
         <WorkspaceLoadError
           message="We couldn't load the study for this hive."
           correlationId={correlationId}
@@ -31,7 +32,7 @@ export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
   if (!revision) {
     return (
       <>
-        <HiveSectionTitle section="findings" />
+        <HiveSectionTitle section="findings" action={<SectionAskButton />} />
         <section className="flex w-full max-w-prose flex-col gap-3" data-testid="personal-study-empty">
           <p className="m-0 text-[15px] leading-[1.55] text-ink-2">Your study builds once documents are read.</p>
           <Link href={hiveDocumentsPath(hiveId)} className="text-[15px] font-semibold text-blue-deep">
@@ -44,7 +45,7 @@ export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
   const workspace = workspaceStudyView(overview);
   return (
     <>
-    <HiveSectionTitle section="findings" />
+    <HiveSectionTitle section="findings" action={<SectionAskButton />} />
     <StudyView
       hiveId={hiveId}
       revisionFormat={revision.format}

@@ -1,6 +1,5 @@
 "use client";
 
-import { Avatar } from "@/components/ui/AvatarStack";
 import { useHiveChat } from "@/lib/hive-chat-context";
 
 /**
@@ -10,19 +9,15 @@ import { useHiveChat } from "@/lib/hive-chat-context";
 export function AskBar() {
   const chat = useHiveChat();
   if (!chat || !chat.assistantOn) return null;
-  const name = chat.config.assistantName;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-end px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
       <button
         type="button"
         data-testid="ask-bar"
         onClick={() => chat.openChat()}
-        className="pointer-events-auto flex h-[54px] w-[min(560px,calc(100vw-32px))] cursor-pointer items-center gap-3 rounded-[16px] border border-line-strong bg-paper px-3.5 text-left text-[14.5px] text-ink-2 shadow-pop hover:border-ink-3"
+        className="pointer-events-auto inline-flex h-11 items-center rounded-button border border-blue-deep bg-blue-deep px-4 text-[15px] font-semibold text-paper shadow-pop hover:bg-blue-press"
       >
-        <Avatar person={{ id: "ai", name, kind: "assistant" }} size="bar" />
-        <span className="min-w-0 truncate">
-          <b className="font-semibold text-ink">Ask {name}</b> about these documents
-        </span>
+        Ask
       </button>
     </div>
   );

@@ -214,9 +214,9 @@ function ClientHomeBody(props: ClientHomeProps) {
       <div className="mt-4">
         <BoardStateBar
           counts={{
-            needs: openItems.length,
+            needs: 0,
             changed: 0,
-            missing: missingCount,
+            missing: 0,
             checked: progress?.in ?? 0,
           }}
         />
@@ -224,6 +224,20 @@ function ClientHomeBody(props: ClientHomeProps) {
 
       {progress && progress.total > 0 ? (
         <ProgressMeter received={progress.in} total={progress.total} fullWidth labelled />
+      ) : null}
+
+      {unreadPeopleMessage(initialPeople) ? (
+        <ClientMessages
+          hiveId={hiveId}
+          initialPeople={initialPeople}
+          staffFirst={staffFirst}
+          staffName={staffName}
+          assistantName={assistantName}
+          currentUserId={currentUserId}
+          hiveFirmId={hiveFirmId}
+          teamVisibility={teamVisibility}
+          staffDisplayName={staffDisplayName}
+        />
       ) : null}
 
       {askOn && chat ? (
@@ -320,31 +334,19 @@ function ClientHomeBody(props: ClientHomeProps) {
         </section>
       ) : null}
 
-      <section className="mt-[30px]" aria-labelledby="client-messages-heading">
-        <h2 id="client-messages-heading" className="m-0 mb-1 text-[16px] font-semibold text-ink">
-          Messages with {staffFirst}
-        </h2>
-        <HiveConversation
+      {unreadPeopleMessage(initialPeople) ? null : (
+        <ClientMessages
           hiveId={hiveId}
-          initial={initialPeople}
-          staffView={false}
-          clientName={null}
-          viewerIsClient
-          hiveFirmId={hiveFirmId}
-          mode="people"
+          initialPeople={initialPeople}
+          staffFirst={staffFirst}
+          staffName={staffName}
           assistantName={assistantName}
-          teamMemberFirstName={staffDisplayName}
           currentUserId={currentUserId}
-          column={{
-            otherFirstName: staffFirst,
-            otherFullName: staffName,
-            otherKind: "staff",
-            assistantName,
-            header: "hidden",
-            peopleLockHint: teamVisibility,
-          }}
+          hiveFirmId={hiveFirmId}
+          teamVisibility={teamVisibility}
+          staffDisplayName={staffDisplayName}
         />
-      </section>
+      )}
 
       <p className="m-0 mt-6 text-center text-meta">
         <Link href={hiveDocumentsPath(hiveId)} className="font-medium text-ink-2 no-underline hover:text-ink">
@@ -411,5 +413,61 @@ export function ClientHome(props: ClientHomeProps) {
     >
       {body}
     </EvidenceViewerProvider>
+  );
+}
+
+function unreadPeopleMessage(load: ConversationLoad): boolean {
+  if (!load.ok) return false;
+  const readAt = load.page.viewerLastReadAt;
+  return load.page.messages.some((message) => message.authorKind === "person" && !message.isMine && (readAt == null || message.createdAt > readAt));
+}
+
+function ClientMessages({
+  hiveId,
+  initialPeople,
+  staffFirst,
+  staffName,
+  assistantName,
+  currentUserId,
+  hiveFirmId,
+  teamVisibility,
+  staffDisplayName,
+}: {
+  hiveId: string;
+  initialPeople: ConversationLoad;
+  staffFirst: string;
+  staffName: string;
+  assistantName: string;
+  currentUserId: string | null;
+  hiveFirmId: string | null;
+  teamVisibility: string;
+  staffDisplayName: string | null;
+}) {
+  return (
+    <section className="mt-[30px]" aria-labelledby="client-messages-heading">
+      <h2 id="client-messages-heading" className="m-0 mb-1 text-[16px] font-semibold text-ink">
+        Messages with {staffFirst}
+      </h2>
+      <HiveConversation
+        hiveId={hiveId}
+        initial={initialPeople}
+        staffView={false}
+        clientName={null}
+        viewerIsClient
+        hiveFirmId={hiveFirmId}
+        mode="people"
+        assistantName={assistantName}
+        teamMemberFirstName={staffDisplayName}
+        currentUserId={currentUserId}
+        column={{
+          otherFirstName: staffFirst,
+          otherFullName: staffName,
+          otherKind: "staff",
+          assistantName,
+          header: "hidden",
+          peopleLockHint: teamVisibility,
+        }}
+      />
+    </section>
   );
 }

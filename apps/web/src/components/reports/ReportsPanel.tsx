@@ -21,6 +21,7 @@ import { HiveMissingDocumentsChrome } from "@/components/study/HiveMissingDocume
 import { REPORT_PAPER } from "@/components/study/report-layout";
 import { StudyReport } from "@/components/study/StudyReport";
 import { StudyView } from "@/components/study/StudyView";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { HiveClientError } from "@/lib/hives-client";
 import { fetchHiveReport, fetchHiveReports, generateHiveReport } from "@/lib/reports-client";
@@ -235,9 +236,12 @@ export function ReportsPanel({
         section="reports"
         meta="Written from the papers already read. Nothing new is analyzed."
         action={
-          <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
-            Save as PDF
-          </button>
+          <>
+            <SectionAskButton />
+            <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
+              Save as PDF
+            </button>
+          </>
         }
       />
       <HiveMissingDocumentsChrome

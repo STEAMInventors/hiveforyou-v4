@@ -53,6 +53,12 @@ function Marked({ text, query }: { text: string; query: string }) {
   );
 }
 
+const ASK_QUESTION = /^(how|what|when|where|why|who|which|is|are|can|does|did|do)\b/i;
+
+function isAskQuestion(text: string): boolean {
+  return text.endsWith("?") || ASK_QUESTION.test(text);
+}
+
 type Row = { kind: "hit"; hit: OmniHit } | { kind: "ask" };
 
 /**
@@ -77,11 +83,14 @@ export function OmniBox({
   const hits = useMemo(() => omniHits(catalog, query), [catalog, query]);
   const trimmed = query.trim();
   const canAsk = assistantName !== null && trimmed !== "";
+  const askFirst = canAsk && isAskQuestion(trimmed);
   const rows = useMemo<Row[]>(() => {
     const list: Row[] = hits.map((hit) => ({ kind: "hit", hit }));
-    if (canAsk) list.push({ kind: "ask" });
+    if (!canAsk) return list;
+    if (askFirst) list.unshift({ kind: "ask" });
+    else list.push({ kind: "ask" });
     return list;
-  }, [canAsk, hits]);
+  }, [askFirst, canAsk, hits]);
   const placeholder = audience === "client" ? "Find in your documents" : "Find anything in this hive";
 
   useEffect(() => {
@@ -144,7 +153,7 @@ export function OmniBox({
 
   const rowId = (row: Row) => `${listId}-${row.kind === "ask" ? "ask" : row.hit.id}`;
   const activeId = active >= 0 && rows[active] ? rowId(rows[active]!) : undefined;
-  const askIndex = canAsk ? rows.length - 1 : -1;
+  const askIndex = rows.findIndex((row) => row.kind === "ask");
 
   const statements = hits.filter((hit): hit is Extract<OmniHit, { kind: "statement" }> => hit.kind === "statement");
   const items = hits.filter((hit): hit is Extract<OmniHit, { kind: "item" }> => hit.kind === "item");
@@ -189,6 +198,20 @@ export function OmniBox({
           data-testid="omni-pop"
         >
           <div id={listId} role="listbox" aria-label="Find in this hive">
+            {askFirst && assistantName ? (
+              <HitRow
+                id={`${listId}-ask`}
+                selected={active === askIndex}
+                onHover={() => setActive(askIndex)}
+                onChoose={() => onAsk(trimmed)}
+              >
+                <span />
+                <span>
+                  Ask: <b>{trimmed}</b>
+                </span>
+                <span className="text-[11.5px] text-ink-3">Enter</span>
+              </HitRow>
+            ) : null}
             {!trimmed ? (
               <p className="m-0 px-3 py-2.5 text-meta text-ink-3" data-testid="omni-empty">
                 Type to find statements, open items and documents in this hive.
@@ -259,7 +282,7 @@ export function OmniBox({
                 Nothing in this hive matches “{trimmed}”.
               </p>
             ) : null}
-            {canAsk && assistantName ? (
+            {canAsk && assistantName && !askFirst ? (
               <div className={omniHasMatches(hits) ? "mt-1 border-t border-line pt-1" : ""}>
                 <HitRow
                   id={`${listId}-ask`}

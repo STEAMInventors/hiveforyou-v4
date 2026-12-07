@@ -275,7 +275,7 @@ describe("AskChat", () => {
       expect(screen.queryByTestId("ask-client-questions-row")).toBeNull();
       expect(screen.queryByRole("button", { name: "Read them" })).toBeNull();
       expect(screen.queryByText("Staff-only question")).toBeNull();
-      expect(screen.getByTestId("ask-hint").textContent).toContain("Priya's team can see your questions.");
+      expect(screen.getByTestId("ask-hint").textContent).toContain("Answers come only from the papers in this hive");
     });
 
     it("reads only the client's own thread", async () => {
