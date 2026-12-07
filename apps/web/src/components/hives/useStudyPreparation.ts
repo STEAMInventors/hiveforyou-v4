@@ -66,6 +66,8 @@ export type UseStudyPreparationOptions = {
   readonly onReportsReady?: () => void;
   /** Server-rendered preparation so Study/Documents actions are available before the client refetch. */
   readonly initialPreparation?: GetStudyPreparationResponse;
+  /** Gallery and other fixture views. Do not call the authenticated preparation route. */
+  readonly skipFetch?: boolean;
 };
 
 /**
@@ -78,6 +80,7 @@ export function useStudyPreparation(hiveId: string, options?: UseStudyPreparatio
   const onReportsReadyRef = useRef(onReportsReady);
   onReportsReadyRef.current = onReportsReady;
   const initialPreparation = options?.initialPreparation ?? null;
+  const skipFetch = options?.skipFetch === true;
   const [state, setState] = useState<GetStudyPreparationResponse | null>(initialPreparation);
   const [modalMode, setModalMode] = useState<AnalyzeModalMode | null>(null);
   const [starting, setStarting] = useState(false);
@@ -149,6 +152,7 @@ export function useStudyPreparation(hiveId: string, options?: UseStudyPreparatio
   }, [refresh]);
 
   useEffect(() => {
+    if (skipFetch) return;
     let cancelled = false;
     void fetchStudyPreparation(hiveId)
       .then((result) => {
@@ -165,7 +169,7 @@ export function useStudyPreparation(hiveId: string, options?: UseStudyPreparatio
       cancelled = true;
       stopPolling();
     };
-  }, [hiveId, startPolling, stopPolling]);
+  }, [hiveId, skipFetch, startPolling, stopPolling]);
 
   useEffect(() => {
     const onVisible = () => {

@@ -408,18 +408,22 @@ function RequestGroup({
       )}
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {items.map((item) => (
-          <li key={item.id} className="flex gap-3 rounded-input border border-line bg-paper p-3" data-row-id={item.id} data-kind={item.kind}>
+          <li key={item.id} className="flex flex-col gap-1.5 rounded-input border border-line bg-paper p-3" data-row-id={item.id} data-kind={item.kind}>
             {interactive && item.kind === "REQUESTABLE_DOCUMENT" ? (
-              <input
-                type="checkbox"
-                className="mt-1 h-4 w-4 shrink-0 accent-cell"
-                checked={selected.has(item.id)}
-                onChange={() => onToggle(item.id)}
-                aria-label={`Include ${item.title} in draft request`}
-              />
-            ) : null}
-            <div className="flex min-w-0 flex-col gap-1.5">
+              <label className="flex min-h-11 items-center gap-3">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 shrink-0 accent-cell"
+                  checked={selected.has(item.id)}
+                  onChange={() => onToggle(item.id)}
+                  aria-label={`Include ${item.title} in draft request`}
+                />
+                <span className="font-medium text-ink">{item.title}</span>
+              </label>
+            ) : (
               <span className="font-medium text-ink">{item.title}</span>
+            )}
+            <div className="flex min-w-0 flex-col gap-1.5">
               {item.nameLine && !customer ? <span className="text-small text-ink-3">{item.nameLine}</span> : null}
               {!later && !customer ? (
                 <>

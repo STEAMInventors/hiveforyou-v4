@@ -35,7 +35,7 @@ export function BoardStateBar({
         return (
           <li key={item.key}>
             {href ? (
-              <Link href={href} className="text-ink no-underline hover:underline">
+              <Link href={href} data-hit="44" className="text-ink no-underline hover:underline">
                 {dot}
               </Link>
             ) : (

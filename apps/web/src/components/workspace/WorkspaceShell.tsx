@@ -13,7 +13,6 @@ import { buildHiveChatConfig } from "@/lib/build-hive-chat-config";
 
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 
-import { useHiveLayout } from "@/lib/use-hive-layout";
 import { uiAudienceForHive } from "@/lib/ui-words";
 
 import { HiveMenuRail } from "./HiveMenuRail";
@@ -70,7 +69,6 @@ export function WorkspaceShell({
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname() ?? "";
-  const layout = useHiveLayout();
   const section: HiveWorkspaceSection = hiveSectionFromPathname(pathname, hive.id) ?? "board";
   const setWorkspace = useHiveHeaderWorkspace()?.setWorkspace;
   const staffView = showsFirmThreePane(hive);
@@ -168,8 +166,8 @@ export function WorkspaceShell({
     <WorkspaceChromeProvider audience={audience}>
       <PhonePrimaryProvider>
         <div className="hv flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-canvas min-[760px]:grid min-[760px]:grid-cols-[72px_minmax(0,1fr)] min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
-          {layout === "desktop" ? <HiveSidebar {...menuProps} /> : null}
-          {layout === "tablet" ? <HiveMenuRail {...menuProps} /> : null}
+          <HiveSidebar {...menuProps} />
+          <HiveMenuRail {...menuProps} />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas max-[759px]:bg-paper min-[760px]:p-2">
             <div data-testid="hive-work-panel" className={HIVE_WORK_PANEL}>
               <div className={`${HIVE_MAIN_FRAME} ${frameWidth}`} data-testid="hive-main-frame">
@@ -185,9 +183,9 @@ export function WorkspaceShell({
                 {children}
               </div>
             </div>
-            {layout === "phone" ? <PhoneActionBar /> : null}
+            <PhoneActionBar />
           </div>
-          {layout === "phone" ? <HivePhoneTabs hive={hive} startingView={startingView} active={section} /> : null}
+          <HivePhoneTabs hive={hive} startingView={startingView} active={section} />
         </div>
       </PhonePrimaryProvider>
     </WorkspaceChromeProvider>,

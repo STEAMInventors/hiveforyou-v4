@@ -148,14 +148,15 @@ export function HiveSidebar({
 
   return (
     <aside
-      className="side flex h-full w-[232px] shrink-0 flex-col overflow-y-auto bg-canvas px-3 pb-[18px] pt-4"
+      className="side hidden h-full w-[232px] shrink-0 flex-col overflow-y-auto bg-canvas px-3 pb-[18px] pt-4 min-[1100px]:flex"
       aria-label="Hive menu"
       data-testid="hive-left-menu"
     >
       {showStaffBack ? (
         <Link
           href={back.href}
-          className={`${TEXT_LINK_CLASS} mb-1.5 inline-flex h-8 items-center gap-2 self-start rounded-control px-2 text-[13px] font-medium text-ink-3 no-underline hover:bg-hover hover:text-ink`}
+          data-hit="44"
+          className={`${TEXT_LINK_CLASS} mb-1.5 inline-flex h-8 items-center gap-2 self-start rounded-control px-2 text-[13px] font-medium text-ink-3 no-underline hover:bg-hover hover:text-ink max-[759px]:min-h-11`}
         >
           <span aria-hidden>←</span>
           All hives

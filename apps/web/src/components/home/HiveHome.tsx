@@ -342,7 +342,7 @@ function HiveHomeBody({
               {overviewLead.length > 0 ? <span>{overviewLead.join(" · ")}</span> : null}
               {overviewLead.length > 0 && checkedMeta ? <span> · </span> : null}
               {checkedMeta ? (
-                <Link href={hiveStudyPath(hiveId)} className="text-ink-3 no-underline hover:underline" data-testid="open-study-link">
+                <Link href={hiveStudyPath(hiveId)} data-hit="44" className="inline-flex min-h-11 items-center text-ink-3 no-underline hover:underline" data-testid="open-study-link">
                   {checkedMeta}
                 </Link>
               ) : null}

@@ -54,6 +54,7 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
         title={fullTitle}
         aria-label={`Open ${fullLabel}, page ${chip.pageNumber}`}
         data-testid="source-ref"
+        data-hit="44"
         onClick={(event) => viewer.open(chip, event.currentTarget)}
       >
         {body}

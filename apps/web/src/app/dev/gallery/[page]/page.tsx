@@ -56,6 +56,7 @@ import { GalleryPersonalBoard } from "@/dev/gallery/views/GalleryPersonalBoard";
 import { GalleryHivesFirmMenu } from "@/dev/gallery/views/GalleryHivesFirmMenu";
 import { GalleryHomeOlderStudy } from "@/dev/gallery/views/GalleryHomeOlderStudy";
 import { GalleryHomeStudyError } from "@/dev/gallery/views/GalleryHomeStudyError";
+import { GalleryTableRun, GalleryTimeline } from "@/dev/gallery/views/GalleryTimelineAndTable";
 
 const PAGES = {
   components: GalleryComponents,
@@ -109,6 +110,10 @@ const PAGES = {
   "client-home-older-study": GalleryClientHomeOlderStudy,
   "hives-firm-menu": GalleryHivesFirmMenu,
   "personal-board": GalleryPersonalBoard,
+  "overview-parent": GalleryPersonalBoard,
+  "overview-pro": GalleryHomeStaff,
+  timeline: GalleryTimeline,
+  "table-run": GalleryTableRun,
 } as const;
 
 type GalleryPageKey = keyof typeof PAGES;

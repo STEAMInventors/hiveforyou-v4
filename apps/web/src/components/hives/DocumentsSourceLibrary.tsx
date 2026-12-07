@@ -42,7 +42,7 @@ function readCell(row: DocumentsLibraryRow, onRetry?: () => void): ReactNode {
           {onRetry ? (
             <button
               type="button"
-              className="text-meta font-semibold text-blue-deep hover:underline"
+              className="inline-flex min-h-11 items-center text-meta font-semibold text-blue-deep hover:underline"
               onClick={(event) => {
                 event.stopPropagation();
                 onRetry();
@@ -210,7 +210,7 @@ export function DocumentsSourceLibrary({
               <button
                 key={row.sourceDocumentId}
                 type="button"
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-line py-3.5 text-left"
+                className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-line py-3.5 text-left"
                 data-testid="source-library-row-mobile"
                 onClick={(event) => openRow(row, event.currentTarget)}
               >

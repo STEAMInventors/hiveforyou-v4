@@ -43,23 +43,25 @@ export function TableGrid({ spec, view, table, rows, shownKeys, onOpen, onToggle
     <div className="max-w-col-wide overflow-x-auto" data-testid="table-grid">
       <table className="w-max min-w-full border-collapse text-small tabular-nums">
         <thead>
-          <tr className="h-8 max-[759px]:h-10">
-            <th scope="col" className="sticky left-0 top-0 z-30 w-8 border-[0.5px] border-line bg-mist p-[6px]">
-              <input
-                ref={headerRef}
-                type="checkbox"
-                aria-label="Include all shown rows"
-                checked={allTicked}
-                onChange={() => onToggleShown(!allTicked)}
-              />
+          <tr className="h-8 max-[759px]:min-h-11">
+            <th scope="col" className="sticky left-0 top-0 z-30 w-8 border-[0.5px] border-line bg-mist p-0 max-[759px]:w-[44px]">
+              <label className="flex h-8 w-8 items-center justify-center max-[759px]:h-[44px] max-[759px]:w-[44px]">
+                <input
+                  ref={headerRef}
+                  type="checkbox"
+                  aria-label="Include all shown rows"
+                  checked={allTicked}
+                  onChange={() => onToggleShown(!allTicked)}
+                />
+              </label>
             </th>
-            <th scope="col" className="sticky left-8 top-0 z-30 w-10 border-[0.5px] border-line bg-mist p-[6px] text-left text-meta font-medium text-ink-3">#</th>
+            <th scope="col" className="sticky left-8 top-0 z-30 w-10 border-[0.5px] border-line bg-mist p-[6px] text-left text-meta font-medium text-ink-3 max-[759px]:left-[44px] max-[759px]:min-w-[44px]">#</th>
             {table.columns.filter((column) => column.visible).map((column) => {
               const sorting = view.sort?.column === column.key ? view.sort.direction : null;
               const ariaSort = sorting === "asc" ? "ascending" : sorting === "desc" ? "descending" : "none";
               return (
-                <th key={column.key} scope="col" aria-sort={ariaSort} className={`sticky top-0 z-20 border-[0.5px] border-line bg-mist p-[6px] text-left font-semibold text-ink ${column.key === firstVisible ? "max-[759px]:left-[4.5rem] max-[759px]:z-30" : ""}`}>
-                  <button type="button" className="border-0 bg-transparent p-0 text-left text-small font-semibold text-ink" onClick={() => onSort(column.key)}>
+                <th key={column.key} scope="col" aria-sort={ariaSort} className={`sticky top-0 z-20 border-[0.5px] border-line bg-mist p-[6px] text-left font-semibold text-ink ${column.key === firstVisible ? "max-[759px]:left-[88px] max-[759px]:z-30" : ""}`}>
+                  <button type="button" className="inline-flex items-center border-0 bg-transparent p-0 text-left text-small font-semibold text-ink max-[759px]:min-h-11" onClick={() => onSort(column.key)}>
                     {column.header}
                     {sorting === "asc" ? <span aria-hidden> ↑</span> : null}
                     {sorting === "desc" ? <span aria-hidden> ↓</span> : null}
@@ -77,16 +79,18 @@ export function TableGrid({ spec, view, table, rows, shownKeys, onOpen, onToggle
             const removed = row.flags.includes("removed_in_version");
             const ticked = !view.excludedRows.includes(row.rowKey);
             return (
-              <tr key={row.rowKey} className={`h-8 max-[759px]:h-10 ${ticked && !removed ? "text-ink" : "text-ink-3"}`}>
-                <th scope="row" className="sticky left-0 z-10 border-[0.5px] border-line bg-paper p-[6px]">
-                  <input
-                    type="checkbox"
-                    aria-label={`Include row ${number} in the export`}
-                    checked={ticked}
-                    onChange={() => onToggle(row.rowKey, !ticked)}
-                  />
+              <tr key={row.rowKey} className={`h-8 max-[759px]:min-h-11 ${ticked && !removed ? "text-ink" : "text-ink-3"}`}>
+                <th scope="row" className="sticky left-0 z-10 w-8 border-[0.5px] border-line bg-paper p-0 max-[759px]:w-[44px]">
+                  <label className="flex h-8 w-8 items-center justify-center max-[759px]:h-[44px] max-[759px]:w-[44px]">
+                    <input
+                      type="checkbox"
+                      aria-label={`Include row ${number} in the export`}
+                      checked={ticked}
+                      onChange={() => onToggle(row.rowKey, !ticked)}
+                    />
+                  </label>
                 </th>
-                <td className="sticky left-8 z-10 border-[0.5px] border-line bg-paper p-[6px] text-meta text-ink-3">
+                <td className="sticky left-8 z-10 border-[0.5px] border-line bg-paper p-[6px] text-meta text-ink-3 max-[759px]:left-[44px] max-[759px]:min-w-[44px]">
                   <button
                     type="button"
                     data-testid={`table-row-number-${number}`}
@@ -102,7 +106,7 @@ export function TableGrid({ spec, view, table, rows, shownKeys, onOpen, onToggle
                   }
                   const specColumn = spec.columns.find((item) => item.key === column.key);
                   return (
-                    <td key={column.key} className={`relative border-[0.5px] border-line bg-paper p-[6px] ${column.key === firstVisible ? "max-[759px]:sticky max-[759px]:left-[4.5rem] max-[759px]:z-10" : ""} ${alignClass(column.type)} ${view.wrap ? "whitespace-normal" : "max-w-[220px]"}`}>
+                    <td key={column.key} className={`relative border-[0.5px] border-line bg-paper p-[6px] ${column.key === firstVisible ? "max-[759px]:sticky max-[759px]:left-[88px] max-[759px]:z-10" : ""} ${alignClass(column.type)} ${view.wrap ? "whitespace-normal" : "max-w-[220px]"}`}>
                       <CellButton
                         cell={row.cells[column.key]}
                         type={column.type}
@@ -217,7 +221,7 @@ function CellButton({
   return (
     <button
       type="button"
-      className={`relative block w-full border-0 bg-transparent p-0 text-left text-small tabular-nums ${tone} ${wrap ? "whitespace-normal" : "truncate"} ${unreadable ? "italic" : ""}`}
+      className={`relative block w-full border-0 bg-transparent p-0 text-left text-small tabular-nums max-[759px]:min-h-11 max-[759px]:py-2 ${tone} ${wrap ? "whitespace-normal" : "truncate"} ${unreadable ? "italic" : ""}`}
       title={wrap ? undefined : text}
       onClick={(event) => onOpen(event.currentTarget)}
     >

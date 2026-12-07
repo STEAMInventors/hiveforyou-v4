@@ -1,13 +1,16 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { Children, cloneElement, createContext, isValidElement, useContext, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { useHiveChat } from "@/lib/hive-chat-context";
-import { useHiveLayout } from "@/lib/use-hive-layout";
 
 const PhoneSlotContext = createContext<HTMLElement | null>(null);
 const SetPhoneSlotContext = createContext<(node: HTMLDivElement | null) => void>(() => undefined);
+
+function copyChildren(children: ReactNode): ReactNode {
+  return Children.map(children, (child) => (isValidElement(child) ? cloneElement(child) : child));
+}
 
 export function PhonePrimaryProvider({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
@@ -24,14 +27,21 @@ export function PhonePrimaryProvider({ children }: { children: ReactNode }) {
  */
 export function SectionPrimary({ label, children }: { label: string; children: ReactNode }) {
   const slot = useContext(PhoneSlotContext);
-  const layout = useHiveLayout();
-  const node = (
-    <div data-phone-primary={label} className="min-w-0">
-      {children}
-    </div>
+  return (
+    <>
+      <div data-phone-primary={label} className="min-w-0 max-[759px]:hidden">
+        {children}
+      </div>
+      {slot
+        ? createPortal(
+            <div data-phone-primary={label} className="min-w-0">
+              {copyChildren(children)}
+            </div>,
+            slot,
+          )
+        : null}
+    </>
   );
-  if (layout === "phone" && slot) return createPortal(node, slot);
-  return node;
 }
 
 /** Row above the phone tab bar. Holds the section primary and Ask. */

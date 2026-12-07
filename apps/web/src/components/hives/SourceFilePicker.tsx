@@ -147,8 +147,8 @@ export function AddFilesButton({
             : className
               ? className
               : showLabel
-                ? "inline-flex h-10 cursor-pointer items-center gap-2 rounded-button border border-line bg-paper px-4 text-[14px] font-medium text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45"
-                : "flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent text-ink-3 transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
+                ? "inline-flex h-11 min-h-11 cursor-pointer items-center gap-2 rounded-button border border-line bg-paper px-4 text-[14px] font-medium text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45 min-[760px]:h-10 min-[760px]:min-h-10"
+                : "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent text-ink-3 transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 min-[760px]:h-10 min-[760px]:w-10"
         }
         onClick={() => inputRef.current?.click()}
       >
@@ -194,7 +194,8 @@ export function SelectedFileChips({ files, onRemove, busy = false }: SelectedFil
               {removable ? (
                 <button
                   type="button"
-                  className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-current hover:bg-paper"
+                  data-hit="44"
+                  className="relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-current hover:bg-paper"
                   aria-label={`Remove ${item.file.name}`}
                   onClick={() => onRemove?.(item.key)}
                 >

@@ -135,7 +135,7 @@ export function ColumnsSheet({
         <SheetHandle onClose={onClose} />
         <div className="flex items-start justify-between gap-3">
           <h2 className="m-0 text-section font-semibold text-ink">Columns</h2>
-          <button ref={closeRef} type="button" className="border-0 bg-transparent text-ink-2" aria-label="Close" onClick={onClose}>×</button>
+          <button ref={closeRef} type="button" className="inline-flex h-10 w-10 items-center justify-center border-0 bg-transparent text-ink-2 max-[759px]:h-11 max-[759px]:w-11" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {view.columns.map((column, index) => {

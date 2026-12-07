@@ -19,7 +19,7 @@ export function SectionBreadcrumb({ items }: { items: readonly SectionBreadcrumb
               </span>
             ) : null}
             {item.href ? (
-              <Link href={item.href} className="text-ink-3 no-underline hover:underline">
+              <Link href={item.href} className="inline-flex items-center text-ink-3 no-underline hover:underline">
                 {item.label}
               </Link>
             ) : (

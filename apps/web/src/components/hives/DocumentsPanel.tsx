@@ -81,6 +81,9 @@ type DocumentsPanelProps = {
   viewerIsOwner?: boolean;
   /** Plain line when the accepted study can be rebuilt. */
   rebuildReasonLine?: string;
+  /** Fixture view. Skips quota and preparation requests so a gallery page needs no session. */
+  offline?: boolean;
+  initialQuota?: UploadQuota | null;
 };
 
 function toLoadError(error: unknown, fallback: string): LoadError {
@@ -106,12 +109,14 @@ export function DocumentsPanel({
   initialPreparation,
   showLegacyRebuild = false,
   rebuildReasonLine = "",
+  offline = false,
+  initialQuota = null,
 }: DocumentsPanelProps) {
   const audience = useUiAudience();
   const router = useRouter();
   const [documents, setDocuments] = useState(initialDocuments);
   const [loadError, setLoadError] = useState<LoadError | null>(initialError);
-  const [quota, setQuota] = useState<UploadQuota | null>(null);
+  const [quota, setQuota] = useState<UploadQuota | null>(initialQuota);
   const [batch, setBatch] = useState<SelectedSourceFile[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -135,17 +140,19 @@ export function DocumentsPanel({
   }, [hiveId]);
 
   useEffect(() => {
+    if (offline) return;
     void fetchUploadQuota()
       .then((response) => setQuota(response.quota))
       .catch(() => setQuota(null));
-  }, []);
+  }, [offline]);
 
-  const analysis = useStudyPreparation(hiveId, { onReportsReady: navigateToReports, initialPreparation });
+  const analysis = useStudyPreparation(hiveId, { onReportsReady: navigateToReports, initialPreparation, skipFetch: offline });
   const refreshAnalysis = analysis.refresh;
   const analysisStatus = analysis.run?.status ?? null;
   useEffect(() => {
+    if (offline) return;
     if (analysisStatus) void refresh();
-  }, [analysisStatus, refresh]);
+  }, [analysisStatus, offline, refresh]);
   const toRead = analysis.toRead.length;
   const analyzeDisabled = !analysis.availability?.canAnalyze || analysis.starting || busy;
   const acceptedRebuild =

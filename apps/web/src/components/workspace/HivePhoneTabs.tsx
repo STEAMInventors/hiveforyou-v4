@@ -78,11 +78,10 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
   }, [moreOpen]);
 
   return (
-    <>
+    <div data-testid="hive-phone-tabs" className="flex min-w-0 flex-col min-[760px]:hidden">
       <nav
         aria-label="Hive pages"
-        data-testid="hive-phone-tabs"
-        className="grid shrink-0 grid-cols-5 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] min-[760px]:hidden"
+        className="grid shrink-0 grid-cols-5 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]"
       >
         {slots.map((item) => {
           const current = sameSlot(item.section, active);
@@ -143,7 +142,7 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
           </div>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 

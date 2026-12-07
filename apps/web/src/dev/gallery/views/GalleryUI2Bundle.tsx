@@ -48,6 +48,7 @@ import {
   GALLERY_STAFF_ID,
 } from "../fixtures/board-messages";
 import { MEDICAID_FINDINGS } from "../fixtures/findings-gallery";
+import { galleryIdlePreparation, GALLERY_UPLOAD_QUOTA } from "../gallery-offline";
 import { GalleryFrame } from "./GalleryFrame";
 import { GalleryComponents } from "./GalleryComponents";
 
@@ -310,6 +311,9 @@ export function GalleryDocuments() {
         openItems={MEDICAID_FINDINGS.otherOpenItems}
         topics={MEDICAID_FINDINGS.topics}
         checklist={checklist}
+        offline
+        initialQuota={GALLERY_UPLOAD_QUOTA}
+        initialPreparation={galleryIdlePreparation()}
       />
     </GalleryHiveChrome>
   );
@@ -318,7 +322,14 @@ export function GalleryDocuments() {
 export function GalleryDocumentsEmpty() {
   return (
     <GalleryHiveChrome titleSlug="documents-empty" documentCount={0}>
-      <DocumentsPanel hiveId={GALLERY_HIVE_ID} initialDocuments={[]} checklist={[]} />
+      <DocumentsPanel
+        hiveId={GALLERY_HIVE_ID}
+        initialDocuments={[]}
+        checklist={[]}
+        offline
+        initialQuota={GALLERY_UPLOAD_QUOTA}
+        initialPreparation={galleryIdlePreparation()}
+      />
     </GalleryHiveChrome>
   );
 }

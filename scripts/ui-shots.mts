@@ -1,7 +1,7 @@
 /**
  * UI-5 screenshot check. Starts the built app, opens every dev gallery page at
  * 390, 820 and 1440, and fails when a page scrolls sideways or a phone control
- * in the main content is smaller than 44×44.
+ * a finger can tap is smaller than 44×44.
  *
  * PNGs go in eval/ui-shots/<width>/ (git-ignored).
  * Requires a production build: npm run build
@@ -12,7 +12,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const webDir = path.join(root, "apps/web");
@@ -38,6 +38,10 @@ const pages = [
   "audit",
   "notes",
   "shell",
+  "overview-parent",
+  "overview-pro",
+  "timeline",
+  "table-run",
 ];
 
 function probe(url: string, timeoutMs = 4000): Promise<boolean> {
@@ -89,6 +93,118 @@ async function ensureServer(): Promise<ChildProcess | null> {
   throw new Error("next start did not serve the gallery within 120s");
 }
 
+type ShotResult = {
+  overflow: boolean;
+  offenders: string[];
+};
+
+async function measure(page: Page, width: number): Promise<ShotResult> {
+  return page.evaluate((phone) => {
+    const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+    if (!phone) return { overflow, offenders: [] as string[] };
+
+    function hiddenAncestor(el: Element): boolean {
+      let node: Element | null = el;
+      while (node) {
+        if (node.hasAttribute("inert") || node.hasAttribute("hidden")) return true;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden") return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function nearestBlock(el: Element): Element | null {
+      let node = el.parentElement;
+      while (node) {
+        const display = getComputedStyle(node).display;
+        if (
+          display === "block" ||
+          display === "flex" ||
+          display === "grid" ||
+          display === "list-item" ||
+          display === "table" ||
+          display === "table-cell" ||
+          display === "table-row" ||
+          display === "flow-root"
+        ) {
+          return node;
+        }
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    function otherText(block: Element, link: Element): boolean {
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode();
+      while (text) {
+        const value = text.textContent?.replace(/\s+/g, "") ?? "";
+        if (value && !link.contains(text)) return true;
+        text = walker.nextNode();
+      }
+      return false;
+    }
+
+    function hitSize(el: Element): { width: number; height: number } {
+      const box = el.getBoundingClientRect();
+      if (el.getAttribute("data-hit") !== "44") return { width: box.width, height: box.height };
+      const before = getComputedStyle(el, "::before");
+      const width = Number.parseFloat(before.width);
+      const height = Number.parseFloat(before.height);
+      if (before.content === "none" || before.content === "normal" || !Number.isFinite(width) || !Number.isFinite(height)) {
+        return { width: box.width, height: box.height };
+      }
+      return { width: Math.max(box.width, width), height: Math.max(box.height, height) };
+    }
+
+    function skipControl(el: Element): boolean {
+      if (hiddenAncestor(el)) return true;
+      const box = el.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) return true;
+      if (box.width <= 2 && box.height <= 2) return true;
+      const style = getComputedStyle(el);
+      if (el instanceof HTMLInputElement && el.type === "file") {
+        const clipped = style.clip !== "auto" && style.clip !== "rect(auto, auto, auto, auto)";
+        if (box.width <= 2 || box.height <= 2 || clipped || el.classList.contains("sr-only")) return true;
+      }
+      if (el.tagName === "A" && el.getAttribute("data-hit") !== "44") {
+        const block = nearestBlock(el);
+        if (block && otherText(block, el)) return true;
+      }
+      return false;
+    }
+
+    function targetOf(el: Element): Element {
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+        const labelled = el.closest("label");
+        if (labelled) return labelled;
+        if (el.id) {
+          const match = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+          if (match) return match;
+        }
+      }
+      return el;
+    }
+
+    const seen = new Set<Element>();
+    const offenders: string[] = [];
+    const nodes = document.querySelectorAll("a, button, input, select, textarea");
+    for (const node of nodes) {
+      const target = targetOf(node);
+      if (seen.has(target)) continue;
+      seen.add(target);
+      if (node !== target && skipControl(node) && target === node) continue;
+      if (skipControl(target)) continue;
+      const size = hitSize(target);
+      if (size.width >= 44 && size.height >= 44) continue;
+      const label = (target.getAttribute("aria-label") || target.textContent || target.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
+      offenders.push(`${label} ${Math.round(size.width)}x${Math.round(size.height)}`);
+    }
+    return { overflow, offenders };
+  }, width === 390);
+}
+
 async function main() {
   const child = await ensureServer();
   const browser = await chromium.launch();
@@ -99,51 +215,59 @@ async function main() {
       const dir = path.join(outRoot, String(width));
       await mkdir(dir, { recursive: true });
       const height = width === 390 ? 844 : width === 820 ? 1180 : 900;
-      const page = await browser.newPage({ viewport: { width, height } });
       for (const name of pages) {
+        const page = await browser.newPage({ viewport: { width, height } });
         const url = `${baseUrl}/dev/gallery/${name}`;
         try {
-          const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+          const response = await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
           if (!response || response.status() >= 400) {
             failures.push(`${name} @ ${width}: HTTP ${response?.status() ?? "none"}`);
             continue;
           }
+          try {
+            await page.waitForFunction(() => document.documentElement.dataset.hydrated === "1", { timeout: 15_000 });
+          } catch {
+            failures.push(`${name} @ ${width}: not hydrated`);
+            continue;
+          }
+          const finalPath = new URL(page.url()).pathname;
           await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
           shots += 1;
-          const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-          if (overflow) failures.push(`${name} @ ${width}: page scrolls sideways`);
-          if (width === 390) {
-            const small = await page.evaluate(() => {
-              const root = document.querySelector("[data-testid='hive-main-frame'], main") ?? document.body;
-              const nodes = [...root.querySelectorAll("a, button, input, select, textarea")];
-              return nodes
-                .filter((node) => {
-                  const box = node.getBoundingClientRect();
-                  const style = getComputedStyle(node);
-                  if (style.visibility === "hidden" || style.display === "none" || box.width === 0 || box.height === 0) return false;
-                  return box.width < 44 || box.height < 44;
-                })
-                .slice(0, 8)
-                .map((node) => {
-                  const box = node.getBoundingClientRect();
-                  const label = (node.getAttribute("aria-label") || node.textContent || node.tagName).trim().slice(0, 40);
-                  return `${label} ${Math.round(box.width)}x${Math.round(box.height)}`;
-                });
-            });
-            if (small.length > 0) failures.push(`${name} @ 390: under 44px — ${small.join("; ")}`);
+          if (finalPath !== `/dev/gallery/${name}`) {
+            failures.push(`${name} @ ${width}: redirected to ${finalPath}`);
+            continue;
+          }
+          const result = await measure(page, width);
+          if (result.overflow) failures.push(`${name} @ ${width}: page scrolls sideways`);
+          if (width === 390 && result.offenders.length > 0) {
+            const shown = result.offenders.slice(0, 10).join("; ");
+            const extra = result.offenders.length > 10 ? ` (+${result.offenders.length - 10} more)` : "";
+            failures.push(`${name} @ 390: under 44px — ${shown}${extra}`);
           }
         } catch (error) {
           const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
-          failures.push(`${name} @ ${width}: ${message}`);
+          const finalPath = (() => {
+            try {
+              return new URL(page.url()).pathname;
+            } catch {
+              return "";
+            }
+          })();
+          if (finalPath && finalPath !== `/dev/gallery/${name}`) {
+            failures.push(`${name} @ ${width}: redirected to ${finalPath}`);
+          } else {
+            failures.push(`${name} @ ${width}: ${message}`);
+          }
+        } finally {
+          await page.close();
         }
       }
-      await page.close();
     }
   } finally {
     await browser.close();
     child?.kill();
   }
-  console.log(`ui:shots ${shots} pages × widths (${pages.length} × ${widths.join(", ")}). Failures: ${failures.length}.`);
+  console.log(`ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}). Failures: ${failures.length}.`);
   for (const failure of failures) console.log(`  ${failure}`);
   if (failures.length > 0) process.exit(1);
 }

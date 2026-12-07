@@ -61,7 +61,7 @@ export function CellSheet({
         <SheetHandle onClose={onClose} />
         <div className="flex items-start justify-between gap-3">
           <h2 className="m-0 text-section font-semibold text-ink">{header} · row {rowNumber}</h2>
-          <button ref={closeRef} type="button" className="border-0 bg-transparent text-ink-2" aria-label="Close" onClick={onClose}>×</button>
+          <button ref={closeRef} type="button" className="inline-flex h-10 w-10 items-center justify-center border-0 bg-transparent text-ink-2 max-[759px]:h-11 max-[759px]:w-11" aria-label="Close" onClick={onClose}>×</button>
         </div>
         {cell.status === "unparsed" ? (
           <p className="m-0 text-small text-ink">Hive could not read this as a {typeName}. As written: “{cell.asWritten ?? ""}”</p>

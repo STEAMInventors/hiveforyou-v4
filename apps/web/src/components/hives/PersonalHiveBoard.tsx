@@ -506,7 +506,7 @@ function ParentOverview({
             </Link>
             </SectionPrimary>
             {primary === "report" ? null : (
-              <Link href={hiveReportsPath(hive.id)} className="text-[15px] font-semibold text-ink underline">
+              <Link href={hiveReportsPath(hive.id)} data-hit="44" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline">
                 Read the report
               </Link>
             )}
@@ -520,7 +520,7 @@ function ParentOverview({
               What&apos;s missing
             </h2>
             {counts.missing > 0 ? (
-              <Link href={hiveFindingsPath(hive.id, "gaps")} className="text-[13px] font-semibold text-ink no-underline hover:underline">
+              <Link href={hiveFindingsPath(hive.id, "gaps")} data-hit="44" className="inline-flex min-h-11 items-center text-[13px] font-semibold text-ink no-underline hover:underline">
                 All {counts.missing}
               </Link>
             ) : null}
@@ -553,7 +553,7 @@ function ParentOverview({
           ) : (
             <p className="m-0 mt-3 text-[15px] text-ink-2">Your report lists the questions to ask.</p>
           )}
-          <Link href={hiveReportsPath(hive.id)} className="mt-3 inline-flex text-[13px] font-semibold text-ink no-underline hover:underline">
+          <Link href={hiveReportsPath(hive.id)} data-hit="44" className="mt-3 inline-flex min-h-11 items-center text-[13px] font-semibold text-ink no-underline hover:underline">
             See questions
           </Link>
         </section>

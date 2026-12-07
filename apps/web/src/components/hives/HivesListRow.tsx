@@ -115,7 +115,7 @@ export function HivesListRow({
         hiveKind={hive.kind}
         onDeleteHive={() => onRequestDelete(hive)}
         onKindChanged={onKindChanged}
-        triggerClassName="flex size-10 shrink-0 items-center justify-center rounded-control text-ink-3 transition-colors hover:bg-hover hover:text-ink min-[760px]:size-8"
+        triggerClassName="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-3 transition-colors hover:bg-hover hover:text-ink min-[760px]:size-8"
       />
     </li>
   );

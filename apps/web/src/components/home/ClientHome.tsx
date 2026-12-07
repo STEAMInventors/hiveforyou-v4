@@ -354,11 +354,11 @@ function ClientHomeBody(props: ClientHomeProps) {
       )}
 
       <p className="m-0 mt-6 text-center text-meta">
-        <Link href={hiveDocumentsPath(hiveId)} className="font-medium text-ink-2 no-underline hover:text-ink">
+        <Link href={hiveDocumentsPath(hiveId)} data-hit="44" className="inline-flex min-h-11 items-center font-medium text-ink-2 no-underline hover:text-ink">
           Your documents
         </Link>
         <span className="text-ink-3"> · </span>
-        <Link href={hiveReportsPath(hiveId)} className="font-medium text-ink-2 no-underline hover:text-ink">
+        <Link href={hiveReportsPath(hiveId)} data-hit="44" className="inline-flex min-h-11 items-center font-medium text-ink-2 no-underline hover:text-ink">
           Your report
         </Link>
       </p>

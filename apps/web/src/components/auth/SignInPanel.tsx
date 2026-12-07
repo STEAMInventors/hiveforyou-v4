@@ -109,7 +109,7 @@ export function SignInPanel({
           <button
             type="button"
             aria-label="Close"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-control border-0 bg-transparent text-ink-2 hover:bg-mist"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-control border-0 bg-transparent text-ink-2 hover:bg-mist max-[759px]:h-11 max-[759px]:w-11"
             onClick={onClose}
           >
             <span aria-hidden className="text-[20px] leading-none">

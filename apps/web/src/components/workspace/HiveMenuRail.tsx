@@ -62,11 +62,10 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
   }, [open]);
 
   return (
-    <>
+    <div data-testid="hive-menu-rail" className="hidden h-full w-[72px] shrink-0 min-[760px]:flex min-[1100px]:hidden">
       <nav
         aria-label="Hive pages"
-        data-testid="hive-menu-rail"
-        className="flex h-full w-[72px] flex-col gap-0.5 overflow-y-auto bg-canvas px-1.5 py-3"
+        className="flex h-full w-full flex-col gap-0.5 overflow-y-auto bg-canvas px-1.5 py-3"
       >
         {items.map((item) => {
           const current = item.section === active || (item.section === "study" && active === "findings");
@@ -102,11 +101,11 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
       {open ? (
         <div className="fixed inset-0 z-[55]" data-testid="hive-menu-overlay">
           <button type="button" className="absolute inset-0 border-0 bg-ink/35" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-[232px] bg-canvas shadow-pop">
+          <div className="absolute inset-y-0 left-0 flex w-[232px] bg-canvas shadow-pop [&_aside]:!flex">
             <HiveSidebar {...props} />
           </div>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }

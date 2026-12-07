@@ -161,6 +161,40 @@
   }
 }
 
+/* Phone controls are 44px. Root type is 14.5px, so h-11 (2.75rem) is only 40px.
+   Inline links are left alone: min-height does not apply to a non-replaced inline box.
+   A chip keeps its drawn size and opts into the ::before target with data-hit. */
+@media (max-width: 759px) {
+  button:not([data-hit="44"]),
+  a:not([data-hit="44"]) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),
+  select,
+  textarea,
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  [data-hit="44"] {
+    position: relative;
+  }
+
+  [data-hit="44"]::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
 @keyframes hfy-rise {
   from {
     opacity: 0;

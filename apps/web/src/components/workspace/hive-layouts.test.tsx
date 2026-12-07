@@ -100,27 +100,46 @@ afterEach(() => {
 });
 
 describe("hive layouts", () => {
+  it("renders every menu without matchMedia and leaves the choice to CSS", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    renderShell();
+    const side = screen.getByTestId("hive-left-menu");
+    const rail = screen.getByTestId("hive-menu-rail");
+    const tabs = screen.getByTestId("hive-phone-tabs");
+    const bar = screen.getByTestId("hive-phone-action");
+    expect(side.className).toContain("hidden");
+    expect(side.className).toContain("min-[1100px]:flex");
+    expect(rail.className).toContain("hidden");
+    expect(rail.className).toContain("min-[760px]:flex");
+    expect(rail.className).toContain("min-[1100px]:hidden");
+    expect(tabs.className).toContain("flex");
+    expect(tabs.className).toContain("min-[760px]:hidden");
+    expect(bar.className).toContain("flex");
+    expect(bar.className).toContain("min-[760px]:hidden");
+    expect(document.querySelector("[data-phone-primary]")?.className).toContain("max-[759px]:hidden");
+  });
+
   it("puts one line-strong work panel around the page and the full menu at 1440px", () => {
     stubWidth(1440);
     renderShell();
     const panel = screen.getByTestId("hive-work-panel");
     expect(panel.className).toContain("border-line-strong");
     expect(panel.className).not.toContain("mx-auto");
-    expect(screen.getByTestId("hive-left-menu")).toBeTruthy();
-    expect(screen.queryByTestId("hive-phone-tabs")).toBeNull();
-    expect(screen.queryByTestId("hive-menu-rail")).toBeNull();
-    expect(screen.getByRole("button", { name: "Add documents" })).toBeTruthy();
+    expect(screen.getByTestId("hive-left-menu").className).toContain("min-[1100px]:flex");
+    expect(screen.getByTestId("hive-phone-tabs").className).toContain("min-[760px]:hidden");
+    expect(screen.getByTestId("hive-menu-rail").className).toContain("min-[1100px]:hidden");
+    expect(screen.getAllByRole("button", { name: "Add documents" }).length).toBeGreaterThan(0);
   });
 
   it("uses the icon rail at 820px and opens the full menu over the panel", () => {
     stubWidth(820);
     renderShell();
-    expect(screen.getByTestId("hive-menu-rail")).toBeTruthy();
-    expect(screen.queryByTestId("hive-phone-tabs")).toBeNull();
-    expect(screen.queryByTestId("hive-left-menu")).toBeNull();
+    expect(screen.getByTestId("hive-menu-rail").className).toContain("min-[760px]:flex");
+    expect(screen.getByTestId("hive-phone-tabs").className).toContain("min-[760px]:hidden");
+    expect(screen.getByTestId("hive-left-menu").className).toContain("hidden");
     fireEvent.click(screen.getByTestId("hive-rail-toggle"));
-    expect(screen.getByTestId("hive-menu-overlay")).toBeTruthy();
-    expect(screen.getByTestId("hive-left-menu")).toBeTruthy();
+    const overlay = screen.getByTestId("hive-menu-overlay");
+    expect(overlay.querySelector("[data-testid='hive-left-menu']")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("hive-menu-overlay")).toBeNull();
   });
@@ -129,6 +148,7 @@ describe("hive layouts", () => {
     stubWidth(390);
     renderShell();
     const tabs = screen.getByTestId("hive-phone-tabs");
+    expect(tabs.className).toContain("min-[760px]:hidden");
     expect(tabs.querySelectorAll("a")).toHaveLength(4);
     expect(screen.getByTestId("hive-phone-more").textContent).toContain("More");
     fireEvent.click(screen.getByTestId("hive-phone-more"));
@@ -139,7 +159,8 @@ describe("hive layouts", () => {
     expect(more.textContent).toContain("Audit");
     const bar = screen.getByTestId("hive-phone-action");
     expect(bar.textContent).toContain("Add documents");
-    expect(screen.getAllByRole("button", { name: "Add documents" })).toHaveLength(1);
+    expect(bar.querySelector("button")?.textContent).toContain("Add documents");
+    expect(document.querySelector("[data-phone-primary]")?.className).toContain("max-[759px]:hidden");
   });
 
   it("sets capture on a phone upload input", () => {
@@ -164,7 +185,9 @@ describe("phone action bar without a shell", () => {
         <PhoneActionBar />
       </PhonePrimaryProvider>,
     );
-    expect(screen.getByRole("button", { name: "New table" })).toBeTruthy();
-    expect(screen.getByTestId("hive-phone-action").textContent).not.toContain("New table");
+    expect(screen.getAllByRole("button", { name: "New table" }).length).toBeGreaterThan(0);
+    const bar = screen.getByTestId("hive-phone-action");
+    expect(bar.className).toContain("min-[760px]:hidden");
+    expect(bar.textContent).toContain("New table");
   });
 });

@@ -392,7 +392,7 @@ export function HiveComposer({
           <button
             type="submit"
             disabled={busy}
-            className="ml-auto inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-button border-0 bg-blue-deep px-4 text-[14px] font-medium text-paper transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45 max-sm:w-full max-sm:justify-center"
+            className="ml-auto inline-flex h-11 min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-button border-0 bg-blue-deep px-4 text-[14px] font-medium text-paper transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45 max-sm:w-full max-sm:justify-center min-[760px]:h-10 min-[760px]:min-h-10"
           >
             {busy ? "Creating Hive…" : "Create Hive"}
           </button>

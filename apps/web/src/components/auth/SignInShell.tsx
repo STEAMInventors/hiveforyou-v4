@@ -29,16 +29,14 @@ export function SignInShell({
             <HiveMarkGraphic animate heightPx={64} />
           </span>
           {children}
-          <p className="m-0 mt-auto pt-10 text-center text-[13px] text-ink-3">
-            <Link href="/privacy" className="text-ink-3 no-underline hover:text-ink">
+          <p className="m-0 mt-auto flex flex-wrap items-center justify-center gap-2 pt-10 text-center text-[13px] text-ink-3">
+            <Link href="/privacy" className="inline-flex min-h-11 items-center px-1 text-ink-3 no-underline hover:text-ink">
               Privacy
             </Link>
-            <span aria-hidden> · </span>
-            <Link href="/terms" className="text-ink-3 no-underline hover:text-ink">
+            <Link href="/terms" className="inline-flex min-h-11 items-center px-1 text-ink-3 no-underline hover:text-ink">
               Terms
             </Link>
-            <span aria-hidden> · </span>
-            <Link href="/sign-in-help" className="text-ink-3 no-underline hover:text-ink">
+            <Link href="/sign-in-help" className="inline-flex min-h-11 items-center px-1 text-ink-3 no-underline hover:text-ink">
               Help
             </Link>
           </p>
