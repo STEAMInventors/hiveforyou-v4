@@ -32,7 +32,7 @@ export function HiveTeamNotesPanel({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-col-read flex-col gap-8" data-testid="team-notes-panel">
+    <div className="flex w-full max-w-col-read flex-col gap-8" data-testid="team-notes-panel">
       {notes.length === 0 ? (
         <p className="m-0 text-body text-ink-2" data-testid="team-notes-list">
           No team notes yet.

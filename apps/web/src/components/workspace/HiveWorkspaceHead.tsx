@@ -37,7 +37,7 @@ export function HiveWorkspaceHead({ hive, startingView, active, counts, assignee
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="m-0 font-brand text-title-sm font-semibold text-ink min-[760px]:text-title">{hive.name}</h1>
-          <p className="m-0 mt-1 text-small text-ink-3">{subLine}</p>
+          <p className="m-0 mt-1 text-[13px] leading-[1.45] text-ink-3">{subLine}</p>
         </div>
         {!wide && !showsFirmThreePane(hive) && ownHive ? (
           <HivePeopleLine

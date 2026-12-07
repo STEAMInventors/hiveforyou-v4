@@ -19,6 +19,7 @@ import { HiveStudyRebuildAction } from "@/components/hives/HiveStudyRebuildActio
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
 import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-model";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import type { StudyAvailability } from "@/lib/hives/study-availability";
 import {
@@ -26,7 +27,7 @@ import {
   legacySavedReportTimelineNotice,
   timelineOlderStudyIdleLine,
 } from "@/lib/hives/study-availability";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
+import { HIVE_SECTION_LABELS, hiveDocumentsPath } from "@/lib/hive-routes";
 import {
   mergeOmniCatalog,
   omniDocumentsFromWorkspace,
@@ -225,13 +226,11 @@ export function HiveTimelinePanel(props: HiveTimelinePanelProps) {
   );
 
   return (
-    <div className="mx-auto w-full max-w-col-read pb-24" data-testid="hive-timeline-panel">
-      <header className="rounded-[12px] border border-line bg-mist px-4 py-3">
-        <h2 className="m-0 font-brand text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-          Events in date order
-        </h2>
-        <p className="m-0 mt-1 text-meta text-ink-2">Dated events from the documents. Each row opens its source page.</p>
-      </header>
+    <div className="w-full max-w-col-read pb-24" data-testid="hive-timeline-panel">
+      <SectionHead
+        title={HIVE_SECTION_LABELS.timeline}
+        meta="Dated events from the documents. Each row opens its source page."
+      />
       {evidence ? (
         <EvidenceViewerProvider
           hiveId={props.hiveId}

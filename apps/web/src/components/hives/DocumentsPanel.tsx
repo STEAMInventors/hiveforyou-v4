@@ -28,7 +28,8 @@ import { shortDocumentLabels, shortTypeChipLabels } from "@/components/study/Sou
 import { Button } from "@/components/ui/Button";
 import { MetaDot, MetaLine } from "@/components/ui/MetaLine";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
-import { hiveReportsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { SectionHead } from "@/components/workspace/SectionHead";
+import { HIVE_SECTION_LABELS, hiveReportsPath, hiveStudyPath } from "@/lib/hive-routes";
 import { studyAvailability } from "@/lib/hives/study-availability";
 import {
   mergeOmniCatalog,
@@ -311,10 +312,8 @@ export function DocumentsPanel({
   };
 
   const panelBody = (
-    <section aria-labelledby="documents-title" className="mx-auto flex w-full max-w-col-wide flex-col gap-6">
-      <h2 id="documents-title" className="sr-only">
-        Documents
-      </h2>
+    <section aria-labelledby="documents-title" className="flex w-full max-w-col-wide flex-col gap-6">
+      <SectionHead title={HIVE_SECTION_LABELS.documents} titleId="documents-title" />
 
       {documents.length > 0 ? (
         <header className="flex flex-col gap-3 rounded-[12px] border border-line bg-blue-wash px-4 py-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between">

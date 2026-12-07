@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { StudyTabPanel } from "@/components/study/StudyTabPanel";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
+import { HIVE_SECTION_LABELS, hiveDocumentsPath } from "@/lib/hive-routes";
 import { documentPageCounts, loadHiveOverview, workspaceStudyView } from "@/server/hives/hive-summary";
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { canonicalStudyPackRef, loadStudyRebuildAssessmentFrom } from "@/server/study-preparation/study-rebuild-reasons";
@@ -30,11 +31,14 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
     overview = await loadHiveOverview(auth.client, { hiveId, correlationId });
   } catch {
     return (
-      <WorkspaceLoadError
-        message="We couldn't load the study for this hive."
-        correlationId={correlationId}
-        retryable
-      />
+      <>
+        <SectionHead title={HIVE_SECTION_LABELS.study} />
+        <WorkspaceLoadError
+          message="We couldn't load the study for this hive."
+          correlationId={correlationId}
+          retryable
+        />
+      </>
     );
   }
   const revision = overview.preparation.studyRevision;
@@ -46,16 +50,21 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
   );
   if (!revision || !workspace.view) {
     return (
-      <section className="mx-auto flex w-full max-w-prose flex-col gap-3" data-testid="study-page-empty">
-        <p className="m-0 text-body text-ink-2">Your study builds once documents are read.</p>
-        <Link href={hiveDocumentsPath(hiveId)} className="text-body font-semibold text-blue-deep">
-          Go to Documents
-        </Link>
-      </section>
+      <>
+        <SectionHead title={HIVE_SECTION_LABELS.study} />
+        <section className="flex w-full max-w-prose flex-col gap-3" data-testid="study-page-empty">
+          <p className="m-0 text-[15px] leading-[1.55] text-ink-2">Your study builds once documents are read.</p>
+          <Link href={hiveDocumentsPath(hiveId)} className="text-[15px] font-semibold text-blue-deep">
+            Go to Documents
+          </Link>
+        </section>
+      </>
     );
   }
   return (
-    <StudyTabPanel
+    <>
+      <SectionHead title={HIVE_SECTION_LABELS.study} />
+      <StudyTabPanel
       hiveId={hiveId}
       revisionFormat={revision.format ?? "canonical-study-1"}
       view={workspace.view}
@@ -70,5 +79,6 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
       rebuildReasons={rebuild?.reasons ?? []}
       documentChangeCount={rebuild?.documentChangeCount ?? 0}
     />
+    </>
   );
 }

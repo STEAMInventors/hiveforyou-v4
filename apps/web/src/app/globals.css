@@ -111,6 +111,8 @@
   body {
     margin: 0;
     min-height: 100%;
+    /* html is the scroller for hive pages; reserve the gutter so the heading does not shift. */
+    scrollbar-gutter: stable;
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-dm-sans), var(--font-ui);

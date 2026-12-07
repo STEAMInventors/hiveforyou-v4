@@ -20,9 +20,10 @@ import { BoardStateBar } from "@/components/home/BoardStateBar";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { personFirstName } from "@/lib/hives/firm-board";
-import { hiveDocumentsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { HIVE_SECTION_LABELS, hiveDocumentsPath, hiveStudyPath } from "@/lib/hive-routes";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
 
 import {
@@ -130,6 +131,7 @@ export function PersonalHiveBoard({
 
   return (
     <main className="w-full min-w-0 pb-4" data-testid="personal-hive-board">
+      <SectionHead title={HIVE_SECTION_LABELS.board} />
       {loadError ? (
         <WorkspaceLoadError
           message={loadError.message}

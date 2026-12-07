@@ -31,7 +31,7 @@ import { studyDocumentRequestCount } from "./study-summary";
 import { ReadProblemNotice, readProblemsFromCoverage } from "./ReadProblemNotice";
 import { ReportFooter } from "./ReportFooter";
 import { ReportPrintChrome } from "./ReportPrintChrome";
-import { REPORT_GRID, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence } from "./report-layout";
+import { reportGridClass, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence, type ReportGridAlign } from "./report-layout";
 import { PackReportSections } from "./PackReportSections";
 import { BasisChips, type ChipRef, GeneralAdviceChip, JudgmentLabel, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
 import { ShowSourcesProvider, useShowSourcesPreference } from "./show-sources";
@@ -75,6 +75,8 @@ type StudyReportProps = {
   canonicalStudy?: CanonicalStudy | null;
   /** Report tab paper: no nested bordered cards (DESIGN report paper). */
   flatInPaper?: boolean;
+  /** Hive workspace is left-aligned. Examples stay centred. */
+  align?: ReportGridAlign;
 };
 
 const SECTION_IDS = STUDY_SECTION_IDS;
@@ -133,6 +135,7 @@ export function StudyReport({
   canonicalStudy = null,
   workspaceSurface,
   flatInPaper = false,
+  align = "center",
 }: StudyReportProps) {
   const customer = header.kind === "report" && header.audience === "CUSTOMER";
   const isReport = header.kind === "report";
@@ -412,7 +415,7 @@ export function StudyReport({
       citationContexts={model.citationContexts}
     >
       <div
-        className={REPORT_GRID}
+        className={reportGridClass(align)}
         data-testid="study-view"
         data-audience={isReport ? header.audience : "STUDY"}
       >

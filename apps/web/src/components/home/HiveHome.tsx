@@ -41,6 +41,7 @@ import { StateSentence } from "@/components/ui/StateSentence";
 import { Statement, StatementTopic } from "@/components/ui/Statement";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Step } from "@/components/ui/Step";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { personFirstName } from "@/lib/hives/firm-board";
 import {
@@ -52,7 +53,7 @@ import type { StudyLoadError } from "@/server/hives/hive-summary";
 import { EVIDENCE_COMPOSE_PARAM } from "@/lib/hive-compose-query";
 import { HIVE_CHAT_PANEL_MIN_WIDTH, useHiveChat, useMinWidth } from "@/lib/hive-chat-context";
 import { EVIDENCE_SOURCE_PARAM } from "@/lib/evidence-source-query";
-import { hiveDocumentsPath, hiveRequestedItemsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { HIVE_SECTION_LABELS, hiveDocumentsPath, hiveRequestedItemsPath, hiveStudyPath } from "@/lib/hive-routes";
 import {
   mergeOmniCatalog,
   omniDocumentsFromWorkspace,
@@ -341,14 +342,15 @@ function HiveHomeBody({
   ) : null;
 
   return (
-    <div
-      data-testid="hive-home"
-      className={
-        showPanel
-          ? "grid grid-cols-1 min-[1024px]:grid-cols-[minmax(0,1fr)_400px] min-[1024px]:gap-12"
-          : "mx-auto w-full max-w-col-read"
-      }
-    >
+    <div data-testid="hive-home" className="flex w-full flex-col gap-4">
+      <SectionHead title={HIVE_SECTION_LABELS.board} />
+      <div
+        className={
+          showPanel
+            ? "grid grid-cols-1 min-[1024px]:grid-cols-[minmax(0,1fr)_400px] min-[1024px]:gap-12"
+            : "w-full max-w-col-read"
+        }
+      >
       <div className={`min-w-0 pt-8 ${showAskBar ? "pb-[120px]" : "pb-24"}`} data-testid="hive-home-brief">
         {loadError ? (
           <WorkspaceLoadError message={loadError.message} correlationId={loadError.correlationId} retryable={loadError.retryable} />
@@ -540,6 +542,7 @@ function HiveHomeBody({
       </div>
       {conversation}
       {showAskBar ? <AskBar /> : null}
+      </div>
     </div>
   );
 }

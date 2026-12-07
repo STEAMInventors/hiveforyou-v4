@@ -1,8 +1,8 @@
 import { isValidUuid } from "@hiveforyou/contracts";
 
 import { TableBuilder } from "@/components/tables/TableBuilder";
-import { HivePageHead } from "@/components/workspace/HivePageHead";
-import { hiveTablesPath } from "@/lib/hive-routes";
+import { SectionBreadcrumb, SectionHead } from "@/components/workspace/SectionHead";
+import { HIVE_SECTION_LABELS, hiveTablesPath } from "@/lib/hive-routes";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { createServerSupabaseClient } from "@/server/supabase/server-client";
@@ -35,7 +35,17 @@ export default async function NewTablePage({ params, searchParams }: NewTablePag
 
   return (
     <div className="flex flex-col gap-4">
-      <HivePageHead title="New table" breadcrumb />
+      <SectionHead
+        breadcrumb={
+          <SectionBreadcrumb
+            items={[
+              { label: HIVE_SECTION_LABELS.tables, href: hiveTablesPath(hive.id) },
+              { label: "New table" },
+            ]}
+          />
+        }
+        title="New table"
+      />
       <TableBuilder hiveId={hive.id} initialSpec={initialSpec} initialCaseDate={initialCaseDate} fromTableRunId={from && isValidUuid(from) ? from : null} />
     </div>
   );

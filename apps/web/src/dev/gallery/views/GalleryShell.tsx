@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { HivePageHead } from "@/components/workspace/HivePageHead";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceShell } from "@/components/workspace/WorkspaceShell";
 import { AppShell } from "@/components/app-header";
 
@@ -54,9 +54,9 @@ export function GalleryShell() {
             page: { messages: [], participantRoleLabels: [], participantCount: 0, viewerLastReadAt: null, nextCursor: null },
           }}
         >
-          <HivePageHead
+          <SectionHead
             title="Hive board"
-            subtitle={`Ask ${GALLERY_ASSISTANT_NAME}, the AI assistant, about the documents. Answers cite their pages.`}
+            meta={`Ask ${GALLERY_ASSISTANT_NAME}, the AI assistant, about the documents. Answers cite their pages.`}
           />
           <p className="m-0 text-body text-ink-2" data-testid="gallery-shell-placeholder">
             Board column uses the live workspace shell — open a board-* page for the full thread.

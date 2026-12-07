@@ -18,6 +18,10 @@ import { HiveWorkspaceHead } from "./HiveWorkspaceHead";
 import { WorkspaceChromeProvider } from "./workspace-context";
 import type { HiveSidebarCounts } from "./sidebar-counts";
 
+/** Shared main column for every hive section. Width cap is applied separately. */
+export const HIVE_MAIN_FRAME =
+  "flex w-full flex-1 flex-col gap-4 px-4 py-5 min-[1100px]:px-8 min-[1100px]:py-7 min-[1100px]:pb-16";
+
 export type WorkspaceShellProps = {
   hive: Hive;
   startingView: StartingView;
@@ -53,7 +57,6 @@ export function WorkspaceShell({
   initialClientAssistant = null,
   chatConfig: chatConfigProp,
   viewerDisplayName = null,
-  workspaceWidth,
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname() ?? "";
@@ -62,11 +65,7 @@ export function WorkspaceShell({
   const staffView = showsFirmThreePane(hive);
   const clientFirmHive =
     hive.kind === "client" && Boolean(hive.firmId) && hive.membershipRole === "client";
-  const personalBoard =
-    workspaceWidth === "board" ||
-    (hive.firmId == null &&
-      hive.kind !== "client" &&
-      hiveSectionFromPathname(pathname, hive.id) === "board");
+  const frameWidth = section === "board" ? "max-w-none" : "max-w-col-wide";
 
   const chatConfig = useMemo(
     () =>
@@ -156,13 +155,7 @@ export function WorkspaceShell({
           assistantName={assistantName}
         />
         <div className="hv-main flex min-w-0 flex-1 flex-col bg-mist">
-          <div
-            className={
-              personalBoard
-                ? "mx-auto flex w-full max-w-none flex-1 flex-col gap-4 px-4 py-4 min-[1100px]:px-6 min-[1100px]:py-5 min-[1100px]:pb-6"
-                : "mx-auto flex w-full max-w-col-wide flex-1 flex-col gap-4 px-4 py-5 min-[1100px]:px-8 min-[1100px]:py-7 min-[1100px]:pb-16"
-            }
-          >
+          <div className={`${HIVE_MAIN_FRAME} ${frameWidth}`} data-testid="hive-main-frame">
             <HiveWorkspaceHead
               hive={hive}
               startingView={startingView}

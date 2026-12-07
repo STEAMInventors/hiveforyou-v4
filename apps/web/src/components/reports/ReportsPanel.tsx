@@ -21,7 +21,9 @@ import { HiveMissingDocumentsChrome } from "@/components/study/HiveMissingDocume
 import { REPORT_PAPER } from "@/components/study/report-layout";
 import { StudyReport } from "@/components/study/StudyReport";
 import { StudyView } from "@/components/study/StudyView";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { HiveClientError } from "@/lib/hives-client";
+import { HIVE_SECTION_LABELS } from "@/lib/hive-routes";
 import { fetchHiveReport, fetchHiveReports, generateHiveReport } from "@/lib/reports-client";
 
 type ReportsPanelProps = {
@@ -230,17 +232,15 @@ export function ReportsPanel({
       <button type="button" className="sr-only" data-testid="print-report" onClick={printReport}>
         Print
       </button>
-      <header className="no-print flex flex-wrap items-center justify-between gap-3 px-1 py-1">
-        <div>
-          <h2 className="m-0 font-brand text-[22px] font-semibold tracking-[-0.02em] text-ink">Reports</h2>
-          <p className="m-0 mt-1 text-meta text-ink-2">
-            Written from Study v{state.studyRevision.revisionNumber}. Nothing new is analyzed.
-          </p>
-        </div>
-        <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
-          Save as PDF
-        </button>
-      </header>
+      <SectionHead
+        title={HIVE_SECTION_LABELS.reports}
+        meta={`Written from Study v${state.studyRevision.revisionNumber}. Nothing new is analyzed.`}
+        action={
+          <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
+            Save as PDF
+          </button>
+        }
+      />
       <HiveMissingDocumentsChrome
         hiveId={hiveId}
         canonicalStudy={canonicalStudy}
@@ -274,6 +274,7 @@ export function ReportsPanel({
             controls={controls}
             status={status}
             flatInPaper
+            align="start"
           />
         </article>
       ) : (

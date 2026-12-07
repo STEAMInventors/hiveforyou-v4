@@ -1,8 +1,11 @@
+import Link from "next/link";
+
+import { WORKSPACE_PRIMARY } from "@/components/button-classes";
 import { TabEmptyState } from "@/components/tab-empty-state";
 import { TableRunList } from "@/components/tables/TableRunList";
-import { HivePageHead } from "@/components/workspace/HivePageHead";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceError } from "@/components/workspace/WorkspaceError";
-import { hiveTablesPath } from "@/lib/hive-routes";
+import { HIVE_SECTION_LABELS, hiveTablesPath } from "@/lib/hive-routes";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { createServerSupabaseClient } from "@/server/supabase/server-client";
@@ -22,10 +25,14 @@ export default async function TablesPage({ params }: TablesPageProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <HivePageHead
-        title="Tables"
-        subtitle="Build a table from this hive's documents. Every cell shows the page it came from."
-        primaryAction={{ label: "New table", href: `${hiveTablesPath(hive.id)}/new` }}
+      <SectionHead
+        title={HIVE_SECTION_LABELS.tables}
+        meta="Build a table from this hive's documents. Every cell shows the page it came from."
+        action={
+          <Link href={`${hiveTablesPath(hive.id)}/new`} className={WORKSPACE_PRIMARY} data-testid="new-table">
+            New table
+          </Link>
+        }
       />
       {listed.status !== 200 ? (
         <WorkspaceError message={typeof listed.body.error === "string" ? listed.body.error : "Could not load tables. Please try again."} correlationId={correlationId} />

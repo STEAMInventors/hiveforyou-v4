@@ -8,6 +8,7 @@ import { QUIET_LINK_CLASS } from "@/components/button-classes";
 import { hiveStudyPath } from "@/lib/hive-routes";
 
 import { StudyReport } from "./StudyReport";
+import type { ReportGridAlign } from "./report-layout";
 import type { StudyWorkspaceSurface } from "./study-surface";
 
 type StudyViewProps = {
@@ -23,6 +24,8 @@ type StudyViewProps = {
   workspaceSurface?: StudyWorkspaceSurface;
   /** Engine, Domain Pack edition, and revision status. Omitted when the page has not resolved them. */
   identityLine?: string | null;
+  /** Hive pages are left-aligned under the shared frame. */
+  align?: ReportGridAlign;
 };
 
 const NOTICE_CLASS = "flex flex-col gap-3 rounded-input border border-line bg-paper p-5 sm:p-7";
@@ -43,6 +46,7 @@ export function StudyView({
   revisionActions,
   workspaceSurface,
   identityLine,
+  align = "start",
 }: StudyViewProps) {
   const identity = identityLine ? (
     <p className="m-0 text-small text-ink-3" data-testid="study-revision-identity">
@@ -105,6 +109,7 @@ export function StudyView({
         revisionActions={revisionActions}
         showStateBar={false}
         workspaceSurface={workspaceSurface}
+        align={align}
       />
     </div>
   );
