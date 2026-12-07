@@ -27,6 +27,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { Button } from "@/components/ui/Button";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import type { ChipRef } from "@/components/study/SourceChip";
@@ -376,7 +377,8 @@ export function PersonalHiveBoard({
   );
 }
 
-const OVERVIEW_CARD = "rounded-[12px] border border-line bg-paper p-4";
+const OVERVIEW_SENTENCE = "rounded-[12px] bg-mist p-4";
+const OVERVIEW_SECTION = "border-t border-line pt-6";
 
 function overviewCounts(summary: PersonalCaseSummary | null, missingItems: readonly PersonalMissingItem[]): ParentOverviewSummary {
   return {
@@ -491,14 +493,16 @@ function ParentOverview({
         />
       ) : null}
       {sentence ? (
-        <section className={OVERVIEW_CARD} data-testid="personal-case-summary">
+        <section className={OVERVIEW_SENTENCE} data-testid="personal-case-summary">
           <p className="m-0 font-brand text-[22px] font-medium leading-[1.35] tracking-[-0.02em] text-ink min-[760px]:text-[24px]">
             {sentence}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Link href={primaryHref} className="inline-flex h-[34px] items-center justify-center rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[13.5px] font-semibold text-paper no-underline hover:bg-blue-press max-[759px]:h-11">
+            <SectionPrimary label={PARENT_OVERVIEW_ACTIONS[primary]}>
+            <Link href={primaryHref} className="inline-flex h-11 items-center justify-center rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[15px] font-semibold text-paper no-underline hover:bg-blue-press min-[760px]:h-[34px] min-[760px]:text-[13.5px]">
               {PARENT_OVERVIEW_ACTIONS[primary]}
             </Link>
+            </SectionPrimary>
             {primary === "report" ? null : (
               <Link href={hiveReportsPath(hive.id)} className="text-[15px] font-semibold text-ink underline">
                 Read the report
@@ -507,8 +511,8 @@ function ParentOverview({
           </div>
         </section>
       ) : null}
-      <div className="grid grid-cols-1 gap-4 min-[760px]:grid-cols-2" data-testid="personal-hive-workspace">
-        <section className={OVERVIEW_CARD} aria-labelledby="overview-missing">
+      <div className="grid grid-cols-1 gap-6 min-[760px]:landscape:grid-cols-2 min-[1100px]:grid-cols-2" data-testid="personal-hive-workspace">
+        <section className={OVERVIEW_SECTION} aria-labelledby="overview-missing">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="overview-missing" className="m-0 text-[15px] font-semibold text-ink">
               What&apos;s missing
@@ -530,7 +534,7 @@ function ParentOverview({
             </ul>
           )}
         </section>
-        <section className={OVERVIEW_CARD} aria-labelledby="overview-questions">
+        <section className={OVERVIEW_SECTION} aria-labelledby="overview-questions">
           <h2 id="overview-questions" className="m-0 text-[15px] font-semibold text-ink">
             Questions to ask
           </h2>
@@ -549,7 +553,7 @@ function ParentOverview({
             See questions
           </Link>
         </section>
-        <section className={OVERVIEW_CARD} aria-labelledby="overview-requests">
+        <section className={OVERVIEW_SECTION} aria-labelledby="overview-requests">
           <h2 id="overview-requests" className="m-0 text-[15px] font-semibold text-ink">
             What we need from you
           </h2>
@@ -565,7 +569,7 @@ function ParentOverview({
             </ul>
           )}
         </section>
-        <section className={OVERVIEW_CARD} aria-labelledby="overview-messages" data-testid="personal-pro-panel">
+        <section className={OVERVIEW_SECTION} aria-labelledby="overview-messages" data-testid="personal-pro-panel">
           <h2 id="overview-messages" className="m-0 text-[15px] font-semibold text-ink">
             {messagesTitle}
           </h2>

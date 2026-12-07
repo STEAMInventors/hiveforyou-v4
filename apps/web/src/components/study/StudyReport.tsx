@@ -420,7 +420,29 @@ export function StudyReport({
         data-audience={isReport ? header.audience : "STUDY"}
       >
         {!workspaceSurface && toc.length > 1 ? (
-          <details className="no-print mb-4 min-[1024px]:hidden" data-testid="report-index-disclosure">
+          <label className="no-print mb-4 flex flex-col gap-1 text-[13px] text-ink-3 min-[760px]:hidden">
+            Jump to
+            <select
+              data-testid="report-jump"
+              className="h-11 rounded-control border border-line bg-paper px-3 text-[15px] text-ink"
+              defaultValue=""
+              aria-label="Jump to"
+              onChange={(event) => {
+                const id = event.target.value;
+                if (id) navigate(id);
+              }}
+            >
+              <option value="">Choose a section</option>
+              {toc.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {!workspaceSurface && toc.length > 1 ? (
+          <details className="no-print mb-4 hidden min-[760px]:block min-[1024px]:hidden" data-testid="report-index-disclosure">
             <summary className="cursor-pointer text-caption font-semibold text-ink-3">In this report</summary>
             <nav aria-label="In this report" className="mt-2">
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">

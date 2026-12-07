@@ -13,16 +13,24 @@ import { buildHiveChatConfig } from "@/lib/build-hive-chat-config";
 
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 
-import { HiveSidebar, type StudyRailRevision } from "./HiveSidebar";
-import { HiveWorkspaceHead } from "./HiveWorkspaceHead";
+import { useHiveLayout } from "@/lib/use-hive-layout";
 import { uiAudienceForHive } from "@/lib/ui-words";
 
+import { HiveMenuRail } from "./HiveMenuRail";
+import { HivePhoneTabs } from "./HivePhoneTabs";
+import { HiveSidebar, type StudyRailRevision } from "./HiveSidebar";
+import { HiveWorkspaceHead } from "./HiveWorkspaceHead";
+import { PhoneActionBar, PhonePrimaryProvider } from "./phone-primary";
 import { WorkspaceChromeProvider } from "./workspace-context";
 import type { HiveSidebarCounts } from "./sidebar-counts";
 
 /** Shared main column for every hive section. Width cap is applied separately. */
 export const HIVE_MAIN_FRAME =
   "flex w-full flex-1 flex-col gap-4 px-4 py-5 min-[1100px]:px-8 min-[1100px]:py-7 min-[1100px]:pb-16";
+
+/** One white sheet on tablet and desktop. Phones are edge to edge, with no border. */
+export const HIVE_WORK_PANEL =
+  "hive-work-panel flex min-h-0 w-full flex-1 flex-col overflow-y-auto bg-paper [scrollbar-gutter:stable] max-[759px]:rounded-none max-[759px]:border-0 min-[760px]:rounded-[14px] min-[760px]:border min-[760px]:border-line-strong";
 
 export type WorkspaceShellProps = {
   hive: Hive;
@@ -62,6 +70,7 @@ export function WorkspaceShell({
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname() ?? "";
+  const layout = useHiveLayout();
   const section: HiveWorkspaceSection = hiveSectionFromPathname(pathname, hive.id) ?? "board";
   const setWorkspace = useHiveHeaderWorkspace()?.setWorkspace;
   const staffView = showsFirmThreePane(hive);
@@ -146,31 +155,40 @@ export function WorkspaceShell({
     );
   }
 
+  const menuProps = {
+    hive,
+    startingView,
+    active: section,
+    counts,
+    assigneeLabel,
+    assistantName,
+  };
+
   return wrapChat(
     <WorkspaceChromeProvider audience={audience}>
-      <div className="hv flex min-h-full flex-1 flex-col bg-canvas min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
-        <HiveSidebar
-          hive={hive}
-          startingView={startingView}
-          active={section}
-          counts={counts}
-          assigneeLabel={assigneeLabel}
-          assistantName={assistantName}
-        />
-        <div className="hv-main flex min-w-0 flex-1 flex-col bg-mist">
-          <div className={`${HIVE_MAIN_FRAME} ${frameWidth}`} data-testid="hive-main-frame">
-            <HiveWorkspaceHead
-              hive={hive}
-              startingView={startingView}
-              active={section}
-              counts={counts}
-              assigneeLabel={assigneeLabel}
-              assistantName={assistantName}
-            />
-            {children}
+      <PhonePrimaryProvider>
+        <div className="hv flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-canvas min-[760px]:grid min-[760px]:grid-cols-[72px_minmax(0,1fr)] min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
+          {layout === "desktop" ? <HiveSidebar {...menuProps} /> : null}
+          {layout === "tablet" ? <HiveMenuRail {...menuProps} /> : null}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas max-[759px]:bg-paper min-[760px]:p-2">
+            <div data-testid="hive-work-panel" className={HIVE_WORK_PANEL}>
+              <div className={`${HIVE_MAIN_FRAME} ${frameWidth}`} data-testid="hive-main-frame">
+                <HiveWorkspaceHead
+                  hive={hive}
+                  startingView={startingView}
+                  active={section}
+                  counts={counts}
+                  assigneeLabel={assigneeLabel}
+                  assistantName={assistantName}
+                />
+                {children}
+              </div>
+            </div>
+            {layout === "phone" ? <PhoneActionBar /> : null}
           </div>
+          {layout === "phone" ? <HivePhoneTabs hive={hive} startingView={startingView} active={section} /> : null}
         </div>
-      </div>
+      </PhonePrimaryProvider>
     </WorkspaceChromeProvider>,
   );
 }

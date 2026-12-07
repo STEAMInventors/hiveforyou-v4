@@ -3,6 +3,7 @@ import Link from "next/link";
 import { WORKSPACE_PRIMARY } from "@/components/button-classes";
 import { TabEmptyState } from "@/components/tab-empty-state";
 import { TableRunList } from "@/components/tables/TableRunList";
+import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceError } from "@/components/workspace/WorkspaceError";
 import { HIVE_SECTION_LABELS, hiveTablesPath } from "@/lib/hive-routes";
@@ -29,9 +30,11 @@ export default async function TablesPage({ params }: TablesPageProps) {
         title={HIVE_SECTION_LABELS.tables}
         meta="Build a table from this hive's documents. Every cell shows the page it came from."
         action={
-          <Link href={`${hiveTablesPath(hive.id)}/new`} className={WORKSPACE_PRIMARY} data-testid="new-table">
-            New table
-          </Link>
+          <SectionPrimary label="New table">
+            <Link href={`${hiveTablesPath(hive.id)}/new`} className={WORKSPACE_PRIMARY} data-testid="new-table">
+              New table
+            </Link>
+          </SectionPrimary>
         }
       />
       {listed.status !== 200 ? (

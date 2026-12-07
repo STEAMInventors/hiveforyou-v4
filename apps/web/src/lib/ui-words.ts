@@ -48,6 +48,42 @@ export function sectionLabel(section: HiveWorkspaceSection, audience: UiAudience
   return SECTION_LABELS[menuAudience(audience)][section];
 }
 
+/** Short names for the phone tab bar, the More sheet, and the tablet rail. */
+const SECTION_SHORT: Record<MenuAudience, Record<HiveWorkspaceSection, string>> = {
+  parent: {
+    board: "Overview",
+    documents: "Papers",
+    study: "Found",
+    findings: "Found",
+    timeline: "Timeline",
+    reports: "Report",
+    tables: "Tables",
+    notes: "Notes",
+    audit: "Activity",
+  },
+  pro: {
+    board: "Overview",
+    documents: "Documents",
+    study: "Findings",
+    findings: "Findings",
+    timeline: "Timeline",
+    reports: "Report",
+    tables: "Tables",
+    notes: "Notes",
+    audit: "Audit",
+  },
+};
+
+export function sectionShortLabel(section: HiveWorkspaceSection, audience: UiAudience): string {
+  return SECTION_SHORT[menuAudience(audience)][section];
+}
+
+/** Phone tab bar: Overview, papers/documents, found/findings, report, and More. */
+export function phoneTabLabel(section: HiveWorkspaceSection | "more", audience: UiAudience): string {
+  if (section === "more") return "More";
+  return sectionShortLabel(section, audience);
+}
+
 /** First name when we know it, otherwise the plain fallback a parent or client can read. */
 export function professionalName(firstName: string | null | undefined): string {
   const name = firstName?.trim();

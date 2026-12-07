@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /** Report paper: no outline, soft shadow. Phones 24/32, from 1024px 40/48. */
 export const REPORT_PAPER =
-  "min-w-0 rounded-[20px] bg-paper px-6 py-8 shadow-paper min-[1024px]:px-10 min-[1024px]:py-12 print:rounded-none print:bg-transparent print:px-0 print:py-0 print:shadow-none";
+  "min-w-0 rounded-[20px] bg-page-warm px-6 py-8 shadow-paper min-[1024px]:px-10 min-[1024px]:py-12 print:rounded-none print:bg-transparent print:px-0 print:py-0 print:shadow-none";
 
 export type ReportGridAlign = "center" | "start";
 

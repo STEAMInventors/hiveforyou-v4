@@ -3,6 +3,8 @@
 import { SOURCE_FILE_ACCEPT } from "@hiveforyou/contracts";
 import { useRef } from "react";
 
+import { useImageCapture } from "@/lib/use-image-capture";
+
 import type { SelectedSourceFile, SourceFileState } from "./source-file-upload";
 
 const STATE_LABELS: Record<SourceFileState, string> = {
@@ -111,6 +113,7 @@ export function AddFilesButton({
   "data-documents-add": dataDocumentsAdd,
 }: AddFilesButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const capture = useImageCapture();
   const icon = variant === "icon";
   return (
     <>
@@ -119,6 +122,7 @@ export function AddFilesButton({
         type="file"
         multiple
         accept={SOURCE_FILE_ACCEPT}
+        {...(capture ? { capture } : {})}
         className="sr-only"
         tabIndex={-1}
         aria-hidden

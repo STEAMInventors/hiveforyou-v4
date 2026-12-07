@@ -4,6 +4,7 @@ import { SOURCE_FILE_ACCEPT } from "@hiveforyou/contracts";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { UploadIcon } from "@/components/hives/SourceFilePicker";
+import { useImageCapture } from "@/lib/use-image-capture";
 
 type DocumentDropZoneProps = {
   onAdd: (files: File[]) => void;
@@ -15,6 +16,7 @@ export function DocumentDropZone({ onAdd, disabled = false, quotaText }: Documen
   const inputRef = useRef<HTMLInputElement>(null);
   const quotaId = useId();
   const [dragOver, setDragOver] = useState(false);
+  const capture = useImageCapture();
 
   const openPicker = () => {
     if (!disabled) {
@@ -39,6 +41,7 @@ export function DocumentDropZone({ onAdd, disabled = false, quotaText }: Documen
         type="file"
         multiple
         accept={SOURCE_FILE_ACCEPT}
+        {...(capture ? { capture } : {})}
         className="sr-only"
         tabIndex={-1}
         aria-hidden

@@ -46,7 +46,7 @@ describe("HiveWorkspaceHead", () => {
     expect(screen.queryByTestId("hive-people-line")).toBeNull();
   });
 
-  it("shows tabs and people below 1100px", () => {
+  it("does not render the old section tabs; the phone bar and the rail replace them", () => {
     vi.mocked(useLeftMenuWide).mockReturnValue(false);
     render(
       <HiveWorkspaceHead
@@ -58,7 +58,7 @@ describe("HiveWorkspaceHead", () => {
         assistantName="Sarah"
       />,
     );
-    expect(screen.getByTestId("hive-tabs")).toBeTruthy();
+    expect(screen.queryByTestId("hive-tabs")).toBeNull();
     expect(screen.getByTestId("hive-people-line")).toBeTruthy();
   });
 });

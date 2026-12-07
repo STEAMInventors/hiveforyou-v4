@@ -9,7 +9,7 @@ import {
   type ViewRow,
   type ViewTable,
 } from "@hiveforyou/contracts";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type GridRow = { row: ViewRow; number: number };
 
@@ -33,6 +33,8 @@ export function TableGrid({ spec, view, table, rows, shownKeys, onOpen, onToggle
   const allTicked = shownRows.length > 0 && tickedCount === shownRows.length;
   const someTicked = tickedCount > 0 && !allTicked;
   const changeKey = spec.columns.find((column) => column.compute?.op === "change_from_previous_version")?.key ?? null;
+  const firstVisible = table.columns.find((column) => column.visible)?.key ?? null;
+  const [rowSheet, setRowSheet] = useState<{ row: ViewRow; number: number } | null>(null);
   useEffect(() => {
     if (headerRef.current) headerRef.current.indeterminate = someTicked;
   }, [someTicked]);
@@ -56,7 +58,7 @@ export function TableGrid({ spec, view, table, rows, shownKeys, onOpen, onToggle
               const sorting = view.sort?.column === column.key ? view.sort.direction : null;
               const ariaSort = sorting === "asc" ? "ascending" : sorting === "desc" ? "descending" : "none";
               return (
-                <th key={column.key} scope="col" aria-sort={ariaSort} className="sticky top-0 z-20 border-[0.5px] border-line bg-mist p-[6px] text-left font-semibold text-ink">
+                <th key={column.key} scope="col" aria-sort={ariaSort} className={`sticky top-0 z-20 border-[0.5px] border-line bg-mist p-[6px] text-left font-semibold text-ink ${column.key === firstVisible ? "max-[759px]:left-[4.5rem] max-[759px]:z-30" : ""}`}>
                   <button type="button" className="border-0 bg-transparent p-0 text-left text-small font-semibold text-ink" onClick={() => onSort(column.key)}>
                     {column.header}
                     {sorting === "asc" ? <span aria-hidden> ↑</span> : null}
@@ -84,14 +86,23 @@ export function TableGrid({ spec, view, table, rows, shownKeys, onOpen, onToggle
                     onChange={() => onToggle(row.rowKey, !ticked)}
                   />
                 </th>
-                <td className="sticky left-8 z-10 border-[0.5px] border-line bg-paper p-[6px] text-meta text-ink-3">{number}</td>
+                <td className="sticky left-8 z-10 border-[0.5px] border-line bg-paper p-[6px] text-meta text-ink-3">
+                  <button
+                    type="button"
+                    data-testid={`table-row-number-${number}`}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center border-0 bg-transparent p-0 text-meta text-ink-3"
+                    onClick={() => setRowSheet({ row, number })}
+                  >
+                    {number}
+                  </button>
+                </td>
                 {table.columns.filter((column) => column.visible).map((column) => {
                   if (removed && column.key === changeKey) {
                     return <td key={column.key} className="border-[0.5px] border-line p-[6px]">Removed</td>;
                   }
                   const specColumn = spec.columns.find((item) => item.key === column.key);
                   return (
-                    <td key={column.key} className={`relative border-[0.5px] border-line p-[6px] ${alignClass(column.type)} ${view.wrap ? "whitespace-normal" : "max-w-[220px]"}`}>
+                    <td key={column.key} className={`relative border-[0.5px] border-line bg-paper p-[6px] ${column.key === firstVisible ? "max-[759px]:sticky max-[759px]:left-[4.5rem] max-[759px]:z-10" : ""} ${alignClass(column.type)} ${view.wrap ? "whitespace-normal" : "max-w-[220px]"}`}>
                       <CellButton
                         cell={row.cells[column.key]}
                         type={column.type}
@@ -108,6 +119,63 @@ export function TableGrid({ spec, view, table, rows, shownKeys, onOpen, onToggle
           })}
         </tbody>
       </table>
+      {rowSheet ? (
+        <TableRowSheet
+          row={rowSheet.row}
+          number={rowSheet.number}
+          columns={table.columns.filter((column) => column.visible)}
+          dateFormat={view.dateFormat}
+          onClose={() => setRowSheet(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function TableRowSheet({
+  row,
+  number,
+  columns,
+  dateFormat,
+  onClose,
+}: {
+  row: ViewRow;
+  number: number;
+  columns: ViewTable["columns"];
+  dateFormat: TableView["dateFormat"];
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end" data-testid="table-row-sheet">
+      <button type="button" className="absolute inset-0 border-0 bg-ink/30" aria-label="Close" onClick={onClose} />
+      <div role="dialog" aria-label={`Row ${number}`} className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[14px] border border-line-strong bg-paper p-4 shadow-pop">
+        <h2 className="m-0 font-brand text-[20px] font-semibold text-ink">Row {number}</h2>
+        <dl className="m-0 mt-2">
+          {columns.map((column) => {
+            const cell = row.cells[column.key];
+            const source = cell && "sources" in cell ? cell.sources[0] : undefined;
+            return (
+              <div key={column.key} className="border-t border-line py-3">
+                <dt className="text-[13px] text-ink-3">{column.header}</dt>
+                <dd className="m-0 mt-1 text-[15px] text-ink">{formatCellForGrid(cell, column.type, dateFormat) || "—"}</dd>
+                {source?.quote ? (
+                  <p className="m-0 mt-1 text-[13px] text-ink-3">
+                    p.{source.page} · {source.quote}
+                  </p>
+                ) : null}
+              </div>
+            );
+          })}
+        </dl>
+      </div>
     </div>
   );
 }

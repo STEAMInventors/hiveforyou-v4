@@ -8,6 +8,7 @@ import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 import { EvidenceViewerOpenOverride, useOpenEvidenceByUrl } from "@/components/study/EvidenceViewer";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { Button } from "@/components/ui/Button";
+import { SheetHandle } from "@/components/workspace/SheetHandle";
 import { personFirstName } from "@/lib/hives/firm-board";
 import { useHiveChat, type HiveChatConfig } from "@/lib/hive-chat-context";
 import { askAboutLabel, messagesWithLabel, type UiAudience } from "@/lib/ui-words";
@@ -138,8 +139,9 @@ export function AskDrawer() {
         tabIndex={-1}
         data-testid="ask-drawer"
         onKeyDown={onKeyDown}
-        className="fixed inset-0 z-[61] flex h-dvh w-full flex-col overflow-hidden bg-paper outline-none min-[760px]:inset-y-0 min-[760px]:left-auto min-[760px]:right-0 min-[760px]:w-[400px] min-[760px]:border-l min-[760px]:border-line min-[760px]:shadow-pop"
+        className="fixed inset-x-0 bottom-0 z-[61] flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[14px] border border-line-strong bg-paper shadow-pop outline-none min-[760px]:inset-y-0 min-[760px]:left-auto min-[760px]:right-0 min-[760px]:h-dvh min-[760px]:max-h-none min-[760px]:rounded-none min-[760px]:border-y-0 min-[760px]:border-r-0 min-[760px]:portrait:max-[1099px]:w-full min-[760px]:landscape:w-[400px] min-[1100px]:w-[400px]"
       >
+        <SheetHandle onClose={() => chat.closeSheet()} testId="ask-drawer-handle" />
         {showMessages ? (
           <div className="flex gap-2 border-b border-line px-3 py-2" role="tablist" aria-label="Ask and messages">
             <button

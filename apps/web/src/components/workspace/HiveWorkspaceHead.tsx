@@ -8,7 +8,6 @@ import type { StartingView } from "@/lib/auth/profile";
 import type { HiveWorkspaceSection } from "@/lib/hive-routes";
 
 import { HivePeopleLine } from "./HivePeopleLine";
-import { HiveSectionTabs } from "./HiveSectionTabs";
 import type { HiveSidebarCounts } from "./sidebar-counts";
 
 type HiveWorkspaceHeadProps = {
@@ -20,7 +19,7 @@ type HiveWorkspaceHeadProps = {
   assistantName: string;
 };
 
-export function HiveWorkspaceHead({ hive, startingView, active, counts, assigneeLabel, assistantName }: HiveWorkspaceHeadProps) {
+export function HiveWorkspaceHead({ hive, assigneeLabel, assistantName }: HiveWorkspaceHeadProps) {
   const wide = useLeftMenuWide();
   const ownHive = hive.kind === "own" || !hive.firmId;
   const purpose = hive.description?.trim();
@@ -58,11 +57,6 @@ export function HiveWorkspaceHead({ hive, startingView, active, counts, assignee
           />
         ) : null}
       </div>
-      {!wide ? (
-        <div className="min-[1100px]:hidden">
-          <HiveSectionTabs hive={hive} startingView={startingView} active={active} counts={counts} />
-        </div>
-      ) : null}
     </header>
   );
 }

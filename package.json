@@ -19,7 +19,7 @@
     "export-run": "vite-node --config apps/web/vitest.config.ts scripts/export-run.ts --",
     "export-example-hive": "vite-node --config apps/web/vitest.config.ts scripts/export-example-hive.ts --",
     "test:db-pgtap": "node scripts/run-pgtap-database.mjs",
-    "ui:shots": "node scripts/ui-shots.mjs"
+    "ui:shots": "node --experimental-strip-types scripts/ui-shots.mts"
   },
   "devDependencies": {
     "playwright": "^1.51.0",

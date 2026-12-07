@@ -4,6 +4,7 @@ import { defaultTableView, validateTableSpec, type TableSpec, type TableView } f
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { SheetHandle } from "@/components/workspace/SheetHandle";
 
 import { TYPE_LABEL } from "./table-editor";
 
@@ -130,7 +131,8 @@ export function ColumnsSheet({
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Columns" data-testid="columns-panel">
       <button type="button" className="absolute inset-0 border-0 bg-ink/30" aria-label="Close" onClick={onClose} />
-      <div className="absolute inset-y-0 right-0 flex w-[400px] max-w-full flex-col gap-3 overflow-y-auto bg-paper p-5 shadow-pop max-[759px]:inset-x-0 max-[759px]:top-auto max-[759px]:h-[70vh]">
+      <div className="absolute inset-y-0 right-0 flex w-[400px] max-w-full flex-col overflow-y-auto border-l border-line-strong bg-paper p-5 shadow-pop max-[759px]:inset-x-0 max-[759px]:top-auto max-[759px]:h-auto max-[759px]:max-h-[92dvh] max-[759px]:rounded-t-[14px] max-[759px]:border max-[759px]:border-line-strong">
+        <SheetHandle onClose={onClose} />
         <div className="flex items-start justify-between gap-3">
           <h2 className="m-0 text-section font-semibold text-ink">Columns</h2>
           <button ref={closeRef} type="button" className="border-0 bg-transparent text-ink-2" aria-label="Close" onClick={onClose}>×</button>

@@ -1,0 +1,170 @@
+// @vitest-environment jsdom
+import type { ReactNode } from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Hive } from "@hiveforyou/contracts";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/hives/11111111-1111-4111-8111-111111111111/board",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+
+vi.mock("@/components/app-header", () => ({
+  useHiveHeaderWorkspace: () => ({ setWorkspace: vi.fn() }),
+}));
+
+vi.mock("@/lib/use-left-menu-wide", () => ({
+  useLeftMenuWide: () => true,
+}));
+
+vi.mock("@/lib/hive-chat-context", () => ({
+  HiveChatProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  useHiveChat: () => ({ assistantOn: true, openChat: vi.fn(), config: { hiveId: "11111111-1111-4111-8111-111111111111" } }),
+}));
+
+import { DocumentDropZone } from "@/components/hives/DocumentDropZone";
+import { WorkspaceShell } from "@/components/workspace/WorkspaceShell";
+import { PhoneActionBar, PhonePrimaryProvider, SectionPrimary } from "@/components/workspace/phone-primary";
+
+const hive: Hive = {
+  id: "11111111-1111-4111-8111-111111111111",
+  hiveId: "11111111-1111-4111-8111-111111111111",
+  name: "Dana Ellis",
+  description: "Family benefits application",
+  kind: "client",
+  firmId: "33333333-3333-4333-8333-333333333333",
+  membershipRole: "professional",
+  clientRequestId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  createdAt: "2026-11-01T00:00:00.000Z",
+  updatedAt: "2026-11-01T00:00:00.000Z",
+};
+
+const counts = { toReviewCount: 1, documents: 2, reports: null, teamNotes: null, unreadMessages: null };
+
+function stubWidth(width: number) {
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const mins = [...query.matchAll(/min-width:\s*(\d+)px/g)].map((match) => Number(match[1]));
+    const maxes = [...query.matchAll(/max-width:\s*(\d+)px/g)].map((match) => Number(match[1]));
+    const matches = mins.every((value) => width >= value) && maxes.every((value) => width <= value);
+    return {
+      matches,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      onchange: null,
+      dispatchEvent: () => false,
+    };
+  });
+}
+
+function renderShell() {
+  return render(
+    <WorkspaceShell
+      hive={hive}
+      startingView="clients"
+      counts={counts}
+      firm={null}
+      currentUserId="user"
+      assigneeLabel="Priya"
+      assistantName="Sarah"
+      initialAssistant={{
+        ok: true,
+        page: {
+          messages: [],
+          nextCursor: null,
+          participantCount: 0,
+          participantRoleLabels: [],
+          viewerLastReadAt: null,
+          pendingAssistant: false,
+          assistantRepliesOn: true,
+          assistantAvailable: true,
+          assistantName: "Sarah",
+          failedAssistantForMessageIds: [],
+          assistantThreads: [],
+        },
+      }}
+    >
+      <SectionPrimary label="Add documents">
+        <button type="button">Add documents</button>
+      </SectionPrimary>
+    </WorkspaceShell>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("hive layouts", () => {
+  it("puts one line-strong work panel around the page and the full menu at 1440px", () => {
+    stubWidth(1440);
+    renderShell();
+    const panel = screen.getByTestId("hive-work-panel");
+    expect(panel.className).toContain("border-line-strong");
+    expect(panel.className).not.toContain("mx-auto");
+    expect(screen.getByTestId("hive-left-menu")).toBeTruthy();
+    expect(screen.queryByTestId("hive-phone-tabs")).toBeNull();
+    expect(screen.queryByTestId("hive-menu-rail")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add documents" })).toBeTruthy();
+  });
+
+  it("uses the icon rail at 820px and opens the full menu over the panel", () => {
+    stubWidth(820);
+    renderShell();
+    expect(screen.getByTestId("hive-menu-rail")).toBeTruthy();
+    expect(screen.queryByTestId("hive-phone-tabs")).toBeNull();
+    expect(screen.queryByTestId("hive-left-menu")).toBeNull();
+    fireEvent.click(screen.getByTestId("hive-rail-toggle"));
+    expect(screen.getByTestId("hive-menu-overlay")).toBeTruthy();
+    expect(screen.getByTestId("hive-left-menu")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("hive-menu-overlay")).toBeNull();
+  });
+
+  it("uses five phone tabs at 390px, lists the rest under More, and moves the primary into the action bar", () => {
+    stubWidth(390);
+    renderShell();
+    const tabs = screen.getByTestId("hive-phone-tabs");
+    expect(tabs.querySelectorAll("a")).toHaveLength(4);
+    expect(screen.getByTestId("hive-phone-more").textContent).toContain("More");
+    fireEvent.click(screen.getByTestId("hive-phone-more"));
+    const more = screen.getByTestId("hive-more-sheet");
+    expect(more.textContent).toContain("Timeline");
+    expect(more.textContent).toContain("Tables");
+    expect(more.textContent).toContain("Notes");
+    expect(more.textContent).toContain("Audit");
+    const bar = screen.getByTestId("hive-phone-action");
+    expect(bar.textContent).toContain("Add documents");
+    expect(screen.getAllByRole("button", { name: "Add documents" })).toHaveLength(1);
+  });
+
+  it("sets capture on a phone upload input", () => {
+    stubWidth(390);
+    render(
+      <DocumentDropZone onAdd={() => undefined} quotaText="Room for more" />,
+    );
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input.getAttribute("capture")).toBe("environment");
+    expect(input.getAttribute("accept")).toBeTruthy();
+  });
+});
+
+describe("phone action bar without a shell", () => {
+  it("keeps the primary in place when the layout is desktop", () => {
+    stubWidth(1440);
+    render(
+      <PhonePrimaryProvider>
+        <SectionPrimary label="New table">
+          <button type="button">New table</button>
+        </SectionPrimary>
+        <PhoneActionBar />
+      </PhonePrimaryProvider>,
+    );
+    expect(screen.getByRole("button", { name: "New table" })).toBeTruthy();
+    expect(screen.getByTestId("hive-phone-action").textContent).not.toContain("New table");
+  });
+});

@@ -148,7 +148,7 @@ export function HiveSidebar({
 
   return (
     <aside
-      className="side hidden w-[232px] shrink-0 flex-col bg-paper px-3 pb-[18px] pt-4 min-[1100px]:sticky min-[1100px]:top-[var(--app-header-height,64px)] min-[1100px]:flex min-[1100px]:max-h-[calc(100dvh-var(--app-header-height,64px))] min-[1100px]:overflow-y-auto min-[1100px]:border-r min-[1100px]:border-line"
+      className="side flex h-full w-[232px] shrink-0 flex-col overflow-y-auto bg-canvas px-3 pb-[18px] pt-4"
       aria-label="Hive menu"
       data-testid="hive-left-menu"
     >

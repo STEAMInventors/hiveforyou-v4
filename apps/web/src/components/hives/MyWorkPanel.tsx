@@ -17,6 +17,7 @@ import {
 import { useId, useMemo, useState, type ReactNode } from "react";
 
 import { UploadIcon } from "@/components/hives/SourceFilePicker";
+import { useImageCapture } from "@/lib/use-image-capture";
 import { Button } from "@/components/ui/Button";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Section } from "@/components/ui/Section";
@@ -333,6 +334,7 @@ function RequestRow({ row, viewer, busyId, error, otherLabel, act, upload }: Row
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [form, setForm] = useState<OpenForm>(null);
   const inputId = useId();
+  const capture = useImageCapture();
   const busy = busyId === row.id;
   const disabled = busyId !== null;
   const meta = [
@@ -362,6 +364,7 @@ function RequestRow({ row, viewer, busyId, error, otherLabel, act, upload }: Row
               id={inputId}
               type="file"
               accept={SOURCE_FILE_ACCEPT}
+              {...(capture ? { capture } : {})}
               className="sr-only"
               onChange={(event) => {
                 const file = event.target.files?.[0];
