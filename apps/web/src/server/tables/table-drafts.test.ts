@@ -126,4 +126,50 @@ describe("draftTableSpec", () => {
     expect(result.status).toBe(503);
     expect(result.body.error).toBe("Drafting is not available right now. Please try again.");
   });
+
+  it("gives the retry the time left minus 10 seconds", async () => {
+    let now = 1_000_000;
+    const timeouts: number[] = [];
+    callPlanner.mockImplementation(async (_deps, input: { timeoutMs: number }) => {
+      timeouts.push(input.timeoutMs);
+      if (timeouts.length === 1) now += 100_000;
+      return completion({ schema: "hive.table-spec-draft/1", spec: { schema: "hive.table-spec/1" }, notes: [] });
+    });
+    const result = await draftTableSpec(
+      { rpc },
+      { hiveId: HIVE, rawBody: { request: "one row per shipment", currentSpec: null, requestId: REQUEST }, correlationId: REQUEST, userId: HIVE },
+      {
+        planner: { getConfig: () => ({ baseUrl: "http://planner", serviceToken: "t", timeoutMs: 1000 }) },
+        callPlanner,
+        documents: [{ fileName: "notes.pdf", pageCount: 2 }],
+        catalog,
+        now: () => now,
+      },
+    );
+    expect(result.status).toBe(422);
+    expect(timeouts).toEqual([150_000, 55_000]);
+    expect(result.body.error).toBe("We could not turn that into a table. Try saying what one row is and which columns you need.");
+  });
+
+  it("skips the retry when under 30 seconds are left", async () => {
+    let now = 1_000_000;
+    callPlanner.mockImplementation(async () => {
+      now += 140_000;
+      return completion({ schema: "hive.table-spec-draft/1", spec: { schema: "hive.table-spec/1" }, notes: [] });
+    });
+    const result = await draftTableSpec(
+      { rpc },
+      { hiveId: HIVE, rawBody: { request: "one row per shipment", currentSpec: null, requestId: REQUEST }, correlationId: REQUEST, userId: HIVE },
+      {
+        planner: { getConfig: () => ({ baseUrl: "http://planner", serviceToken: "t", timeoutMs: 1000 }) },
+        callPlanner,
+        documents: [{ fileName: "notes.pdf", pageCount: 2 }],
+        catalog,
+        now: () => now,
+      },
+    );
+    expect(callPlanner).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe(422);
+    expect(result.body.error).toBe("We could not turn that into a table. Try saying what one row is and which columns you need.");
+  });
 });

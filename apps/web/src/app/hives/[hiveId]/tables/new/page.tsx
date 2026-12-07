@@ -36,7 +36,7 @@ export default async function NewTablePage({ params, searchParams }: NewTablePag
   return (
     <div className="flex flex-col gap-4">
       <HivePageHead title="New table" breadcrumb />
-      <TableBuilder hiveId={hive.id} initialSpec={initialSpec} initialCaseDate={initialCaseDate} />
+      <TableBuilder hiveId={hive.id} initialSpec={initialSpec} initialCaseDate={initialCaseDate} fromTableRunId={from && isValidUuid(from) ? from : null} />
     </div>
   );
 }

@@ -22,6 +22,7 @@ import {
   setColumnSource,
   setColumnType,
 } from "./table-editor";
+import { plural } from "./plural";
 
 const FIELD =
   "h-9 w-full min-w-0 rounded-control border border-line bg-paper px-2 text-small text-ink outline-none focus:border-blue";
@@ -36,6 +37,7 @@ type TableSpecEditorProps = {
   onNotes: (notes: string[]) => void;
   onStartOver: () => void;
   onBuilt: (tableRunId: string) => void;
+  fromTableRunId?: string | null;
 };
 
 export function TableSpecEditor({
@@ -48,6 +50,7 @@ export function TableSpecEditor({
   onNotes,
   onStartOver,
   onBuilt,
+  fromTableRunId = null,
 }: TableSpecEditorProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -112,6 +115,7 @@ export function TableSpecEditor({
           spec,
           caseDate: caseDate.trim() === "" ? null : caseDate,
           requestId: crypto.randomUUID(),
+          ...(fromTableRunId ? { fromTableRunId } : {}),
         }),
       });
       const body = (await response.json()) as { tableRun?: { id?: string }; error?: string; errors?: string[] };
@@ -138,7 +142,7 @@ export function TableSpecEditor({
       return;
     }
     onSpec(removed.spec, true);
-    if (removed.removedRules > 0) setToast(`Also removed ${removed.removedRules} rules that used ${header}.`);
+    if (removed.removedRules > 0) setToast(`Also removed ${plural(removed.removedRules, "rule", "rules")} that used ${header}.`);
   }
 
   return (

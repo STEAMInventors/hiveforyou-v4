@@ -103,6 +103,7 @@
 -- - revoke_invitation
 -- - save_report
 -- - save_study_prompt_preview
+-- - save_table_run_view
 -- - set_assistant_name
 -- - set_display_name
 -- - set_hive_assistant_replies

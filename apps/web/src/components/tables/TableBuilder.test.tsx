@@ -67,7 +67,7 @@ describe("TableBuilder", () => {
   it("removes a filtered column and says which rules went with it", async () => {
     render(<TableBuilder hiveId={HIVE} initialSpec={spec} />);
     fireEvent.click(screen.getByRole("button", { name: "Remove Amount" }));
-    expect((await screen.findByTestId("toast")).textContent).toContain("Also removed 1 rules that used Amount.");
+    expect((await screen.findByTestId("toast")).textContent).toContain("Also removed 1 rule that used Amount.");
     expect(screen.queryByDisplayValue("Amount")).toBeNull();
   });
 
