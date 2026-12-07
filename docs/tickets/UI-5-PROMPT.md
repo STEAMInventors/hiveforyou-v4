@@ -1,5 +1,6 @@
-TICKET UI-5 — One product: same frame on every page, plain words, one next step per page, Ask as a drawer, colour by meaning, finished
-states, Documents as a library, visual Timeline, and the small fixes from the Dec 7 UI/UX review
+TICKET UI-5 — One product: one inset work panel on every page, phone/tablet/desktop layouts, plain words, one next step
+per page, Ask as a drawer, colour by meaning, finished states, Documents as a library, visual Timeline, and the small
+fixes from the Dec 7 UI/UX review
 
 WHAT THIS TICKET ACCOMPLISHES
 The Dec 7 UI/UX review found that HiveForYou's core is strong (page-tied evidence, the report, the professional hive
@@ -12,8 +13,9 @@ screens already exists; this ticket rearranges, renames and restyles them.
 
 Review doc: https://claude.ai/artifact/YcGC7hgswdJFVcM4un6pPQ
 Mockups (Parent overview, Professional board with the Ask drawer, Documents library):
-https://claude.ai/artifact/HXvmWh1BQP3uZgbYR7ntoG — match their layout, hierarchy and copy; the brand guide and the
-existing tokens decide exact colours and fonts.
+https://claude.ai/artifact/HXvmWh1BQP3uZgbYR7ntoG — match their hierarchy, order and copy. Where they differ from this
+ticket, the ticket wins: the mockups show white cards on grey, but §1g (one inset panel, hairlines inside) and §1h
+(phone and tablet layouts) decide the structure; the brand guide and tokens decide exact colours and fonts.
 
 RULES
 - Branch ui-5-polish (already created). Do NOT commit on main. Do NOT merge.
@@ -34,7 +36,8 @@ RULES
 
 1a. WorkspaceShell.tsx: one exported constant HIVE_MAIN_FRAME for the main column:
     "flex w-full flex-1 flex-col gap-4 px-4 py-5 min-[1100px]:px-8 min-[1100px]:py-7 min-[1100px]:pb-16"
-    Left-aligned (no mx-auto). Width cap: Board max-w-none, every other section max-w-col-wide. The cap is the only
+    Left-aligned (no mx-auto). It is the inner padding of the §1g panel on desktop and tablet, and the page padding on
+    phones (where px-4 applies). Width cap: Board max-w-none, every other section max-w-col-wide. The cap is the only
     difference. Do not touch the clientFirmHive branch (the narrow client view).
 1b. The hive loading state uses HIVE_MAIN_FRAME, so the heading does not move when a page finishes loading.
 1c. `scrollbar-gutter: stable` on the element that scrolls hive pages (name it in the report).
@@ -51,6 +54,55 @@ RULES
 1f. Type scale inside hive pages: four sizes only — hive title (h1, existing), section title 20, body 15, meta 13 —
     plus the overview sentence (§3, Outfit 500, 22–24). Numbers and dates in lists and tables use tabular-nums.
     Remove other sizes you meet in the files this ticket touches.
+
+1g. Inset work panel (desktop and tablet; replaces any card-on-grey layout):
+    - The top bar and the left menu sit on the canvas (mist) with no borders of their own except the menu's existing
+      right edge, which is removed. All section content sits in ONE white panel: background paper, 1px border
+      line-strong, radius 14px, no shadow; gap 8px from the menu, the top bar and the window's right/bottom edge on
+      ≥1100px; 8px on tablet. The panel scrolls inside itself; the canvas does not scroll.
+    - Inside the panel: no bordered cards. Sections are separated by the SectionHead, 24–32px of space and 1px `line`
+      hairlines. Lists (Next steps, Documents, hive list, Tables list, Audit trail, Team notes) are rows with a `line`
+      divider between rows, no outer box. The one tinted block allowed is the Overview sentence block (§3): background
+      mist, radius 12px, no border.
+    - The report keeps its paper sheet (page-warm, its own soft edge) inside the panel. The Tables grid keeps its
+      bordered box (it is a spreadsheet).
+    - Floating layers: the Ask drawer, the cell panel, the columns panel, menus and dialogs float above the panel
+      (shadow-pop, 1px line-strong border on their open edge). Never more than one floating layer plus a menu.
+    - Borders that sit on the canvas use line-strong; borders inside white surfaces use line.
+    - The hive list (/hives) and the Tables pages use the same panel.
+
+1h. Phone and tablet layouts. Three layouts, by width: phone < 760px, tablet 760–1099px, desktop ≥ 1100px (today
+    everything under 1100px gets the phone layout).
+    Phone (< 760px):
+    - No inset panel: content edge to edge on paper, hairlines between sections, 16px side padding.
+    - Header: logo mark, hive name (truncated), a search icon (opens search full screen), avatar. 56px tall.
+    - A bottom tab bar replaces HiveSectionTabs: five slots, icon + label, 56px plus the safe-area inset
+      (env(safe-area-inset-bottom)). Parent: Overview · Papers · Found · Report · More. Pro: Overview · Documents ·
+      Findings · Report · More. "More" opens a sheet with the remaining sections (Timeline, Tables, Team notes,
+      Activity/Audit trail) per audience. Labels come from ui-words (short forms added there).
+    - A sticky action bar above the tab bar carries the section's primary action from SectionHead (e.g. "See what's
+      missing", "Add papers"); SectionHead hides its primary button on phones so it is not shown twice.
+    - Ask drawer, cell panel, columns panel and export menu open as bottom sheets (drag handle, up to 92% height,
+      swipe down or Escape closes).
+    - Tables grid: horizontal scroll inside its box with the tick-box and first visible column sticky; tapping a row
+      number opens a row sheet listing every visible column's value with its quote and chip.
+    - Report: single column; the contents rail becomes a "Jump to" select at the top.
+    - Upload buttons (Add, Add papers, Add a clearer copy) use `accept` plus `capture="environment"` for images on
+      phones so the camera is offered first, with the file picker still available.
+    Tablet (760–1099px):
+    - Inset panel (§1g) with 8px gaps.
+    - The left menu becomes a 72px rail: icon above a short label (11–12px), active item highlighted; a toggle at the
+      bottom expands it to the full 232px menu over the panel (overlay, Escape closes). Never the phone tabs.
+    - Ask drawer: overlays the panel from the right, 400px in landscape, full width in portrait.
+    - Overview and Documents: two columns in landscape, one in portrait (container queries or width breakpoints).
+    Every size:
+    - Every tappable target ≥ 44×44px; text ≥ 15px for reading and ≥ 13px for labels.
+    - Anything shown only on hover (row actions, cell tooltips, chip previews) has a tap equivalent (a visible "…"
+      button or the row itself).
+    - The page never scrolls sideways; only the Tables grid and wide report tables scroll inside their own box.
+    - The composer and Ask input stay above the on-screen keyboard (visualViewport-based offset or the
+      interactive-widget=resizes-content viewport setting; state which in the report).
+    - Rotating or resizing keeps the open drawer, its tab, the selected cell and the scroll position.
 
 ------------------------------------------------------------------------------------------------
 §2 Words and menu
@@ -101,7 +153,9 @@ RULES
           none of the three → " Nothing is missing."
       Primary button: missing > 0 → "See what's missing" (What we found, missing filter); else to review > 0 → "See
       what needs your eye"; else "Read the report". Secondary link: "Read the report" unless it is the primary.
-    - Below, a two-column grid (one column under 760px): "What's missing" (top 3 missing items with their page chip,
+    - The lead block is the mist-tinted block from §1g (not a card). Below it, sections inside the panel separated by
+      hairlines (the mockup's white cards become these sections), two columns on desktop and tablet landscape, one
+      column otherwise: "What's missing" (top 3 missing items with their page chip,
       "All <n>" link), "Questions to ask" (if the page has the questions the parent report shows; else a card that
       says "Your report lists the questions to ask." with a "See questions" link to the report section — report which
       you could do), "What we need from you" (open requests with Add; "Everything else is in." when none), and
@@ -138,7 +192,8 @@ RULES
     chips." (pro: "…documents in this hive…"). This replaces every "AI assistant" badge. The assistant's own name, if the
     firm set one, stays as the thread's speaker name.
 4d. Remove HiveBoardMessaging's tab block from the parent Overview and the assistant column from HiveHome; the AskBar on
-    narrow screens becomes a floating "Ask" button that opens the drawer.
+    narrow screens becomes an "Ask" button: on phones it sits at the right end of the §1h sticky action bar; on tablet it
+    stays in SectionHead.
 4e. Client view (ClientHome): layout unchanged; when there is an unread message, the messages section renders above the
     Ask section. Client copy shows only "<n> things left to send" style counts, never "to review" or "missing" counts.
 
@@ -244,8 +299,9 @@ RULES
        hover, not blue, so a status never looks like a button and a button never looks like a status.
     c. Professional views (pro audience, §8): ink on paper, no coloured dots on rows that are fine; colour only on
        review rings, changed/pick, missing and errors. Parent views may keep the leaf check on "Read" in Your papers.
-    d. Cards: every card and panel on mist has the 1px line border (mist vs white is only 1.08:1); remove any card that
-       relies on shadow alone. Shadows stay as they are.
+    d. Borders follow §1g: one panel border per page in line-strong (line on mist is only ~1.16:1 and nearly
+       invisible); hairlines inside white surfaces in line; no card that relies on shadow alone; shadows only on
+       floating layers.
     e. Signed-out home: the composer's rainbow ring only on focus (already §7h); the "Ready now / Coming soon" badges use
        review/changed styles, not green.
     f. No hard-coded hex colours in components touched by this ticket (the few today — #C9CED4, #DADEE3, #D3D7DD,
@@ -254,6 +310,19 @@ RULES
 ------------------------------------------------------------------------------------------------
 §9 Tests
 - Frame: for board and each other section, the main frame has the same classes except the width cap; never mx-auto.
+- Inset panel (§1g): one panel element per hive page with the line-strong border; no bordered card inside it except
+  the Tables grid box; the report sheet keeps page-warm.
+- Layouts (§1h): at 390px the bottom tab bar renders with the audience's five slots and "More" lists the rest; the
+  sticky action bar shows the section's primary action and SectionHead hides it; at 820px the rail renders (not the
+  tabs) and expands as an overlay; at 1440px the full menu renders; drawers render as bottom sheets at 390px; upload
+  inputs carry capture on phones.
+- Screenshot check: a script, scripts/ui-shots.mts (`npm run ui:shots`), starts the app, opens every page in the dev
+  gallery at 390×844, 820×1180 and 1440×900 with Playwright (already a dev dependency if present; otherwise add
+  @playwright/test as a dev dependency and say so), saves PNGs under eval/ui-shots/<width>/ (git-ignored), and fails
+  when any page's document scroll width is larger than its viewport width or when any button, link or input inside
+  the main content is smaller than 44×44 at 390px. Add gallery pages for the screens this ticket changes that the
+  gallery does not cover yet (Documents library, Timeline, Tables run, a signed-in Overview for parent and pro) using
+  fixtures, so the check covers them. Run it and paste its summary (pages × widths, failures) in the report.
 - SectionHead: one h1 per hive page (render each section page's head in a test); Tables breadcrumb.
 - ui-words: menu labels per audience; the §2d copy scan.
 - parentOverviewSentence: every branch and singular/plural; primary button choice.
@@ -278,4 +347,4 @@ branch (one commit per section). Do not merge.
 
 Report: files changed per section; the scrolling element (§1c); every centring wrapper removed (§1d); every phrase
 replaced (§2c) with file names; any part you could not do with the data the page already loads, and what is missing;
-UI kit extensions; every token changed or added (§8b); test counts.
+UI kit extensions; every token changed or added (§8b); the keyboard approach (§1h); the ui:shots summary; test counts.
