@@ -10,8 +10,9 @@ import type {
 } from "@hiveforyou/contracts";
 
 import type { HiveWorkspaceDocument } from "@/components/study/hive-evidence-model";
-import Link from "next/link";
 import { useMemo } from "react";
+
+import { TabEmptyState } from "@/components/tab-empty-state";
 
 import { FindingsTimelineList } from "@/components/findings/FindingsTimelineList";
 import { CanonicalStudyNotice } from "@/components/hives/CanonicalStudyNotice";
@@ -28,16 +29,12 @@ import {
   legacySavedReportTimelineNotice,
   timelineOlderStudyIdleLine,
 } from "@/lib/hives/study-availability";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
 import {
   mergeOmniCatalog,
   omniDocumentsFromWorkspace,
   omniStatementsFromTimeline,
 } from "@/lib/omni-catalog-build";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
-
-const SECONDARY_LINK =
-  "inline-flex h-[34px] items-center justify-center rounded-button border border-line-strong bg-paper px-[13px] text-[13.5px] font-semibold text-ink no-underline hover:bg-hover max-[759px]:h-11";
 
 export type HiveTimelinePanelProps = {
   hiveId: string;
@@ -96,12 +93,7 @@ function HiveTimelineBody({
   if (noStudy) {
     return (
       <div data-testid="timeline-no-study">
-        <p className="m-0 max-w-[640px] font-brand text-[20px] font-medium leading-[1.35] tracking-[-0.02em] text-ink">
-          Your study builds once documents are read.
-        </p>
-        <Link href={hiveDocumentsPath(hiveId)} className={`${SECONDARY_LINK} mt-4`}>
-          Go to Documents
-        </Link>
+        <TabEmptyState kind="timeline" />
       </div>
     );
   }
@@ -163,9 +155,9 @@ function HiveTimelineBody({
 
   if (timeline.length === 0) {
     return (
-      <p className="m-0 py-3.5 text-body text-ink-2" data-testid="timeline-empty">
-        No dated events in this study yet.
-      </p>
+      <div data-testid="timeline-empty">
+        <TabEmptyState kind="timeline" />
+      </div>
     );
   }
 

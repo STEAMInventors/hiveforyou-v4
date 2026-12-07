@@ -20,6 +20,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AskBar } from "@/components/hives/AskBar";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
+import { ReadingProgress, useRefreshWhileReading } from "@/components/hives/reading-progress";
+import { readingProgressFromEligibility } from "@/components/hives/reading-progress-model";
+import { TabEmptyState } from "@/components/tab-empty-state";
 import { CanonicalStudyNotice } from "@/components/hives/CanonicalStudyNotice";
 import { HiveStudyRebuildAction } from "@/components/hives/HiveStudyRebuildAction";
 import { compareMessages, messageTimeLabel } from "@/components/hives/hive-conversation-view";
@@ -232,6 +235,8 @@ function HiveHomeBody({
   const [timelineOpen, setTimelineOpen] = useState(false);
   const searchParams = useSearchParams();
   const chat = useHiveChat();
+  const reading = readingProgressFromEligibility(initialPreparation?.eligibility);
+  useRefreshWhileReading(reading != null);
 
   const openedCompose = useRef<string | null>(null);
   useEffect(() => {
@@ -355,7 +360,10 @@ function HiveHomeBody({
         {loadError ? (
           <WorkspaceLoadError message={loadError.message} correlationId={loadError.correlationId} retryable={loadError.retryable} />
         ) : null}
-        {content && !content.hasStudy ? (
+        {content && !content.hasStudy && content.documentsIn === 0 ? (
+          <TabEmptyState kind="overview" audience={viewer === "staff" ? "pro" : "parent"} hiveId={hiveId} testId="home-no-study" />
+        ) : null}
+        {content && !content.hasStudy && content.documentsIn > 0 ? (
           <div className="mt-2" data-testid="home-no-study">
             <p className="m-0 max-w-[640px] font-brand text-[20px] font-medium leading-[1.35] tracking-[-0.02em] text-ink">
               Your study builds once documents are read.
@@ -375,6 +383,7 @@ function HiveHomeBody({
                 stillToCome={content.stillToCome.length}
                 lastWrote={viewer === "firmless" ? null : content.lastWrote}
               />
+              {reading ? <ReadingProgress {...reading} /> : null}
               <div className="mt-3">
                 <BoardStateBar
                   counts={{

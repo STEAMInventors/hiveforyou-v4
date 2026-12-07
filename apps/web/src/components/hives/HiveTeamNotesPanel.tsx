@@ -4,6 +4,7 @@ import type { Hive } from "@hiveforyou/contracts";
 import { useState } from "react";
 
 import { Composer } from "@/components/ui/Composer";
+import { TabEmptyState } from "@/components/tab-empty-state";
 import { useWorkspaceAction } from "@/components/workspace/useWorkspaceAction";
 import type { FirmTeamNote } from "@/server/firm/load-firm-board";
 
@@ -34,9 +35,7 @@ export function HiveTeamNotesPanel({
   return (
     <div className="flex w-full max-w-col-read flex-col gap-8" data-testid="team-notes-panel">
       {notes.length === 0 ? (
-        <p className="m-0 text-body text-ink-2" data-testid="team-notes-list">
-          No team notes yet.
-        </p>
+        <TabEmptyState kind="notes" testId="team-notes-list" />
       ) : (
         <ul className="m-0 flex list-none flex-col gap-0 p-0" data-testid="team-notes-list">
           {notes.map((note) => (

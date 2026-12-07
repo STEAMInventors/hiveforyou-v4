@@ -5,7 +5,7 @@ type WorkspacePageSkeletonProps = {
 };
 
 function Block({ className }: { className: string }) {
-  return <div className={`animate-pulse rounded-control bg-mist ${className}`} aria-hidden />;
+  return <div className={`animate-pulse rounded-control bg-mist motion-reduce:animate-none ${className}`} aria-hidden />;
 }
 
 export function WorkspacePageSkeleton({ variant }: WorkspacePageSkeletonProps) {

@@ -1,10 +1,8 @@
-import Link from "next/link";
-
 import { StudyView } from "@/components/study/StudyView";
+import { TabEmptyState } from "@/components/tab-empty-state";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { documentPageCounts, loadHiveOverview, workspaceStudyView } from "@/server/hives/hive-summary";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
@@ -33,12 +31,7 @@ export async function PersonalFindingsStudy({ hiveId }: { hiveId: string }) {
     return (
       <>
         <HiveSectionTitle section="findings" action={<SectionAskButton />} />
-        <section className="flex w-full max-w-prose flex-col gap-3" data-testid="personal-study-empty">
-          <p className="m-0 text-[15px] leading-[1.55] text-ink-2">Your study builds once documents are read.</p>
-          <Link href={hiveDocumentsPath(hiveId)} className="text-[15px] font-semibold text-blue-deep">
-            Go to Documents
-          </Link>
-        </section>
+        <TabEmptyState kind="findings" audience="parent" hiveId={hiveId} testId="personal-study-empty" />
       </>
     );
   }

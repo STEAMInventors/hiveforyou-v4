@@ -23,6 +23,7 @@ import { QUIET_LINK_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/button-cl
 import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-model";
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
 import { shortDocumentLabels, shortTypeChipLabels } from "@/components/study/SourceChip";
+import { TabEmptyState } from "@/components/tab-empty-state";
 import { Button } from "@/components/ui/Button";
 import { MetaDot, MetaLine } from "@/components/ui/MetaLine";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
@@ -375,21 +376,22 @@ export function DocumentsPanel({
       />
 
       {documents.length === 0 && !loadError ? (
-        <div className="flex flex-col gap-3 rounded-[12px] border border-line bg-mist px-4 py-4" data-testid="documents-empty-state">
-          <p className="m-0 font-brand text-[18px] font-semibold text-ink">Documents</p>
-          <p className="m-0 text-body text-ink-2">
-            Upload whatever you have. Old, partial or out of order is fine.
-          </p>
-          <AddFilesButton
-            showLabel
-            label="Add documents"
-            disabled={addDisabled}
-            describedBy="documents-quota"
-            className="inline-flex h-[34px] w-fit cursor-pointer items-center gap-2 rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[13.5px] font-semibold text-paper hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-50 max-[759px]:h-11"
-            onAdd={(picked) => void addFiles(picked)}
-            data-documents-add="1"
-          />
-        </div>
+        <TabEmptyState
+          kind="documents"
+          audience={audience}
+          testId="documents-empty-state"
+          action={
+            <AddFilesButton
+              showLabel
+              label={audience === "pro" ? "Add documents" : "Add papers"}
+              disabled={addDisabled}
+              describedBy="documents-quota"
+              className="inline-flex h-[34px] w-fit cursor-pointer items-center gap-2 rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[13.5px] font-semibold text-paper hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-50 max-[759px]:h-11"
+              onAdd={(picked) => void addFiles(picked)}
+              data-documents-add="1"
+            />
+          }
+        />
       ) : null}
 
       <p id="documents-quota" className="m-0 text-meta text-ink-3" aria-live="polite">

@@ -40,7 +40,7 @@ export default async function TablesPage({ params }: TablesPageProps) {
       {listed.status !== 200 ? (
         <WorkspaceError message={typeof listed.body.error === "string" ? listed.body.error : "Could not load tables. Please try again."} correlationId={correlationId} />
       ) : runs.length === 0 ? (
-        <TabEmptyState variant="tables" hiveId={hive.id} />
+        <TabEmptyState kind="tables" hiveId={hive.id} />
       ) : (
         <TableRunList hiveId={hive.id} runs={runs} />
       )}

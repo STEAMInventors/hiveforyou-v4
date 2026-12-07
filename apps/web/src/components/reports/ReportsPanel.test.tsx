@@ -146,7 +146,7 @@ afterEach(() => {
 describe("ReportsPanel", () => {
   it("explains that Analyze comes first when there is no accepted Study", () => {
     render(<ReportsPanel hiveId={HIVE_ID} initial={state({ studyRevision: null, reportRuns: [], latest: [], history: [] })} />);
-    expect(screen.getByTestId("reports-empty").textContent).toContain("Analyze your documents");
+    expect(screen.getByTestId("reports-empty").textContent).toContain("Your report is written once your papers are read.");
   });
 
   it("lists existing generated reports from history", () => {

@@ -13,6 +13,9 @@ import {
 import Link from "next/link";
 import { useCallback, useState, type ReactNode } from "react";
 
+import { ReadingProgress, useRefreshWhileReading, type ReadingDocument } from "@/components/hives/reading-progress";
+import { TabEmptyState } from "@/components/tab-empty-state";
+
 import { WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveBoardMessaging } from "@/components/hives/HiveBoardMessaging";
@@ -111,6 +114,7 @@ export type PersonalHiveBoardProps = {
   coverageGaps: readonly CoverageGap[];
   documentPages?: Readonly<Record<string, number>>;
   missingItems?: readonly PersonalMissingItem[];
+  readingDocuments?: readonly ReadingDocument[];
 };
 
 export function PersonalHiveBoard({
@@ -132,6 +136,7 @@ export function PersonalHiveBoard({
   coverageGaps,
   documentPages,
   missingItems = [],
+  readingDocuments = [],
 }: PersonalHiveBoardProps) {
   const [roster, setRoster] = useState(initialRoster);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -178,6 +183,7 @@ export function PersonalHiveBoard({
         loadError={loadError}
         missingItems={missingItems}
         view={view}
+        readingDocuments={readingDocuments}
       />
     );
   }
@@ -421,6 +427,7 @@ function ParentOverview({
   loadError,
   missingItems,
   view,
+  readingDocuments = [],
 }: {
   hive: Hive;
   summary: PersonalCaseSummary | null;
@@ -437,9 +444,12 @@ function ParentOverview({
   loadError: { message: string; correlationId: string; retryable: boolean } | null;
   missingItems: readonly PersonalMissingItem[];
   view: StudyView | null;
+  readingDocuments?: readonly ReadingDocument[];
 }) {
   const counts = overviewCounts(summary, missingItems);
   const sentence = summary ? parentOverviewSentence(counts) : null;
+  const empty = !counts.reading && counts.paperCount <= 0 && !documentsLoadError && !loadError;
+  useRefreshWhileReading(counts.reading);
   const primary = parentOverviewPrimary(counts);
   const primaryHref =
     primary === "missing"
@@ -499,6 +509,9 @@ function ParentOverview({
           <p className="m-0 font-brand text-[22px] font-medium leading-[1.35] tracking-[-0.02em] text-ink min-[760px]:text-[24px]">
             {sentence}
           </p>
+          {counts.reading ? (
+            <ReadingProgress done={counts.documentsDone} total={counts.documentsTotal} documents={[...readingDocuments]} />
+          ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <SectionPrimary label={PARENT_OVERVIEW_ACTIONS[primary]}>
             <Link href={primaryHref} className="inline-flex h-11 items-center justify-center rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[15px] font-semibold text-paper no-underline hover:bg-blue-press min-[760px]:h-[34px] min-[760px]:text-[13.5px]">
@@ -512,7 +525,10 @@ function ParentOverview({
             )}
           </div>
         </section>
+      ) : empty ? (
+        <TabEmptyState kind="overview" audience="parent" hiveId={hive.id} testId="overview-empty" />
       ) : null}
+      {empty ? null : (
       <div className="grid grid-cols-1 gap-6 min-[760px]:landscape:grid-cols-2 min-[1100px]:grid-cols-2" data-testid="personal-hive-workspace">
         <section className={OVERVIEW_SECTION} aria-labelledby="overview-missing">
           <div className="flex items-baseline justify-between gap-3">
@@ -602,6 +618,7 @@ function ParentOverview({
           )}
         </section>
       </div>
+      )}
     </main>
   );
 }

@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { A2uiView } from "@/components/a2ui/A2uiView";
+import { TabEmptyState } from "@/components/tab-empty-state";
 import { checkEntitlementAction } from "@/server/entitlements/entitlement-action";
 import { COMPACT_PRIMARY_BUTTON_CLASS, COMPACT_SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read-progress";
@@ -133,12 +134,7 @@ export function ReportsPanel({
 
   if (!state.studyRevision) {
     return (
-      <section className="flex flex-col gap-2 rounded-[12px] border border-line bg-mist px-5 py-4 sm:px-7" data-testid="reports-empty">
-        <h2 className="m-0 font-brand text-section font-semibold text-ink">No reports yet</h2>
-        <p className="m-0 max-w-prose text-body text-ink-2">
-          Analyze your documents from the Documents tab. Both reports are written from the same checked study.
-        </p>
-      </section>
+      <TabEmptyState kind="report" testId="reports-empty" />
     );
   }
 

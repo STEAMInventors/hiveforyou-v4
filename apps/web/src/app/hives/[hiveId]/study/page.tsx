@@ -1,10 +1,8 @@
-import Link from "next/link";
-
 import { StudyTabPanel } from "@/components/study/StudyTabPanel";
+import { TabEmptyState } from "@/components/tab-empty-state";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { documentPageCounts, loadHiveOverview, workspaceStudyView } from "@/server/hives/hive-summary";
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { canonicalStudyPackRef, loadStudyRebuildAssessmentFrom } from "@/server/study-preparation/study-rebuild-reasons";
@@ -20,10 +18,19 @@ export default async function StudyPage({ params, searchParams }: StudyPageProps
   const { hiveId } = await params;
   if (searchParams) await searchParams;
   const hive = await loadOwnedHiveOrNotFound(hiveId, `/hives/${hiveId}/study`);
-  return <HiveStudyPage hiveId={hive.id} viewerIsOwner={hive.membershipRole === "owner"} />;
+  const audience = hive.firmId == null || hive.membershipRole === "client" ? "parent" : "pro";
+  return <HiveStudyPage hiveId={hive.id} viewerIsOwner={hive.membershipRole === "owner"} audience={audience} />;
 }
 
-async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewerIsOwner: boolean }) {
+async function HiveStudyPage({
+  hiveId,
+  viewerIsOwner,
+  audience,
+}: {
+  hiveId: string;
+  viewerIsOwner: boolean;
+  audience: "parent" | "pro";
+}) {
   const auth = await requireAuthenticatedUser();
   if (!auth.ok) return null;
   const correlationId = crypto.randomUUID();
@@ -53,12 +60,7 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
     return (
       <>
         <HiveSectionTitle section="study" action={<SectionAskButton />} />
-        <section className="flex w-full max-w-prose flex-col gap-3" data-testid="study-page-empty">
-          <p className="m-0 text-[15px] leading-[1.55] text-ink-2">Your study builds once documents are read.</p>
-          <Link href={hiveDocumentsPath(hiveId)} className="text-[15px] font-semibold text-blue-deep">
-            Go to Documents
-          </Link>
-        </section>
+        <TabEmptyState kind="findings" audience={audience} hiveId={hiveId} testId="study-page-empty" />
       </>
     );
   }

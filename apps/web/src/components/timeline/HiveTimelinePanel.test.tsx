@@ -161,8 +161,8 @@ describe("HiveTimelinePanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("timeline-no-study").textContent).toContain("Your study builds once documents are read");
-    expect(screen.getByRole("link", { name: /Go to Documents/ }).getAttribute("href")).toBe(`/hives/${HIVE_ID}/documents`);
+    expect(screen.getByTestId("timeline-no-study").textContent).toContain("No dates found yet");
+    expect(screen.getByTestId("timeline-no-study").textContent).toContain("Dates from your papers appear here in order.");
   });
 
   it("opens the evidence viewer when a legacy projected timeline source ref is clicked", async () => {

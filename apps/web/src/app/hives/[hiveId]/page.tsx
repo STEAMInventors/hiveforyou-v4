@@ -3,13 +3,14 @@ import {
   buildFindingsTopics,
   isValidUuid,
 } from "@hiveforyou/contracts";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 import type { HiveBoardChecklistItem, RequestItem, SourceDocument } from "@hiveforyou/contracts";
 
 import { ClientHome } from "@/components/home/ClientHome";
 import { HiveHome, type HiveHomeViewer } from "@/components/home/HiveHome";
 import { PersonalHiveBoard } from "@/components/hives/PersonalHiveBoard";
+import { readingProgressFromEligibility } from "@/components/hives/reading-progress-model";
 import {
   resolvePersonalUploadedDocuments,
   type AuthorizedDocumentList,
@@ -19,7 +20,6 @@ import { personalBoardRole, personalHiveRoster } from "@/components/hives/person
 import { buildHiveHomeContent } from "@/components/home/home-model";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { studyAvailability } from "@/lib/hives/study-availability";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadFirm } from "@/server/firm/load-firm";
 import { loadHiveBoard } from "@/server/hives/hive-board-loader";
@@ -82,14 +82,9 @@ async function listAuthorizedPersonalDocuments(
 }
 
 function overviewReading(overview: HiveOverview | null): { done: number; total: number } | null {
-  if (!overview) return null;
-  const eligibility = overview.preparation.eligibility;
-  const done = eligibility.documents.length;
-  const unread = eligibility.excluded.filter((item) => item.reason === "NOT_READ" || item.reason === "READ_FAILED").length;
-  const total = done + eligibility.excluded.length;
-  if (eligibility.activeReadCount <= 0 && unread <= 0) return null;
-  if (total <= 0) return null;
-  return { done, total };
+  const progress = readingProgressFromEligibility(overview?.preparation.eligibility);
+  if (!progress) return null;
+  return { done: progress.done, total: progress.total };
 }
 
 function homeViewer(hive: { firmId?: string | null; membershipRole?: string | null }): HiveHomeViewer {
@@ -140,10 +135,6 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       loadError = { ...failure, correlationId: failure.correlationId || correlationId };
     }
     if (!overview && !loadError) loadError = loadFailure(error);
-  }
-
-  if (overview && overview.summary.documentCount === 0) {
-    redirect(hiveDocumentsPath(hive.id));
   }
 
   const personal = hive.firmId == null;
@@ -290,6 +281,7 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
         canonicalStudy={canonicalStudy}
         coverageGaps={revision?.coverageGaps ?? []}
         documentPages={overview ? documentPageCounts(overview.preparation) : undefined}
+        readingDocuments={readingProgressFromEligibility(overview?.preparation.eligibility)?.documents ?? []}
       />
     );
   }
