@@ -1,7 +1,8 @@
 import { Workbook } from "exceljs";
-import { defaultTableView, tableRowKeys, validateTableSpec, type ExtractedCell, type ExtractedTable, type TableSpec, type TableView } from "@hiveforyou/contracts";
+import { applyTableView, defaultTableView, tableRowKeys, validateTableSpec, type ExtractedCell, type ExtractedTable, type TableSpec, type TableView } from "@hiveforyou/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildSourceRows, buildSourcesCsv, buildWorkbook } from "./table-export-build";
 import { exportTableRun } from "./table-export";
 
 const HIVE = "11111111-1111-4111-8111-111111111111";
@@ -131,6 +132,34 @@ function lines(csv: string): string[] {
   return new TextDecoder().decode(csv instanceof Uint8Array ? csv : new TextEncoder().encode(csv)).split("\r\n").filter((line) => line !== "");
 }
 
+function csvRecords(csv: string): string[][] {
+  const records: string[][] = [];
+  let fields: string[] = [];
+  let current = "";
+  let quoted = false;
+  for (let index = 0; index < csv.length; index += 1) {
+    const char = csv[index]!;
+    if (quoted) {
+      if (char === '"' && csv[index + 1] === '"') {
+        current += '"';
+        index += 1;
+      } else if (char === '"') quoted = false;
+      else current += char;
+    } else if (char === '"') quoted = true;
+    else if (char === ",") {
+      fields.push(current);
+      current = "";
+    } else if (char === "\r" && csv[index + 1] === "\n") {
+      fields.push(current);
+      records.push(fields);
+      fields = [];
+      current = "";
+      index += 1;
+    } else current += char;
+  }
+  return records;
+}
+
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
@@ -241,6 +270,81 @@ describe("exportTableRun", () => {
     expect(about.getRow(1).getCell(1).value).toBe("Table");
     expect(about.getRow(1).getCell(2).value).toBe("Pay:ments!! / odd");
     expect(about.getColumn(1).values).toContain("Rule");
+  });
+
+  it("keeps a line break inside one Sources row and guards a leading equals only in the CSV", async () => {
+    const validated = validateTableSpec({
+      schema: "hive.table-spec/1",
+      id: "notes",
+      title: "Notes",
+      rowIs: "one note",
+      shape: "party",
+      columns: [{ key: "note", header: "Note", type: "text", source: "read", required: true }],
+    });
+    if (!validated.ok) throw new Error(validated.errors.join("\n"));
+    const noteSpec = validated.value;
+    const quote = "=\nquoted line";
+    const noteResult: ExtractedTable = {
+      schema: "hive.extracted-table/1",
+      specId: noteSpec.id,
+      specTitle: noteSpec.title,
+      specDigest: "sha256:abc",
+      engineVersion: "table-engine/1",
+      caseDate: null,
+      columns: noteSpec.columns.map((column) => ({ key: column.key, header: column.header, type: column.type, source: column.source })),
+      rows: [{
+        rowId: "R001",
+        flags: [],
+        sourceDocumentIds: ["doc-1"],
+        cells: {
+          note: cell({
+            status: "ok",
+            display: "=North",
+            value: "=North",
+            sources: [{ documentId: "doc-1", fileName: "notes.pdf", page: 4, quote }],
+          }),
+        },
+      }],
+      totals: [],
+      missing: [],
+      conflicts: [],
+      documents: [],
+      stats: { rowsProposed: 1, rowsKept: 1, rowsMerged: 0, cellsProposed: 1, cellsKept: 1, droppedByReason: {}, filteredOut: {}, duplicatesInPart: 0 },
+    };
+    const noteView = viewFor(noteSpec);
+    const applied = applyTableView(noteSpec, noteResult, noteView, tableRowKeys(noteSpec, noteResult));
+    expect(buildSourceRows(noteSpec, applied, noteView.dateFormat, false)).toEqual([{
+      row: 1,
+      column: "Note",
+      value: "=North",
+      document: "notes.pdf",
+      page: 4,
+      quote,
+    }]);
+    const records = csvRecords(buildSourcesCsv(noteSpec, applied, noteView.dateFormat, false));
+    expect(records).toEqual([
+      ["Row", "Column", "Value", "Document", "Page", "Quote"],
+      ["1", "Note", "'=North", "notes.pdf", "4", `'${quote}`],
+    ]);
+    const workbook = new Workbook();
+    await workbook.xlsx.load(await buildWorkbook({
+      spec: noteSpec,
+      result: noteResult,
+      view: noteView,
+      applied,
+      finishedAt: null,
+      documentCount: 1,
+    }));
+    const sources = workbook.getWorksheet("Sources")!;
+    expect(sources.actualRowCount).toBe(2);
+    expect(sources.getRow(1).getCell(1).font?.bold).toBe(true);
+    expect(sources.views[0]?.state).toBe("frozen");
+    expect(sources.views[0]?.ySplit).toBe(1);
+    expect(sources.autoFilter).toBeTruthy();
+    expect(sources.getRow(2).getCell(1).value).toBe(1);
+    expect(sources.getRow(2).getCell(3).value).toBe("=North");
+    expect(sources.getRow(2).getCell(5).value).toBe(4);
+    expect(sources.getRow(2).getCell(6).value).toBe(quote);
   });
 
   it("refuses a table that is still building", async () => {

@@ -85,9 +85,18 @@ function ruleFor(spec: TableSpec, columnKey: string): string {
   return index >= 0 ? (described.rules[index] ?? "") : "";
 }
 
-export function buildSourcesCsv(spec: TableSpec, applied: ViewTable, dateFormat: TableView["dateFormat"], blankConflict: boolean): string {
+export type SourceRow = {
+  row: number;
+  column: string;
+  value: string;
+  document: string;
+  page: number | null;
+  quote: string;
+};
+
+export function buildSourceRows(spec: TableSpec, applied: ViewTable, dateFormat: TableView["dateFormat"], blankConflict: boolean): SourceRow[] {
   const columns = visibleColumns(applied);
-  let csv = csvLine(["Row", "Column", "Value", "Document", "Page", "Quote"]);
+  const sources: SourceRow[] = [];
   let line = 0;
   for (const row of applied.rows) {
     if (!row.included) continue;
@@ -97,29 +106,44 @@ export function buildSourcesCsv(spec: TableSpec, applied: ViewTable, dateFormat:
       const cell = row.cells[column.key];
       const value = exportedValue(cell, column.type, dateFormat, blankConflict);
       if (value === "") continue;
-      const guardValue = !NUMBER_TYPES.has(column.type);
       if (column.source === "computed") {
-        csv += csvLine([
-          String(line),
-          column.header,
-          guardFormula(value, guardValue),
-          "Worked out by Hive",
-          "",
-          guardFormula(ruleFor(spec, column.key), true),
-        ]);
+        sources.push({
+          row: line,
+          column: column.header,
+          value,
+          document: "Worked out by Hive",
+          page: null,
+          quote: ruleFor(spec, column.key),
+        });
         continue;
       }
       for (const source of cell?.sources ?? []) {
-        csv += csvLine([
-          String(line),
-          column.header,
-          guardFormula(value, guardValue),
-          source.fileName,
-          String(source.page),
-          guardFormula(source.quote, true),
-        ]);
+        sources.push({
+          row: line,
+          column: column.header,
+          value,
+          document: source.fileName,
+          page: source.page,
+          quote: source.quote,
+        });
       }
     }
+  }
+  return sources;
+}
+
+export function buildSourcesCsv(spec: TableSpec, applied: ViewTable, dateFormat: TableView["dateFormat"], blankConflict: boolean): string {
+  const guardValue = new Map(visibleColumns(applied).map((column) => [column.header, !NUMBER_TYPES.has(column.type)]));
+  let csv = csvLine(["Row", "Column", "Value", "Document", "Page", "Quote"]);
+  for (const source of buildSourceRows(spec, applied, dateFormat, blankConflict)) {
+    csv += csvLine([
+      String(source.row),
+      source.column,
+      guardFormula(source.value, guardValue.get(source.column) ?? true),
+      source.document,
+      source.page === null ? "" : String(source.page),
+      guardFormula(source.quote, true),
+    ]);
   }
   return csv;
 }
@@ -189,14 +213,7 @@ export async function buildWorkbook(input: {
   }
 
   const sources = workbook.addWorksheet("Sources");
-  const sourceCsv = buildSourcesCsv(input.spec, input.applied, input.view.dateFormat, input.view.unpicked === "blank");
-  const sourceLines = sourceCsv.split("\r\n").filter((line) => line !== "");
-  sourceLines.forEach((line, index) => {
-    parseCsvLine(line).forEach((field, column) => {
-      const numeric = index > 0 && (column === 0 || column === 4);
-      sources.getRow(index + 1).getCell(column + 1).value = numeric ? numberOrText(field) : field;
-    });
-  });
+  writeSourcesSheet(sources, buildSourceRows(input.spec, input.applied, input.view.dateFormat, input.view.unpicked === "blank"));
 
   const about = workbook.addWorksheet("About");
   const built = input.finishedAt ? formatTableDates(input.finishedAt.slice(0, 10)) : "";
@@ -225,30 +242,22 @@ export async function buildWorkbook(input: {
   return new Uint8Array(buffer);
 }
 
-function numberOrText(field: string): string | number {
-  if (field === "") return field;
-  const value = Number(field);
-  return Number.isFinite(value) ? value : field;
-}
-
-function parseCsvLine(line: string): string[] {
-  const fields: string[] = [];
-  let current = "";
-  let quoted = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (quoted) {
-      if (char === '"' && line[index + 1] === '"') {
-        current += '"';
-        index += 1;
-      } else if (char === '"') quoted = false;
-      else current += char;
-    } else if (char === '"') quoted = true;
-    else if (char === ",") {
-      fields.push(current);
-      current = "";
-    } else current += char;
-  }
-  fields.push(current);
-  return fields;
+function writeSourcesSheet(sheet: Worksheet, rows: readonly SourceRow[]): void {
+  const headers = ["Row", "Column", "Value", "Document", "Page", "Quote"];
+  headers.forEach((header, index) => {
+    const cell = sheet.getRow(1).getCell(index + 1);
+    cell.value = header;
+    cell.font = { bold: true };
+  });
+  rows.forEach((source, index) => {
+    const sheetRow = sheet.getRow(index + 2);
+    sheetRow.getCell(1).value = source.row;
+    sheetRow.getCell(2).value = source.column;
+    sheetRow.getCell(3).value = source.value;
+    sheetRow.getCell(4).value = source.document;
+    if (source.page !== null) sheetRow.getCell(5).value = source.page;
+    sheetRow.getCell(6).value = source.quote;
+  });
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(rows.length + 1, 1), column: headers.length } };
 }

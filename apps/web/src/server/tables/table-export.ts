@@ -21,7 +21,7 @@ export type TableExportResult = TableRouteResult & {
   headers?: Record<string, string>;
 };
 
-export { buildSourcesCsv, buildTableCsv, buildWorkbook, contentDisposition, exportFileName, sanitizeExportTitle, workbookSheetName } from "./table-export-build";
+export { buildSourceRows, buildSourcesCsv, buildTableCsv, buildWorkbook, contentDisposition, exportFileName, sanitizeExportTitle, workbookSheetName } from "./table-export-build";
 
 function fail(status: number, body: Record<string, unknown>): TableExportResult {
   return { status, body, created: false, tableRunId: null, needsDispatch: false };

@@ -210,6 +210,57 @@ function byDate(row: WorkRow, key: string): string | null {
   return cell.value;
 }
 
+function pageNumbers(cell: ExtractedCell): number[] {
+  const parsed = cell.display
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => /^[0-9]+$/.test(part))
+    .map((part) => Number(part));
+  if (parsed.length > 0 || cell.display === "") return parsed;
+  return [...new Set(cell.sources.map((source) => source.page))].sort((a, b) => a - b);
+}
+
+/** Page lists in row order (document order), with a page number kept once. */
+function joinPageLists(rows: readonly WorkRow[], column: Column): ExtractedCell {
+  const present = rows.flatMap((row) => (row.cells[column.key] ? [row.cells[column.key]!] : []));
+  if (present.length === 0) return emptyCell();
+  const parsed = present.filter((cell) => cell.status === "ok" || cell.status === "computed");
+  const unparsed = present.filter((cell) => cell.status === "unparsed").map(candidateOf);
+  if (parsed.length === 0) {
+    const first = present.find((cell) => cell.status === "unparsed") ?? present[0]!;
+    return { ...cloneCell(first), sources: present.flatMap((cell) => cell.sources) };
+  }
+  const seen = new Set<number>();
+  const pages: number[] = [];
+  for (const row of rows) {
+    const cell = row.cells[column.key];
+    if (!cell || (cell.status !== "ok" && cell.status !== "computed")) continue;
+    for (const page of pageNumbers(cell)) {
+      if (seen.has(page)) continue;
+      seen.add(page);
+      pages.push(page);
+    }
+  }
+  const text = pages.join(", ");
+  const distinct = distinctParsed(parsed);
+  if (distinct.length <= 1 && (distinct[0]?.display ?? "") === text) return chosenCell(distinct[0] ?? parsed[0]!, parsed, unparsed);
+  return {
+    value: text,
+    display: text,
+    status: "ok",
+    asWritten: null,
+    sources: parsed.flatMap((cell) => cell.sources),
+    flags: [],
+  };
+}
+
+function policyFor(spec: TableSpec, column: Column): MergePolicy {
+  const given = spec.merge!.policies[column.key];
+  if (given) return given;
+  if (column.source === "document" && (column.document === "fileName" || column.document === "pages")) return { policy: "join" };
+  return { policy: "conflict" };
+}
+
 function mergeCells(rows: readonly WorkRow[], column: Column, policy: MergePolicy): ExtractedCell {
   const present = rows.flatMap((row) => (row.cells[column.key] ? [row.cells[column.key]!] : []));
   if (present.length === 0) return emptyCell();
@@ -302,8 +353,10 @@ function mergeRows(spec: TableSpec, rows: WorkRow[]): { rows: WorkRow[]; rowsMer
         cells[column.key] = { ...cloneCell(first), sources: group.flatMap((row) => row.cells[column.key]?.sources ?? []) };
         continue;
       }
-      const policy = spec.merge!.policies[column.key] ?? { policy: "conflict" as const };
-      cells[column.key] = mergeCells(group, column, policy);
+      const policy = policyFor(spec, column);
+      cells[column.key] = column.source === "document" && column.document === "pages" && policy.policy === "join"
+        ? joinPageLists(group, column)
+        : mergeCells(group, column, policy);
     }
     return {
       cells,
