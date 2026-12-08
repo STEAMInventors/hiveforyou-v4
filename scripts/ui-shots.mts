@@ -28,6 +28,7 @@ const pages = [
   "sign-in-email",
   "hives-firm",
   "hives-own",
+  "hives-mixed",
   "my-hives",
   "personal-board",
   "home-staff",

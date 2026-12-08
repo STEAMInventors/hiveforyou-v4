@@ -79,7 +79,6 @@ export function AuditTrailPageView({
   entries,
   revisions,
   board,
-  assistantName,
   view = null,
   sources = null,
   canonicalStudy = null,
@@ -211,17 +210,12 @@ export function AuditTrailPageView({
             {visibleActivity.map((event) => (
               <li
                 key={`${event.at}-${event.text}`}
-                className="grid grid-cols-[120px_minmax(0,1fr)] gap-3 border-b border-line py-3 text-[15px] text-ink"
+                className="flex flex-col gap-1 border-b border-line py-3 text-[15px] text-ink min-[760px]:grid min-[760px]:grid-cols-[120px_minmax(0,1fr)] min-[760px]:items-baseline min-[760px]:gap-3"
               >
                 <span className="text-[13px] tabular-nums text-ink-3">{event.atLabel}</span>
-                <span
-                  className={`font-semibold ${
-                    event.actor === assistantName || event.actor === "HiveForYou" ? "text-blue-deep" : "text-ink"
-                  }`}
-                >
-                  {event.actor}
-                </span>{" "}
-                {event.text}
+                <p className="m-0 min-w-0">
+                  <span className="font-medium text-ink">{event.actor}</span> {event.text}
+                </p>
               </li>
             ))}
           </ul>

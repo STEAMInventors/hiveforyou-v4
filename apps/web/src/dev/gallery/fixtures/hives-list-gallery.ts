@@ -200,3 +200,50 @@ export const GALLERY_OWN_SUMMARIES: Record<string, HiveSummary> = {
   "b2000000-0000-4000-8000-000000000002": summary({ openMissing: 1 }, { total: 6, received: 3 }),
   "b2000000-0000-4000-8000-000000000003": summary({ openChecked: 2 }, { total: 0, received: 0 }),
 };
+
+const MIXED_OWN: readonly { id: string; name: string; purpose: string }[] = [
+  { id: "c3000000-0000-4000-8000-000000000011", name: "My tax records", purpose: "Personal returns and W-2s" },
+  { id: "c3000000-0000-4000-8000-000000000012", name: "Parent's medical bills", purpose: "Hospital statements for 2024" },
+  { id: "c3000000-0000-4000-8000-000000000013", name: "Home repair invoices", purpose: "Roof and HVAC receipts" },
+  { id: "c3000000-0000-4000-8000-000000000014", name: "Kitchen remodel", purpose: "Contractor estimates" },
+  { id: "c3000000-0000-4000-8000-000000000015", name: "Car insurance", purpose: "Policy and claim letters" },
+  { id: "c3000000-0000-4000-8000-000000000016", name: "School records", purpose: "Report cards and evaluations" },
+];
+
+function mixedOwnHive(row: (typeof MIXED_OWN)[number], updatedAt: string): Hive {
+  return {
+    id: row.id,
+    hiveId: row.id,
+    name: row.name,
+    description: row.purpose,
+    kind: "own",
+    clientRequestId: row.id,
+    createdAt: "2026-08-10T00:00:00.000Z",
+    updatedAt,
+    firmId: null,
+    membershipRole: "owner",
+    stage: "open",
+  };
+}
+
+/** One client hive and six own hives, so All is 7 and Clients and Your own both appear. */
+export const GALLERY_MIXED_HIVES: Hive[] = [
+  hive(
+    "c3000000-0000-4000-8000-000000000001",
+    "Robin Hale",
+    "Benefits review",
+    { id: GALLERY_STAFF_ID, name: "Priya Shah" },
+    "2026-10-28T16:00:00.000Z",
+  ),
+  ...MIXED_OWN.map((row, index) => mixedOwnHive(row, `2026-10-${String(18 - index).padStart(2, "0")}T00:00:00.000Z`)),
+];
+
+export const GALLERY_MIXED_SUMMARIES: Record<string, HiveSummary> = {
+  "c3000000-0000-4000-8000-000000000001": summary({ openNeeds: 1, openMissing: 1 }, { total: 4, received: 2 }),
+  "c3000000-0000-4000-8000-000000000011": summary({ openNeeds: 1 }, { total: 4, received: 2 }),
+  "c3000000-0000-4000-8000-000000000012": summary({ openMissing: 1 }, { total: 6, received: 3 }),
+  "c3000000-0000-4000-8000-000000000013": summary({ documentCount: 0 }, { total: 3, received: 0 }),
+  "c3000000-0000-4000-8000-000000000014": summary({ activeReadCount: 1, documentsNotReadCount: 1, documentCount: 3 }),
+  "c3000000-0000-4000-8000-000000000015": summary({ openChecked: 2 }, { total: 2, received: 2 }),
+  "c3000000-0000-4000-8000-000000000016": summary({ openChecked: 1 }, { total: 1, received: 1 }),
+};

@@ -36,6 +36,8 @@ import { MEDICAID_FINDINGS } from "../fixtures/findings-gallery";
 import {
   GALLERY_FIRM_HIVES,
   GALLERY_FIRM_SUMMARIES,
+  GALLERY_MIXED_HIVES,
+  GALLERY_MIXED_SUMMARIES,
   GALLERY_OWN_HIVES,
   GALLERY_OWN_SUMMARIES,
 } from "../fixtures/hives-list-gallery";
@@ -338,6 +340,22 @@ export function GalleryHivesFirstVisit() {
   return (
     <GalleryHivesShell titleSlug="hives-first-visit">
       <MyHivesPanel initialHives={[]} summaries={{}} startingView="clients" showFirmRail viewerUserId={GALLERY_STAFF_ID} />
+    </GalleryHivesShell>
+  );
+}
+
+export function GalleryHivesMixed() {
+  return (
+    <GalleryHivesShell titleSlug="hives-mixed">
+      <MyHivesPanel
+        initialHives={GALLERY_MIXED_HIVES}
+        summaries={GALLERY_MIXED_SUMMARIES}
+        startingView="clients"
+        showFirmRail
+        viewerUserId={GALLERY_STAFF_ID}
+        firmName="Example firm"
+        personLine="Priya Shah"
+      />
     </GalleryHivesShell>
   );
 }

@@ -7,10 +7,17 @@ import type { HiveSummary } from "@/server/hives/hive-summary";
 
 import { hivePurposeLine } from "./hive-row-copy";
 
-export type ClientsHomeQueue = "all" | "needs" | "ready" | "own" | "mine" | "unassigned";
+export type ClientsHomeQueue = "all" | "clients" | "needs" | "ready" | "own" | "mine" | "unassigned";
 
 export function parseClientsHomeQueue(raw: string | null | undefined): ClientsHomeQueue {
-  if (raw === "needs" || raw === "ready" || raw === "own" || raw === "mine" || raw === "unassigned") {
+  if (
+    raw === "clients" ||
+    raw === "needs" ||
+    raw === "ready" ||
+    raw === "own" ||
+    raw === "mine" ||
+    raw === "unassigned"
+  ) {
     return raw;
   }
   return "all";
@@ -23,6 +30,7 @@ export type ClientsHomeQueueCounts = {
   needs: number;
   ready: number;
   all: number;
+  clients: number;
   own: number;
   mine: number;
   unassigned: number;
@@ -59,6 +67,12 @@ export function hiveMatchesClientsHomeQueue(
   summaries: Readonly<Record<string, HiveSummary>>,
   viewerUserId: string | null | undefined,
 ): boolean {
+  if (queue === "all") {
+    return true;
+  }
+  if (queue === "clients") {
+    return hive.kind === "client";
+  }
   if (queue === "own") {
     return hive.kind === "own";
   }
@@ -75,7 +89,7 @@ export function hiveMatchesClientsHomeQueue(
     case "unassigned":
       return isUnassignedFirmHive(hive);
     default:
-      return true;
+      return false;
   }
 }
 
@@ -89,7 +103,8 @@ export function clientsHomeQueueCounts(
   return {
     needs: clientHives.filter((hive) => attentionLevel(hive.id, summaries) === "needs_you").length,
     ready: clientHives.filter((hive) => attentionLevel(hive.id, summaries) === "ready").length,
-    all: clientHives.length,
+    all: hives.length,
+    clients: clientHives.length,
     own: ownHives.length,
     mine: clientHives.filter((hive) => isMineHive(hive, viewerUserId)).length,
     unassigned: clientHives.filter((hive) => isUnassignedFirmHive(hive)).length,
@@ -129,6 +144,8 @@ export function clientsHomeQueueTitle(queue: ClientsHomeQueue, searchQuery: stri
       return STATE_LABEL.needs;
     case "ready":
       return "Ready for review";
+    case "clients":
+      return "Clients";
     case "own":
       return "My own matters";
     case "mine":
@@ -136,7 +153,7 @@ export function clientsHomeQueueTitle(queue: ClientsHomeQueue, searchQuery: stri
     case "unassigned":
       return "Unassigned";
     default:
-      return "All clients";
+      return "All";
   }
 }
 

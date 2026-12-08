@@ -52,6 +52,7 @@ export function HivesLeftMenu({
   counts,
   showMine,
   showUnassigned,
+  showClients,
   showYourOwn,
   searchActive,
   onSelectQueue,
@@ -62,14 +63,16 @@ export function HivesLeftMenu({
   counts: ClientsHomeQueueCounts;
   showMine: boolean;
   showUnassigned: boolean;
+  showClients: boolean;
   showYourOwn: boolean;
   searchActive: boolean;
   onSelectQueue: (queue: ClientsHomeQueue) => void;
 }) {
   const items: QueueRow[] = [{ queue: "all", label: "All", count: counts.all }];
+  if (showClients) items.push({ queue: "clients", label: "Clients", count: counts.clients });
+  if (showYourOwn) items.push({ queue: "own", label: "Your own", count: counts.own });
   if (showMine) items.push({ queue: "mine", label: "Mine", count: counts.mine });
   if (showUnassigned) items.push({ queue: "unassigned", label: "Unassigned", count: counts.unassigned });
-  if (showYourOwn) items.push({ queue: "own", label: "Your own", count: counts.own });
 
   const active = !searchActive;
 
