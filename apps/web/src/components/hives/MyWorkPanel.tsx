@@ -17,6 +17,7 @@ import {
 import { useId, useMemo, useState, type ReactNode } from "react";
 
 import { UploadIcon } from "@/components/hives/SourceFilePicker";
+import { useImageCapture } from "@/lib/use-image-capture";
 import { Button } from "@/components/ui/Button";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Section } from "@/components/ui/Section";
@@ -146,9 +147,44 @@ export function MyWorkPanel({
     ? [model.groups.find((g) => g.key === "waiting_on_me")!, ...model.groups.filter((g) => g.key !== "waiting_on_me")]
     : model.groups;
   const leadRows = leadOpen ? first.requests : first.requests.slice(0, LEAD_LIMIT);
-  const otherLabel = otherFirstName?.trim() || (viewer === "client" ? "your Pro" : "the client");
+  const otherLabel = otherFirstName?.trim() || (viewer === "client" ? "your professional" : "the client");
 
   const rowProps = { viewer, busyId, error, otherLabel, act, upload };
+
+  if (viewer === "staff" && !personal) {
+    const nonempty = model.groups.filter((group) => group.requests.length > 0);
+    return (
+      <Section title="Client requests" className={className} tone="rule">
+        <div data-testid="my-work-panel" data-viewer={viewer}>
+          {nonempty.length > 0 ? (
+            <p className="m-0 text-[13px] text-ink-3" data-testid="my-work-summary">
+              {summaryLine(model.groups, otherLabel)}
+            </p>
+          ) : null}
+          {nonempty.length === 0 ? (
+            <p className="m-0 text-[15px] text-ink-2" data-testid="client-requests-clear">
+              Nothing waiting on you or on {otherLabel}.
+            </p>
+          ) : (
+            nonempty.map((group) => (
+              <div key={group.key} className="mt-4 first:mt-0" data-testid={`my-work-${group.key}`}>
+                <h3 className="m-0 text-[13.5px] font-semibold text-ink">{group.label}</h3>
+                {group.requests.map((row) => (
+                  <RequestRow key={row.id} row={row} {...rowProps} />
+                ))}
+              </div>
+            ))
+          )}
+          <AddRequestForm
+            busy={busyId === "new"}
+            emphasis="secondary"
+            onAdd={(title, detail) => run(null, () => addHiveRequest(hiveId, title, detail))}
+          />
+          {error && error.requestId === null ? <ErrorLine error={error} /> : null}
+        </div>
+      </Section>
+    );
+  }
 
   const uploads = personal && viewer === "client" ? (
     <div className="mt-4" data-testid="my-work-uploads">
@@ -180,7 +216,7 @@ export function MyWorkPanel({
       <div data-testid="my-work-panel" data-viewer={viewer}>
         {clientEmpty ? (
           <p className="m-0 pt-2 text-body text-ink-2" data-testid="my-work-empty">
-            No requests from a Pro yet.
+            No requests from your professional yet.
           </p>
         ) : (
         <p className="m-0 pt-2 text-meta text-ink-3" data-testid="my-work-summary">
@@ -256,7 +292,7 @@ export function MyWorkPanel({
   return (
     <section className={className || "mt-[30px]"} aria-labelledby={headingId}>
       <h2 id={headingId} className="m-0 flex items-baseline justify-between text-[16px] font-semibold text-ink">
-        My work and Pro requests
+        What we need from you
         <span className="text-meta font-medium tabular-nums text-ink-3">{visibleRequests.length}</span>
       </h2>
       {body}
@@ -298,6 +334,7 @@ function RequestRow({ row, viewer, busyId, error, otherLabel, act, upload }: Row
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [form, setForm] = useState<OpenForm>(null);
   const inputId = useId();
+  const capture = useImageCapture();
   const busy = busyId === row.id;
   const disabled = busyId !== null;
   const meta = [
@@ -327,6 +364,7 @@ function RequestRow({ row, viewer, busyId, error, otherLabel, act, upload }: Row
               id={inputId}
               type="file"
               accept={SOURCE_FILE_ACCEPT}
+              {...(capture ? { capture } : {})}
               className="sr-only"
               onChange={(event) => {
                 const file = event.target.files?.[0];
@@ -438,7 +476,7 @@ function RequestDetails({ row, viewer }: { row: MyWorkRequest; viewer: MyWorkVie
       {row.messages.length > 0 ? (
         <p className="m-0 mt-2 text-meta text-ink-3">
           {row.messages.length === 1 ? "This reply also appears" : `These ${row.messages.length} replies also appear`} in
-          Messages{viewer === "client" ? " with your Pro" : ""}.
+          {viewer === "client" ? "Messages with your professional" : "Messages"}.
         </p>
       ) : null}
     </div>
@@ -467,7 +505,7 @@ function RespondForm({ busy, onSubmit }: { busy: boolean; onSubmit: (response: C
       }}
     >
       <fieldset className="m-0 flex flex-wrap gap-4 border-0 p-0">
-        <legend className="mb-1 text-meta text-ink-3">Tell your Pro why</legend>
+        <legend className="mb-1 text-meta text-ink-3">Tell your professional why</legend>
         {(
           [
             ["DONT_HAVE", "I don't have it"],
@@ -486,7 +524,7 @@ function RespondForm({ busy, onSubmit }: { busy: boolean; onSubmit: (response: C
         maxLength={1000}
         value={note}
         onChange={(event) => setNote(event.target.value)}
-        aria-label="Note for your Pro"
+        aria-label="Note for your professional"
       />
       <div>
         <Button variant="secondary" size="small" type="submit" disabled={busy}>
@@ -543,7 +581,15 @@ function NoteForm({
   );
 }
 
-function AddRequestForm({ busy, onAdd }: { busy: boolean; onAdd: (title: string, detail: string | null) => Promise<boolean> }) {
+function AddRequestForm({
+  busy,
+  onAdd,
+  emphasis = "text",
+}: {
+  busy: boolean;
+  onAdd: (title: string, detail: string | null) => Promise<boolean>;
+  emphasis?: "text" | "secondary";
+}) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [detail, setDetail] = useState("");
@@ -551,7 +597,7 @@ function AddRequestForm({ busy, onAdd }: { busy: boolean; onAdd: (title: string,
   if (!open) {
     return (
       <div className="mt-3">
-        <Button variant="text" size="small" onClick={() => setOpen(true)}>
+        <Button variant={emphasis === "secondary" ? "secondary" : "text"} size="small" onClick={() => setOpen(true)}>
           Add a request
         </Button>
       </div>

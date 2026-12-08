@@ -11,6 +11,7 @@ export type DocumentsLibraryReadMetrics = {
   readonly pageCounts: Readonly<Record<string, number>>;
   readonly verifiedPages: Readonly<Record<string, number>>;
   readonly unreadableFirstPage: Readonly<Record<string, number>>;
+  readonly unreadablePageCounts: Readonly<Record<string, number>>;
   readonly coverageLineFor: (sourceDocumentId: string) => string | null;
 };
 
@@ -21,13 +22,16 @@ export function buildDocumentsLibraryReadMetrics(
   const pageCounts: Record<string, number> = {};
   const verifiedPages: Record<string, number> = {};
   const unreadableFirstPage: Record<string, number> = {};
+  const unreadablePageCounts: Record<string, number> = {};
 
   for (const document of eligibilityDocuments) {
     const key = document.sourceDocumentId;
     if (document.totalPhysicalPages != null) pageCounts[key] = document.totalPhysicalPages;
     if (document.verifiedPageCount != null) verifiedPages[key] = document.verifiedPageCount;
-    const firstMissing = document.missingPageNumbers?.[0];
+    const missing = document.missingPageNumbers ?? [];
+    const firstMissing = missing[0];
     if (firstMissing != null) unreadableFirstPage[key] = firstMissing;
+    if (missing.length > 0) unreadablePageCounts[key] = missing.length;
   }
 
   for (const gap of coverageGaps) {
@@ -35,6 +39,7 @@ export function buildDocumentsLibraryReadMetrics(
     const key = gap.sourceDocumentId;
     const sorted = [...gap.pageNumbers].sort((a, b) => a - b);
     if (unreadableFirstPage[key] == null) unreadableFirstPage[key] = sorted[0]!;
+    unreadablePageCounts[key] = Math.max(unreadablePageCounts[key] ?? 0, sorted.length);
   }
 
   const coverageLineFor = (sourceDocumentId: string): string | null => {
@@ -48,5 +53,5 @@ export function buildDocumentsLibraryReadMetrics(
     return base;
   };
 
-  return { pageCounts, verifiedPages, unreadableFirstPage, coverageLineFor };
+  return { pageCounts, verifiedPages, unreadableFirstPage, unreadablePageCounts, coverageLineFor };
 }

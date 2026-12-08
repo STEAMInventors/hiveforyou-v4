@@ -290,7 +290,7 @@ export function MyHivesPanel({
   const showYourOwn = hasOwnHives && hasClientHives;
 
   return (
-    <div className="hv flex min-h-full flex-1 flex-col bg-canvas min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="hv flex h-full min-h-0 flex-1 flex-col bg-canvas min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
       {startingView === "clients" ? (
         <HivesLeftMenu
           firmName={firmName}
@@ -304,7 +304,9 @@ export function MyHivesPanel({
           onSelectQueue={setQueue}
         />
       ) : null}
-      <div className="hv-main mx-auto w-full max-w-col-wide px-4 pb-24 pt-8 min-[760px]:px-8 min-[760px]:pt-10">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col min-[760px]:p-2">
+        <div data-testid="hive-work-panel" className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-paper [scrollbar-gutter:stable] max-[759px]:border-0 min-[760px]:rounded-[14px] min-[760px]:border min-[760px]:border-line-strong">
+          <div className="hv-main mx-auto w-full max-w-col-wide px-4 py-8 min-[760px]:px-8 min-[760px]:py-10">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 flex-1 basis-[320px] min-[760px]:basis-[520px]">
           <h1 className="m-0 font-brand text-title-sm font-semibold text-ink min-[760px]:text-title">Your hives</h1>
@@ -364,6 +366,7 @@ export function MyHivesPanel({
                     lastActivityAt={hiveLastActivity(hive, summaries[hive.id])}
                     onRequestDelete={setHivePendingDelete}
                     onKindChanged={handleRefresh}
+                    audience={startingView === "clients" ? "pro" : "parent"}
                   />
                 ))}
               </ul>
@@ -373,6 +376,8 @@ export function MyHivesPanel({
       ) : null}
 
       {modals}
+          </div>
+        </div>
       </div>
     </div>
   );

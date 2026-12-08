@@ -5,6 +5,7 @@ import { useCallback, useId } from "react";
 
 import { UploadIcon } from "@/components/hives/SourceFilePicker";
 import { Button } from "@/components/ui/Button";
+import { useImageCapture } from "@/lib/use-image-capture";
 import { uploadSourceDocument as uploadSourceDocumentClient } from "@/lib/source-documents-client";
 
 export function ChecklistGapAddButton({
@@ -31,6 +32,7 @@ export function ChecklistGapAddButton({
   onUploaded?: () => void;
 }) {
   const inputId = useId();
+  const capture = useImageCapture();
   const runUpload = useCallback(
     async (file: File) => {
       if (!revisionId) return;
@@ -72,6 +74,7 @@ export function ChecklistGapAddButton({
         id={inputId}
         type="file"
         accept=".pdf,.png,.jpg,.jpeg,.docx"
+        {...(capture ? { capture } : {})}
         className="sr-only"
         onChange={(event) => {
           const file = event.target.files?.[0];

@@ -1,8 +1,8 @@
-import Link from "next/link";
-
 import { StudyTabPanel } from "@/components/study/StudyTabPanel";
+import { TabEmptyState } from "@/components/tab-empty-state";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { documentPageCounts, loadHiveOverview, workspaceStudyView } from "@/server/hives/hive-summary";
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { canonicalStudyPackRef, loadStudyRebuildAssessmentFrom } from "@/server/study-preparation/study-rebuild-reasons";
@@ -18,10 +18,19 @@ export default async function StudyPage({ params, searchParams }: StudyPageProps
   const { hiveId } = await params;
   if (searchParams) await searchParams;
   const hive = await loadOwnedHiveOrNotFound(hiveId, `/hives/${hiveId}/study`);
-  return <HiveStudyPage hiveId={hive.id} viewerIsOwner={hive.membershipRole === "owner"} />;
+  const audience = hive.firmId == null || hive.membershipRole === "client" ? "parent" : "pro";
+  return <HiveStudyPage hiveId={hive.id} viewerIsOwner={hive.membershipRole === "owner"} audience={audience} />;
 }
 
-async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewerIsOwner: boolean }) {
+async function HiveStudyPage({
+  hiveId,
+  viewerIsOwner,
+  audience,
+}: {
+  hiveId: string;
+  viewerIsOwner: boolean;
+  audience: "parent" | "pro";
+}) {
   const auth = await requireAuthenticatedUser();
   if (!auth.ok) return null;
   const correlationId = crypto.randomUUID();
@@ -30,11 +39,14 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
     overview = await loadHiveOverview(auth.client, { hiveId, correlationId });
   } catch {
     return (
-      <WorkspaceLoadError
-        message="We couldn't load the study for this hive."
-        correlationId={correlationId}
-        retryable
-      />
+      <>
+        <HiveSectionTitle section="study" action={<SectionAskButton />} />
+        <WorkspaceLoadError
+          message="We couldn't load the study for this hive."
+          correlationId={correlationId}
+          retryable
+        />
+      </>
     );
   }
   const revision = overview.preparation.studyRevision;
@@ -46,16 +58,16 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
   );
   if (!revision || !workspace.view) {
     return (
-      <section className="mx-auto flex w-full max-w-prose flex-col gap-3" data-testid="study-page-empty">
-        <p className="m-0 text-body text-ink-2">Your study builds once documents are read.</p>
-        <Link href={hiveDocumentsPath(hiveId)} className="text-body font-semibold text-blue-deep">
-          Go to Documents
-        </Link>
-      </section>
+      <>
+        <HiveSectionTitle section="study" action={<SectionAskButton />} />
+        <TabEmptyState kind="findings" audience={audience} hiveId={hiveId} testId="study-page-empty" />
+      </>
     );
   }
   return (
-    <StudyTabPanel
+    <>
+      <HiveSectionTitle section="study" action={<SectionAskButton />} />
+      <StudyTabPanel
       hiveId={hiveId}
       revisionFormat={revision.format ?? "canonical-study-1"}
       view={workspace.view}
@@ -70,5 +82,6 @@ async function HiveStudyPage({ hiveId, viewerIsOwner }: { hiveId: string; viewer
       rebuildReasons={rebuild?.reasons ?? []}
       documentChangeCount={rebuild?.documentChangeCount ?? 0}
     />
+    </>
   );
 }

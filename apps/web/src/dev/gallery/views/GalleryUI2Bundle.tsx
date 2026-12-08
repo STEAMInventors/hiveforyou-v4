@@ -48,6 +48,7 @@ import {
   GALLERY_STAFF_ID,
 } from "../fixtures/board-messages";
 import { MEDICAID_FINDINGS } from "../fixtures/findings-gallery";
+import { galleryIdlePreparation, GALLERY_UPLOAD_QUOTA } from "../gallery-offline";
 import { GalleryFrame } from "./GalleryFrame";
 import { GalleryComponents } from "./GalleryComponents";
 
@@ -300,7 +301,7 @@ export function GalleryEvidenceUnreadable() {
 export function GalleryDocuments() {
   const checklist = medicaidBoard().checklist;
   return (
-    <GalleryHiveChrome titleSlug="documents">
+    <GalleryHiveChrome titleSlug="documents" section="documents">
       <DocumentsPanel
         hiveId={GALLERY_HIVE_ID}
         initialDocuments={medicaidDocuments()}
@@ -310,6 +311,9 @@ export function GalleryDocuments() {
         openItems={MEDICAID_FINDINGS.otherOpenItems}
         topics={MEDICAID_FINDINGS.topics}
         checklist={checklist}
+        offline
+        initialQuota={GALLERY_UPLOAD_QUOTA}
+        initialPreparation={galleryIdlePreparation()}
       />
     </GalleryHiveChrome>
   );
@@ -317,8 +321,15 @@ export function GalleryDocuments() {
 
 export function GalleryDocumentsEmpty() {
   return (
-    <GalleryHiveChrome titleSlug="documents-empty" documentCount={0}>
-      <DocumentsPanel hiveId={GALLERY_HIVE_ID} initialDocuments={[]} checklist={[]} />
+    <GalleryHiveChrome titleSlug="documents-empty" section="documents" documentCount={0}>
+      <DocumentsPanel
+        hiveId={GALLERY_HIVE_ID}
+        initialDocuments={[]}
+        checklist={[]}
+        offline
+        initialQuota={GALLERY_UPLOAD_QUOTA}
+        initialPreparation={galleryIdlePreparation()}
+      />
     </GalleryHiveChrome>
   );
 }
@@ -401,7 +412,7 @@ export function GalleryClientHomeDone() {
 export function GalleryReport() {
   const fixture = GALLERY_REPORT_FIXTURE;
   return (
-    <GalleryHiveChrome titleSlug="report">
+    <GalleryHiveChrome titleSlug="report" section="reports">
       <article className={REPORT_PAPER} data-print="report">
         <StudyReport
           hiveId={GALLERY_HIVE_ID}
@@ -427,7 +438,7 @@ export function GalleryReport() {
 export function GalleryReportPro() {
   const fixture = GALLERY_REPORT_PRO_FIXTURE;
   return (
-    <GalleryHiveChrome titleSlug="report-pro">
+    <GalleryHiveChrome titleSlug="report-pro" section="reports">
       <article className={REPORT_PAPER} data-print="report">
         <StudyReport
           hiveId={GALLERY_HIVE_ID}
@@ -452,10 +463,7 @@ export function GalleryReportPro() {
 
 export function GalleryAudit() {
   return (
-    <GalleryHiveChrome titleSlug="audit">
-      <p className="m-0 mb-6 text-meta text-ink-3">
-        How HiveForYou reached its findings: each check, its method and result.
-      </p>
+    <GalleryHiveChrome titleSlug="audit" section="audit">
       <AuditTrailPageView
         entries={medicaidAuditEntries()}
         revisions={[
@@ -483,7 +491,7 @@ const GALLERY_NOTES = [
 
 export function GalleryNotes() {
   return (
-    <GalleryHiveChrome titleSlug="notes">
+    <GalleryHiveChrome titleSlug="notes" section="notes">
       <HiveTeamNotesPanel hive={GALLERY_HIVE} firmName="Example firm" clientName="Dana Ellis" notes={GALLERY_NOTES} />
     </GalleryHiveChrome>
   );

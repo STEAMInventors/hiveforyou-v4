@@ -3,13 +3,14 @@ import {
   buildFindingsTopics,
   isValidUuid,
 } from "@hiveforyou/contracts";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 import type { HiveBoardChecklistItem, RequestItem, SourceDocument } from "@hiveforyou/contracts";
 
 import { ClientHome } from "@/components/home/ClientHome";
 import { HiveHome, type HiveHomeViewer } from "@/components/home/HiveHome";
 import { PersonalHiveBoard } from "@/components/hives/PersonalHiveBoard";
+import { readingProgressFromEligibility } from "@/components/hives/reading-progress-model";
 import {
   resolvePersonalUploadedDocuments,
   type AuthorizedDocumentList,
@@ -19,7 +20,6 @@ import { personalBoardRole, personalHiveRoster } from "@/components/hives/person
 import { buildHiveHomeContent } from "@/components/home/home-model";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { studyAvailability } from "@/lib/hives/study-availability";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadFirm } from "@/server/firm/load-firm";
 import { loadHiveBoard } from "@/server/hives/hive-board-loader";
@@ -81,6 +81,12 @@ async function listAuthorizedPersonalDocuments(
   }
 }
 
+function overviewReading(overview: HiveOverview | null): { done: number; total: number } | null {
+  const progress = readingProgressFromEligibility(overview?.preparation.eligibility);
+  if (!progress) return null;
+  return { done: progress.done, total: progress.total };
+}
+
 function homeViewer(hive: { firmId?: string | null; membershipRole?: string | null }): HiveHomeViewer {
   if (hive.firmId == null) return "firmless";
   if (hive.membershipRole === "client") return "client";
@@ -129,10 +135,6 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       loadError = { ...failure, correlationId: failure.correlationId || correlationId };
     }
     if (!overview && !loadError) loadError = loadFailure(error);
-  }
-
-  if (overview && overview.summary.documentCount === 0) {
-    redirect(hiveDocumentsPath(hive.id));
   }
 
   const personal = hive.firmId == null;
@@ -246,12 +248,24 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
             ? {
                 hasStudy: content.hasStudy,
                 documentsIn: content.documentsIn,
+                paperCount: overview
+                  ? overview.preparation.eligibility.documents.length + overview.preparation.eligibility.excluded.length
+                  : 0,
                 checklistSize: content.checklistSize,
-                toReview: content.toReview,
+                toReview: content.reviewSteps.filter((step) => step.kind === "needs").length,
+                missingCount: content.reviewSteps.filter((step) => step.kind === "missing").length,
+                reading: overviewReading(overview),
                 stillToCome: content.stillToCome.length,
                 study: content.study,
               }
             : null
+        }
+        missingItems={
+          content
+            ? content.reviewSteps
+                .filter((step) => step.kind === "missing")
+                .map((step) => ({ id: step.id, title: step.title, chip: step.refs[0] ?? null }))
+            : []
         }
         requests={requests}
         uploadedDocuments={uploaded.documents}
@@ -267,6 +281,7 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
         canonicalStudy={canonicalStudy}
         coverageGaps={revision?.coverageGaps ?? []}
         documentPages={overview ? documentPageCounts(overview.preparation) : undefined}
+        readingDocuments={readingProgressFromEligibility(overview?.preparation.eligibility)?.documents ?? []}
       />
     );
   }
@@ -338,6 +353,7 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       clientName={hive.kind === "client" ? hive.name : null}
       staffName={hive.assigneeDisplayName?.trim() || null}
       assistantName={assistantName}
+      hiveDescription={hive.description}
       content={content}
       requests={viewer === "staff" ? requests : []}
       loadError={loadError}

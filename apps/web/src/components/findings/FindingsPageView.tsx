@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 
 import { WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { StatusDot } from "@/components/ui/StatusDot";
+import { useStatusAudience } from "@/components/workspace/use-density";
 import { ComparisonCard } from "@/components/study/ComparisonCard";
 import { EvidenceViewerProvider, useEvidenceViewer } from "@/components/study/EvidenceViewer";
 import { groupMissing } from "@/components/study/MissingList";
@@ -24,7 +25,10 @@ import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-m
 import { shortDocumentLabels, SourceChips } from "@/components/study/SourceChip";
 import { Timeline } from "@/components/study/Timeline";
 import { ReadProblemNotice, readProblemsFromCoverage } from "@/components/study/ReadProblemNotice";
+import { formatAcceptedDate } from "@/components/home/home-model";
+import { useUiAudience } from "@/components/workspace/workspace-context";
 import { hiveDocumentsPath, FINDINGS_ANCHORS } from "@/lib/hive-routes";
+import { checkedLine } from "@/lib/ui-words";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { DOCUMENT_REQUEST_LIST_COMPONENT, documentRequestListHasContent } from "@hiveforyou/contracts";
 
@@ -49,14 +53,16 @@ const CARD = "rounded-[14px] border border-line bg-paper p-[22px]";
 const DETAILS =
   "group rounded-[14px] border border-line bg-paper [&_summary]:flex [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:items-center [&_summary]:justify-between [&_summary]:gap-3 [&_summary]:rounded-[14px] [&_summary]:px-[22px] [&_summary]:py-4 [&_summary]:font-medium [&_summary]:text-ink [&_summary]:outline-none [&_summary]:focus-visible:ring-2 [&_summary]:focus-visible:ring-blue-deep";
 
-function openItemBadge(kind: FindingsOpenItem["kind"]): { label: string; className: string } {
+function openItemBadge(kind: FindingsOpenItem["kind"], audience: "parent" | "pro"): { label: string; className: string } {
   switch (kind) {
     case "missing":
-      return { label: "Missing", className: "bg-coral-wash text-coral-deep" };
+      return audience === "parent"
+        ? { label: "Missing", className: "bg-todo-bg text-todo-fg" }
+        : { label: "Missing", className: "bg-missing-bg text-missing-fg" };
     case "difference":
-      return { label: "Difference", className: "bg-honey-wash text-honey-deep" };
+      return { label: "Difference", className: "bg-changed-bg text-changed-fg" };
     default:
-      return { label: "Needs clarification", className: "bg-blue-wash text-blue-deep" };
+      return { label: "Needs clarification", className: "bg-review-bg text-review-fg" };
   }
 }
 
@@ -100,7 +106,7 @@ function OpenItemEvidenceButton({
 }
 
 function FindingsOpenItemCard({ item, sources }: { item: FindingsOpenItem; sources: StudyViewSources | null }) {
-  const badge = openItemBadge(item.kind);
+  const badge = openItemBadge(item.kind, useStatusAudience());
   const chips =
     item.factIds.length > 0
       ? item.factIds.flatMap((factId) => {
@@ -145,6 +151,7 @@ export function FindingsPageView({
   preparation,
   pack,
 }: FindingsPageViewProps) {
+  const audience = useUiAudience();
   const [calculationId, setCalculationId] = useState<string | null>(null);
   const pageCountFor = (id: string) => documentPages?.[id] ?? documentPages?.[id.toLowerCase()];
 
@@ -218,15 +225,16 @@ export function FindingsPageView({
           </p>
         ) : null}
 
-        <div
-          className={`${CARD} border border-blue-tint bg-blue-wash text-[14px] text-ink`}
-          data-testid="findings-notice"
-        >
-          Accepted Study v{revisionNumber} · Findings describe what the documents say; they are not independent verification of
-          real-world events.
+        <div className="flex flex-col gap-1 text-[13px] text-ink-2" data-testid="findings-notice" data-revision={revisionNumber}>
+          {formatAcceptedDate(preparation?.studyRevision?.createdAt ?? "") ? (
+            <p className="m-0">{checkedLine(audience, formatAcceptedDate(preparation?.studyRevision?.createdAt ?? ""))}</p>
+          ) : null}
+          <p className="m-0">
+            Findings describe what the documents say; they are not independent verification of real-world events.
+          </p>
         </div>
 
-        <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-blue-wash px-4 py-3 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
+        <section className="flex flex-col gap-4 rounded-[12px] border border-line-strong bg-mist px-4 py-3 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
           <div>
             <h2 className="m-0 font-brand text-[22px] font-semibold tracking-[-0.02em] text-ink">
               What we learned from these documents

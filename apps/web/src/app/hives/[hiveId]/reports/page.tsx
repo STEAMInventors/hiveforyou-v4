@@ -69,7 +69,7 @@ export default async function ReportsPage({ params, searchParams }: ReportsPageP
   const load = await loadReports(hive.id, correlationId);
 
   return (
-    <div className="mx-auto w-full max-w-col-read">
+    <div className="w-full max-w-col-read">
       {load.ok ? (
         <ReportsPanel
           hiveId={hive.id}
@@ -78,6 +78,7 @@ export default async function ReportsPage({ params, searchParams }: ReportsPageP
           documentPages={load.documentPages}
           canonicalStudy={load.canonicalStudy}
           referencedDocuments={load.referencedDocuments}
+          hiveDocumentCount={load.summary?.documentCount ?? null}
         />
       ) : (
         <WorkspaceError message={load.message} correlationId={correlationId} />

@@ -1,6 +1,6 @@
 /** The `.ref` look (DESIGN §3 "Source reference"), shared by the interactive SourceRef and static previews. */
 export const SOURCE_REF_CLASS =
-  "inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-ref border border-line bg-paper px-2 text-[12px] font-medium text-ink-2 max-[759px]:min-h-10";
+  "inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-ref border border-cite-ring bg-cite px-2 text-[12px] font-medium text-ink-2";
 
 export function SourceRefIcon() {
   return (

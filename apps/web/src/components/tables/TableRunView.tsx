@@ -26,6 +26,8 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { Segmented } from "@/components/ui/Segmented";
 import { Toast } from "@/components/ui/Toast";
+import { SectionBreadcrumb, SectionHead } from "@/components/workspace/SectionHead";
+import { HIVE_SECTION_LABELS } from "@/lib/hive-routes";
 
 import { CellSheet } from "./CellSheet";
 import { ColumnsSheet } from "./ColumnsSheet";
@@ -318,7 +320,7 @@ function ReadyTable({
           <p className="m-0 mt-1.5 text-small text-ink-2" data-testid="table-summary">
             {`${table.counts.included} of ${plural(table.counts.rows, "row", "rows")} in the export · ${plural(result.documents.length, "document", "documents")} · Built ${built}${caseDate}`}
             {table.counts.toPick > 0 ? (
-              <button type="button" className="border-0 bg-transparent p-0 text-small text-honey-deep" onClick={() => onFilter("pick")}>
+              <button type="button" data-hit="44" className="border-0 bg-transparent p-0 text-small text-honey-deep" onClick={() => onFilter("pick")}>
                 {` · ${plural(table.counts.toPick, "value to pick", "values to pick")}`}
               </button>
             ) : null}
@@ -366,7 +368,7 @@ function ReadyTable({
           ]}
         />
         <input
-          className="h-8 rounded-control border border-line bg-paper px-2 text-small text-ink"
+          className="h-11 min-h-11 rounded-control border border-line bg-paper px-2 text-small text-ink min-[760px]:h-10 min-[760px]:min-h-10"
           aria-label="Filter rows"
           placeholder="Filter rows"
           value={query}
@@ -485,20 +487,19 @@ function Header({
   actions: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <nav aria-label="Breadcrumb" className="mb-2 text-meta text-ink-3">
-          <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0">
-            <li><Link href={`/hives/${hiveId}/tables`} className="text-blue-deep no-underline hover:underline">Tables</Link></li>
-            <li aria-hidden>›</li>
-            <li className="text-ink">{title}</li>
-          </ol>
-        </nav>
-        <h1 className="m-0 font-brand text-title-sm font-semibold text-ink min-[600px]:text-title">{title}</h1>
-        {meta}
-      </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </div>
+    <SectionHead
+      breadcrumb={
+        <SectionBreadcrumb
+          items={[
+            { label: HIVE_SECTION_LABELS.tables, href: `/hives/${hiveId}/tables` },
+            { label: title },
+          ]}
+        />
+      }
+      title={title}
+      meta={meta}
+      action={actions}
+    />
   );
 }
 

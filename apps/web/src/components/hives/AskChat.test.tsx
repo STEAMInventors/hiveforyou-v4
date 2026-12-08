@@ -69,7 +69,7 @@ describe("AskChat", () => {
     render(<AskChat config={chatConfig()} variant="panel" suggestions={["What is still to come?", "Two", "Three", "Four"]} />);
 
     expect(screen.getByTestId("ask-greeting").textContent).toContain("Hi Priya.");
-    expect(screen.getByText("AI assistant")).toBeTruthy();
+    expect(screen.queryByText("AI assistant")).toBeNull();
     expect(screen.getByText("Answers only from the documents in this hive")).toBeTruthy();
     expect(screen.getByTestId("ask-ready-dot")).toBeTruthy();
     expect(screen.getByRole("log")).toBeTruthy();
@@ -275,7 +275,7 @@ describe("AskChat", () => {
       expect(screen.queryByTestId("ask-client-questions-row")).toBeNull();
       expect(screen.queryByRole("button", { name: "Read them" })).toBeNull();
       expect(screen.queryByText("Staff-only question")).toBeNull();
-      expect(screen.getByTestId("ask-hint").textContent).toContain("Priya's team can see your questions.");
+      expect(screen.getByTestId("ask-hint").textContent).toContain("Answers come only from the papers in this hive");
     });
 
     it("reads only the client's own thread", async () => {

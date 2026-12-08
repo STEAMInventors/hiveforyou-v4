@@ -20,11 +20,11 @@ describe("hive section paths and labels", () => {
   it("names the rail in order and builds each path", () => {
     const order: HiveWorkspaceSection[] = ["board", "documents", "findings", "timeline", "reports", "audit", "notes"];
     expect(order.map((section) => HIVE_SECTION_LABELS[section])).toEqual([
-      "Hive board",
+      "Overview",
       "Documents",
       "Findings",
       "Timeline",
-      "Reports",
+      "Report",
       "Audit trail",
       "Team notes",
     ]);

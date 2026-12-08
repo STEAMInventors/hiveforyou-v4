@@ -17,10 +17,12 @@ import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni
 import { mergeOmniCatalog, omniDocumentsFromWorkspace, omniStatementsFromAudit } from "@/lib/omni-catalog-build";
 
 import type { ChipRef } from "@/components/study/SourceChip";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Section } from "@/components/ui/Section";
 import { ShowFewer, ShowMore } from "@/components/ui/ShowMore";
 import { SourceRefs } from "@/components/ui/SourceRefs";
 import { StatusDot } from "@/components/ui/StatusDot";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 
 const ROW_LIMIT = 6;
 
@@ -100,7 +102,6 @@ export function AuditTrailPageView({
   sourcesDocuments?: StudyViewSources["documents"];
 }) {
   const [checksExpanded, setChecksExpanded] = useState(false);
-  const [revisionsExpanded, setRevisionsExpanded] = useState(false);
   const [activityExpanded, setActivityExpanded] = useState(false);
 
   const activityRows = [...board.activity].reverse();
@@ -135,17 +136,15 @@ export function AuditTrailPageView({
   useRegisterOmniCatalog(omniCatalog);
 
   const visibleChecks = checksExpanded ? entries : entries.slice(0, ROW_LIMIT);
-  const visibleRevisions = revisionsExpanded ? revisions : revisions.slice(0, ROW_LIMIT);
   const visibleActivity = activityExpanded ? activityRows : activityRows.slice(0, ROW_LIMIT);
 
   const content = (
-    <div className="mx-auto w-full max-w-col-read" data-testid="audit-trail">
-      <header className="mb-6 rounded-[12px] border border-line bg-mist px-4 py-3">
-        <h2 className="m-0 font-brand text-[22px] font-semibold tracking-[-0.02em] text-ink">Audit trail</h2>
-        <p className="m-0 mt-1 text-meta text-ink-2">
-          Checks, study versions, and activity recorded for this hive.
-        </p>
-      </header>
+    <div className="flex w-full max-w-col-read flex-col" data-testid="audit-trail">
+      <HiveSectionTitle
+        section="audit"
+        meta="How HiveForYou reached its findings: each check, its method and result."
+      />
+      <div className="mt-6 flex flex-col gap-4 max-[759px]:mt-2">
       {entries.length === 0 ? (
         <p className="m-0 text-body text-ink-2" data-testid="audit-empty">
           Checks will appear here after a study is accepted.
@@ -179,32 +178,22 @@ export function AuditTrailPageView({
         </PaginatedSection>
       )}
 
-      <PaginatedSection
-        title="Study versions"
-        count={revisions.length}
-        testId="audit-revisions"
-        itemCount={revisions.length}
-        expanded={revisionsExpanded}
-        onExpand={() => setRevisionsExpanded(true)}
-        onCollapse={() => setRevisionsExpanded(false)}
-      >
-        {revisions.length === 0 ? (
-          <p className="m-0 text-body text-ink-2">No study versions yet.</p>
-        ) : (
-          visibleRevisions.map((revision) => (
-            <div
-              key={revision.revisionNumber}
-              className="border-b border-line py-3.5 first:pt-0"
-              data-testid="audit-revision-row"
-            >
-              <p className="m-0 text-item font-semibold text-ink">
-                v{revision.revisionNumber} · {revisionDateFormat.format(new Date(revision.acceptedAt))}
-              </p>
-              <p className="m-0 mt-1 text-meta text-ink-2">{revision.summary}</p>
-            </div>
-          ))
-        )}
-      </PaginatedSection>
+      <div data-testid="audit-revisions">
+        <Disclosure title={`Earlier checks (${revisions.length})`}>
+          {revisions.length === 0 ? (
+            <p className="m-0 pb-3 text-body text-ink-2">No study versions yet.</p>
+          ) : (
+            revisions.map((revision) => (
+              <div key={revision.revisionNumber} className="border-b border-line py-3.5" data-testid="audit-revision-row">
+                <p className="m-0 text-item font-semibold text-ink">
+                  v{revision.revisionNumber} · {revisionDateFormat.format(new Date(revision.acceptedAt))}
+                </p>
+                <p className="m-0 mt-1 text-meta text-ink-2">{revision.summary}</p>
+              </div>
+            ))
+          )}
+        </Disclosure>
+      </div>
 
       <PaginatedSection
         title="Activity"
@@ -222,10 +211,9 @@ export function AuditTrailPageView({
             {visibleActivity.map((event) => (
               <li
                 key={`${event.at}-${event.text}`}
-                className="border-b border-line py-3 first:pt-0 text-body text-ink"
+                className="grid grid-cols-[120px_minmax(0,1fr)] gap-3 border-b border-line py-3 text-[15px] text-ink"
               >
-                <span className="text-meta text-ink-3">{event.atLabel}</span>
-                {" · "}
+                <span className="text-[13px] tabular-nums text-ink-3">{event.atLabel}</span>
                 <span
                   className={`font-semibold ${
                     event.actor === assistantName || event.actor === "HiveForYou" ? "text-blue-deep" : "text-ink"
@@ -239,6 +227,7 @@ export function AuditTrailPageView({
           </ul>
         )}
       </PaginatedSection>
+      </div>
     </div>
   );
 

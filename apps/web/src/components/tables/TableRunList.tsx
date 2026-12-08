@@ -3,10 +3,12 @@
 import Link from "next/link";
 
 import { StatusDot } from "@/components/ui/StatusDot";
+import { useDensity } from "@/components/workspace/use-density";
 
 import { isBuilding, readTableRun, runMeta } from "./table-run-model";
 
 export function TableRunList({ hiveId, runs }: { hiveId: string; runs: readonly unknown[] }) {
+  const density = useDensity();
   const rows = runs.map(readTableRun).filter((run) => run !== null);
   return (
     <div className="flex flex-col">
@@ -14,7 +16,7 @@ export function TableRunList({ hiveId, runs }: { hiveId: string; runs: readonly 
         <Link
           key={run.id}
           href={`/hives/${hiveId}/tables/${run.id}`}
-          className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 border-b border-line py-3.5 no-underline"
+          className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-line py-1 no-underline ${density.rowClass}`}
         >
           <span className="pt-1">{isBuilding(run.status) ? <StatusDot state="needs" label="Building" /> : null}</span>
           <span className="min-w-0">

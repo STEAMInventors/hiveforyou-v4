@@ -52,6 +52,7 @@ export function GalleryPersonalBoard() {
         summary={{
           hasStudy: true,
           documentsIn: 2,
+          paperCount: 9,
           checklistSize: 3,
           toReview: 1,
           stillToCome: 1,

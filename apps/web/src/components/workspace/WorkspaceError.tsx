@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { WORKSPACE_SECONDARY } from "@/components/button-classes";
+import { WarningIcon } from "@/components/ui/status-marks";
 
 import { Card } from "./Card";
 
@@ -30,8 +31,9 @@ export function WorkspaceError({
 
   return (
     <Card testId="workspace-error">
-      <p role="alert" className="m-0 text-small text-ink">
-        {message}
+      <p role="alert" className="m-0 flex items-start gap-2 rounded-control bg-error-bg px-3 py-2 text-small text-error-fg">
+        <WarningIcon className="mt-0.5 h-4 w-4" />
+        <span>{message}</span>
       </p>
       {refText ? (
         <p className="m-0 mt-3 flex flex-wrap items-center gap-2 text-caption text-ink-2">

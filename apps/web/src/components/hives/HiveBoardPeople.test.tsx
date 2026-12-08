@@ -66,6 +66,12 @@ describe("HiveBoardPeople", () => {
     expect(screen.getByRole("button", { name: "Send again" })).toBeTruthy();
   });
 
+  it("shows the viewer's own initials, never YO", async () => {
+    render(<HiveBoardPeople hive={ownerHive} currentUserId={USER_ID} appearance="avatars" />);
+    expect(await screen.findByText("SR")).toBeTruthy();
+    expect(screen.queryByText("YO")).toBeNull();
+  });
+
   it("sends again by revoking the open invitation and creating a new one", async () => {
     const calls: { url: string; method: string; body?: string }[] = [];
     vi.stubGlobal(

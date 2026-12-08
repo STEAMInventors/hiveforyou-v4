@@ -51,8 +51,8 @@ describe("HiveTimelinePanel", () => {
     );
 
     expect(screen.getByTestId("timeline-events")).toBeTruthy();
-    expect(screen.getByTestId("findings-timeline-list").children.length).toBe(timeline.length);
-    expect(screen.getByText("Events in date order")).toBeTruthy();
+    expect(screen.getAllByTestId("timeline-event")).toHaveLength(timeline.length);
+    expect(screen.getByText("Dated events from the documents. Each row opens its source page.")).toBeTruthy();
   });
 
   it("shows the staff rebuild notice for an older study", () => {
@@ -93,7 +93,7 @@ describe("HiveTimelinePanel", () => {
     );
 
     expect(screen.getByTestId("timeline-older-client").textContent).toContain("Priya's team is still reviewing");
-    expect(screen.getByTestId("timeline-empty").textContent).toContain("Study v3");
+    expect(screen.getByTestId("timeline-empty").textContent).toContain("No dated events in the saved report.");
     expect(screen.queryByTestId("canonical-study-notice")).toBeNull();
   });
 
@@ -116,9 +116,8 @@ describe("HiveTimelinePanel", () => {
     );
 
     expect(screen.getByTestId("timeline-legacy-events")).toBeTruthy();
-    expect(screen.getByTestId("timeline-legacy-notice").textContent).toContain("Study v6");
-    expect(screen.getByTestId("timeline-legacy-notice").textContent).toContain("canonical study");
-    expect(screen.getByTestId("findings-timeline-list").children.length).toBe(timeline.length);
+    expect(screen.getByTestId("timeline-legacy-notice").textContent).toContain("These dates come from a saved report.");
+    expect(screen.getAllByTestId("timeline-event")).toHaveLength(timeline.length);
     expect(screen.getByTestId("canonical-study-notice")).toBeTruthy();
   });
 
@@ -161,8 +160,8 @@ describe("HiveTimelinePanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("timeline-no-study").textContent).toContain("Your study builds once documents are read");
-    expect(screen.getByRole("link", { name: /Go to Documents/ }).getAttribute("href")).toBe(`/hives/${HIVE_ID}/documents`);
+    expect(screen.getByTestId("timeline-no-study").textContent).toContain("No dates found yet");
+    expect(screen.getByTestId("timeline-no-study").textContent).toContain("Dates from your papers appear here in order.");
   });
 
   it("opens the evidence viewer when a legacy projected timeline source ref is clicked", async () => {
@@ -286,11 +285,11 @@ describe("HiveTimelinePanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("findings-timeline-list").children.length).toBe(8);
+    expect(screen.getAllByTestId("timeline-event")).toHaveLength(8);
     const notice = screen.getByTestId("timeline-legacy-notice");
     expect(notice.getAttribute("data-historical")).toBe("true");
     expect(notice.getAttribute("data-report-id")).toBe("44444444-4444-4444-8444-444444444444");
-    expect(notice.textContent).toContain("earlier saved Study v6 Pro report");
+    expect(notice.textContent).toContain("These dates come from “Maya Advocate Brief”.");
     expect(notice.textContent).toContain("Maya Advocate Brief");
     expect(notice.textContent).toContain("Nov 1, 2026");
 

@@ -1,0 +1,399 @@
+/**
+ * UI-5 screenshot check. Starts the built app, opens every dev gallery page at
+ * 390, 820 and 1440, and fails when a page scrolls sideways or a phone control
+ * a finger can tap is smaller than 44×44.
+ *
+ * PNGs go in eval/ui-shots/<width>/ (git-ignored).
+ * Requires a production build: npm run build
+ */
+import { spawn, type ChildProcess } from "node:child_process";
+import { access, mkdir } from "node:fs/promises";
+import net from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { chromium, type Page } from "playwright";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const webDir = path.join(root, "apps/web");
+const outRoot = path.join(root, "eval/ui-shots");
+const widths = [390, 820, 1440] as const;
+const serverPort = Number(process.env.UI_SHOTS_PORT ?? 3000);
+const baseUrl = process.env.UI_SHOTS_BASE_URL ?? `http://127.0.0.1:${serverPort}`;
+
+const pages = [
+  "front",
+  "sign-in-email",
+  "hives-firm",
+  "hives-own",
+  "my-hives",
+  "personal-board",
+  "home-staff",
+  "home-firmless",
+  "documents",
+  "documents-empty",
+  "client-home",
+  "report",
+  "report-pro",
+  "audit",
+  "notes",
+  "shell",
+  "overview-parent",
+  "overview-pro",
+  "timeline",
+  "table-run",
+];
+
+/**
+ * Menu tab (`data-tab`) that should carry aria-current="page" on each hive gallery page.
+ * Phone sections that live under More mark the More control with that tab.
+ */
+const pageTab: Record<string, string> = {
+  "personal-board": "home",
+  "home-staff": "home",
+  "home-firmless": "home",
+  documents: "documents",
+  "documents-empty": "documents",
+  report: "report",
+  "report-pro": "report",
+  audit: "audit",
+  notes: "notes",
+  "overview-parent": "home",
+  "overview-pro": "home",
+  timeline: "timeline",
+  "table-run": "tables",
+};
+
+/** Gallery pages that render the staff/parent hive frame, including the phone bars. */
+const hivePhonePages = new Set([
+  "personal-board",
+  "home-staff",
+  "home-firmless",
+  "documents",
+  "documents-empty",
+  "report",
+  "report-pro",
+  "audit",
+  "notes",
+  "overview-parent",
+  "overview-pro",
+  "timeline",
+  "table-run",
+]);
+
+function probe(url: string, timeoutMs = 4000): Promise<boolean> {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  return fetch(url, { signal: ac.signal, redirect: "follow" })
+    .then((res) => res.status >= 200 && res.status < 500)
+    .catch(() => false)
+    .finally(() => clearTimeout(timer));
+}
+
+function portOpen(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host: "127.0.0.1" });
+    socket.once("connect", () => {
+      socket.end();
+      resolve(true);
+    });
+    socket.once("error", () => resolve(false));
+  });
+}
+
+async function ensureServer(): Promise<ChildProcess | null> {
+  const health = `${baseUrl}/dev/gallery/front`;
+  if (await probe(health, 3000)) return null;
+  if (await portOpen(serverPort)) {
+    throw new Error(`Port ${serverPort} is open but the gallery did not answer. Set UI_SHOTS_PORT.`);
+  }
+  await access(path.join(webDir, ".next/BUILD_ID"));
+  const child = spawn("npx", ["next", "start", "-p", String(serverPort), "-H", "127.0.0.1"], {
+    cwd: webDir,
+    stdio: ["ignore", "pipe", "pipe"],
+    shell: process.platform === "win32",
+    env: { ...process.env, PORT: String(serverPort), HOSTNAME: "127.0.0.1" },
+  });
+  child.on("error", (error) => {
+    console.error(`next start failed: ${error.message}`);
+  });
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    if (child.exitCode != null) throw new Error(`next start exited ${child.exitCode}`);
+    if (await probe(health, 5000)) {
+      console.log(`Started ${baseUrl}`);
+      return child;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 750));
+  }
+  child.kill();
+  throw new Error("next start did not serve the gallery within 120s");
+}
+
+type ShotResult = {
+  overflow: boolean;
+  offenders: string[];
+};
+
+async function measure(page: Page, width: number): Promise<ShotResult> {
+  return page.evaluate((phone) => {
+    const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+    if (!phone) return { overflow, offenders: [] as string[] };
+
+    function hiddenAncestor(el: Element): boolean {
+      let node: Element | null = el;
+      while (node) {
+        if (node.hasAttribute("inert") || node.hasAttribute("hidden")) return true;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden") return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function nearestBlock(el: Element): Element | null {
+      let node = el.parentElement;
+      while (node) {
+        const display = getComputedStyle(node).display;
+        if (
+          display === "block" ||
+          display === "flex" ||
+          display === "grid" ||
+          display === "list-item" ||
+          display === "table" ||
+          display === "table-cell" ||
+          display === "table-row" ||
+          display === "flow-root"
+        ) {
+          return node;
+        }
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    function otherText(block: Element, link: Element): boolean {
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode();
+      while (text) {
+        const value = text.textContent?.replace(/\s+/g, "") ?? "";
+        if (value && !link.contains(text)) return true;
+        text = walker.nextNode();
+      }
+      return false;
+    }
+
+    function hitSize(el: Element): { width: number; height: number } {
+      const box = el.getBoundingClientRect();
+      if (el.getAttribute("data-hit") !== "44") return { width: box.width, height: box.height };
+      const before = getComputedStyle(el, "::before");
+      const width = Number.parseFloat(before.width);
+      const height = Number.parseFloat(before.height);
+      if (before.content === "none" || before.content === "normal" || !Number.isFinite(width) || !Number.isFinite(height)) {
+        return { width: box.width, height: box.height };
+      }
+      return { width: Math.max(box.width, width), height: Math.max(box.height, height) };
+    }
+
+    function skipControl(el: Element): boolean {
+      if (hiddenAncestor(el)) return true;
+      const box = el.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) return true;
+      if (box.width <= 2 && box.height <= 2) return true;
+      const style = getComputedStyle(el);
+      if (el instanceof HTMLInputElement && el.type === "file") {
+        const clipped = style.clip !== "auto" && style.clip !== "rect(auto, auto, auto, auto)";
+        if (box.width <= 2 || box.height <= 2 || clipped || el.classList.contains("sr-only")) return true;
+      }
+      if (el.tagName === "A" && el.getAttribute("data-hit") !== "44") {
+        const block = nearestBlock(el);
+        if (block && otherText(block, el)) return true;
+      }
+      return false;
+    }
+
+    function targetOf(el: Element): Element {
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+        const labelled = el.closest("label");
+        if (labelled) return labelled;
+        if (el.id) {
+          const match = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+          if (match) return match;
+        }
+      }
+      return el;
+    }
+
+    const seen = new Set<Element>();
+    const offenders: string[] = [];
+    const nodes = document.querySelectorAll("a, button, input, select, textarea");
+    for (const node of nodes) {
+      const target = targetOf(node);
+      if (seen.has(target)) continue;
+      seen.add(target);
+      if (node !== target && skipControl(node) && target === node) continue;
+      if (skipControl(target)) continue;
+      const size = hitSize(target);
+      if (size.width >= 44 && size.height >= 44) continue;
+      const label = (target.getAttribute("aria-label") || target.textContent || target.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
+      offenders.push(`${label} ${Math.round(size.width)}x${Math.round(size.height)}`);
+    }
+    return { overflow, offenders };
+  }, width === 390);
+}
+
+async function visibleCurrentTabs(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    function hidden(el: Element): boolean {
+      let node: Element | null = el;
+      while (node) {
+        if (node.hasAttribute("hidden")) return true;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden") return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+    const tabs = new Set<string>();
+    for (const el of document.querySelectorAll('[aria-current="page"][data-tab]')) {
+      if (hidden(el)) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) continue;
+      const tab = el.getAttribute("data-tab");
+      if (tab) tabs.add(tab);
+    }
+    return [...tabs];
+  });
+}
+
+async function phoneBarsInView(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const height = window.innerHeight;
+    const problems: string[] = [];
+    for (const id of ["hive-phone-tabs", "hive-phone-action"]) {
+      const el = document.querySelector(`[data-testid="${id}"]`);
+      if (!el) {
+        problems.push(`${id} missing`);
+        continue;
+      }
+      const box = el.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) problems.push(`${id} not visible`);
+      else if (box.bottom > height + 1) problems.push(`${id} bottom ${Math.round(box.bottom)} outside ${height}`);
+    }
+    return problems.length > 0 ? problems.join("; ") : null;
+  });
+}
+
+async function main() {
+  const child = await ensureServer();
+  const browser = await chromium.launch();
+  const failures: string[] = [];
+  let shots = 0;
+  try {
+    for (const width of widths) {
+      const dir = path.join(outRoot, String(width));
+      await mkdir(dir, { recursive: true });
+      const height = width === 390 ? 844 : width === 820 ? 1180 : 900;
+      for (const name of pages) {
+        const page = await browser.newPage({ viewport: { width, height } });
+        const url = `${baseUrl}/dev/gallery/${name}`;
+        const pageProblems: string[] = [];
+        page.on("pageerror", (error) => {
+          pageProblems.push(error.message.split("\n")[0] ?? "pageerror");
+        });
+        page.on("console", (msg) => {
+          if (msg.type() !== "error") return;
+          const text = msg.text();
+          if (/hydrat/i.test(text)) pageProblems.push(text.split("\n")[0] ?? text);
+        });
+        const noteProblems = () => {
+          if (pageProblems.length > 0) {
+            failures.push(`${name} @ ${width}: ${pageProblems.slice(0, 3).join(" | ")}`);
+          }
+        };
+        try {
+          const response = await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
+          if (!response || response.status() >= 400) {
+            failures.push(`${name} @ ${width}: HTTP ${response?.status() ?? "none"}`);
+            noteProblems();
+            continue;
+          }
+          try {
+            await page.waitForFunction(() => document.documentElement.dataset.hydrated === "1", { timeout: 15_000 });
+          } catch {
+            failures.push(`${name} @ ${width}: not hydrated`);
+            noteProblems();
+            continue;
+          }
+          const finalPath = new URL(page.url()).pathname;
+          await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
+          shots += 1;
+          if (finalPath !== `/dev/gallery/${name}`) {
+            failures.push(`${name} @ ${width}: redirected to ${finalPath}`);
+            noteProblems();
+            continue;
+          }
+          const result = await measure(page, width);
+          if (result.overflow) failures.push(`${name} @ ${width}: page scrolls sideways`);
+          if (width === 390 && result.offenders.length > 0) {
+            const shown = result.offenders.slice(0, 10).join("; ");
+            const extra = result.offenders.length > 10 ? ` (+${result.offenders.length - 10} more)` : "";
+            failures.push(`${name} @ 390: under 44px — ${shown}${extra}`);
+          }
+          if (width === 390 && hivePhonePages.has(name)) {
+            const bars = await phoneBarsInView(page);
+            if (bars) failures.push(`${name} @ 390: phone bars — ${bars}`);
+          }
+          const expectedTab = pageTab[name];
+          if (expectedTab) {
+            const tabs = await visibleCurrentTabs(page);
+            if (tabs.length !== 1 || tabs[0] !== expectedTab) {
+              failures.push(`${name} @ ${width}: current page ${tabs.join(", ") || "none"}, expected ${expectedTab}`);
+            }
+          }
+          if (name === "overview-parent" && width === 390) {
+            const action = await page.locator('[data-testid="hive-phone-action"]').innerText();
+            if (!action.includes("See what needs your eye")) {
+              failures.push("overview-parent @ 390: action bar missing See what needs your eye");
+            }
+          }
+          noteProblems();
+        } catch (error) {
+          noteProblems();
+          const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
+          const finalPath = (() => {
+            try {
+              return new URL(page.url()).pathname;
+            } catch {
+              return "";
+            }
+          })();
+          if (finalPath && finalPath !== `/dev/gallery/${name}`) {
+            failures.push(`${name} @ ${width}: redirected to ${finalPath}`);
+          } else {
+            failures.push(`${name} @ ${width}: ${message}`);
+          }
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+    if (child?.pid) {
+      if (process.platform === "win32") {
+        spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore", shell: true });
+      } else {
+        child.kill();
+      }
+    }
+  }
+  console.log(`ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}). Failures: ${failures.length}.`);
+  for (const failure of failures) console.log(`  ${failure}`);
+  if (failures.length > 0) process.exit(1);
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

@@ -30,12 +30,12 @@ describe("studyAvailability", () => {
 });
 
 describe("legacy timeline copy", () => {
-  it("names the saved revision in the legacy notice", () => {
-    expect(legacySavedReportTimelineNotice(6)).toContain("Study v6");
-    expect(legacySavedReportTimelineEmpty(6)).toContain("Study v6");
+  it("uses a checked date instead of a study version", () => {
+    expect(legacySavedReportTimelineNotice(6)).toBe("These dates come from a saved report.");
+    expect(legacySavedReportTimelineEmpty(6)).toBe("No dated events in the saved report.");
   });
 
-  it("identifies an earlier historical report with audience, title, and saved date", () => {
+  it("names the saved report and its checked date", () => {
     const notice = legacySavedReportTimelineNotice(6, {
       reportId: "11111111-1111-4111-8111-111111111111",
       studyRevisionId: "66666666-6666-4666-8666-666666666666",
@@ -45,26 +45,25 @@ describe("legacy timeline copy", () => {
       createdAt: "2026-11-02T14:30:00.000Z",
       fromHistory: true,
     });
-    expect(notice).toContain("earlier saved Study v6 Pro report");
+    expect(notice).toContain("Checked");
     expect(notice).toContain("Maya Advocate Brief");
-    expect(notice).toContain("Nov 2, 2026");
-    expect(notice).toContain("canonical study");
+    expect(notice).toContain("Nov 2");
+    expect(notice).not.toMatch(/Study v\d/);
   });
 
-  it("identifies a latest saved Pro report when not loaded from history", () => {
+  it("does not treat a current saved report as an earlier one", () => {
     const notice = legacySavedReportTimelineNotice(6, {
       reportId: "22222222-2222-4222-8222-222222222222",
       studyRevisionId: "66666666-6666-4666-8666-666666666666",
       revisionNumber: 6,
       audience: "PRO",
-      title: "Maya Pro Brief",
+      title: "Maya Brief",
       createdAt: "2026-11-03T00:00:00.000Z",
       fromHistory: false,
     });
-    expect(notice).toContain("saved Study v6 Pro report");
-    expect(notice).not.toContain("earlier saved");
-    expect(notice).toContain("Maya Pro Brief");
-    expect(notice).toContain("Nov 3, 2026");
+    expect(notice).not.toContain("earlier");
+    expect(notice).toContain("Maya Brief");
+    expect(notice).toContain("Nov 3");
   });
 
   it("does not mention a team on a personal owner hive", () => {

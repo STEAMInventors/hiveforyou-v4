@@ -1,17 +1,9 @@
 "use client";
 
-import { HiveRouteError } from "@/components/workspace/HiveRouteError";
+import { HiveSectionError } from "@/components/workspace/HiveSectionError";
 import { routeErrorReferences } from "@/lib/route-error-reference";
 
 export default function NotesError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const { correlationId, errorDigest } = routeErrorReferences(error);
-  return (
-    <HiveRouteError
-      message="Team notes could not load."
-      correlationId={correlationId}
-      errorDigest={errorDigest}
-      retryable
-      reset={reset}
-    />
-  );
+  const { correlationId } = routeErrorReferences(error);
+  return <HiveSectionError reset={reset} correlationId={correlationId} />;
 }

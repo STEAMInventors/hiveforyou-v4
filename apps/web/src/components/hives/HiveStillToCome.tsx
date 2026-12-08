@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 
 import { StatusDot } from "@/components/ui/StatusDot";
+import { useStatusAudience } from "@/components/workspace/use-density";
 import { hiveRequestedItemsPath } from "@/lib/hive-routes";
 
 export const EVERYTHING_REQUESTED_IN = "Everything requested is in.";
@@ -13,6 +16,7 @@ export function HiveStillToCome({
   hiveId: string;
   progress: { in: number; total: number } | null;
 }) {
+  const fill = useStatusAudience() === "parent" ? "bg-blue" : "bg-ink";
   if (!progress || progress.total <= 0) return null;
   const complete = progress.in >= progress.total;
   const pct = Math.min(100, Math.round((progress.in / progress.total) * 100));
@@ -27,7 +31,7 @@ export function HiveStillToCome({
         <>
           <span>Still to come</span>
           <span className="h-1 max-w-[160px] flex-1 overflow-hidden rounded bg-line" aria-hidden>
-            <span className="block h-full bg-leaf" style={{ width: `${pct}%` }} />
+            <span className={`block h-full ${fill}`} style={{ width: `${pct}%` }} />
           </span>
           <span className="tabular-nums">
             {progress.in} of {progress.total} in

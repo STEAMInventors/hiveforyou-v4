@@ -5,8 +5,6 @@ import {
   type CanonicalStudy,
   type CoverageGap,
   formatStudyRevisionAcceptanceDetail,
-  formatStudyRevisionProvenance,
-  readStudyRevisionIdentity,
   type FindingsOpenItem,
   type FindingsTopic,
   type GetStudyPreparationResponse,
@@ -21,13 +19,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { QUIET_LINK_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
+import { QUIET_LINK_CLASS, SECONDARY_BUTTON_CLASS, WORKSPACE_PRIMARY, WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-model";
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
 import { shortDocumentLabels, shortTypeChipLabels } from "@/components/study/SourceChip";
+import { TabEmptyState } from "@/components/tab-empty-state";
+import { ReadingProgress } from "@/components/hives/reading-progress";
+import { readingProgressFromEligibility } from "@/components/hives/reading-progress-model";
 import { Button } from "@/components/ui/Button";
-import { MetaDot, MetaLine } from "@/components/ui/MetaLine";
+import { WarningIcon } from "@/components/ui/status-marks";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { SectionPrimary } from "@/components/workspace/phone-primary";
+import { useUiAudience } from "@/components/workspace/workspace-context";
 import { hiveReportsPath, hiveStudyPath } from "@/lib/hive-routes";
 import { studyAvailability } from "@/lib/hives/study-availability";
 import {
@@ -36,14 +40,13 @@ import {
   omniOpenItemsFromChecklist,
 } from "@/lib/omni-catalog-build";
 import { HiveClientError } from "@/lib/hives-client";
-import { fetchSourceDocuments, fetchUploadQuota, startDocumentReads } from "@/lib/source-documents-client";
+import { fetchSourceDocuments, fetchUploadQuota } from "@/lib/source-documents-client";
 
 import {
   DocumentsSourceLibrary,
   libraryEvidenceCoverageLines,
 } from "./DocumentsSourceLibrary";
 import { buildDocumentsLibraryReadMetrics } from "./documents-library-metrics";
-import { buildDocumentsSummaryParts } from "./documents-page-model";
 import { DocumentsStillToCome } from "./DocumentsStillToCome";
 import { AnalyzeModal } from "./AnalyzeModal";
 import { CanonicalStudyNotice } from "./CanonicalStudyNotice";
@@ -81,6 +84,11 @@ type DocumentsPanelProps = {
   viewerIsOwner?: boolean;
   /** Plain line when the accepted study can be rebuilt. */
   rebuildReasonLine?: string;
+  /** Fixture view. Skips quota and preparation requests so a gallery page needs no session. */
+  offline?: boolean;
+  initialQuota?: UploadQuota | null;
+  /** First name for "Remind <name>". The page does not load a separate uploader name. */
+  clientFirstName?: string | null;
 };
 
 function toLoadError(error: unknown, fallback: string): LoadError {
@@ -106,11 +114,15 @@ export function DocumentsPanel({
   initialPreparation,
   showLegacyRebuild = false,
   rebuildReasonLine = "",
+  offline = false,
+  initialQuota = null,
+  clientFirstName = null,
 }: DocumentsPanelProps) {
+  const audience = useUiAudience();
   const router = useRouter();
   const [documents, setDocuments] = useState(initialDocuments);
   const [loadError, setLoadError] = useState<LoadError | null>(initialError);
-  const [quota, setQuota] = useState<UploadQuota | null>(null);
+  const [quota, setQuota] = useState<UploadQuota | null>(initialQuota);
   const [batch, setBatch] = useState<SelectedSourceFile[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -134,17 +146,19 @@ export function DocumentsPanel({
   }, [hiveId]);
 
   useEffect(() => {
+    if (offline) return;
     void fetchUploadQuota()
       .then((response) => setQuota(response.quota))
       .catch(() => setQuota(null));
-  }, []);
+  }, [offline]);
 
-  const analysis = useStudyPreparation(hiveId, { onReportsReady: navigateToReports, initialPreparation });
+  const analysis = useStudyPreparation(hiveId, { onReportsReady: navigateToReports, initialPreparation, skipFetch: offline });
   const refreshAnalysis = analysis.refresh;
   const analysisStatus = analysis.run?.status ?? null;
   useEffect(() => {
+    if (offline) return;
     if (analysisStatus) void refresh();
-  }, [analysisStatus, refresh]);
+  }, [analysisStatus, offline, refresh]);
   const toRead = analysis.toRead.length;
   const analyzeDisabled = !analysis.availability?.canAnalyze || analysis.starting || busy;
   const acceptedRebuild =
@@ -179,11 +193,6 @@ export function DocumentsPanel({
       }),
     [analysis.active, documentMeta, documents, readMetrics, studyView],
   );
-  const summaryParts = useMemo(
-    () => buildDocumentsSummaryParts(documents, libraryRows, readMetrics),
-    [documents, libraryRows, readMetrics],
-  );
-
   const evidenceModel = useMemo(
     () =>
       buildHiveEvidenceViewerModel({
@@ -225,20 +234,6 @@ export function DocumentsPanel({
     };
   }, [documents, documentMeta, evidenceModel, readMetrics]);
 
-  const retryRead = useCallback(
-    async (sourceDocumentId: string) => {
-      setBusy(true);
-      try {
-        await startDocumentReads(hiveId, { clientRequestId: crypto.randomUUID(), sourceDocumentIds: [sourceDocumentId] });
-        await refresh();
-        void refreshAnalysis();
-      } finally {
-        setBusy(false);
-      }
-    },
-    [hiveId, refresh, refreshAnalysis],
-  );
-
   const addFiles = async (picked: File[]) => {
     const selected = toSelectedSourceFiles(picked).slice(0, MAX_FILES_PER_BATCH);
     setBatch(selected);
@@ -264,46 +259,50 @@ export function DocumentsPanel({
         : `PDF, PNG, JPG or DOCX, up to 25 MB each. ${remaining} of ${quota?.limit} free uploads left this month.`;
 
   const acceptedRevisionId = analysis.state?.studyRevision?.id ?? null;
+  const reading = readingProgressFromEligibility(analysis.state?.eligibility);
+  const unreadPageCount = (analysis.run?.coverageGaps ?? []).reduce((sum, gap) => sum + gap.pageNumbers.length, 0);
+  const addLabel = audience === "pro" ? "Add documents" : "Add papers";
 
-  const analyzeToolbar =
-    documents.length > 0 ? (
-      <>
-        {analysis.active ? (
-          <button
-            type="button"
-            className={SECONDARY_BUTTON_CLASS}
-            onClick={(event) => {
-              analysis.returnFocusRef.current = event.currentTarget;
-              analysis.openModal();
-            }}
-          >
-            {analysis.awaiting ? "Review missing content" : "Show analysis progress"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={SECONDARY_BUTTON_CLASS}
-            disabled={analyzeDisabled}
-            aria-describedby="documents-analyze-hint"
-            data-testid="analyze-button"
-            onClick={(event) => {
-              analysis.returnFocusRef.current = event.currentTarget;
-              analysis.analyze();
-            }}
-          >
-            {analysis.starting ? "Starting…" : "Analyze"}
-          </button>
-        )}
-        {showRebuild ? (
-          <span className="flex flex-col items-start gap-1">
-            <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="documents-open-study">
-              Open study
-            </Link>
-            {rebuildReasonLine ? <span className="text-caption text-ink-3">{rebuildReasonLine}</span> : null}
-          </span>
-        ) : null}
-      </>
+  const showAnalyze = documents.length > 0 && !analysis.active && !analyzeDisabled;
+  const progressControl =
+    documents.length > 0 && analysis.active && analysis.awaiting ? (
+      <button
+        type="button"
+        className={SECONDARY_BUTTON_CLASS}
+        onClick={(event) => {
+          analysis.returnFocusRef.current = event.currentTarget;
+          analysis.openModal();
+        }}
+      >
+        {`Pages we could not read (${unreadPageCount})`}
+      </button>
+    ) : documents.length > 0 && analysis.active ? (
+      <button
+        type="button"
+        className="block max-w-xl text-left"
+        data-testid="analysis-progress"
+        onClick={(event) => {
+          analysis.returnFocusRef.current = event.currentTarget;
+          analysis.openModal();
+        }}
+      >
+        {reading ? <ReadingProgress {...reading} /> : <span className="text-[13px] text-ink-2">Reading your documents</span>}
+      </button>
     ) : null;
+  const rebuildControl = showRebuild ? (
+    <span className="flex flex-col items-start gap-1">
+      <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="documents-open-study">
+        Open study
+      </Link>
+      {rebuildReasonLine ? <span className="text-caption text-ink-3">{rebuildReasonLine}</span> : null}
+    </span>
+  ) : null;
+  const analyzeToolbar = progressControl || rebuildControl ? (
+    <>
+      {progressControl}
+      {rebuildControl}
+    </>
+  ) : null;
 
   const openAddPicker = () => {
     const button = document.querySelector<HTMLButtonElement>('[data-documents-add="1"]');
@@ -311,82 +310,50 @@ export function DocumentsPanel({
   };
 
   const panelBody = (
-    <section aria-labelledby="documents-title" className="mx-auto flex w-full max-w-col-wide flex-col gap-6">
-      <h2 id="documents-title" className="sr-only">
-        Documents
-      </h2>
-
-      {documents.length > 0 ? (
-        <header className="flex flex-col gap-3 rounded-[12px] border border-line bg-blue-wash px-4 py-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between">
-          <MetaLine>
-            <span data-testid="documents-meta-files">
-              {summaryParts.fileCount} {summaryParts.fileCount === 1 ? "file" : "files"}
-            </span>
-            {summaryParts.pageCount > 0 ? (
-              <>
-                <MetaDot />
-                <span>{summaryParts.pageCount} pages</span>
-              </>
+    <section aria-labelledby="documents-title" className="flex w-full min-w-0 flex-col gap-6">
+      <HiveSectionTitle
+        section="documents"
+        titleId="documents-title"
+        action={
+          <>
+            {showAnalyze ? (
+              <button
+                type="button"
+                className={WORKSPACE_SECONDARY}
+                data-testid="analyze-button"
+                onClick={(event) => {
+                  analysis.returnFocusRef.current = event.currentTarget;
+                  analysis.analyze();
+                }}
+              >
+                {analysis.starting ? "Starting…" : "Analyze"}
+              </button>
             ) : null}
-            {summaryParts.unreadableFiles > 0 ? (
-              <>
-                <MetaDot />
-                <span>
-                  {summaryParts.unreadableFiles} with unreadable {summaryParts.unreadableFiles === 1 ? "page" : "pages"}
-                </span>
-              </>
-            ) : null}
-            {summaryParts.duplicateSets > 0 ? (
-              <>
-                <MetaDot />
-                <span>
-                  {summaryParts.duplicateSets} duplicate {summaryParts.duplicateSets === 1 ? "set" : "sets"} aside
-                </span>
-              </>
-            ) : null}
-          </MetaLine>
-          <AddFilesButton
-            showLabel
-            label="Add documents"
-            disabled={addDisabled}
-            describedBy="documents-quota"
-            data-documents-add="1"
-            className="inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[13.5px] font-semibold text-paper hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-50 max-[759px]:h-11"
-            onAdd={(picked) => void addFiles(picked)}
-          />
-        </header>
-      ) : null}
-
-      <DocumentsStillToCome
-        hiveId={hiveId}
-        checklist={checklist}
-        openItems={openItems}
-        sources={sources}
-        documents={documents}
-        acceptedStudyRevisionId={acceptedRevisionId}
-        onDocumentsChange={setDocuments}
-        onAddFiles={openAddPicker}
+            <SectionPrimary label={addLabel}>
+              <AddFilesButton
+                showLabel
+                label={addLabel}
+                disabled={addDisabled}
+                describedBy="documents-quota"
+                data-documents-add="1"
+                className={WORKSPACE_PRIMARY}
+                onAdd={(picked) => void addFiles(picked)}
+              />
+            </SectionPrimary>
+          </>
+        }
       />
 
       {documents.length === 0 && !loadError ? (
-        <div className="flex flex-col gap-3 rounded-[12px] border border-line bg-mist px-4 py-4" data-testid="documents-empty-state">
-          <p className="m-0 font-brand text-[18px] font-semibold text-ink">Documents</p>
-          <p className="m-0 text-body text-ink-2">
-            Upload whatever you have. Old, partial or out of order is fine.
-          </p>
-          <AddFilesButton
-            showLabel
-            label="Add documents"
-            disabled={addDisabled}
-            describedBy="documents-quota"
-            className="inline-flex h-[34px] w-fit cursor-pointer items-center gap-2 rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[13.5px] font-semibold text-paper hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-50 max-[759px]:h-11"
-            onAdd={(picked) => void addFiles(picked)}
-            data-documents-add="1"
-          />
-        </div>
+        <TabEmptyState
+          kind="documents"
+          audience={audience}
+          testId="documents-empty-state"
+          action={<></>}
+        />
       ) : null}
 
-      <p id="documents-quota" className="m-0 text-meta text-ink-3" aria-live="polite">
+      <p id="documents-quota" className="m-0 max-w-col-read text-meta text-ink-3" aria-live="polite">
         {quotaText}
       </p>
 
@@ -413,20 +380,22 @@ export function DocumentsPanel({
 
       {acceptedRebuild ? (
         <div role="status" data-testid="rebuild-study-status" className="flex flex-col gap-1 text-meta text-ink">
-          <p className="m-0 font-medium">Study revision {acceptedRebuild.revisionNumber} accepted.</p>
-          <p className="m-0 text-ink-2">{formatStudyRevisionAcceptanceDetail(acceptedRebuild)}</p>
-          <p className="m-0 text-ink-3" data-testid="rebuild-study-identity">
-            {formatStudyRevisionProvenance(readStudyRevisionIdentity({ revision: acceptedRebuild }), acceptedRebuild.revisionNumber)}
-          </p>
+          <p className="m-0 font-medium">Your papers were checked.</p>
+          {audience === "pro" ? (
+            <p className="m-0 text-ink-2">{formatStudyRevisionAcceptanceDetail(acceptedRebuild)}</p>
+          ) : null}
           <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="rebuild-study-link">
-            Open study revision {acceptedRebuild.revisionNumber}
+            Open what we found
           </Link>
         </div>
       ) : null}
 
       {analysis.startError && !analysis.modalMode ? (
-        <div role="alert" className="flex flex-col gap-1 text-meta text-coral-deep" data-testid="rebuild-start-error">
-          {analysis.startError.message}
+        <div role="alert" className="flex flex-col gap-1 text-meta text-error-fg" data-testid="rebuild-start-error">
+          <span className="flex items-start gap-1.5">
+            <WarningIcon className="mt-0.5" />
+            <span>{analysis.startError.message}</span>
+          </span>
           {analysis.startError.correlationId ? (
             <span className="block font-mono text-meta text-ink-3">Support reference: {analysis.startError.correlationId}</span>
           ) : null}
@@ -453,10 +422,22 @@ export function DocumentsPanel({
             studyView={studyView}
             metrics={readMetrics}
             readingInProgress={analysis.active}
-            onRetryRead={(sourceDocumentId) => void retryRead(sourceDocumentId)}
+            audience={audience}
+            onAddClearerCopy={openAddPicker}
             toolbar={analyzeToolbar}
           />
-          <p id="documents-read-hint" className="m-0 text-meta text-ink-2" aria-live="polite">
+          <DocumentsStillToCome
+            hiveId={hiveId}
+            checklist={checklist}
+            openItems={openItems}
+            sources={sources}
+            documents={documents}
+            acceptedStudyRevisionId={acceptedRevisionId}
+            onDocumentsChange={setDocuments}
+            onAddFiles={openAddPicker}
+            clientFirstName={clientFirstName}
+          />
+          <p id="documents-read-hint" className="m-0 max-w-col-read text-meta text-ink-2" aria-live="polite">
             {analysis.active && toRead > 0
               ? "Reading your documents. This usually takes a few minutes."
               : toRead > 0

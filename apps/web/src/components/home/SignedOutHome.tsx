@@ -22,12 +22,12 @@ import { HOME_WRAP, HomeFooter, HomeHeaderNav, SignedOutHeader } from "./SignedO
 
 const H2 = "m-0 font-brand text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] min-[760px]:text-[34px]";
 const H3 = "m-0 font-brand text-[18px] font-semibold tracking-[-0.01em]";
-const STEP_COLORS = ["bg-blue-deep", "bg-coral-deep", "bg-leaf-deep"] as const;
+const STEP_COLORS = ["bg-ink", "bg-ink", "bg-ink"] as const;
 
 const BADGE_CLASS: Record<ResolvedHomeDomain["status"], string> = {
-  ready: "bg-leaf-wash text-leaf-deep",
-  coming: "bg-honey-wash text-honey-deep",
-  any: "border border-line bg-paper text-ink",
+  ready: "bg-review-bg text-review-fg",
+  coming: "bg-changed-bg text-changed-fg",
+  any: "border border-line-strong bg-paper text-ink",
 };
 
 function HowIcon({ children }: { children: ReactNode }) {
@@ -54,7 +54,7 @@ const HOW_MARKS: Record<
   { square: string; icon: ReactNode }
 > = {
   "Reads every page": {
-    square: "bg-blue-wash text-blue-deep",
+    square: "bg-mist text-ink",
     icon: (
       <HowIcon>
         <path d="M7 3h7l4 4v14H7z" />
@@ -64,7 +64,7 @@ const HOW_MARKS: Record<
     ),
   },
   "Finds what's missing": {
-    square: "bg-coral-wash text-coral-deep",
+    square: "bg-mist text-ink",
     icon: (
       <HowIcon>
         <circle cx="11" cy="11" r="6.5" />
@@ -73,7 +73,7 @@ const HOW_MARKS: Record<
     ),
   },
   "Tells you what to ask": {
-    square: "bg-leaf-wash text-leaf-deep",
+    square: "bg-mist text-ink",
     icon: (
       <HowIcon>
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -81,7 +81,7 @@ const HOW_MARKS: Record<
     ),
   },
   "Shows where it came from": {
-    square: "bg-honey-wash text-honey-deep",
+    square: "bg-mist text-ink",
     icon: (
       <HowIcon>
         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
@@ -137,7 +137,7 @@ export function SignedOutHome({
             <div className="mx-auto w-full max-w-[760px] px-4 pb-10 pt-10 text-center min-[1024px]:px-8 min-[1024px]:pt-16">
               <p className="m-0 text-center font-brand text-[17px] font-semibold text-ink-2">
                 {FRONT_PAGE_COPY.eyebrowLead}
-                <span className="text-ink underline decoration-honey decoration-[3px] underline-offset-[6px]">
+                <span className="text-ink underline decoration-line-strong decoration-[3px] underline-offset-[6px]">
                   {FRONT_PAGE_COPY.eyebrowMark}
                 </span>
               </p>
@@ -150,7 +150,7 @@ export function SignedOutHome({
               <p className="m-0 mt-3 text-center text-[17px] leading-[1.55] text-ink-2">{FRONT_PAGE_COPY.heroLede}</p>
               <LandingStart />
               <p className="m-0 mt-4 text-center text-[14px] leading-[1.45] text-ink-2">
-                <LockIcon className="mr-2 inline-block h-4 w-4 align-[-2px] text-leaf" />
+                <LockIcon className="mr-2 inline-block h-4 w-4 align-[-2px] text-ink-2" />
                 {FRONT_PAGE_COPY.trust}
               </p>
             </div>
@@ -203,7 +203,7 @@ export function SignedOutHome({
               </h2>
               <p className="m-0 mt-3 max-w-[640px] text-[16px] leading-[1.6] text-ink-2">{FRONT_PAGE_COPY.reportsSub}</p>
               <div className="mt-8 grid gap-4 min-[760px]:grid-cols-2">
-                <article className="rounded-[22px] border border-line p-6">
+                <article className="rounded-[22px] border border-line-strong p-6">
                   <h3 className={`${H3} text-ink`}>{FRONT_PAGE_COPY.forYouTitle}</h3>
                   <p className="m-0 mt-1 text-[15px] text-ink-2">{FRONT_PAGE_COPY.forYouSub}</p>
                   <ul className="m-0 mt-4 list-disc space-y-2 pl-5 text-[15px] leading-[1.5] text-ink">
@@ -212,7 +212,7 @@ export function SignedOutHome({
                     ))}
                   </ul>
                 </article>
-                <article className="rounded-[22px] border border-line p-6">
+                <article className="rounded-[22px] border border-line-strong p-6">
                   <h3 className={`${H3} text-ink`}>{FRONT_PAGE_COPY.forProTitle}</h3>
                   <p className="m-0 mt-1 text-[15px] text-ink-2">{FRONT_PAGE_COPY.forProSub}</p>
                   <ul className="m-0 mt-4 list-disc space-y-2 pl-5 text-[15px] leading-[1.5] text-ink">
@@ -260,7 +260,7 @@ export function SignedOutHome({
                   {FRONT_PAGE_COPY.shareSteps.map((step, index) => (
                     <li key={step.title} className="flex gap-3">
                       <span
-                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-paper ${STEP_COLORS[index] ?? "bg-blue-deep"}`}
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-paper ${STEP_COLORS[index] ?? "bg-ink"}`}
                         aria-hidden
                       >
                         {index + 1}
@@ -278,26 +278,26 @@ export function SignedOutHome({
 
           <section id="pros" aria-labelledby="home-pros-title" className="bg-ink text-paper">
             <div className={`${HOME_WRAP} py-16 min-[1024px]:py-20`}>
-              <p className="m-0 font-brand text-[15px] font-semibold text-honey">{FRONT_PAGE_COPY.prosEyebrow}</p>
+              <p className="m-0 font-brand text-[15px] font-semibold text-line-strong">{FRONT_PAGE_COPY.prosEyebrow}</p>
               <h2 id="home-pros-title" className={`${H2} mt-2 text-paper`}>
                 {FRONT_PAGE_COPY.prosTitle}
               </h2>
-              <p className="m-0 mt-3 max-w-[680px] text-[16px] leading-[1.6] text-[#C9CED4]">{FRONT_PAGE_COPY.prosText}</p>
+              <p className="m-0 mt-3 max-w-[680px] text-[16px] leading-[1.6] text-line-strong">{FRONT_PAGE_COPY.prosText}</p>
               <div className="mt-8 grid gap-4 min-[760px]:grid-cols-2">
                 {FRONT_PAGE_COPY.prosCards.map((card) => (
                   <article key={card.title} className="rounded-[22px] border border-white/15 p-5">
                     <h3 className={`${H3} text-paper`}>{card.title}</h3>
-                    <p className="m-0 mt-2 text-[15px] leading-[1.55] text-[#C9CED4]">{card.text}</p>
+                    <p className="m-0 mt-2 text-[15px] leading-[1.55] text-line-strong">{card.text}</p>
                   </article>
                 ))}
               </div>
               <div className="mt-4 rounded-[22px] border border-white/15 p-5">
-                <h3 className="m-0 font-brand text-[18px] font-semibold text-honey">{FRONT_PAGE_COPY.savingsTitle}</h3>
+                <h3 className="m-0 font-brand text-[18px] font-semibold text-paper">{FRONT_PAGE_COPY.savingsTitle}</h3>
                 <div className="mt-4 grid gap-4 min-[760px]:grid-cols-2">
                   {FRONT_PAGE_COPY.savings.map((item) => (
                     <div key={item.title}>
                       <p className="m-0 text-[15px] font-semibold text-paper">{item.title}</p>
-                      <p className="m-0 mt-1 text-[15px] leading-[1.5] text-[#C9CED4]">{item.text}</p>
+                      <p className="m-0 mt-1 text-[15px] leading-[1.5] text-line-strong">{item.text}</p>
                     </div>
                   ))}
                 </div>

@@ -7,10 +7,11 @@
   --ink: #1f2328;
   --ink-ring: rgb(31 35 40 / 0.55);
   --ink-2: #4a525c;
-  --ink-3: #6b737d;
+  --ink-3: #626a74;
   --line: #e3e6ea;
   --line-strong: #d3d8de;
   --mist: #f4f6f8;
+  --canvas: var(--mist);
   --hover: #eef1f4;
   --paper: #ffffff;
   --page-warm: #fffefb;
@@ -58,14 +59,21 @@
   --r-surface: var(--r-input);
   --r-chip: var(--r-ref);
   --shadow-paper: 0 1px 2px rgba(16, 24, 40, 0.04), 0 16px 40px -24px rgba(16, 24, 40, 0.22);
-  --needs-bg: var(--blue-wash);
-  --needs-fg: var(--blue-deep);
+  --review-bg: #eef1f4;
+  --review-fg: var(--ink);
+  --review-dot: var(--blue);
+  --todo-bg: var(--honey-wash);
+  --todo-fg: var(--honey-deep);
+  --error-bg: var(--coral-wash);
+  --error-fg: var(--coral-deep);
+  --needs-bg: var(--review-bg);
+  --needs-fg: var(--review-fg);
   --changed-bg: var(--honey-wash);
   --changed-fg: var(--honey-deep);
   --missing-bg: var(--coral-wash);
   --missing-fg: var(--coral-deep);
-  --checked-bg: var(--leaf-wash);
-  --checked-fg: var(--leaf-deep);
+  --checked-bg: var(--paper);
+  --checked-fg: var(--ink-2);
 }
 
 /* Tailwind theme aliases */
@@ -91,13 +99,21 @@
   --color-honey: var(--honey);
   --color-honey-deep: var(--honey-deep);
   --color-honey-wash: var(--honey-wash);
-  --color-honey-chip: var(--honey-wash);
-  --color-honey-chip-border: #f3d58a;
-  --color-honey-chip-hover: #feedb8;
   --color-leaf: var(--leaf);
   --color-leaf-deep: var(--leaf-deep);
   --color-leaf-wash: var(--leaf-wash);
   --color-mist: var(--mist);
+  --color-canvas: var(--canvas);
+  --color-honey-chip: var(--cite);
+  --color-honey-chip-border: var(--cite-ring);
+  --color-honey-chip-hover: #fee9a0;
+  --color-review-bg: var(--review-bg);
+  --color-review-fg: var(--review-fg);
+  --color-review-dot: var(--review-dot);
+  --color-todo-bg: var(--todo-bg);
+  --color-todo-fg: var(--todo-fg);
+  --color-error-bg: var(--error-bg);
+  --color-error-fg: var(--error-fg);
 }
 
 @layer base {
@@ -111,6 +127,8 @@
   body {
     margin: 0;
     min-height: 100%;
+    /* html is the scroller for hive pages; reserve the gutter so the heading does not shift. */
+    scrollbar-gutter: stable;
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-dm-sans), var(--font-ui);
@@ -156,6 +174,40 @@
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Phone controls are 44px. Root type is 14.5px, so h-11 (2.75rem) is only 40px.
+   Inline links are left alone: min-height does not apply to a non-replaced inline box.
+   A chip keeps its drawn size and opts into the ::before target with data-hit. */
+@media (max-width: 759px) {
+  button:not([data-hit="44"]),
+  a:not([data-hit="44"]) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),
+  select,
+  textarea,
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  [data-hit="44"] {
+    position: relative;
+  }
+
+  [data-hit="44"]::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
   }
 }
 
@@ -548,8 +600,25 @@
 
   .sign-in-canvas {
     background-color: var(--paper);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='208' viewBox='0 0 240 208'%3E%3Cpolygon points='120,18 168,46 168,102 120,130 72,102 72,46' fill='none' stroke='%23F4F6F8' stroke-width='1.25'/%3E%3C/svg%3E");
-    background-size: 240px 208px;
+  }
+
+  /* Landing composer: 1px line at rest. The rainbow ring appears only while the field is focused. */
+  .ring-brand.ring-brand-focus:hover {
+    border-color: var(--line-strong);
+    box-shadow: none;
+  }
+
+  .ring-brand.ring-brand-focus:hover::before {
+    opacity: 0;
+  }
+
+  .ring-brand.ring-brand-focus:focus-within {
+    border-color: transparent;
+    box-shadow: var(--shadow-lift);
+  }
+
+  .ring-brand.ring-brand-focus:focus-within::before {
+    opacity: 1;
   }
 
   .sign-in-column {

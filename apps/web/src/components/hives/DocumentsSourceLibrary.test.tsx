@@ -65,7 +65,8 @@ function renderLibrary(
   documents: SourceDocument[],
   options: {
     readingInProgress?: boolean;
-    onRetry?: () => void;
+    audience?: "pro" | "parent";
+    onAddClearerCopy?: () => void;
   } = {},
 ) {
   const metrics = buildDocumentsLibraryReadMetrics(
@@ -89,7 +90,8 @@ function renderLibrary(
         studyView={studyView}
         metrics={metrics}
         readingInProgress={options.readingInProgress ?? false}
-        onRetryRead={options.onRetry}
+        audience={options.audience ?? "pro"}
+        onAddClearerCopy={options.onAddClearerCopy}
       />
     </EvidenceViewerProvider>,
   );
@@ -106,40 +108,45 @@ describe("DocumentsSourceLibrary", () => {
       document(6, { readStatus: "PENDING" }),
     ];
     renderLibrary(docs, { readingInProgress: true });
-    expect(screen.getByRole("heading", { name: /Uploaded/i })).toBeTruthy();
     const table = screen.getByTestId("source-library-table");
     expect(within(table).getAllByText("Read").length).toBeGreaterThan(0);
-    expect(within(table).getByText("Duplicate")).toBeTruthy();
-    expect(within(table).getByText(/% read/)).toBeTruthy();
-    expect(within(table).getAllByText("Not read yet").length).toBeGreaterThanOrEqual(2);
+    expect(within(table).getByText(/Same as/)).toBeTruthy();
+    expect(within(table).getAllByText(/page unreadable|pages unreadable/).length).toBeGreaterThan(0);
+    expect(within(table).getByText("Could not read")).toBeTruthy();
     expect(within(table).getByText("Reading…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "All 6" })).toBeTruthy();
+    expect(within(table).getAllByRole("columnheader", { name: "Added" }).length).toBeGreaterThan(0);
     cleanup();
     renderLibrary([]);
     expect(screen.queryByTestId("source-library-table")).toBeNull();
-    expect(screen.queryByTestId("source-library-notice")).toBeNull();
   });
 
-  it("opens the evidence viewer when a row is activated and wires retry", () => {
-    const onRetry = vi.fn();
-    const open = vi.fn();
-    render(
-      <EvidenceViewerProvider hiveId={HIVE_ID} labels={new Map()} readCoverageLines={new Map()}>
-        <DocumentsSourceLibrary
-          documents={[document(1, { readStatus: "FAILED" })]}
-          documentMeta={{}}
-          studyView={studyView}
-          metrics={buildDocumentsLibraryReadMetrics(
-            [{ sourceDocumentId: document(1).sourceDocumentId, totalPhysicalPages: 4, verifiedPageCount: 0, missingPageNumbers: [] }],
-            [],
-          )}
-          readingInProgress={false}
-          onRetryRead={onRetry}
-        />
-      </EvidenceViewerProvider>,
-    );
+  it("offers a clearer copy for a failed read, and filters to needs attention", () => {
+    const onAdd = vi.fn();
+    renderLibrary([document(1, { readStatus: "FAILED", fileName: "blurry.pdf" }), document(2, { readStatus: "SUCCEEDED", fileName: "clear.pdf" })], {
+      audience: "parent",
+      onAddClearerCopy: onAdd,
+    });
     const table = screen.getByTestId("source-library-table");
-    fireEvent.click(within(table).getByText("Try again"));
-    expect(onRetry).toHaveBeenCalled();
-    void open;
+    fireEvent.click(within(table).getByRole("button", { name: "Add a clearer copy" }));
+    expect(onAdd).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Needs attention/ }));
+    expect(within(table).queryByText("clear.pdf")).toBeNull();
+    expect(within(table).getByText("blurry.pdf")).toBeTruthy();
+  });
+
+  it("puts Needs attention after All and keeps the chips on one scrolling row", () => {
+    renderLibrary([
+      document(1, { readStatus: "FAILED", fileName: "blurry.pdf" }),
+      document(2, { readStatus: "SUCCEEDED", fileName: "clear.pdf" }),
+    ]);
+    const chips = screen.getByTestId("document-kind-chips");
+    expect(chips.className).toContain("max-[759px]:overflow-x-auto");
+    expect(chips.className).toContain("scrollbar-width:none");
+    const labels = within(chips).getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(labels[0]).toMatch(/^All /);
+    expect(labels[1]).toMatch(/^Needs attention /);
+    expect(screen.getByTestId("source-library-table").className).toContain("w-full");
+    expect(screen.getByTestId("source-library-table").className).not.toContain("min-w-[720px]");
   });
 });

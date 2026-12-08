@@ -110,8 +110,12 @@ describe("HiveHome timeline source refs", () => {
     );
 
     const link = screen.getByTestId("open-study-link");
-    expect(link.textContent).toBe("Study revision 8 — open study");
+    expect(link.textContent).toBe("Checked Nov 2, 2026");
     expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
+    expect(screen.queryByTestId("hive-conversation")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Messages with Sam" })).toBeTruthy();
+    expect(screen.getByTestId("section-head").textContent).toMatch(/for Sam/);
     expect(screen.queryByText("What the documents show")).toBeNull();
   });
 });
@@ -317,8 +321,8 @@ describe("HiveHome legacy and canonical restoration (P0.6)", () => {
 
     // Non-blocking older study notice remains without forcing rebuild.
     expect(screen.getByTestId("home-older-study")).toBeTruthy();
-    expect(screen.getByTestId("home-legacy-provenance").textContent).toContain("Study v6");
-    expect(screen.getByTestId("home-legacy-provenance").textContent).toContain("Maya's Annual Summary");
+    expect(screen.getByTestId("home-legacy-provenance").textContent).toContain("Checked Oct 14, 2026");
+    expect(screen.getByTestId("home-legacy-provenance").textContent).toContain("saved report");
 
     // Restored findings, next steps, comparisons, 8 historical timeline events, and coverage are visible.
     expect(screen.getByText(/74 points on the November benchmark/i)).toBeTruthy();

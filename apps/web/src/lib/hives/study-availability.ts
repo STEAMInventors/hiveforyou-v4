@@ -42,51 +42,30 @@ function formatReportSavedDate(createdAt: string): string | null {
   return REPORT_DATE_FORMAT.format(new Date(ms));
 }
 
-function reportAudienceLabel(audience: TimelineReportAttribution["audience"]): string {
-  return audience === "PRO" ? "Pro" : "Customer";
-}
-
-/** Shown above timeline rows pinned to a saved report on a non-canonical revision. */
+/** Shown above timeline rows pinned to a saved report on an older check. */
 export function legacySavedReportTimelineNotice(
-  revisionNumber: number,
+  _revisionNumber: number,
   report?: TimelineReportAttribution | null,
 ): string {
-  if (!report) {
-    return `These dates are from your saved Study v${revisionNumber} report. They are not from the current canonical study view.`;
-  }
-  const audience = reportAudienceLabel(report.audience);
-  const title = report.title.trim();
-  const savedDate = formatReportSavedDate(report.createdAt);
-  const details: string[] = [];
-  if (title) details.push(`“${title}”`);
-  if (savedDate) details.push(`saved ${savedDate}`);
-  const detailSuffix = details.length > 0 ? ` (${details.join(", ")})` : "";
-  if (report.fromHistory) {
-    return `Showing dates from an earlier saved Study v${report.revisionNumber} ${audience} report${detailSuffix} because the latest reports for this revision do not include a timeline. They are not from the current canonical study view.`;
-  }
-  return `These dates are from your saved Study v${report.revisionNumber} ${audience} report${detailSuffix}. They are not from the current canonical study view.`;
+  const savedDate = report ? formatReportSavedDate(report.createdAt) : "";
+  const title = report?.title.trim();
+  if (!savedDate && !title) return "These dates come from a saved report.";
+  const checked = savedDate ? `Checked ${savedDate}` : "These dates come from a saved report";
+  return title ? `${checked}. These dates come from “${title}”.` : `${checked}. These dates come from a saved report.`;
 }
 
-export function legacySavedReportTimelineEmpty(revisionNumber: number): string {
-  return `No dated events in the saved Study v${revisionNumber} report.`;
+export function legacySavedReportTimelineEmpty(_revisionNumber: number): string {
+  return "No dated events in the saved report.";
 }
 
 /** Provenance line on Home when rendering source-backed findings from a saved legacy report. */
 export function legacySavedReportHomeMeta(
-  revisionNumber: number,
+  _revisionNumber: number,
   report?: LegacyHomeReportAttribution | null,
 ): string {
-  if (!report) {
-    return `Study v${revisionNumber} · showing source-backed details from saved reports · every citation opens the page it comes from`;
-  }
-  const audience = reportAudienceLabel(report.audience);
-  const title = report.title.trim();
-  const savedDate = formatReportSavedDate(report.createdAt);
-  const details: string[] = [];
-  if (title) details.push(`“${title}”`);
-  if (savedDate) details.push(`saved ${savedDate}`);
-  const detailSuffix = details.length > 0 ? ` (${details.join(", ")})` : "";
-  return `Study v${report.revisionNumber} · from saved ${audience} report${detailSuffix} · every statement below opens the page it comes from`;
+  const savedDate = report ? formatReportSavedDate(report.createdAt) : "";
+  if (savedDate) return `Checked ${savedDate}. Details below come from a saved report. Every citation opens its page.`;
+  return "Details below come from saved reports. Every citation opens its page.";
 }
 
 /**

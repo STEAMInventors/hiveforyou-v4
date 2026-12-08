@@ -63,4 +63,61 @@ describe("StudyReport index and header", () => {
     expect(container.querySelector("[data-testid='hive-left-menu']")).toBeNull();
     expect(container.querySelector("nav.side, [data-testid='hive-menu']")).toBeNull();
   });
+
+  it("does not say 0 documents when the study has no documents array", () => {
+    const fixture = GALLERY_REPORT_FIXTURE;
+    const view = {
+      ...fixture.view,
+      blocks: fixture.view.blocks.filter((block) => block.name !== "documents"),
+    };
+    render(
+      <StudyReport
+        hiveId={fixture.hiveId}
+        view={view}
+        sources={null}
+        header={{
+          kind: "report",
+          audience: "CUSTOMER",
+          fallbackTitle: fixture.title,
+          revisionNumber: 3,
+          writtenAt: fixture.writtenAt,
+        }}
+        canonicalStudy={null}
+        documentPages={{}}
+      />,
+    );
+    const header = screen.getByTestId("report-header");
+    expect(header.textContent).not.toContain("0 documents");
+    expect(header.textContent).toMatch(/Checked Nov 6/);
+    expect(header.textContent).not.toContain("Based on");
+  });
+
+  it("uses the hive's loaded document count when the study carries none", () => {
+    const fixture = GALLERY_REPORT_FIXTURE;
+    const view = {
+      ...fixture.view,
+      blocks: fixture.view.blocks.filter((block) => block.name !== "documents"),
+    };
+    render(
+      <StudyReport
+        hiveId={fixture.hiveId}
+        view={view}
+        sources={null}
+        header={{
+          kind: "report",
+          audience: "CUSTOMER",
+          fallbackTitle: fixture.title,
+          revisionNumber: 3,
+          writtenAt: fixture.writtenAt,
+        }}
+        canonicalStudy={null}
+        documentPages={{}}
+        hiveDocumentCount={4}
+      />,
+    );
+    const header = screen.getByTestId("report-header").textContent ?? "";
+    expect(header).toContain("Based on 4 documents");
+    expect(header).not.toContain("0 documents");
+    expect(header).toContain("checked Nov 6");
+  });
 });

@@ -15,7 +15,6 @@ import {
 
 import { AssistantReplyBody } from "@/components/hives/assistant-reply-body";
 import { useAssistantTypingPhase } from "@/components/hives/assistant-conversation-ui";
-import { assistantComposerHint } from "@/components/hives/board-composer-copy";
 import {
   useHiveConversation,
   type ConversationLoad,
@@ -24,11 +23,11 @@ import {
 import type { ChipRef } from "@/components/study/SourceChip";
 import { Avatar } from "@/components/ui/AvatarStack";
 import { Button } from "@/components/ui/Button";
-import { LockIcon } from "@/components/ui/LockIcon";
 import { SendIcon } from "@/components/ui/SendIcon";
 import { useOmniCatalog } from "@/components/ui/omni-catalog";
 import { SourceRefs } from "@/components/ui/SourceRefs";
 import { personFirstName } from "@/lib/hives/firm-board";
+import { answerDisclosure, type UiAudience } from "@/lib/ui-words";
 import {
   useHiveChat,
   type HiveChatConfig,
@@ -56,6 +55,11 @@ function chipsOf(message: HiveMessage): ChipRef[] {
 
 function referenceSnippet(correlationId: string | null): string | null {
   return correlationId ? correlationId.slice(0, 8) : null;
+}
+
+function askAudience(config: { audience: "staff" | "client"; firmless: boolean }): UiAudience {
+  if (config.audience === "client") return "client";
+  return config.firmless ? "parent" : "pro";
 }
 
 function questionCountLabel(count: number): string {
@@ -135,9 +139,6 @@ function ChatHeader({
       <div className="min-w-0 flex-1">
         <p className="m-0 flex items-center gap-2">
           <span className="truncate font-brand text-[16px] font-semibold leading-tight text-ink">{assistantName}</span>
-          <span className="shrink-0 rounded-tag border border-line-strong px-[5px] text-[11px] font-semibold leading-[17px] text-ink-2">
-            AI assistant
-          </span>
         </p>
         <p className="m-0 mt-0.5 text-[12.5px] text-ink-3">Answers only from the documents in this hive</p>
       </div>
@@ -146,7 +147,7 @@ function ChatHeader({
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-button border-0 bg-transparent text-ink-2 hover:bg-hover"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-button border-0 bg-transparent text-ink-2 hover:bg-hover max-[759px]:h-11 max-[759px]:w-11"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" />
@@ -341,7 +342,7 @@ export function AskChat({
   const viewerIsClient = audience === "client" && !firmless;
   const staffView = audience === "staff" && !firmless;
   const staffFirst = config.staffFirstName?.trim() ? personFirstName(config.staffFirstName) : null;
-  const clientFirst = config.clientName?.trim() ? personFirstName(config.clientName) : "the client";
+  const clientFirst = personFirstName(config.clientName) ?? "the client";
 
   const assistantInitial = config.initialAssistant;
   const [awaiting, setAwaiting] = useState(false);
@@ -473,13 +474,6 @@ export function AskChat({
   });
   const empty = messages.length === 0 && pending.length === 0;
   const chips = empty ? suggestions.slice(0, 3) : [];
-  const hint = assistantComposerHint({
-    staffView: audience === "staff",
-    viewerIsClient,
-    firmless,
-    assistantName,
-    teamMemberFirstName: config.staffFirstName,
-  });
 
   let thread: ReactNode;
   if (conversation.unavailable) {
@@ -701,9 +695,8 @@ export function AskChat({
                   </button>
                 </div>
               </div>
-              <p className="m-0 mt-2 inline-flex items-center gap-1.5 px-1 text-[12px] text-ink-3" data-testid="ask-hint">
-                <LockIcon />
-                {hint}
+              <p className="m-0 mt-2 px-1 text-[13px] text-ink-3" data-testid="ask-hint">
+                {answerDisclosure(askAudience(config))}
               </p>
             </div>
           ) : null}

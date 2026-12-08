@@ -16,13 +16,15 @@ import type {
 } from "@hiveforyou/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { AskBar } from "@/components/hives/AskBar";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
+import { ReadingProgress, useRefreshWhileReading } from "@/components/hives/reading-progress";
+import { readingProgressFromEligibility } from "@/components/hives/reading-progress-model";
+import { TabEmptyState } from "@/components/tab-empty-state";
 import { CanonicalStudyNotice } from "@/components/hives/CanonicalStudyNotice";
 import { HiveStudyRebuildAction } from "@/components/hives/HiveStudyRebuildAction";
-import { HiveConversation } from "@/components/hives/HiveConversation";
-import { HiveHomeSidePanel } from "@/components/hives/HiveHomeSidePanel";
+import { compareMessages, messageTimeLabel } from "@/components/hives/hive-conversation-view";
 import { MyWorkPanel } from "@/components/hives/MyWorkPanel";
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 import { FindingsCompareTable } from "@/components/findings/FindingsCompareTable";
@@ -33,14 +35,15 @@ import type { ChipRef } from "@/components/study/SourceChip";
 import { Button } from "@/components/ui/Button";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
-import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { Section } from "@/components/ui/Section";
 import { ShowFewer, ShowMore } from "@/components/ui/ShowMore";
+import { SourceRef } from "@/components/ui/SourceRef";
 import { SourceRefs } from "@/components/ui/SourceRefs";
 import { StateSentence } from "@/components/ui/StateSentence";
 import { Statement, StatementTopic } from "@/components/ui/Statement";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { Step } from "@/components/ui/Step";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { useDensity } from "@/components/workspace/use-density";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { personFirstName } from "@/lib/hives/firm-board";
 import {
@@ -50,9 +53,10 @@ import {
 } from "@/lib/hives/study-availability";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
 import { EVIDENCE_COMPOSE_PARAM } from "@/lib/hive-compose-query";
-import { HIVE_CHAT_PANEL_MIN_WIDTH, useHiveChat, useMinWidth } from "@/lib/hive-chat-context";
+import { useHiveChat } from "@/lib/hive-chat-context";
 import { EVIDENCE_SOURCE_PARAM } from "@/lib/evidence-source-query";
-import { hiveDocumentsPath, hiveRequestedItemsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath, hiveFindingsPath, hiveRequestedItemsPath, hiveStudyPath } from "@/lib/hive-routes";
+import { checkedLine, messagesWithLabel } from "@/lib/ui-words";
 import {
   mergeOmniCatalog,
   omniDocumentsFromWorkspace,
@@ -112,6 +116,7 @@ export type HiveHomeProps = {
   staffView: boolean;
   viewerIsClient: boolean;
   hiveFirmId: string | null;
+  hiveDescription?: string | null;
 };
 
 function stepDot(kind: "missing" | "difference" | "needs") {
@@ -120,16 +125,52 @@ function stepDot(kind: "missing" | "difference" | "needs") {
   return <StatusDot state="needs" label="To review" />;
 }
 
-function LookAtIt({ chip, itemId }: { chip: ChipRef; itemId: string }) {
+function NextStepRow({ step, requestAction }: { step: HomeStep; requestAction?: ReactNode }) {
   const viewer = useEvidenceViewer();
+  const density = useDensity();
+  const chip = step.ref;
+  const text = (
+    <span className="min-w-0 w-full flex-1">
+      <span className={`block font-semibold text-ink ${density.bodyClass}`}>{step.title}</span>
+      {step.detail ? <span className="mt-0.5 block text-[13px] text-ink-3">{step.detail}</span> : null}
+    </span>
+  );
+  const bodyClass =
+    "flex min-h-11 min-w-0 flex-1 flex-col items-start gap-1 min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3";
   return (
-    <Button
-      variant="secondary"
-      type="button"
-      onClick={(event) => viewer.open(chip, event.currentTarget, { itemId })}
+    <div
+      className={`flex max-[759px]:min-h-11 flex-col items-stretch gap-1 border-b border-line py-2.5 min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3 ${density.rowClass}`}
+      data-testid="next-step-row"
     >
-      Look at it
-    </Button>
+      {chip ? (
+        <button
+          type="button"
+          className={`${bodyClass} border-0 bg-transparent p-0 text-left`}
+          onClick={(event) => viewer.open(chip, event.currentTarget, { itemId: step.id })}
+        >
+          {step.dot}
+          {text}
+          <span className="hidden min-[760px]:inline-flex">
+            <SourceRef chip={chip} inert />
+          </span>
+        </button>
+      ) : (
+        <div className={bodyClass}>
+          {step.dot}
+          {text}
+        </div>
+      )}
+      {chip || requestAction ? (
+        <div className="flex items-center justify-start gap-3 min-[760px]:contents">
+          {chip ? (
+            <span className="min-[760px]:hidden">
+              <SourceRef chip={chip} inert />
+            </span>
+          ) : null}
+          {requestAction}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -186,7 +227,6 @@ function HiveHomeBody({
   viewer,
   clientName,
   staffName,
-  assistantName,
   content,
   requests = [],
   loadError,
@@ -205,39 +245,33 @@ function HiveHomeBody({
   workspaceDocuments,
   initialPeople,
   currentUserId,
-  staffView,
-  viewerIsClient,
-  hiveFirmId,
+  hiveDescription = null,
 }: HiveHomeProps) {
   const [stepsOpen, setStepsOpen] = useState(false);
   const [topicsOpen, setTopicsOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [timelineOpen, setTimelineOpen] = useState(false);
-  const [fillDraft, setFillDraft] = useState<{ nonce: number; text: string } | null>(null);
   const searchParams = useSearchParams();
+  const chat = useHiveChat();
+  const reading = readingProgressFromEligibility(initialPreparation?.eligibility);
+  useRefreshWhileReading(reading?.active === true);
 
+  const openedCompose = useRef<string | null>(null);
   useEffect(() => {
     const text = searchParams.get(EVIDENCE_COMPOSE_PARAM)?.trim() ?? "";
-    if (!text) return;
-    setFillDraft({ nonce: Date.now(), text });
-  }, [searchParams]);
+    if (!text || !chat || openedCompose.current === text) return;
+    openedCompose.current = text;
+    chat.openMessages({ prefill: text });
+  }, [chat, searchParams]);
 
   const clientFirst = clientName?.trim() ? personFirstName(clientName) : null;
   const staffFirst = staffName?.trim() ? personFirstName(staffName) : null;
-  const other = viewerIsClient
-    ? { first: staffFirst ?? "your team", full: staffName?.trim() || "your team", kind: "staff" as const }
-    : { first: clientFirst ?? "the client", full: clientName?.trim() || "the client", kind: "client" as const };
 
   const showConversation = viewer !== "firmless";
   const staffBrief = viewer !== "client";
   const canonicalView = studyAvailability?.kind === "canonical";
   const olderStudy = studyAvailability?.kind === "older";
 
-  const chat = useHiveChat();
-  const wide = useMinWidth(HIVE_CHAT_PANEL_MIN_WIDTH);
   const askOn = Boolean(chat?.assistantOn);
-  // Wide: the right column (tabs, or the chat alone on an own hive). Narrow: people under the brief + the Ask bar.
-  const showPanel = showConversation || (askOn && wide);
-  const showAskBar = askOn && !wide && viewer !== "client";
   const evidenceOpen = Boolean(searchParams.get(EVIDENCE_SOURCE_PARAM)?.trim());
   const legacyComparisons = legacyHome?.comparisons ?? [];
   const studyDocumentRows = useMemo(
@@ -310,50 +344,41 @@ function HiveHomeBody({
   const showStatements = !canonicalView && olderStudy && (content?.statementCount ?? 0) > 0;
   const showSupporting = !canonicalView && olderStudy && hasLegacySupportingDetail;
 
-  const people = showConversation ? (
-    <HiveConversation
-      hiveId={hiveId}
-      initial={initialPeople}
-      staffView={staffView}
-      clientName={clientName}
-      viewerIsClient={viewerIsClient}
-      hiveFirmId={hiveFirmId}
-      mode="people"
-      assistantName={assistantName}
-      teamMemberFirstName={staffFirst}
-      currentUserId={currentUserId}
-      column={{
-        otherFirstName: other.first,
-        otherFullName: other.full,
-        otherKind: other.kind,
-        assistantName,
-      }}
-      fillDraft={fillDraft}
-    />
-  ) : null;
-
-  const conversation = showPanel ? (
-    <HiveHomeSidePanel
-      people={people}
-      other={showConversation ? { first: other.first, full: other.full, kind: other.kind } : null}
-      peopleDraftNonce={fillDraft?.nonce ?? null}
-    />
-  ) : null;
+  const checkedMeta =
+    viewer === "staff" && content?.study?.acceptedLabel ? checkedLine("pro", content.study.acceptedLabel) : null;
+  const overviewLead = [
+    hiveDescription?.trim() || null,
+    viewer === "staff" && clientName?.trim() ? `for ${clientName.trim()}` : null,
+  ].filter(Boolean);
 
   return (
-    <div
-      data-testid="hive-home"
-      className={
-        showPanel
-          ? "grid grid-cols-1 min-[1024px]:grid-cols-[minmax(0,1fr)_400px] min-[1024px]:gap-12"
-          : "mx-auto w-full max-w-col-read"
-      }
-    >
-      <div className={`min-w-0 pt-8 ${showAskBar ? "pb-[120px]" : "pb-24"}`} data-testid="hive-home-brief">
+    <div data-testid="hive-home" className="flex w-full flex-col gap-4">
+      <HiveSectionTitle
+        section="board"
+        action={<SectionAskButton />}
+        meta={
+          overviewLead.length > 0 || checkedMeta ? (
+            <>
+              {overviewLead.length > 0 ? <span>{overviewLead.join(" · ")}</span> : null}
+              {overviewLead.length > 0 && checkedMeta ? <span> · </span> : null}
+              {checkedMeta ? (
+                <Link href={hiveStudyPath(hiveId)} data-hit="44" className="inline-flex min-h-11 items-center text-ink-3 no-underline hover:underline" data-testid="open-study-link">
+                  {checkedMeta}
+                </Link>
+              ) : null}
+            </>
+          ) : undefined
+        }
+      />
+      <div className="w-full max-w-col-read">
+      <div className="min-w-0 pb-8" data-testid="hive-home-brief">
         {loadError ? (
           <WorkspaceLoadError message={loadError.message} correlationId={loadError.correlationId} retryable={loadError.retryable} />
         ) : null}
-        {content && !content.hasStudy ? (
+        {content && !content.hasStudy && content.documentsIn === 0 ? (
+          <TabEmptyState kind="overview" audience={viewer === "staff" ? "pro" : "parent"} hiveId={hiveId} testId="home-no-study" />
+        ) : null}
+        {content && !content.hasStudy && content.documentsIn > 0 ? (
           <div className="mt-2" data-testid="home-no-study">
             <p className="m-0 max-w-[640px] font-brand text-[20px] font-medium leading-[1.35] tracking-[-0.02em] text-ink">
               Your study builds once documents are read.
@@ -365,26 +390,32 @@ function HiveHomeBody({
         ) : null}
         {content && content.hasStudy && staffBrief ? (
           <>
-            <StateSentence
-              documentsIn={content.documentsIn}
-              checklistSize={content.checklistSize}
-              toReview={content.toReview}
-              stillToCome={content.stillToCome.length}
-              lastWrote={viewer === "firmless" ? null : content.lastWrote}
-            />
-            <div className="mt-4">
-              <BoardStateBar
-                counts={{
-                  needs: content.reviewSteps.filter((step) => step.kind === "needs").length,
-                  changed: content.reviewSteps.filter((step) => step.kind === "difference").length,
-                  missing: content.stillToCome.length,
-                  checked: content.documentsIn,
-                }}
+            <div className="rounded-[12px] bg-mist p-4" data-testid="home-sentence-card">
+              <StateSentence
+                documentsIn={content.documentsIn}
+                checklistSize={content.checklistSize}
+                toReview={content.toReview}
+                stillToCome={content.stillToCome.length}
+                lastWrote={viewer === "firmless" ? null : content.lastWrote}
               />
+              {reading ? <ReadingProgress {...reading} /> : null}
+              <div className="mt-3">
+                <BoardStateBar
+                  counts={{
+                    needs: content.reviewSteps.filter((step) => step.kind === "needs").length,
+                    changed: content.reviewSteps.filter((step) => step.kind === "difference").length,
+                    missing: content.stillToCome.length,
+                    checked: content.documentsIn,
+                  }}
+                  hrefs={{
+                    needs: hiveFindingsPath(hiveId, "review"),
+                    changed: hiveFindingsPath(hiveId),
+                    missing: hiveFindingsPath(hiveId, "gaps"),
+                    checked: hiveDocumentsPath(hiveId),
+                  }}
+                />
+              </div>
             </div>
-            {content.checklistSize != null ? (
-              <ProgressMeter received={content.documentsIn} total={content.checklistSize} />
-            ) : null}
             {studyLoadError ? (
               <div className="mt-4" data-testid="home-study-error">
                 <WorkspaceLoadError
@@ -400,37 +431,20 @@ function HiveHomeBody({
                 <HiveStudyRebuildAction hiveId={hiveId} initialPreparation={initialPreparation} focusDocuments />
               </div>
             ) : null}
-            {content.study && canonicalView ? (
-              <p className="m-0 mt-3 text-meta text-ink-3">
-                <Link href={hiveStudyPath(hiveId)} className="font-semibold text-blue-deep" data-testid="open-study-link">
-                  Study revision {content.study.revisionNumber} — open study
-                </Link>
-              </p>
-            ) : content.study && hasLegacyContent ? (
+            {content.study && hasLegacyContent && !(canonicalView && content.study.acceptedLabel) ? (
               <p className="m-0 mt-3 text-meta text-ink-3" data-testid="home-legacy-provenance">
                 {legacySavedReportHomeMeta(content.study.revisionNumber, legacyHome?.report ?? null)}
               </p>
             ) : null}
-            {viewer === "staff" && currentUserId ? (
-              <MyWorkPanel
-                hiveId={hiveId}
-                viewer="staff"
-                currentUserId={currentUserId}
-                initialRequests={requests}
-                otherFirstName={clientName?.trim() ? personFirstName(clientName) : null}
-              />
-            ) : null}
             {showNextSteps ? (
-              <Section title="Next steps" headingRight={steps.length} className="mt-10">
+              <Section title="Next steps" headingRight={steps.length} className="mt-8">
                 <div data-testid="hive-next-steps">
                   {steps.length > 0 ? (
                     visibleSteps.map((step) => (
-                    <Step
+                    <NextStepRow
                       key={step.id}
-                      status={step.dot}
-                      title={step.title}
-                      detail={step.detail}
-                      action={
+                      step={step}
+                      requestAction={
                         step.kind === "request" ? (
                           viewer === "firmless" ? (
                             <Link href={hiveRequestedItemsPath(hiveId)} className={SECONDARY_LINK}>
@@ -438,17 +452,13 @@ function HiveHomeBody({
                             </Link>
                           ) : (
                             <Button
-                              variant="secondary"
+                              variant="text"
                               type="button"
-                              onClick={() =>
-                                setFillDraft({ nonce: Date.now(), text: requestComposerText(content.stillToCome) })
-                              }
+                              onClick={() => chat?.openMessages({ prefill: requestComposerText(content.stillToCome) })}
                             >
                               Write the request
                             </Button>
                           )
-                        ) : step.ref ? (
-                          <LookAtIt chip={step.ref} itemId={step.id} />
                         ) : null
                       }
                     />
@@ -465,6 +475,16 @@ function HiveHomeBody({
                   ) : null}
                 </div>
               </Section>
+            ) : null}
+            {viewer === "staff" && currentUserId ? (
+              <MyWorkPanel
+                hiveId={hiveId}
+                viewer="staff"
+                currentUserId={currentUserId}
+                initialRequests={requests}
+                otherFirstName={clientName?.trim() ? personFirstName(clientName) : null}
+                className="mt-8"
+              />
             ) : null}
             {showStatements ? (
               <Section
@@ -538,8 +558,13 @@ function HiveHomeBody({
           </>
         ) : null}
       </div>
-      {conversation}
-      {showAskBar ? <AskBar /> : null}
+      {showConversation ? (
+        <OverviewMessages
+          load={initialPeople}
+          title={messagesWithLabel(viewer === "staff" ? "pro" : "parent", viewer === "staff" ? clientFirst : staffFirst)}
+        />
+      ) : null}
+      </div>
     </div>
   );
 }
@@ -706,5 +731,44 @@ function SupportingDetail({
         </Disclosure>
       ) : null}
     </div>
+  );
+}
+
+function latestPersonMessage(load: ConversationLoad): { message: { body: string; createdAt: string } | null; unread: number } {
+  if (!load.ok) return { message: null, unread: 0 };
+  const people = load.page.messages.filter((message) => message.authorKind === "person");
+  const sorted = [...people].sort(compareMessages);
+  const message = sorted.length > 0 ? sorted[sorted.length - 1] : null;
+  const readAt = load.page.viewerLastReadAt;
+  const unread = people.filter((item) => !item.isMine && (readAt == null || item.createdAt > readAt)).length;
+  return { message: message ? { body: message.body, createdAt: message.createdAt } : null, unread };
+}
+
+/** Latest shared message. The thread itself stays in the drawer. */
+function OverviewMessages({ load, title }: { load: ConversationLoad; title: string }) {
+  const chat = useHiveChat();
+  const latest = latestPersonMessage(load);
+  return (
+    <section className="border-t border-line pt-6" data-testid="overview-messages" aria-labelledby="overview-messages-title">
+      <h2 id="overview-messages-title" className="m-0 text-[15px] font-semibold text-ink">
+        {title}
+      </h2>
+      {latest.message ? (
+        <div className="mt-3">
+          <p className="m-0 text-[15px] text-ink">{latest.message.body}</p>
+          <p className="m-0 mt-1 flex items-center gap-2 text-[13px] tabular-nums text-ink-3">
+            <span>{messageTimeLabel(latest.message.createdAt)}</span>
+            {latest.unread > 0 ? (
+              <span className="rounded-full bg-mist px-2 py-0.5 text-[13px] font-semibold text-ink">{latest.unread}</span>
+            ) : null}
+          </p>
+          <Button variant="secondary" className="mt-3" data-testid="overview-messages-reply" onClick={() => chat?.openMessages()}>
+            Reply
+          </Button>
+        </div>
+      ) : (
+        <p className="m-0 mt-3 text-[15px] text-ink-2">No messages yet.</p>
+      )}
+    </section>
   );
 }

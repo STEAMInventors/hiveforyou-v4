@@ -10,15 +10,22 @@ import type {
 } from "@hiveforyou/contracts";
 
 import type { HiveWorkspaceDocument } from "@/components/study/hive-evidence-model";
-import Link from "next/link";
 import { useMemo } from "react";
 
-import { FindingsTimelineList } from "@/components/findings/FindingsTimelineList";
+import { TabEmptyState } from "@/components/tab-empty-state";
+
+import Link from "next/link";
+
+import { WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { CanonicalStudyNotice } from "@/components/hives/CanonicalStudyNotice";
 import { HiveStudyRebuildAction } from "@/components/hives/HiveStudyRebuildAction";
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
 import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-model";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { hiveTablesPath } from "@/lib/hive-routes";
+import { TimelineEvents } from "@/components/timeline/TimelineEvents";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import type { StudyAvailability } from "@/lib/hives/study-availability";
 import {
@@ -26,16 +33,12 @@ import {
   legacySavedReportTimelineNotice,
   timelineOlderStudyIdleLine,
 } from "@/lib/hives/study-availability";
-import { hiveDocumentsPath } from "@/lib/hive-routes";
 import {
   mergeOmniCatalog,
   omniDocumentsFromWorkspace,
   omniStatementsFromTimeline,
 } from "@/lib/omni-catalog-build";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
-
-const SECONDARY_LINK =
-  "inline-flex h-[34px] items-center justify-center rounded-button border border-line-strong bg-paper px-[13px] text-[13.5px] font-semibold text-ink no-underline hover:bg-hover max-[759px]:h-11";
 
 export type HiveTimelinePanelProps = {
   hiveId: string;
@@ -94,12 +97,7 @@ function HiveTimelineBody({
   if (noStudy) {
     return (
       <div data-testid="timeline-no-study">
-        <p className="m-0 max-w-[640px] font-brand text-[20px] font-medium leading-[1.35] tracking-[-0.02em] text-ink">
-          Your study builds once documents are read.
-        </p>
-        <Link href={hiveDocumentsPath(hiveId)} className={`${SECONDARY_LINK} mt-4`}>
-          Go to Documents
-        </Link>
+        <TabEmptyState kind="timeline" />
       </div>
     );
   }
@@ -132,7 +130,7 @@ function HiveTimelineBody({
             </p>
           ) : null}
           <p className="m-0 mb-4 text-meta text-ink-3">Each row opens its source page from the saved report.</p>
-          <FindingsTimelineList rows={timeline} />
+          <TimelineEvents rows={timeline} />
         </div>
       );
     }
@@ -161,15 +159,15 @@ function HiveTimelineBody({
 
   if (timeline.length === 0) {
     return (
-      <p className="m-0 py-3.5 text-body text-ink-2" data-testid="timeline-empty">
-        No dated events in this study yet.
-      </p>
+      <div data-testid="timeline-empty">
+        <TabEmptyState kind="timeline" />
+      </div>
     );
   }
 
   return (
     <div data-testid="timeline-events">
-      <FindingsTimelineList rows={timeline} />
+      <TimelineEvents rows={timeline} />
     </div>
   );
 }
@@ -225,13 +223,25 @@ export function HiveTimelinePanel(props: HiveTimelinePanelProps) {
   );
 
   return (
-    <div className="mx-auto w-full max-w-col-read pb-24" data-testid="hive-timeline-panel">
-      <header className="rounded-[12px] border border-line bg-mist px-4 py-3">
-        <h2 className="m-0 font-brand text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-          Events in date order
-        </h2>
-        <p className="m-0 mt-1 text-meta text-ink-2">Dated events from the documents. Each row opens its source page.</p>
-      </header>
+    <div className="w-full max-w-col-read pb-24" data-testid="hive-timeline-panel">
+      <HiveSectionTitle
+        section="timeline"
+        meta="Dated events from the documents. Each row opens its source page."
+        action={
+          <>
+            {props.staffView && !props.viewerIsClient ? (
+              <Link
+                href={`${hiveTablesPath(props.hiveId)}/new?describe=${encodeURIComponent("One row per dated event: date, event, what happened, document")}`}
+                className={WORKSPACE_SECONDARY}
+                data-testid="timeline-export-table"
+              >
+                Export as a table
+              </Link>
+            ) : null}
+            <SectionAskButton />
+          </>
+        }
+      />
       {evidence ? (
         <EvidenceViewerProvider
           hiveId={props.hiveId}

@@ -4,6 +4,7 @@ import { describeTableSpec, type TableSpec, type ViewCell } from "@hiveforyou/co
 import { useEffect, useRef } from "react";
 
 import { SourceRef } from "@/components/ui/SourceRef";
+import { SheetHandle } from "@/components/workspace/SheetHandle";
 
 import { TYPE_LABEL } from "./table-editor";
 
@@ -56,10 +57,11 @@ export function CellSheet({
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`${header} · row ${rowNumber}`} data-testid="cell-panel">
       <button type="button" className="absolute inset-0 border-0 bg-ink/30" aria-label="Close" onClick={onClose} />
-      <div className="absolute inset-y-0 right-0 flex w-[400px] max-w-full flex-col gap-3 overflow-y-auto bg-paper p-5 shadow-pop max-[759px]:inset-x-0 max-[759px]:top-auto max-[759px]:h-[70vh]">
+      <div className="absolute inset-y-0 right-0 flex w-[400px] max-w-full flex-col overflow-y-auto border-l border-line-strong bg-paper p-5 shadow-pop max-[759px]:inset-x-0 max-[759px]:top-auto max-[759px]:h-auto max-[759px]:max-h-[92dvh] max-[759px]:rounded-t-[14px] max-[759px]:border max-[759px]:border-line-strong">
+        <SheetHandle onClose={onClose} />
         <div className="flex items-start justify-between gap-3">
           <h2 className="m-0 text-section font-semibold text-ink">{header} · row {rowNumber}</h2>
-          <button ref={closeRef} type="button" className="border-0 bg-transparent text-ink-2" aria-label="Close" onClick={onClose}>×</button>
+          <button ref={closeRef} type="button" className="inline-flex h-10 w-10 items-center justify-center border-0 bg-transparent text-ink-2 max-[759px]:h-11 max-[759px]:w-11" aria-label="Close" onClick={onClose}>×</button>
         </div>
         {cell.status === "unparsed" ? (
           <p className="m-0 text-small text-ink">Hive could not read this as a {typeName}. As written: “{cell.asWritten ?? ""}”</p>

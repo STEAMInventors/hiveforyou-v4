@@ -50,20 +50,26 @@ export function AppShell({
   children,
   account,
   chatConfig = null,
+  hiveWorkspace: hiveWorkspaceProp = false,
 }: {
   children: ReactNode;
   account?: AppShellAccount;
   /** When set (hive workspace), must match server render and first client render. */
   chatConfig?: HiveChatConfig | null;
+  /** Gallery hive pages are not under `/hives`. Production paths are detected from the URL. */
+  hiveWorkspace?: boolean;
 }) {
   const [workspace, setWorkspace] = useState<HiveHeaderWorkspace | null>(null);
   const contextValue = useMemo(() => ({ workspace, setWorkspace }), [workspace]);
+  const pathname = usePathname() ?? "";
+  const hiveWorkspace =
+    hiveWorkspaceProp || /^\/hives\/[0-9a-f-]{36}/i.test(pathname) || pathname === "/hives";
 
   return (
     <HiveHeaderContext.Provider value={contextValue}>
       <OmniCatalogProvider>
         <HiveChatProvider config={chatConfig}>
-          <div className="flex min-h-dvh flex-col bg-paper text-ink">
+          <div className={`flex min-h-dvh flex-col text-ink ${hiveWorkspace ? "h-dvh overflow-hidden bg-canvas" : "bg-paper"}`}>
             <AppHeader
               workspace={workspace}
               account={{
@@ -74,7 +80,7 @@ export function AppShell({
                 firmName: account?.firmName ?? null,
               }}
             />
-            <main className="flex flex-1 flex-col">{children}</main>
+            <main className={`flex min-h-0 flex-1 flex-col ${hiveWorkspace ? "overflow-hidden" : ""}`}>{children}</main>
             <ChatSheet />
           </div>
         </HiveChatProvider>
@@ -107,17 +113,23 @@ export function AppHeader({
     (workspace.section != null || isInHivePath(pathname, workspace.hiveId));
   const staff = workspace?.staffView ?? workspace?.startingView === "clients";
   const viewerIsClient = workspace ? isClientViewer(workspace) : false;
+  const [searchOpen, setSearchOpen] = useState(false);
 
   return (
+    <>
     <header
-      className="sticky top-0 z-40 grid h-[60px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-line bg-paper/90 px-3 backdrop-blur-[10px] min-[760px]:h-top min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(0,1fr)] min-[760px]:gap-4 min-[760px]:px-5"
+      className={
+        inHive
+          ? "sticky top-0 z-40 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 bg-canvas px-3 min-[760px]:h-top min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(0,1fr)] min-[760px]:gap-4 min-[760px]:px-5"
+          : "sticky top-0 z-40 grid h-[60px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-line bg-paper/90 px-3 backdrop-blur-[10px] min-[760px]:h-top min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(0,1fr)] min-[760px]:gap-4 min-[760px]:px-5"
+      }
       data-testid="app-header"
     >
       <div className="flex min-w-0 items-center gap-3.5" data-testid="header-logo-column">
         <Link
           href={MY_HIVES_PATH}
           aria-label="HiveForYou, my hives"
-          className="inline-flex min-h-10 items-center gap-2 text-ink no-underline"
+          className="inline-flex min-h-10 items-center gap-2 text-ink no-underline max-[759px]:min-h-11"
         >
           <HiveBrandMark />
           <span className="font-brand text-[18px] tracking-[-0.035em] max-[759px]:hidden">
@@ -125,6 +137,9 @@ export function AppHeader({
             <span className="font-normal">ForYou</span>
           </span>
         </Link>
+        {inHive && workspace ? (
+          <span className="min-w-0 truncate font-brand text-[15px] font-semibold text-ink min-[760px]:hidden">{workspace.hiveName}</span>
+        ) : null}
         {onHiveList && account.firmName ? (
           <span
             className="hidden min-w-0 items-center gap-1.5 text-[13.5px] text-ink-3 min-[760px]:flex"
@@ -150,7 +165,7 @@ export function AppHeader({
         ) : null}
       </div>
 
-      <div className="min-w-0">
+      <div className={`min-w-0 ${inHive ? "max-[759px]:hidden" : ""}`}>
         {onHiveList ? <HivesFindBox /> : null}
         {inHive && workspace ? (
           <HiveOmni
@@ -160,7 +175,22 @@ export function AppHeader({
         ) : null}
       </div>
 
-      <div className={`flex items-center justify-end gap-2.5 ${inHive ? "max-[759px]:hidden" : ""}`}>
+      {inHive ? (
+        <button
+          type="button"
+          data-testid="hive-search-open"
+          aria-label="Search"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full border-0 bg-transparent text-ink min-[760px]:hidden"
+          onClick={() => setSearchOpen(true)}
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.2-3.2" />
+          </svg>
+        </button>
+      ) : null}
+
+      <div className="flex items-center justify-end gap-2.5">
         {!inHive && !onHiveList ? (
           <Link href={MY_HIVES_PATH} className="text-[13.5px] font-medium text-ink-2 no-underline hover:text-ink">
             My hives
@@ -169,5 +199,17 @@ export function AppHeader({
         <AccountMenu {...account} />
       </div>
     </header>
+    {searchOpen && inHive && workspace ? (
+      <div className="fixed inset-0 z-50 flex flex-col gap-3 bg-paper p-4 min-[760px]:hidden" data-testid="hive-search-screen">
+        <button type="button" className="inline-flex h-11 items-center self-start text-[15px] font-semibold text-ink" onClick={() => setSearchOpen(false)}>
+          Close
+        </button>
+        <HiveOmni
+          assistantName={workspace.assistantName?.trim() || "HiveForYou"}
+          audience={viewerIsClient ? "client" : "staff"}
+        />
+      </div>
+    ) : null}
+    </>
   );
 }

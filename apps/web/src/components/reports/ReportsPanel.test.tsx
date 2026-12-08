@@ -146,7 +146,7 @@ afterEach(() => {
 describe("ReportsPanel", () => {
   it("explains that Analyze comes first when there is no accepted Study", () => {
     render(<ReportsPanel hiveId={HIVE_ID} initial={state({ studyRevision: null, reportRuns: [], latest: [], history: [] })} />);
-    expect(screen.getByTestId("reports-empty").textContent).toContain("Analyze your documents");
+    expect(screen.getByTestId("reports-empty").textContent).toContain("Your report is written once your papers are read.");
   });
 
   it("lists existing generated reports from history", () => {
@@ -218,7 +218,7 @@ describe("ReportsPanel", () => {
     const header = screen.getByTestId("report-header");
     expect(within(header).getByRole("link", { name: "Pro" }).getAttribute("aria-current")).toBe("page");
     expect(within(header).getByTestId("generate-again")).toBeTruthy();
-    expect(header.textContent).toContain("Pro report · From study revision 1");
+    expect(header.textContent).toContain("Based on");
     expect(screen.getAllByTestId("comparison-card")).toHaveLength(2);
     expect(screen.queryByTestId("see-details")).toBeNull();
   });

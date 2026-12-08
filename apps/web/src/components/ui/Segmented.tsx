@@ -37,8 +37,8 @@ export function Segmented<T extends string>({
       {options.map((option) => {
         const pressed = value === option.id;
         const shape = large
-          ? "h-10 rounded-[8px] px-4 text-[14px]"
-          : "h-[30px] rounded-[7px] px-3 text-meta min-[900px]:h-[30px] max-[899px]:h-10";
+          ? "h-11 min-h-11 rounded-[8px] px-4 text-[14px] min-[760px]:h-10 min-[760px]:min-h-10"
+          : "h-11 min-h-11 rounded-[7px] px-3 text-meta min-[760px]:h-10 min-[760px]:min-h-10 min-[900px]:h-[30px] min-[900px]:min-h-[30px]";
         const tone = large ? "text-ink-3" : "text-ink-2";
         return (
           <button

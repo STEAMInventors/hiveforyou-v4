@@ -5,7 +5,10 @@ export function showsFirmThreePane(hive: Hive): boolean {
   return hive.kind === "client" && Boolean(hive.firmId) && hive.membershipRole !== "client";
 }
 
-export function personFirstName(name: string): string {
-  const token = name.trim().split(/\s+/)[0] ?? "";
-  return token || name.trim();
+/** First word of a display name. Null, undefined, and blank input return null. */
+export function personFirstName(name: string | null | undefined): string | null {
+  const trimmed = name?.trim() ?? "";
+  if (!trimmed) return null;
+  const token = trimmed.split(/\s+/)[0];
+  return token || null;
 }

@@ -8,6 +8,7 @@ import { AvatarStack, formatPeopleLine, type AvatarPerson } from "@/components/u
 import { TAB_IDLE, TAB_SELECTED } from "@/components/ui/selection";
 import { LockIcon } from "@/components/ui/LockIcon";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
+import { sectionLabel } from "@/lib/ui-words";
 import {
   hiveAuditPath,
   hiveDocumentsPath,
@@ -54,14 +55,15 @@ export function HiveHead({
     people.push({ id: "staff", name: hive.assigneeDisplayName.trim(), kind: "staff" });
   }
   if (assistantName.trim()) people.push({ id: "assistant", name: assistantName.trim(), kind: "assistant" });
+  const audience = staff ? "pro" : "parent";
   const tabs: { id: TabId; href: string; label: string; count?: number | null; lock?: boolean }[] = [
-    { id: "home", href: hivePath(hive.id), label: "Hive Board", count: unreadMessages },
-    { id: "documents", href: hiveDocumentsPath(hive.id), label: "Documents", count: documentCount },
-    { id: "study", href: hiveStudyPath(hive.id), label: "Study" },
-    { id: "report", href: hiveReportsPath(hive.id), label: "Report" },
-    { id: "audit", href: hiveAuditPath(hive.id), label: "Audit trail" },
+    { id: "home", href: hivePath(hive.id), label: sectionLabel("board", audience), count: unreadMessages },
+    { id: "documents", href: hiveDocumentsPath(hive.id), label: sectionLabel("documents", audience), count: documentCount },
+    { id: "study", href: hiveStudyPath(hive.id), label: sectionLabel("study", audience) },
+    { id: "report", href: hiveReportsPath(hive.id), label: sectionLabel("reports", audience) },
+    { id: "audit", href: hiveAuditPath(hive.id), label: sectionLabel("audit", audience) },
   ];
-  if (showNotes) tabs.push({ id: "notes", href: hiveNotesPath(hive.id), label: "Team notes", lock: true });
+  if (showNotes) tabs.push({ id: "notes", href: hiveNotesPath(hive.id), label: sectionLabel("notes", audience), lock: true });
 
   return (
     <header className="pb-0 pt-7" data-testid="hive-head">

@@ -20,7 +20,7 @@ function CompareResultCell({ row }: { row: StudyViewRow }) {
   }));
   return (
     <td className="min-w-[9rem] align-top py-3 pr-2 text-body">
-      <StatusDot state={state} label={label} />
+      <StatusDot state={state} label={label} scan={state === "checked"} />
       {row.statement ? <p className="m-0 mt-1 text-small text-ink-2">{row.statement}</p> : null}
       <SourceRefs refs={chips} />
     </td>

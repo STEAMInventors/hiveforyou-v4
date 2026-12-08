@@ -52,6 +52,13 @@ export type HiveChatValue = {
   handedOffIds: ReadonlySet<string>;
   /** Opens the chat where it lives right now: the side panel when it is on screen, otherwise the sheet. */
   openChat: (input?: HiveChatOpenInput) => void;
+  /** Which drawer tab is showing. Ask unless Messages was opened. */
+  drawerTab: "ask" | "messages";
+  setDrawerTab: (tab: "ask" | "messages") => void;
+  /** Opens the Messages tab of the drawer and remembers the opener for focus return. */
+  openMessages: (input?: { prefill?: string }) => void;
+  /** Prefill for the Messages composer. The drawer applies it once per nonce. */
+  messageDraft: { nonce: number; text: string } | null;
   closeSheet: () => void;
   consumeRequest: (nonce: number) => void;
   /** The Home side panel calls this while it is mounted at a width that shows it. */
@@ -85,7 +92,9 @@ export function HiveChatProvider({
   children: ReactNode;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<"ask" | "messages">("ask");
   const [request, setRequest] = useState<HiveChatRequest | null>(null);
+  const [messageDraft, setMessageDraft] = useState<{ nonce: number; text: string } | null>(null);
   const [panelCount, setPanelCount] = useState(0);
   const [hiddenCount, setHiddenCount] = useState(0);
   const [handedOffIds, setHandedOffIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -104,14 +113,16 @@ export function HiveChatProvider({
     if (seenHiveIdRef.current === hiveId) return;
     seenHiveIdRef.current = hiveId;
     setSheetOpen(false);
+    setDrawerTab("ask");
     setRequest(null);
+    setMessageDraft(null);
     setHandedOffIds(new Set());
     dirtyRef.current = false;
   }, [hiveId]);
 
   useEffect(() => {
-    if (!assistantOn) setSheetOpen(false);
-  }, [assistantOn]);
+    if (!assistantOn && drawerTab === "ask") setSheetOpen(false);
+  }, [assistantOn, drawerTab]);
 
   const openChat = useCallback(
     (input?: HiveChatOpenInput) => {
@@ -126,6 +137,7 @@ export function HiveChatProvider({
             ? { nonce: nonceRef.current, kind: "prefill", text: prefill }
             : { nonce: nonceRef.current, kind: "focus", text: "" },
       );
+      setDrawerTab("ask");
       if (panelCountRef.current > 0 && hiddenCountRef.current === 0) return;
       const active = typeof document !== "undefined" ? document.activeElement : null;
       openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
@@ -133,6 +145,14 @@ export function HiveChatProvider({
     },
     [assistantOn],
   );
+
+  const openMessages = useCallback((input?: { prefill?: string }) => {
+    setDrawerTab("messages");
+    if (input?.prefill != null) setMessageDraft({ nonce: Date.now(), text: input.prefill });
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    setSheetOpen(true);
+  }, []);
 
   const closeSheet = useCallback(() => setSheetOpen(false), []);
 
@@ -180,6 +200,10 @@ export function HiveChatProvider({
             panelVisible: panelCount > 0 && hiddenCount === 0,
             handedOffIds,
             openChat,
+            drawerTab,
+            setDrawerTab,
+            openMessages,
+            messageDraft,
             closeSheet,
             consumeRequest,
             registerPanel,
@@ -194,6 +218,10 @@ export function HiveChatProvider({
       assistantOn,
       closeSheet,
       config,
+      drawerTab,
+      messageDraft,
+      openMessages,
+      setDrawerTab,
       consumeRequest,
       handedOffIds,
       hiddenCount,

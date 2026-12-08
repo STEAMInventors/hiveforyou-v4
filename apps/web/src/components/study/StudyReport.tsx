@@ -14,6 +14,7 @@ import {
 } from "@hiveforyou/contracts";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
+import { formatAcceptedDate } from "@/components/home/home-model";
 import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { itemMatchesShowFilter } from "@/lib/missing-show-filter";
 
@@ -31,7 +32,7 @@ import { studyDocumentRequestCount } from "./study-summary";
 import { ReadProblemNotice, readProblemsFromCoverage } from "./ReadProblemNotice";
 import { ReportFooter } from "./ReportFooter";
 import { ReportPrintChrome } from "./ReportPrintChrome";
-import { REPORT_GRID, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence } from "./report-layout";
+import { reportGridClass, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence, type ReportGridAlign } from "./report-layout";
 import { PackReportSections } from "./PackReportSections";
 import { BasisChips, type ChipRef, GeneralAdviceChip, JudgmentLabel, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
 import { ShowSourcesProvider, useShowSourcesPreference } from "./show-sources";
@@ -75,6 +76,10 @@ type StudyReportProps = {
   canonicalStudy?: CanonicalStudy | null;
   /** Report tab paper: no nested bordered cards (DESIGN report paper). */
   flatInPaper?: boolean;
+  /** Hive workspace is left-aligned. Examples stay centred. */
+  align?: ReportGridAlign;
+  /** Documents already loaded for the hive, when the study itself does not carry a count. */
+  hiveDocumentCount?: number | null;
 };
 
 const SECTION_IDS = STUDY_SECTION_IDS;
@@ -93,6 +98,25 @@ export function titleFromIntent(intent: string | undefined): string | null {
   const first = text.split(/(?<=[.?!])\s/)[0] ?? text;
   const short = first.length <= 120 ? first : `${first.slice(0, first.lastIndexOf(" ", 117) > 60 ? first.lastIndexOf(" ", 117) : 117)}…`;
   return short.charAt(0).toUpperCase() + short.slice(1);
+}
+
+function positiveCount(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** Documents the study used, then a count the page already loaded. Never zero. */
+function reportDocumentCount(input: {
+  canonicalDocuments: number | null;
+  studyDocuments: number;
+  loadedPages: number;
+  hiveDocuments: number | null;
+}): number | null {
+  return (
+    positiveCount(input.canonicalDocuments) ??
+    positiveCount(input.studyDocuments) ??
+    positiveCount(input.loadedPages) ??
+    positiveCount(input.hiveDocuments)
+  );
 }
 
 const refChip = (factId: string, ref: StudyViewSourceRef): ChipRef => ({
@@ -133,6 +157,8 @@ export function StudyReport({
   canonicalStudy = null,
   workspaceSurface,
   flatInPaper = false,
+  align = "center",
+  hiveDocumentCount = null,
 }: StudyReportProps) {
   const customer = header.kind === "report" && header.audience === "CUSTOMER";
   const isReport = header.kind === "report";
@@ -153,7 +179,7 @@ export function StudyReport({
     const typeByDoc = new Map(
       documents.map((row) => [row.id.toLowerCase(), row.typeInPlainWords?.trim() || null] as const),
     );
-    if (canonicalStudy) {
+    if (canonicalStudy && Array.isArray(canonicalStudy.documents)) {
       for (const document of canonicalStudy.documents) {
         const key = document.sourceDocumentId.toLowerCase();
         if (!typeByDoc.get(key)) typeByDoc.set(key, document.typeInPlainWords.trim() || null);
@@ -234,14 +260,27 @@ export function StudyReport({
 
   const title =
     titleFromIntent(view.intent) ?? (header.kind === "report" ? header.fallbackTitle : "What the documents show");
+  const documentCount = reportDocumentCount({
+    canonicalDocuments: Array.isArray(canonicalStudy?.documents) ? canonicalStudy.documents.length : null,
+    studyDocuments: model.documents.length,
+    loadedPages: documentPages ? Object.keys(documentPages).length : 0,
+    hiveDocuments: hiveDocumentCount,
+  });
+  const checkedOn = formatAcceptedDate(header.kind === "report" ? header.writtenAt : "");
   const meta =
     header.kind === "report" ? (
       <span className="inline-flex flex-col gap-1">
         <span className="inline-flex flex-wrap items-center gap-2">
           <HiveMark />
           <span>
-            {header.audience === "CUSTOMER" ? "Your" : "Pro"} report · From study revision {header.revisionNumber} · Written{" "}
-            <span className="font-brand">{writtenFormat.format(new Date(header.writtenAt))}</span>
+            {documentCount != null ? (
+              <>
+                Based on {documentCount} {documentCount === 1 ? "document" : "documents"}
+                {checkedOn ? ` · checked ${checkedOn}` : ""}
+              </>
+            ) : checkedOn ? (
+              <>Checked {checkedOn}</>
+            ) : null}
           </span>
         </span>
         {header.currentRevisionNumber != null && header.revisionNumber !== header.currentRevisionNumber ? (
@@ -412,12 +451,34 @@ export function StudyReport({
       citationContexts={model.citationContexts}
     >
       <div
-        className={REPORT_GRID}
+        className={reportGridClass(align)}
         data-testid="study-view"
         data-audience={isReport ? header.audience : "STUDY"}
       >
         {!workspaceSurface && toc.length > 1 ? (
-          <details className="no-print mb-4 min-[1024px]:hidden" data-testid="report-index-disclosure">
+          <label className="no-print mb-4 flex flex-col gap-1 text-[13px] text-ink-3 min-[760px]:hidden">
+            Jump to
+            <select
+              data-testid="report-jump"
+              className="h-11 rounded-control border border-line bg-paper px-3 text-[15px] text-ink"
+              defaultValue=""
+              aria-label="Jump to"
+              onChange={(event) => {
+                const id = event.target.value;
+                if (id) navigate(id);
+              }}
+            >
+              <option value="">Choose a section</option>
+              {toc.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {!workspaceSurface && toc.length > 1 ? (
+          <details className="no-print mb-4 hidden min-[760px]:block min-[1024px]:hidden" data-testid="report-index-disclosure">
             <summary className="cursor-pointer text-caption font-semibold text-ink-3">In this report</summary>
             <nav aria-label="In this report" className="mt-2">
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -471,7 +532,7 @@ export function StudyReport({
           {!workspaceSurface ? (
           <header className={flatInPaper ? "mb-2 flex flex-col gap-4" : `${CARD} gap-4`} data-testid="report-header">
             {controls || isReport ? (
-              <div className="no-print flex flex-wrap items-center justify-between gap-3">
+              <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-paper py-2">
                 {controls}
                 {isReport ? (
                   <label className="inline-flex min-h-11 items-center gap-2 text-small text-ink">

@@ -1,5 +1,7 @@
 import { mapLegacyFindingsTab } from "@hiveforyou/contracts";
 
+import { sectionLabel } from "@/lib/ui-words";
+
 export const MY_HIVES_PATH = "/hives";
 
 export const NEW_CLIENT_HIVE_PATH = `${MY_HIVES_PATH}/new-client`;
@@ -19,16 +21,17 @@ export function clientsSignInPath(email?: string): string {
 
 export type HiveWorkspaceSection = "board" | "documents" | "study" | "findings" | "timeline" | "reports" | "tables" | "audit" | "notes";
 
+/** Pro labels. Parent and client pages use `sectionLabel` for their own words. */
 export const HIVE_SECTION_LABELS: Record<HiveWorkspaceSection, string> = {
-  board: "Hive board",
-  documents: "Documents",
-  study: "Study",
-  findings: "Findings",
-  timeline: "Timeline",
-  reports: "Reports",
-  tables: "Tables",
-  audit: "Audit trail",
-  notes: "Team notes",
+  board: sectionLabel("board", "pro"),
+  documents: sectionLabel("documents", "pro"),
+  study: sectionLabel("study", "pro"),
+  findings: sectionLabel("findings", "pro"),
+  timeline: sectionLabel("timeline", "pro"),
+  reports: sectionLabel("reports", "pro"),
+  tables: sectionLabel("tables", "pro"),
+  audit: sectionLabel("audit", "pro"),
+  notes: sectionLabel("notes", "pro"),
 };
 
 export { FINDINGS_ANCHORS } from "@hiveforyou/contracts";

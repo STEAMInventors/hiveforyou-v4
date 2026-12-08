@@ -7,6 +7,7 @@ import { hiveListBackLink } from "@/lib/hives/hive-list-back";
 import { hiveBadgeInitials } from "@/lib/hives/hive-badge-initials";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { hiveMenuNavForHive, hiveMenuTabForSection } from "@/lib/hive-menu-tabs";
+import { sectionLabel, uiAudienceForHive } from "@/lib/ui-words";
 import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import type { StartingView } from "@/lib/auth/profile";
 
@@ -139,6 +140,7 @@ export function HiveSidebar({
   const ownHive = hive.kind === "own" || !hive.firmId;
   const staffClientHive = showsFirmThreePane(hive);
   const items = hiveMenuNavForHive({ staffClientHive, professional: startingView === "clients" });
+  const audience = uiAudienceForHive(hive, startingView);
   const activeTab = hiveMenuTabForSection(active);
   const back = hiveListBackLink(startingView, hive.kind);
   const showStaffBack = startingView === "clients" && hive.kind === "client";
@@ -146,14 +148,15 @@ export function HiveSidebar({
 
   return (
     <aside
-      className="side hidden w-[232px] shrink-0 flex-col bg-paper px-3 pb-[18px] pt-4 min-[1100px]:sticky min-[1100px]:top-[var(--app-header-height,64px)] min-[1100px]:flex min-[1100px]:max-h-[calc(100dvh-var(--app-header-height,64px))] min-[1100px]:overflow-y-auto min-[1100px]:border-r min-[1100px]:border-line"
+      className="side hidden h-full w-[232px] shrink-0 flex-col overflow-y-auto bg-canvas px-3 pb-[18px] pt-4 min-[1100px]:flex"
       aria-label="Hive menu"
       data-testid="hive-left-menu"
     >
       {showStaffBack ? (
         <Link
           href={back.href}
-          className={`${TEXT_LINK_CLASS} mb-1.5 inline-flex h-8 items-center gap-2 self-start rounded-control px-2 text-[13px] font-medium text-ink-3 no-underline hover:bg-hover hover:text-ink`}
+          data-hit="44"
+          className={`${TEXT_LINK_CLASS} mb-1.5 inline-flex h-8 items-center gap-2 self-start rounded-control px-2 text-[13px] font-medium text-ink-3 no-underline hover:bg-hover hover:text-ink max-[759px]:min-h-11`}
         >
           <span aria-hidden>←</span>
           All hives
@@ -180,7 +183,7 @@ export function HiveSidebar({
             hiveId={hive.id}
             tab={item.tab}
             section={item.section}
-            label={item.label}
+            label={sectionLabel(item.section, audience)}
             active={item.tab === activeTab}
             count={menuCount(item.section, counts)}
             countLabelText={countLabel(item.section)}

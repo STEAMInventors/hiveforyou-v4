@@ -1,6 +1,8 @@
 import type { CoverageGap } from "@hiveforyou/contracts";
 import Link from "next/link";
 
+import { WarningIcon } from "@/components/ui/status-marks";
+
 import { HiveMark } from "./HiveMark";
 
 /** A document, or some of its pages, that came back without usable text. */
@@ -86,7 +88,7 @@ export function ReadProblemNotice({ problems, documentsHref }: { problems: reado
   return (
     <section
       aria-label="Documents that could not be read"
-      className="flex flex-col gap-4 rounded-control border border-coral-border bg-missing-bg px-5 py-4"
+      className="flex flex-col gap-4 rounded-control border border-line-strong bg-error-bg px-5 py-4"
       data-testid="read-problem-notice"
     >
       <div className="flex items-start gap-2">
@@ -94,10 +96,13 @@ export function ReadProblemNotice({ problems, documentsHref }: { problems: reado
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {problems.map((problem) => (
             <div key={problem.sourceDocumentId} className="flex flex-col gap-1">
-              <p className="m-0 text-body font-semibold text-coral-deep">
-                {problem.pendingExtraction
-                  ? `${problem.label} is not fully in this report yet.`
-                  : `${problem.label} could not be read.`}
+              <p className="m-0 flex items-start gap-2 text-body font-semibold text-error-fg">
+                <WarningIcon className="mt-1 h-4 w-4" />
+                <span>
+                  {problem.pendingExtraction
+                    ? `${problem.label} is not fully in this report yet.`
+                    : `${problem.label} could not be read.`}
+                </span>
               </p>
               <p className="m-0 max-w-prose text-body text-ink">{readProblemSentence(problem)}</p>
             </div>

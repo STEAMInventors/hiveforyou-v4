@@ -50,7 +50,8 @@ function SourceRefsOverflow({ chips, maxVisible, inert }: { chips: ChipRef[]; ma
         data-testid="source-refs-more"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="!h-6 !min-h-0 !px-1.5 !text-[12px] max-[759px]:!h-10"
+        data-hit="44"
+        className="!h-6 !min-h-0 !px-1.5 !text-[12px] max-[759px]:!h-6 max-[759px]:!min-h-0"
       >
         +{hidden.length} more
       </Button>

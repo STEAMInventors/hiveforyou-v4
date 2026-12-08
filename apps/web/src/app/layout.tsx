@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
 import { OpeningHiveGate, OpeningHiveScript } from "@/components/auth/OpeningHive";
+import { MarkHydrated } from "@/components/MarkHydrated";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 
 import "./globals.css";
@@ -46,6 +47,12 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
+
 export const metadata: Metadata = {
   title: "HiveForYou",
   description: "The complicated, made simple.",
@@ -76,6 +83,7 @@ export default function RootLayout({
       <body className="bg-paper font-sans text-ink">
         <OpeningHiveScript />
         <OpeningHiveGate />
+        <MarkHydrated />
         {children}
       </body>
     </html>

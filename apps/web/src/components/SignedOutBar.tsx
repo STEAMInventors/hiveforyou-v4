@@ -13,7 +13,7 @@ export function SignedOutBar({ children, navLabel = "Account" }: { children?: Re
       <Link
         href="/"
         aria-label="HiveForYou home"
-        className="inline-flex min-h-10 items-center gap-2 text-ink no-underline"
+        className="inline-flex min-h-10 items-center gap-2 text-ink no-underline max-[759px]:min-h-11"
       >
         <HiveBrandMark />
         <span className="font-brand text-[18px] tracking-[-0.035em]">

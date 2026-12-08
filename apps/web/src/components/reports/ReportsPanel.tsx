@@ -12,8 +12,10 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { A2uiView } from "@/components/a2ui/A2uiView";
+import { TabEmptyState } from "@/components/tab-empty-state";
 import { checkEntitlementAction } from "@/server/entitlements/entitlement-action";
 import { COMPACT_PRIMARY_BUTTON_CLASS, COMPACT_SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
+import { WarningIcon } from "@/components/ui/status-marks";
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read-progress";
 import { ProgressElapsed } from "@/components/hives/progress-elapsed";
 import { coverageGapText } from "@/components/hives/study-preparation-progress";
@@ -21,6 +23,8 @@ import { HiveMissingDocumentsChrome } from "@/components/study/HiveMissingDocume
 import { REPORT_PAPER } from "@/components/study/report-layout";
 import { StudyReport } from "@/components/study/StudyReport";
 import { StudyView } from "@/components/study/StudyView";
+import { SectionAskButton } from "@/components/hives/AskDrawer";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { HiveClientError } from "@/lib/hives-client";
 import { fetchHiveReport, fetchHiveReports, generateHiveReport } from "@/lib/reports-client";
 
@@ -32,6 +36,7 @@ type ReportsPanelProps = {
   documentPages?: Readonly<Record<string, number>>;
   canonicalStudy?: CanonicalStudy | null;
   referencedDocuments?: readonly StudyViewReferencedDocument[];
+  hiveDocumentCount?: number | null;
 };
 
 const AUDIENCES: { key: ReportAudience; label: string; param: string; description: string }[] = [
@@ -69,6 +74,7 @@ export function ReportsPanel({
   documentPages,
   canonicalStudy = null,
   referencedDocuments = [],
+  hiveDocumentCount = null,
 }: ReportsPanelProps) {
   const [state, setState] = useState(initial);
   const [audience, setAudience] = useState<ReportAudience>(initialAudience);
@@ -131,12 +137,7 @@ export function ReportsPanel({
 
   if (!state.studyRevision) {
     return (
-      <section className="flex flex-col gap-2 rounded-[12px] border border-line bg-mist px-5 py-4 sm:px-7" data-testid="reports-empty">
-        <h2 className="m-0 font-brand text-section font-semibold text-ink">No reports yet</h2>
-        <p className="m-0 max-w-prose text-body text-ink-2">
-          Analyze your documents from the Documents tab. Both reports are written from the same checked study.
-        </p>
-      </section>
+      <TabEmptyState kind="report" testId="reports-empty" />
     );
   }
 
@@ -175,6 +176,10 @@ export function ReportsPanel({
         })}
       </nav>
       <div className="flex flex-wrap gap-2">
+        <SectionAskButton />
+        <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
+          Save as PDF
+        </button>
         {selected && selected.audience === audience && latest && selected.id !== latest.id ? (
           <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={() => setSelected(null)}>
             Back to latest
@@ -211,15 +216,21 @@ export function ReportsPanel({
           </div>
         ) : null}
         {runFailed ? (
-          <div role="alert" className="flex flex-col gap-1 rounded-control bg-missing-bg px-4 py-3 text-small text-missing-fg" data-testid="report-run-status">
-            <span>{run.errorMessageSafe ?? "This report couldn't be written."} Your study is safe; you can generate the report again.</span>
+          <div role="alert" className="flex flex-col gap-1 rounded-control bg-error-bg px-4 py-3 text-small text-error-fg" data-testid="report-run-status">
+            <span className="flex items-start gap-2">
+              <WarningIcon className="mt-0.5 h-4 w-4" />
+              <span>{run.errorMessageSafe ?? "This report couldn't be written."} Your study is safe; you can generate the report again.</span>
+            </span>
             <span className="font-mono text-[11px] text-ink-3">Support reference: {run.correlationId}</span>
           </div>
         ) : null}
         {actionError ? (
-          <p role="alert" className="m-0 text-small text-missing-fg">
-            {actionError.message}
-            {actionError.correlationId ? ` Support reference: ${actionError.correlationId}` : ""}
+          <p role="alert" className="m-0 flex items-start gap-2 text-small text-error-fg">
+            <WarningIcon className="mt-0.5 h-4 w-4" />
+            <span>
+              {actionError.message}
+              {actionError.correlationId ? ` Support reference: ${actionError.correlationId}` : ""}
+            </span>
           </p>
         ) : null}
       </div>
@@ -230,17 +241,10 @@ export function ReportsPanel({
       <button type="button" className="sr-only" data-testid="print-report" onClick={printReport}>
         Print
       </button>
-      <header className="no-print flex flex-wrap items-center justify-between gap-3 px-1 py-1">
-        <div>
-          <h2 className="m-0 font-brand text-[22px] font-semibold tracking-[-0.02em] text-ink">Reports</h2>
-          <p className="m-0 mt-1 text-meta text-ink-2">
-            Written from Study v{state.studyRevision.revisionNumber}. Nothing new is analyzed.
-          </p>
-        </div>
-        <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
-          Save as PDF
-        </button>
-      </header>
+      <HiveSectionTitle
+        section="reports"
+        meta="Written from the papers already read. Nothing new is analyzed."
+      />
       <HiveMissingDocumentsChrome
         hiveId={hiveId}
         canonicalStudy={canonicalStudy}
@@ -271,9 +275,11 @@ export function ReportsPanel({
             coverageGaps={state.studyRevision.coverageGaps}
             documentPages={documentPages}
             canonicalStudy={canonicalStudy}
+            hiveDocumentCount={hiveDocumentCount}
             controls={controls}
             status={status}
             flatInPaper
+            align="start"
           />
         </article>
       ) : (
@@ -281,8 +287,7 @@ export function ReportsPanel({
           <header className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-3">{controls}</div>
             <p className="m-0 text-small text-ink-3">
-              {AUDIENCES.find((option) => option.key === audience)?.description} From study revision{" "}
-              {state.studyRevision.revisionNumber}.
+              {AUDIENCES.find((option) => option.key === audience)?.description} Written from the papers already checked.
             </p>
             {state.studyRevision.coverageGaps.length > 0 ? (
               <details className="text-small text-ink-2" data-testid="reports-limitations">
@@ -303,8 +308,7 @@ export function ReportsPanel({
               <header className="flex flex-col gap-1">
                 <h2 className="m-0 font-brand text-title font-semibold text-ink">{shown.title}</h2>
                 <span className="text-caption text-ink-3">
-                  Written <span className="font-brand">{dateFormat.format(new Date(shown.createdAt))}</span> UTC · study revision{" "}
-                  {shown.revisionNumber}
+                  Written <span className="font-brand">{dateFormat.format(new Date(shown.createdAt))}</span>
                 </span>
               </header>
               <A2uiView view={shown.view} />
@@ -333,8 +337,7 @@ export function ReportsPanel({
                 >
                   {report.title}
                   <span className="ml-2 text-caption text-ink-3">
-                    <span className="font-brand">{dateFormat.format(new Date(report.createdAt))}</span> UTC · revision{" "}
-                    {report.revisionNumber}
+                    <span className="font-brand">{dateFormat.format(new Date(report.createdAt))}</span>
                   </span>
                 </button>
               </li>

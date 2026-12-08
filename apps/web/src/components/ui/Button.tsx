@@ -4,7 +4,7 @@ export type ButtonVariant = "primary" | "secondary" | "quiet" | "text";
 export type ButtonSize = "default" | "small";
 
 const BASE =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-button border text-[13.5px] font-semibold no-underline transition-colors h-[34px] px-[13px] max-[759px]:h-11 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-button border text-[13.5px] font-semibold no-underline transition-colors h-10 min-h-10 px-[13px] max-[759px]:h-[44px] max-[759px]:min-h-[44px] disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "border-blue-deep bg-blue-deep text-paper hover:bg-blue-press",
@@ -15,7 +15,7 @@ const VARIANT: Record<ButtonVariant, string> = {
 
 const SIZE: Record<ButtonSize, string> = {
   default: "",
-  small: "!h-8 !px-2.5 !text-meta max-[759px]:!h-10",
+  small: "!h-8 !min-h-8 !px-2.5 !text-meta max-[759px]:!h-[44px] max-[759px]:!min-h-[44px]",
 };
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

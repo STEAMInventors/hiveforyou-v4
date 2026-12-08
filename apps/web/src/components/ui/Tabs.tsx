@@ -41,7 +41,7 @@ export function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={selected}
-            className={`relative -mb-px inline-flex h-11 shrink-0 items-center gap-[7px] border-0 border-b-2 bg-transparent px-0 text-[14px] min-[760px]:h-[42px] ${
+            className={`relative -mb-px inline-flex h-11 min-w-11 shrink-0 items-center gap-[7px] border-0 border-b-2 bg-transparent px-0 text-[14px] min-[760px]:h-10 min-[760px]:min-h-10 ${
               selected ? TAB_SELECTED : TAB_IDLE
             }`}
             onClick={() => onChange(option.id)}

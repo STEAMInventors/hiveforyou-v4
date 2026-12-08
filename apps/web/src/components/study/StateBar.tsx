@@ -1,6 +1,6 @@
 "use client";
 
-import { DISPLAY_STATES, type DisplayState, stateClass } from "./status-state";
+import { DISPLAY_STATES, type DisplayState } from "./status-state";
 import { statePillText, type StateCounts } from "./state-counts";
 
 export {
@@ -28,7 +28,7 @@ export function StateBar({ counts, targets, onNavigate, hrefBase = "" }: StateBa
         <li key={state}>
           <a
             href={`${hrefBase}#${targets[state]}`}
-            className={`inline-flex min-h-[32px] items-center rounded-pill px-3 text-small font-semibold no-underline hover:underline max-sm:min-h-[44px] ${stateClass(state)}${state === "checked" ? " opacity-80" : ""}`}
+            className="inline-flex min-h-[32px] items-center gap-1.5 text-small font-semibold text-ink no-underline hover:underline max-sm:min-h-[44px]"
             data-state={state}
             onClick={(event) => {
               if (!onNavigate) return;
@@ -36,6 +36,9 @@ export function StateBar({ counts, targets, onNavigate, hrefBase = "" }: StateBa
               onNavigate(targets[state]);
             }}
           >
+            {state === "needs" ? (
+              <span aria-hidden className="box-border inline-block size-[7px] shrink-0 rounded-full border-[1.5px] border-review-dot bg-transparent" />
+            ) : null}
             {statePillText(state, counts[state])}
           </a>
         </li>

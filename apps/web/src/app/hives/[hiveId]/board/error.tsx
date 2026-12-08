@@ -1,6 +1,6 @@
 "use client";
 
-import { HiveRouteError } from "@/components/workspace/HiveRouteError";
+import { HiveSectionError } from "@/components/workspace/HiveSectionError";
 import { routeErrorReferences } from "@/lib/route-error-reference";
 
 export default function BoardError({
@@ -10,14 +10,6 @@ export default function BoardError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const { correlationId, errorDigest } = routeErrorReferences(error);
-  return (
-    <HiveRouteError
-      message="The hive board could not load."
-      correlationId={correlationId}
-      errorDigest={errorDigest}
-      retryable
-      reset={reset}
-    />
-  );
+  const { correlationId } = routeErrorReferences(error);
+  return <HiveSectionError reset={reset} correlationId={correlationId} />;
 }

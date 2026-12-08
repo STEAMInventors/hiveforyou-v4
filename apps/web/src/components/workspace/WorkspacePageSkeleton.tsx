@@ -5,13 +5,13 @@ type WorkspacePageSkeletonProps = {
 };
 
 function Block({ className }: { className: string }) {
-  return <div className={`animate-pulse rounded-control bg-mist ${className}`} aria-hidden />;
+  return <div className={`animate-pulse rounded-control bg-mist motion-reduce:animate-none ${className}`} aria-hidden />;
 }
 
 export function WorkspacePageSkeleton({ variant }: WorkspacePageSkeletonProps) {
   return (
-    <div className="flex flex-col gap-4 p-4 min-[900px]:p-6" data-testid="workspace-page-skeleton">
-      <Block className="h-7 w-48" />
+    <div className="flex flex-col gap-4" data-testid="workspace-page-skeleton">
+      <Block className="h-6 w-40" />
       <Block className="h-4 w-full max-w-md" />
       {variant === "board" ? (
         <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_384px]">

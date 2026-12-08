@@ -2,73 +2,27 @@
 
 import {
   buildDocumentsLibraryRows,
-  type DocumentsLibraryRow,
   type SourceDocument,
   type StudyView,
-  type StudyViewRow,
 } from "@hiveforyou/contracts";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
-import { documentRoleLabel, latestChainPosition } from "@/components/study/DocumentsTable";
 import { useEvidenceViewer } from "@/components/study/EvidenceViewer";
-import { Section } from "@/components/ui/Section";
-import { StatusDot } from "@/components/ui/StatusDot";
 import type { StudyDocumentMeta } from "@/components/study/study-summary";
+import { LeafCheck, WarningIcon } from "@/components/ui/status-marks";
+import { useHiveChat } from "@/lib/hive-chat-context";
+import { useDensity } from "@/components/workspace/use-density";
+import type { UiAudience } from "@/lib/ui-words";
 
 import type { DocumentsLibraryReadMetrics } from "./documents-library-metrics";
-
-const NOTICE =
-  "Reading a page isn't the same as proving what it says. Unreadable pages and gaps stay visible.";
-
-function readCell(row: DocumentsLibraryRow, onRetry?: () => void): ReactNode {
-  switch (row.readState) {
-    case "pages-read":
-      return <StatusDot state="checked" label="Read" />;
-    case "partial":
-      return (
-        <StatusDot
-          state="missing"
-          label={row.partialPercent != null ? `${row.partialPercent}% read` : "Partly read"}
-        />
-      );
-    case "duplicate":
-      return <StatusDot state="changed" label="Duplicate" />;
-    case "reading":
-      return <span className="text-meta font-semibold text-ink-2">Reading…</span>;
-    case "failed":
-      return (
-        <div className="flex flex-col items-end gap-1 min-[760px]:items-start">
-          <StatusDot state="missing" label="Not read yet" />
-          {onRetry ? (
-            <button
-              type="button"
-              className="text-meta font-semibold text-blue-deep hover:underline"
-              onClick={(event) => {
-                event.stopPropagation();
-                onRetry();
-              }}
-            >
-              Try again
-            </button>
-          ) : null}
-        </div>
-      );
-    case "unreadable":
-      return <StatusDot state="missing" label="Not read yet" />;
-  }
-}
-
-function flagsForRow(row: DocumentsLibraryRow, studyRow: StudyViewRow | undefined): string {
-  const parts: string[] = [];
-  const type = row.typeLine?.trim() || studyRow?.typeInPlainWords?.trim();
-  if (type) parts.push(type);
-  if (row.readState === "duplicate" && row.duplicateOfFileName) {
-    parts.push(`Duplicate of ${row.duplicateOfFileName}`);
-  } else if (row.readDetail) {
-    parts.push(row.readDetail);
-  }
-  return parts.join(" · ");
-}
+import {
+  buildLibraryEntries,
+  filterLibraryEntries,
+  libraryKinds,
+  sortLibraryEntries,
+  type LibraryFilter,
+  type LibrarySortKey,
+} from "./documents-library-view";
 
 type DocumentsSourceLibraryProps = {
   documents: readonly SourceDocument[];
@@ -76,9 +30,34 @@ type DocumentsSourceLibraryProps = {
   studyView: StudyView | null;
   metrics: DocumentsLibraryReadMetrics;
   readingInProgress: boolean;
-  onRetryRead?: (sourceDocumentId: string) => void;
+  audience?: UiAudience;
+  onAddClearerCopy?: () => void;
   toolbar?: ReactNode;
 };
+
+const CHIP =
+  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-[13px] font-medium";
+
+function LibraryStatus({ status }: { status: string }) {
+  if (status === "Could not read") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-pill bg-error-bg px-2 py-0.5 text-[13px] font-semibold text-error-fg">
+        <WarningIcon />
+        {status}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-[13px] text-ink-2">
+      {status === "Read" ? <LeafCheck /> : null}
+      {status}
+    </span>
+  );
+}
+
+function chipClass(on: boolean): string {
+  return `${CHIP} ${on ? "border-blue-deep bg-blue-wash text-blue-deep" : "border-line bg-paper text-ink"}`;
+}
 
 export function DocumentsSourceLibrary({
   documents,
@@ -86,10 +65,18 @@ export function DocumentsSourceLibrary({
   studyView,
   metrics,
   readingInProgress,
-  onRetryRead,
+  audience = "pro",
+  onAddClearerCopy,
   toolbar,
 }: DocumentsSourceLibraryProps) {
   const evidence = useEvidenceViewer();
+  const density = useDensity();
+  const chat = useHiveChat();
+  const [filter, setFilter] = useState<LibraryFilter>({ kind: "all" });
+  const [query, setQuery] = useState("");
+  const [sortKey, setSortKey] = useState<LibrarySortKey>("added");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [kindsOpen, setKindsOpen] = useState(false);
 
   const rows = useMemo(
     () =>
@@ -105,132 +92,215 @@ export function DocumentsSourceLibrary({
     [documents, documentMeta, studyView, metrics, readingInProgress],
   );
 
-  const studyRows = studyView?.blocks.find((block) => block.name === "documents")?.rows ?? [];
-  const rowById = useMemo(() => new Map(studyRows.map((row) => [row.id.toLowerCase(), row])), [studyRows]);
-  const latestChain = latestChainPosition(studyRows);
-  const unreadableIds = useMemo(
-    () =>
-      new Set(
-        documents
-          .filter((document) => document.readStatus === "UNREADABLE" || document.readStatus === "FAILED")
-          .map((document) => document.sourceDocumentId.toLowerCase()),
-      ),
-    [documents],
+  const entries = useMemo(
+    () => buildLibraryEntries({ documents, rows, documentMeta, metrics }),
+    [documents, rows, documentMeta, metrics],
+  );
+  const kinds = useMemo(() => libraryKinds(entries), [entries]);
+  const visibleKinds = kindsOpen ? kinds : kinds.slice(0, 5);
+  const attentionCount = entries.filter((entry) => entry.attention).length;
+  const shown = useMemo(
+    () => sortLibraryEntries(filterLibraryEntries(entries, filter, query), sortKey, sortDirection),
+    [entries, filter, query, sortKey, sortDirection],
   );
 
-  const pageTotal = rows.reduce((sum, row) => sum + (row.pageCount ?? 0), 0);
+  const toggleSort = (key: LibrarySortKey) => {
+    if (sortKey === key) {
+      setSortDirection((direction) => (direction === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortKey(key);
+    setSortDirection(key === "added" ? "desc" : "asc");
+  };
 
-  const openRow = (row: DocumentsLibraryRow, trigger: HTMLElement) => {
+  const openRow = (sourceDocumentId: string, trigger: HTMLElement) => {
     evidence.open(
-      {
-        sourceDocumentId: row.sourceDocumentId,
-        pageNumber: 1,
-        quote: "",
-        factIds: [],
-      },
+      { sourceDocumentId, pageNumber: 1, quote: "", factIds: [] },
       trigger,
     );
   };
 
+  const askClearer = (name: string) => {
+    chat?.openMessages({ prefill: name });
+  };
+
   if (documents.length === 0) return null;
 
-  return (
-    <Section
-      tone="blue"
-      title="Uploaded"
-      headingRight={
-        <>
-          {documents.length} {documents.length === 1 ? "file" : "files"}
-          {pageTotal > 0 ? ` · ${pageTotal} pages` : ""}
-        </>
-      }
-    >
-      {toolbar ? <div className="mb-3 flex flex-wrap items-center gap-2">{toolbar}</div> : null}
+  const statusAction = (entry: (typeof shown)[number]) => {
+    if (!entry.attention) return null;
+    if (audience === "pro") {
+      return (
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center text-[13px] font-semibold text-blue-deep hover:underline"
+          onClick={(event) => {
+            event.stopPropagation();
+            askClearer(entry.name);
+          }}
+        >
+          Ask for a clearer copy
+        </button>
+      );
+    }
+    return (
+      <button
+        type="button"
+        className="inline-flex min-h-11 items-center text-[13px] font-semibold text-blue-deep hover:underline"
+        onClick={(event) => {
+          event.stopPropagation();
+          onAddClearerCopy?.();
+        }}
+      >
+        Add a clearer copy
+      </button>
+    );
+  };
 
-      <div className="max-[759px]:flex max-[759px]:flex-col max-[759px]:gap-0 min-[760px]:overflow-x-auto" role="region" aria-label="Uploaded documents">
-        <table className="w-full min-w-[640px] border-collapse max-[759px]:hidden" data-testid="source-library-table">
+  const header = (key: LibrarySortKey, label: string, align: "left" | "right" = "left") => (
+    <th scope="col" className={`pb-2 pr-3 ${align === "right" ? "text-right" : "text-left"}`}>
+      <button
+        type="button"
+        className="inline-flex min-h-11 items-center text-meta font-semibold text-ink-3"
+        aria-sort={sortKey === key ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
+        onClick={() => toggleSort(key)}
+      >
+        {label}
+      </button>
+    </th>
+  );
+
+  return (
+    <div className="w-full min-w-0" data-testid="documents-library">
+      {toolbar ? <div className="mb-3 flex flex-wrap items-center gap-2">{toolbar}</div> : null}
+      <div className="mb-3 flex min-w-0 flex-col gap-2 min-[760px]:flex-row min-[760px]:flex-wrap min-[760px]:items-center">
+        <div className="relative min-w-0 max-[759px]:w-full min-[760px]:contents">
+          <div
+            className="flex items-center gap-2 max-[759px]:flex-nowrap max-[759px]:overflow-x-auto max-[759px]:pr-8 max-[759px]:[scrollbar-width:none] min-[760px]:contents [&::-webkit-scrollbar]:hidden"
+            data-testid="document-kind-chips"
+          >
+            <button type="button" className={chipClass(filter.kind === "all")} onClick={() => setFilter({ kind: "all" })}>
+              All {entries.length}
+            </button>
+            <button
+              type="button"
+              className={chipClass(filter.kind === "attention")}
+              onClick={() => setFilter({ kind: "attention" })}
+            >
+              Needs attention {attentionCount}
+            </button>
+            {visibleKinds.map((item) => (
+              <button
+                key={item.kind}
+                type="button"
+                className={chipClass(filter.kind === "type" && filter.type === item.kind)}
+                onClick={() => setFilter({ kind: "type", type: item.kind })}
+              >
+                {item.kind} {item.count}
+              </button>
+            ))}
+            {kinds.length > 5 ? (
+              <button type="button" className={chipClass(false)} onClick={() => setKindsOpen((open) => !open)}>
+                {kindsOpen ? "Fewer" : "More"}
+              </button>
+            ) : null}
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-paper min-[760px]:hidden"
+          />
+        </div>
+        <label className="w-full text-[13px] text-ink-3 min-[760px]:ml-auto min-[760px]:w-auto min-[760px]:min-w-[12rem] min-[760px]:max-w-xs min-[760px]:flex-1">
+          <span className="sr-only">Filter documents</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Filter"
+            aria-label="Filter documents"
+            className="h-11 w-full rounded-button border border-line-strong bg-paper px-3 text-[15px] text-ink"
+          />
+        </label>
+      </div>
+
+      <div className="w-full min-w-0 min-[760px]:overflow-x-auto" role="region" aria-label="Documents">
+        <table className="w-full border-collapse max-[759px]:hidden" data-testid="source-library-table">
           <thead>
-            <tr className="border-b border-line text-left text-meta font-semibold text-ink-3">
-              <th scope="col" className="pb-2 pr-3">
-                Document
-              </th>
-              <th scope="col" className="pb-2 pr-3">
-                Period
-              </th>
-              <th scope="col" className="pb-2 pr-3 text-right tabular-nums">
+            <tr className="border-b border-line">
+              {header("document", "Document")}
+              {header("kind", "Kind")}
+              {header("covers", "Covers")}
+              <th scope="col" className="pb-2 pr-3 text-right text-meta font-semibold text-ink-3">
                 Pages
               </th>
-              <th scope="col" className="pb-2">
-                Read
+              {header("added", "Added")}
+              <th scope="col" className="pb-2 text-left text-meta font-semibold text-ink-3">
+                Status
               </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
-              const studyRow = rowById.get(row.sourceDocumentId.toLowerCase());
-              const role = studyRow
-                ? documentRoleLabel(studyRow, latestChain, unreadableIds.has(row.sourceDocumentId.toLowerCase()))
-                : row.titleLine;
-              const sub = flagsForRow(row, studyRow);
-              return (
-                <tr
-                  key={row.sourceDocumentId}
-                  className="cursor-pointer border-b border-line transition-colors hover:bg-hover"
-                  data-testid="source-library-row"
-                  onClick={(event) => openRow(row, event.currentTarget)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      openRow(row, event.currentTarget);
-                    }
-                  }}
-                  tabIndex={0}
-                >
-                  <th scope="row" className="py-3.5 pr-3 text-left">
-                    <p className="m-0 text-body font-semibold text-ink">{role}</p>
-                    {sub ? <p className="m-0 text-meta text-ink-3">{sub}</p> : null}
-                  </th>
-                  <td className="py-3.5 pr-3 whitespace-nowrap text-body text-ink-2">{row.periodLabel}</td>
-                  <td className="py-3.5 pr-3 text-right tabular-nums text-body text-ink-2">{row.pageCount ?? "—"}</td>
-                  <td className="py-3.5">{readCell(row, onRetryRead ? () => onRetryRead(row.sourceDocumentId) : undefined)}</td>
-                </tr>
-              );
-            })}
+            {shown.map((entry) => (
+              <tr
+                key={entry.sourceDocumentId}
+                className={`cursor-pointer border-b border-line hover:bg-hover ${density.rowClass}`}
+                data-testid="source-library-row"
+                onClick={(event) => openRow(entry.sourceDocumentId, event.currentTarget)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openRow(entry.sourceDocumentId, event.currentTarget);
+                  }
+                }}
+                tabIndex={0}
+              >
+                <th scope="row" className="py-3 pr-3 text-left">
+                  <p className="m-0 text-[15px] font-semibold text-ink">{entry.name}</p>
+                  {entry.detail ? <p className="m-0 text-[13px] text-ink-3">{entry.detail}</p> : null}
+                </th>
+                <td className="py-3 pr-3 text-[15px] text-ink-2">{entry.kind}</td>
+                <td className="py-3 pr-3 whitespace-nowrap text-[15px] text-ink-2">{entry.covers}</td>
+                <td className="py-3 pr-3 text-right text-[15px] tabular-nums text-ink-2">{entry.pages ?? "—"}</td>
+                <td className="py-3 pr-3 whitespace-nowrap text-[15px] tabular-nums text-ink-2">{entry.addedLabel}</td>
+                <td className="py-3">
+                  <div className="flex flex-col items-start">
+                    <LibraryStatus status={entry.status} />
+                    {statusAction(entry)}
+                  </div>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
 
         <div className="min-[760px]:hidden">
-          {rows.map((row) => {
-            const studyRow = rowById.get(row.sourceDocumentId.toLowerCase());
-            const role = studyRow
-              ? documentRoleLabel(studyRow, latestChain, unreadableIds.has(row.sourceDocumentId.toLowerCase()))
-              : row.titleLine;
-            const sub = flagsForRow(row, studyRow);
-            return (
-              <button
-                key={row.sourceDocumentId}
-                type="button"
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-line py-3.5 text-left"
-                data-testid="source-library-row-mobile"
-                onClick={(event) => openRow(row, event.currentTarget)}
-              >
-                <span className="col-span-2 text-body font-semibold text-ink">{role}</span>
-                {sub ? <span className="col-span-2 text-meta text-ink-3">{sub}</span> : null}
-                <span className="text-meta text-ink-3">
-                  {row.periodLabel}
-                  {row.pageCount != null ? ` · ${row.pageCount} pages` : ""}
-                </span>
-                <span>{readCell(row)}</span>
-              </button>
-            );
-          })}
+          {shown.map((entry) => (
+            <div
+              key={entry.sourceDocumentId}
+              role="button"
+              tabIndex={0}
+              className="flex min-h-11 w-full flex-col items-start gap-1 border-b border-line py-3 text-left"
+              data-testid="source-library-row-mobile"
+              onClick={(event) => openRow(entry.sourceDocumentId, event.currentTarget)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  openRow(entry.sourceDocumentId, event.currentTarget);
+                }
+              }}
+            >
+              <span className="text-[15px] font-semibold text-ink">{entry.name}</span>
+              {entry.detail ? <span className="text-[13px] text-ink-3">{entry.detail}</span> : null}
+              <span className="text-[13px] text-ink-3">
+                {entry.kind} · {entry.covers}
+                {entry.pages != null ? ` · ${entry.pages} pages` : ""} · {entry.addedLabel}
+              </span>
+              <LibraryStatus status={entry.status} />
+              {statusAction(entry)}
+            </div>
+          ))}
         </div>
       </div>
-
-      <p className="m-0 mt-4 text-meta text-ink-2" data-testid="source-library-notice">
-        {NOTICE}
-      </p>
-    </Section>
+    </div>
   );
 }
 

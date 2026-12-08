@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import type { CreateHiveFailure } from "@/components/hives/create-hive-flow";
 import { PRIMARY_BUTTON_CLASS } from "@/components/button-classes";
+import { WarningIcon } from "@/components/ui/status-marks";
 import { AddFilesButton, SelectedFileChips } from "@/components/hives/SourceFilePicker";
 import {
   MAX_FILES_PER_BATCH,
@@ -119,6 +120,8 @@ export type HiveComposerProps = {
   onAddFiles: (files: File[]) => void;
   onRemoveFile: (key: string) => void;
   onSubmit: () => void;
+  /** Quiet link beside Start on the signed-out composer. Wraps under Start on a narrow row. */
+  clientsLink?: { label: string; onClick: () => void } | null;
 };
 
 export function HiveComposer({
@@ -136,6 +139,7 @@ export function HiveComposer({
   onAddFiles,
   onRemoveFile,
   onSubmit,
+  clientsLink = null,
 }: HiveComposerProps) {
   const inputId = useId();
   const audienceId = useId();
@@ -174,7 +178,7 @@ export function HiveComposer({
         }}
       >
         <div
-          className={`ring-brand w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : "ring-brand-on"}`}
+          className={`ring-brand ring-brand-focus w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : ""}`}
           data-front-start
           onDragOver={(event) => {
             if (!canAddFiles) return;
@@ -241,26 +245,39 @@ export function HiveComposer({
                 <SelectedFileChips files={files} onRemove={onRemoveFile} busy={busy} />
               </div>
             ) : null}
-            <div className="flex items-center justify-between gap-2 pl-1.5 pr-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pl-1.5 pr-1.5">
               <AddFilesButton
                 variant="icon"
                 label={FRONT_PAGE_COPY.addDocuments}
                 disabled={!canAddFiles}
                 onAdd={onAddFiles}
               />
-              <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
-                Start
-              </button>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                {clientsLink ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center text-[13px] font-medium text-ink-3 hover:underline"
+                    onClick={clientsLink.onClick}
+                  >
+                    {clientsLink.label}
+                  </button>
+                ) : null}
+                <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
+                  Start
+                </button>
+              </div>
             </div>
           </div>
         </div>
         {intentError ? (
-          <p id={intentErrorId} className="m-0 text-center text-[14px] text-coral-deep" role="alert">
+          <p id={intentErrorId} className="m-0 flex items-center justify-center gap-1.5 text-center text-[14px] text-error-fg" role="alert">
+            <WarningIcon />
             {intentError}
           </p>
         ) : null}
         {filesError ? (
-          <p id={filesErrorId} className="m-0 text-center text-[14px] text-coral-deep" role="alert">
+          <p id={filesErrorId} className="m-0 flex items-center justify-center gap-1.5 text-center text-[14px] text-error-fg" role="alert">
+            <WarningIcon />
             {filesError}
           </p>
         ) : null}
@@ -287,9 +304,12 @@ export function HiveComposer({
       {failure ? (
         <div
           role="alert"
-          className="flex flex-col gap-1 rounded-button bg-coral-wash px-3.5 py-2.5 text-[14px] text-coral-deep"
+          className="flex flex-col gap-1 rounded-button bg-error-bg px-3.5 py-2.5 text-[14px] text-error-fg"
         >
-          <p className="m-0 font-semibold">{failure.headline}</p>
+          <p className="m-0 flex items-center gap-1.5 font-semibold">
+            <WarningIcon />
+            {failure.headline}
+          </p>
           <p className="m-0">{failure.message}</p>
           {failure.correlationId ? (
             <p className="m-0 font-mono text-[12px] opacity-80">
@@ -392,7 +412,7 @@ export function HiveComposer({
           <button
             type="submit"
             disabled={busy}
-            className="ml-auto inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-button border-0 bg-blue-deep px-4 text-[14px] font-medium text-paper transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45 max-sm:w-full max-sm:justify-center"
+            className="ml-auto inline-flex h-11 min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-button border-0 bg-blue-deep px-4 text-[14px] font-medium text-paper transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45 max-sm:w-full max-sm:justify-center min-[760px]:h-10 min-[760px]:min-h-10"
           >
             {busy ? "Creating Hive…" : "Create Hive"}
           </button>
@@ -400,12 +420,14 @@ export function HiveComposer({
       </div>
 
       {intentError ? (
-        <p id={intentErrorId} className="m-0 text-[14px] text-coral-deep" role="alert">
+        <p id={intentErrorId} className="m-0 flex items-center gap-1.5 text-[14px] text-error-fg" role="alert">
+          <WarningIcon />
           {intentError}
         </p>
       ) : null}
       {filesError ? (
-        <p id={filesErrorId} className="m-0 text-[14px] text-coral-deep" role="alert">
+        <p id={filesErrorId} className="m-0 flex items-center gap-1.5 text-[14px] text-error-fg" role="alert">
+          <WarningIcon />
           {filesError}
         </p>
       ) : null}

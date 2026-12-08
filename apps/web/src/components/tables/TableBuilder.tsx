@@ -23,15 +23,23 @@ type TableBuilderProps = {
   initialSpec?: unknown;
   initialCaseDate?: string | null;
   fromTableRunId?: string | null;
+  /** Stage 1 text from `?describe=`. Shown in the box; nothing is submitted until the person drafts. */
+  initialRequest?: string | null;
 };
 
-export function TableBuilder({ hiveId, initialSpec = null, initialCaseDate = null, fromTableRunId = null }: TableBuilderProps) {
+export function TableBuilder({
+  hiveId,
+  initialSpec = null,
+  initialCaseDate = null,
+  fromTableRunId = null,
+  initialRequest = null,
+}: TableBuilderProps) {
   const router = useRouter();
   const seeded = initialSpec ? validateTableSpec(initialSpec) : null;
   const [spec, setSpec] = useState<TableSpec | null>(seeded && seeded.ok ? seeded.value : null);
   const [notes, setNotes] = useState<string[]>([]);
   const [caseDate, setCaseDate] = useState(initialCaseDate ?? "");
-  const [request, setRequest] = useState("");
+  const [request, setRequest] = useState(initialRequest ?? "");
   const [drafting, setDrafting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paste, setPaste] = useState("");

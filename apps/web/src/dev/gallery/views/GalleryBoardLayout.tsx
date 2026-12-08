@@ -5,7 +5,7 @@ import { HiveBoardMessaging } from "@/components/hives/HiveBoardMessaging";
 import { HiveStillToCome } from "@/components/hives/HiveStillToCome";
 import { AppShell, type AppShellAccount } from "@/components/app-header";
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
-import { HivePageHead } from "@/components/workspace/HivePageHead";
+import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceShell } from "@/components/workspace/WorkspaceShell";
 import { hiveBoardPageDescription } from "@/lib/hives/board-head-copy";
 import { personFirstName } from "@/lib/hives/firm-board";
@@ -108,7 +108,7 @@ export function GalleryBoardLayout({
   }, [mockAssistantFetch]);
 
   return (
-    <AppShell account={account}>
+    <AppShell account={account} hiveWorkspace>
       <GalleryViewSync view={view} />
       <WorkspaceShell
         hive={
@@ -152,8 +152,8 @@ export function GalleryBoardLayout({
         summaryLoaded
         initialAssistant={askLoad}
       >
-        <BoardColumn className="mx-auto flex w-full max-w-col-read flex-col gap-3">
-          <HivePageHead title="Hive board" subtitle={subtitle} />
+        <BoardColumn className="flex w-full max-w-col-read flex-col gap-3">
+          <SectionHead title="Hive board" meta={subtitle} />
           <div className="flex flex-col gap-3" data-testid="hive-board">
           {progress ? <HiveStillToCome hiveId={GALLERY_HIVE_ID} progress={progress} /> : null}
           <EvidenceViewerProvider

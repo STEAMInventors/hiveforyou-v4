@@ -9,7 +9,7 @@ export function hiveBoardPageDescription(input: {
   staffFirstName: string | null;
 }): string {
   if (input.firmless || input.view === "ask") {
-    return `Ask ${input.assistantName}, the AI assistant, about the documents. Answers cite their pages.`;
+    return `Ask about your papers. Answers cite their pages.`;
   }
   const otherSide = input.viewerIsClient
     ? input.staffFirstName?.trim()

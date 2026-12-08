@@ -2,12 +2,29 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-const WorkspaceChromeContext = createContext(false);
+import type { UiAudience } from "@/lib/ui-words";
 
-export function WorkspaceChromeProvider({ children }: { children: ReactNode }) {
-  return <WorkspaceChromeContext.Provider value={true}>{children}</WorkspaceChromeContext.Provider>;
+const WorkspaceChromeContext = createContext(false);
+const UiAudienceContext = createContext<UiAudience>("parent");
+
+export function WorkspaceChromeProvider({
+  children,
+  audience = "parent",
+}: {
+  children: ReactNode;
+  audience?: UiAudience;
+}) {
+  return (
+    <WorkspaceChromeContext.Provider value={true}>
+      <UiAudienceContext.Provider value={audience}>{children}</UiAudienceContext.Provider>
+    </WorkspaceChromeContext.Provider>
+  );
 }
 
 export function useWorkspaceChrome(): boolean {
   return useContext(WorkspaceChromeContext);
+}
+
+export function useUiAudience(): UiAudience {
+  return useContext(UiAudienceContext);
 }

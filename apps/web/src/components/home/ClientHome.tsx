@@ -113,7 +113,7 @@ function ClientHomeBody(props: ClientHomeProps) {
   const [toast, setToast] = useState<string | null>(null);
 
   const staffName = staffDisplayName?.trim() || "your team";
-  const staffFirst = staffDisplayName?.trim() ? personFirstName(staffDisplayName) : "your team";
+  const staffFirst = personFirstName(staffDisplayName) ?? "your team";
   const teamVisibility =
     staffDisplayName?.trim() ? `Only you and ${staffFirst}'s team` : "Only you and your team";
   const missingCount = stillToSendSectionCount(checklist);
@@ -178,6 +178,35 @@ function ClientHomeBody(props: ClientHomeProps) {
     window.location.href = hiveDocumentsPath(hiveId);
   };
 
+  const askBlock =
+    askOn && chat ? (
+      <div className="mt-[22px]" data-testid="client-home-ask-block">
+        <button
+          type="button"
+          data-testid="client-home-ask"
+          className="flex h-[52px] w-full items-center gap-2.5 rounded-[20px] bg-paper px-3.5 text-left text-[15px] text-ink-2 shadow-paper"
+          onClick={() => chat.openChat()}
+        >
+          <Avatar person={{ id: "ai", name: assistantName, kind: "assistant" }} size="chat" />
+          <span className="min-w-0 truncate">Ask {assistantName} about your documents</span>
+        </button>
+        {suggestions.length > 0 ? (
+          <div className="mt-2.5 flex flex-wrap gap-2" data-testid="client-home-chips">
+            {suggestions.map((text) => (
+              <button
+                key={text}
+                type="button"
+                className="inline-flex h-10 items-center rounded-[7px] bg-paper px-3 text-left text-[13px] text-ink shadow-rest hover:bg-hover min-[760px]:h-8"
+                onClick={() => chat.openChat({ send: text })}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
     <main className="min-w-0" data-testid="client-home">
       {loadError ? (
@@ -214,9 +243,9 @@ function ClientHomeBody(props: ClientHomeProps) {
       <div className="mt-4">
         <BoardStateBar
           counts={{
-            needs: openItems.length,
+            needs: 0,
             changed: 0,
-            missing: missingCount,
+            missing: 0,
             checked: progress?.in ?? 0,
           }}
         />
@@ -224,34 +253,6 @@ function ClientHomeBody(props: ClientHomeProps) {
 
       {progress && progress.total > 0 ? (
         <ProgressMeter received={progress.in} total={progress.total} fullWidth labelled />
-      ) : null}
-
-      {askOn && chat ? (
-        <div className="mt-[22px]" data-testid="client-home-ask-block">
-          <button
-            type="button"
-            data-testid="client-home-ask"
-            className="flex h-[52px] w-full items-center gap-2.5 rounded-[20px] bg-paper px-3.5 text-left text-[15px] text-ink-2 shadow-paper"
-            onClick={() => chat.openChat()}
-          >
-            <Avatar person={{ id: "ai", name: assistantName, kind: "assistant" }} size="chat" />
-            <span className="min-w-0 truncate">Ask {assistantName} about your documents</span>
-          </button>
-          {suggestions.length > 0 ? (
-            <div className="mt-2.5 flex flex-wrap gap-2" data-testid="client-home-chips">
-              {suggestions.map((text) => (
-                <button
-                  key={text}
-                  type="button"
-                  className="inline-flex h-10 items-center rounded-[7px] bg-paper px-3 text-left text-[13px] text-ink shadow-rest hover:bg-hover min-[760px]:h-8"
-                  onClick={() => chat.openChat({ send: text })}
-                >
-                  {text}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
       ) : null}
 
       {requests.length > 0 && currentUserId ? (
@@ -320,38 +321,44 @@ function ClientHomeBody(props: ClientHomeProps) {
         </section>
       ) : null}
 
-      <section className="mt-[30px]" aria-labelledby="client-messages-heading">
-        <h2 id="client-messages-heading" className="m-0 mb-1 text-[16px] font-semibold text-ink">
-          Messages with {staffFirst}
-        </h2>
-        <HiveConversation
-          hiveId={hiveId}
-          initial={initialPeople}
-          staffView={false}
-          clientName={null}
-          viewerIsClient
-          hiveFirmId={hiveFirmId}
-          mode="people"
-          assistantName={assistantName}
-          teamMemberFirstName={staffDisplayName}
-          currentUserId={currentUserId}
-          column={{
-            otherFirstName: staffFirst,
-            otherFullName: staffName,
-            otherKind: "staff",
-            assistantName,
-            header: "hidden",
-            peopleLockHint: teamVisibility,
-          }}
-        />
-      </section>
+      {unreadPeopleMessage(initialPeople) ? (
+        <>
+          <ClientMessages
+            hiveId={hiveId}
+            initialPeople={initialPeople}
+            staffFirst={staffFirst}
+            staffName={staffName}
+            assistantName={assistantName}
+            currentUserId={currentUserId}
+            hiveFirmId={hiveFirmId}
+            teamVisibility={teamVisibility}
+            staffDisplayName={staffDisplayName}
+          />
+          {askBlock}
+        </>
+      ) : (
+        <>
+          {askBlock}
+          <ClientMessages
+            hiveId={hiveId}
+            initialPeople={initialPeople}
+            staffFirst={staffFirst}
+            staffName={staffName}
+            assistantName={assistantName}
+            currentUserId={currentUserId}
+            hiveFirmId={hiveFirmId}
+            teamVisibility={teamVisibility}
+            staffDisplayName={staffDisplayName}
+          />
+        </>
+      )}
 
       <p className="m-0 mt-6 text-center text-meta">
-        <Link href={hiveDocumentsPath(hiveId)} className="font-medium text-ink-2 no-underline hover:text-ink">
+        <Link href={hiveDocumentsPath(hiveId)} data-hit="44" className="inline-flex min-h-11 items-center font-medium text-ink-2 no-underline hover:text-ink">
           Your documents
         </Link>
         <span className="text-ink-3"> · </span>
-        <Link href={hiveReportsPath(hiveId)} className="font-medium text-ink-2 no-underline hover:text-ink">
+        <Link href={hiveReportsPath(hiveId)} data-hit="44" className="inline-flex min-h-11 items-center font-medium text-ink-2 no-underline hover:text-ink">
           Your report
         </Link>
       </p>
@@ -359,8 +366,7 @@ function ClientHomeBody(props: ClientHomeProps) {
       <p className="m-0 mt-[22px] flex gap-2 text-meta text-ink-3">
         <LockIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
-          {teamVisibility} can see this file. {assistantName} is an AI assistant that answers only from your documents
-          and never decides anything about your case.
+          {teamVisibility} can see this file. Answers come only from the papers in this hive and can be wrong. Check the page chips.
         </span>
       </p>
 
@@ -412,5 +418,61 @@ export function ClientHome(props: ClientHomeProps) {
     >
       {body}
     </EvidenceViewerProvider>
+  );
+}
+
+function unreadPeopleMessage(load: ConversationLoad): boolean {
+  if (!load.ok) return false;
+  const readAt = load.page.viewerLastReadAt;
+  return load.page.messages.some((message) => message.authorKind === "person" && !message.isMine && (readAt == null || message.createdAt > readAt));
+}
+
+function ClientMessages({
+  hiveId,
+  initialPeople,
+  staffFirst,
+  staffName,
+  assistantName,
+  currentUserId,
+  hiveFirmId,
+  teamVisibility,
+  staffDisplayName,
+}: {
+  hiveId: string;
+  initialPeople: ConversationLoad;
+  staffFirst: string;
+  staffName: string;
+  assistantName: string;
+  currentUserId: string | null;
+  hiveFirmId: string | null;
+  teamVisibility: string;
+  staffDisplayName: string | null;
+}) {
+  return (
+    <section className="mt-[30px]" aria-labelledby="client-messages-heading">
+      <h2 id="client-messages-heading" className="m-0 mb-1 text-[16px] font-semibold text-ink">
+        Messages with {staffFirst}
+      </h2>
+      <HiveConversation
+        hiveId={hiveId}
+        initial={initialPeople}
+        staffView={false}
+        clientName={null}
+        viewerIsClient
+        hiveFirmId={hiveFirmId}
+        mode="people"
+        assistantName={assistantName}
+        teamMemberFirstName={staffDisplayName}
+        currentUserId={currentUserId}
+        column={{
+          otherFirstName: staffFirst,
+          otherFullName: staffName,
+          otherKind: "staff",
+          assistantName,
+          header: "hidden",
+          peopleLockHint: teamVisibility,
+        }}
+      />
+    </section>
   );
 }

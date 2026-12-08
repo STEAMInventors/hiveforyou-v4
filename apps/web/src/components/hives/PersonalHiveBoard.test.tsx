@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { RequestItem } from "@hiveforyou/contracts";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PersonalHiveBoard } from "./PersonalHiveBoard";
@@ -76,6 +76,7 @@ function renderBoard(search = "") {
       summary={{
         hasStudy: true,
         documentsIn: 2,
+        paperCount: 9,
         checklistSize: 3,
         toReview: 1,
         stillToCome: 1,
@@ -110,18 +111,59 @@ describe("PersonalHiveBoard", () => {
       vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })),
     );
     renderBoard();
-    expect(screen.getByTestId("personal-case-summary").textContent).toMatch(/Study v4/);
-    expect(screen.getByRole("link", { name: "Open the study" }).getAttribute("href")).toBe(`/hives/${HIVE_ID}/study`);
+    expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers · Checked Nov 2/);
+    expect(screen.getByTestId("section-head").querySelector(".whitespace-nowrap")?.textContent).toMatch(/Checked Nov 2/);
+    expect(screen.queryByRole("link", { name: /^All / })).toBeNull();
+    expect(screen.getByTestId("personal-case-summary").textContent).toMatch(
+      /Your papers are read\. One thing needs your eye\. One paper is still to come\./,
+    );
+    expect(screen.getByRole("link", { name: "See what needs your eye" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open the study" })).toBeNull();
     expect(screen.queryByText("What the documents show")).toBeNull();
     expect(screen.queryByText("Study suggestion")).toBeNull();
-    expect(screen.getByText("maya-lease.pdf")).toBeTruthy();
-    expect(screen.getByText("No requests from a Pro yet.")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Ask AI (private)" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("tab", { name: "Pro Conversation (shared)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Share with a professional" })).toBeTruthy();
+    expect(screen.queryByTestId("board-state-bar")).toBeNull();
+    expect(screen.getByText("Nothing needed from you right now.")).toBeTruthy();
+    expect(screen.queryByText("Everything else is in.")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Ask about your papers" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Messages with your professional" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+  });
 
-    fireEvent.click(screen.getByRole("tab", { name: "Pro Conversation (shared)" }));
-    expect(nav.replace).toHaveBeenCalledWith(expect.stringContaining("view=conversation"), { scroll: false });
+  it("lists an open request and hides All only when nothing is missing", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    render(
+      <PersonalHiveBoard
+        hive={hive}
+        assistantName="HiveForYou"
+        summary={{
+          hasStudy: true,
+          documentsIn: 2,
+          paperCount: 9,
+          checklistSize: 3,
+          toReview: 0,
+          stillToCome: 0,
+          missingCount: 1,
+          study: { revisionNumber: 4, acceptedLabel: "Nov 2" },
+        }}
+        missingItems={[{ id: "gap-1", title: "A bank statement", chip: null }]}
+        requests={[{ ...packRequest, source: "staff", title: "Send the lease" }]}
+        uploadedDocuments={[]}
+        initialPeople={emptyThread}
+        initialAsk={emptyThread}
+        currentUserId={OWNER}
+        roster={{ ...EMPTY_PERSONAL_ROSTER, ownerName: "Maya Chen", professionalJoined: true, professionalName: "Pat Pro" }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+      />,
+    );
+    expect(screen.getByText("Send the lease")).toBeTruthy();
+    expect(screen.getByText("Everything else is in.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All 1" })).toBeTruthy();
+    expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers/);
   });
 
   it("puts the invitation in the shared empty state and reports a document load failure", () => {
@@ -148,9 +190,8 @@ describe("PersonalHiveBoard", () => {
       />,
     );
     const shared = screen.getByTestId("personal-pro-panel");
-    expect(shared.textContent).toMatch(/A shared place for you and your Pro/);
     expect(shared.textContent).toMatch(/Invite a professional/);
-    expect(shared.querySelector("button")?.textContent).toBe("Share with a professional");
+    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
     expect(screen.getByTestId("my-work-documents-error").textContent).toMatch(/Could not load your documents/);
     expect(screen.queryByText("No documents uploaded yet.")).toBeNull();
   });
@@ -257,12 +298,12 @@ describe("PersonalHiveBoard", () => {
         coverageGaps={[]}
       />,
     );
-    expect(screen.getByRole("heading", { name: /My work and Pro requests/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /What we need from you/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add a request" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Client requests" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Share with a professional" })).toBeTruthy();
-    expect(screen.getByTestId("personal-pro-panel").textContent).toMatch(/With Aryya Pro/);
-    expect(screen.getByRole("textbox", { name: "Message" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+    expect(screen.getByTestId("personal-pro-panel").textContent).toMatch(/Messages with Aryya/);
+    expect(screen.getByText("No messages yet.")).toBeTruthy();
   });
 
   it("asks a pending professional to join instead of opening the shared composer", () => {

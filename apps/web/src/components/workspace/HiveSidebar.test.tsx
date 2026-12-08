@@ -55,8 +55,8 @@ describe("HiveSidebar (D24 left menu)", () => {
     expect(current.getAttribute("data-tab")).toBe("documents");
     expect(current.getAttribute("aria-current")).toBe("page");
     expect(scoped.getByLabelText("9 documents")).toBeTruthy();
-    expect(scoped.getByRole("link", { name: "Hive Board" }).getAttribute("data-tab")).toBe("home");
-    expect(scoped.getByRole("link", { name: "Study" }).getAttribute("href")).toBe(`/hives/${hive.id}/study`);
+    expect(scoped.getByRole("link", { name: "Overview" }).getAttribute("data-tab")).toBe("home");
+    expect(scoped.getByRole("link", { name: "Findings" }).getAttribute("href")).toBe(`/hives/${hive.id}/study`);
     expect(scoped.getByRole("link", { name: /Report/ }).getAttribute("href")).toBe(`/hives/${hive.id}/reports`);
     expect(scoped.getByRole("link", { name: /Timeline/ }).getAttribute("data-tab")).toBe("timeline");
     expect(scoped.getByRole("link", { name: "Tables" }).getAttribute("data-tab")).toBe("tables");
