@@ -100,13 +100,10 @@ function IntakeSegments({ summary }: { summary: HiveSummary | undefined }) {
     return null;
   }
   return (
-    <span className="flex gap-[3px]" role="img" aria-label={intakeLabel(summary, summary?.attention ?? FALLBACK_ATTENTION)}>
-      {Array.from({ length: total }, (_, index) => (
-        <span
-          key={index}
-          className={`h-[5px] flex-1 rounded-pill ${index < received ? "bg-leaf" : "bg-line"}`}
-        />
-      ))}
+    <span className="block max-w-[160px]" role="img" aria-label={intakeLabel(summary, summary?.attention ?? FALLBACK_ATTENTION)}>
+      <span className="block h-1 overflow-hidden rounded-full bg-line" aria-hidden>
+        <span className="block h-full bg-ink" style={{ width: `${Math.min(100, Math.round((received / total) * 100))}%` }} />
+      </span>
     </span>
   );
 }

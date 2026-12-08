@@ -85,7 +85,7 @@ describe("signed-out front page", () => {
     );
     expect(eyebrow.className).toContain("text-[17px]");
     expect(eyebrow.className).toContain("text-ink-2");
-    expect(eyebrow.querySelector("span")?.className).toContain("decoration-honey");
+    expect(eyebrow.querySelector("span")?.className).toContain("decoration-line-strong");
     expect(eyebrow.querySelector("span")?.className).toContain("text-ink");
     expect(eyebrow.compareDocumentPosition(heroTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     for (const item of FRONT_PAGE_COPY.how) {

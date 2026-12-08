@@ -9,6 +9,7 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { useEvidenceViewer } from "@/components/study/EvidenceViewer";
 import type { StudyDocumentMeta } from "@/components/study/study-summary";
+import { LeafCheck, WarningIcon } from "@/components/ui/status-marks";
 import { useHiveChat } from "@/lib/hive-chat-context";
 import { useDensity } from "@/components/workspace/use-density";
 import type { UiAudience } from "@/lib/ui-words";
@@ -36,6 +37,23 @@ type DocumentsSourceLibraryProps = {
 
 const CHIP =
   "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-[13px] font-medium";
+
+function LibraryStatus({ status }: { status: string }) {
+  if (status === "Could not read") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-pill bg-error-bg px-2 py-0.5 text-[13px] font-semibold text-error-fg">
+        <WarningIcon />
+        {status}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-[13px] text-ink-2">
+      {status === "Read" ? <LeafCheck /> : null}
+      {status}
+    </span>
+  );
+}
 
 function chipClass(on: boolean): string {
   return `${CHIP} ${on ? "border-blue-deep bg-blue-wash text-blue-deep" : "border-line bg-paper text-ink"}`;
@@ -245,9 +263,7 @@ export function DocumentsSourceLibrary({
                 <td className="py-3 pr-3 whitespace-nowrap text-[15px] tabular-nums text-ink-2">{entry.addedLabel}</td>
                 <td className="py-3">
                   <div className="flex flex-col items-start">
-                    <span className={entry.status === "Could not read" ? "text-[13px] font-semibold text-coral-deep" : "text-[13px] text-ink-2"}>
-                      {entry.status}
-                    </span>
+                    <LibraryStatus status={entry.status} />
                     {statusAction(entry)}
                   </div>
                 </td>
@@ -278,9 +294,7 @@ export function DocumentsSourceLibrary({
                 {entry.kind} · {entry.covers}
                 {entry.pages != null ? ` · ${entry.pages} pages` : ""} · {entry.addedLabel}
               </span>
-              <span className={entry.status === "Could not read" ? "text-[13px] font-semibold text-coral-deep" : "text-[13px] text-ink-2"}>
-                {entry.status}
-              </span>
+              <LibraryStatus status={entry.status} />
               {statusAction(entry)}
             </div>
           ))}

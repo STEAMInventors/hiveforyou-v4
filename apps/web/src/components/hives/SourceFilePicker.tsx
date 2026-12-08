@@ -3,6 +3,7 @@
 import { SOURCE_FILE_ACCEPT } from "@hiveforyou/contracts";
 import { useRef } from "react";
 
+import { WarningIcon } from "@/components/ui/status-marks";
 import { useImageCapture } from "@/lib/use-image-capture";
 
 import type { SelectedSourceFile, SourceFileState } from "./source-file-upload";
@@ -19,13 +20,15 @@ const STATE_LABELS: Record<SourceFileState, string> = {
 
 const STATE_CLASSES: Record<SourceFileState, string> = {
   ready: "bg-mist text-ink-2",
-  invalid: "bg-coral-wash text-coral-deep",
-  uploading: "bg-blue-wash text-blue-deep",
-  checking: "bg-blue-wash text-blue-deep",
-  registered: "bg-leaf-wash text-leaf-deep",
-  rejected: "bg-coral-wash text-coral-deep",
-  failed: "bg-coral-wash text-coral-deep",
+  invalid: "bg-error-bg text-error-fg",
+  uploading: "bg-mist text-ink-2",
+  checking: "bg-mist text-ink-2",
+  registered: "text-ink-2",
+  rejected: "bg-error-bg text-error-fg",
+  failed: "bg-error-bg text-error-fg",
 };
+
+const ERROR_FILE_STATE = new Set<SourceFileState>(["invalid", "rejected", "failed"]);
 
 function PaperclipIcon() {
   return (
@@ -183,8 +186,9 @@ export function SelectedFileChips({ files, onRemove, busy = false }: SelectedFil
               key={item.key}
               className={`inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border pl-3 text-[13px] ${
                 removable ? "pr-1" : "pr-3"
-              } ${problem ? "border-coral-deep bg-coral-wash text-coral-deep" : "border-line bg-mist text-ink"}`}
+              } ${problem ? "border-line-strong bg-error-bg text-error-fg" : "border-line bg-mist text-ink"}`}
             >
+              {problem ? <WarningIcon /> : null}
               <span className="min-w-0 max-w-[220px] truncate font-medium" title={item.file.name}>
                 {item.file.name}
               </span>
@@ -207,10 +211,13 @@ export function SelectedFileChips({ files, onRemove, busy = false }: SelectedFil
         })}
       </ul>
       {problems.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-[13px] text-coral-deep">
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-[13px] text-error-fg">
           {problems.map((item) => (
-            <li key={item.key}>
-              <span className="font-medium">{item.file.name}</span>: {item.message}
+            <li key={item.key} className="flex items-start gap-1.5">
+              <WarningIcon className="mt-0.5" />
+              <span>
+                <span className="font-medium">{item.file.name}</span>: {item.message}
+              </span>
             </li>
           ))}
         </ul>
@@ -252,7 +259,7 @@ export function SelectedFileList({
                 <span
                   className={
                     item.state === "invalid" || item.state === "rejected"
-                      ? " text-coral-deep"
+                      ? " text-error-fg"
                       : ""
                   }
                 >
@@ -263,9 +270,10 @@ export function SelectedFileList({
             </p>
           </div>
           <span
-            className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-medium ${STATE_CLASSES[item.state]}`}
+            className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium ${STATE_CLASSES[item.state]}`}
             aria-live="polite"
           >
+            {ERROR_FILE_STATE.has(item.state) ? <WarningIcon /> : null}
             {STATE_LABELS[item.state]}
           </span>
           {onRemove && !busy && item.state !== "registered" ? (

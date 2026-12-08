@@ -13,7 +13,7 @@ export const HONEYCOMB_COLORS = [
   "var(--color-honey)",
   "var(--color-leaf)",
 ] as const;
-const REST_GREYS = ["#D3D7DD", "#C9CED6", "#DADEE3", "#C2C8D0"] as const;
+const REST_GREYS = ["var(--line-strong)", "var(--line)", "var(--line)", "var(--line-strong)"] as const;
 const HEX = "0,-17.6 15.24,-8.8 15.24,8.8 0,17.6 -15.24,8.8 -15.24,-8.8";
 const COMET_RADII = [3.4, 2.6, 1.9] as const;
 const COMET_FADE = [1, 0.5, 0.22] as const;
@@ -376,7 +376,7 @@ export function HoneycombActivity({
                 sheenRefs.current[i] = node;
               }}
               points={HEX}
-              fill="#FFFFFF"
+              fill="var(--paper)"
               opacity={0}
             />
           </g>
@@ -393,8 +393,8 @@ export function HoneycombActivity({
               cx={50}
               cy={20}
               r={radius}
-              fill="#FFFFFF"
-              stroke="rgba(31,35,40,.16)"
+              fill="var(--paper)"
+              stroke="var(--ink-ring)"
               strokeWidth={0.8}
               opacity={0}
             />
@@ -403,11 +403,11 @@ export function HoneycombActivity({
       ))}
       {mode === "success" ? (
         <g transform="translate(50 50)" data-testid="honeycomb-check">
-          <circle r={9} fill="#FFFFFF" stroke="#1F2328" strokeWidth={1.6} />
+          <circle r={9} fill="var(--paper)" stroke="var(--ink)" strokeWidth={1.6} />
           <path
             d="M-4 0.2 L-1.2 3 L4.2 -2.6"
             fill="none"
-            stroke="#1F2328"
+            stroke="var(--ink)"
             strokeWidth={1.9}
             strokeLinecap="round"
             strokeLinejoin="round"

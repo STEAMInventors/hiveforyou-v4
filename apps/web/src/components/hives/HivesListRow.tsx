@@ -3,7 +3,8 @@
 import type { Hive } from "@hiveforyou/contracts";
 import Link from "next/link";
 
-import { StatusDot, type StatusDotState } from "@/components/ui/StatusDot";
+import { ProgressMeter } from "@/components/ui/ProgressMeter";
+import { StatusDot, type StatusAudience, type StatusDotState } from "@/components/ui/StatusDot";
 import { useDensity } from "@/components/workspace/use-density";
 import { hiveHomePath } from "@/lib/hive-routes";
 import { hiveBadgeInitials } from "@/lib/hives/hive-badge-initials";
@@ -22,22 +23,10 @@ const DOT_STATE: Record<HiveRowStatus["state"], StatusDotState> = {
   leaf: "checked",
 };
 
-function MiniMeter({ received, total }: { received: number; total: number }) {
-  const filled = Math.max(0, Math.min(received, total));
+function MiniMeter({ received, total, fill }: { received: number; total: number; fill: "ink" | "blue" }) {
   return (
-    <span
-      className="flex w-[120px] max-w-full gap-0.5"
-      role="img"
-      aria-label={`${filled} of ${total} documents in`}
-      data-testid="row-meter"
-    >
-      {Array.from({ length: total }, (_, index) => (
-        <i
-          key={index}
-          aria-hidden
-          className={`h-[5px] flex-1 rounded-[3px] ${index < filled ? "bg-leaf" : "bg-line"}`}
-        />
-      ))}
+    <span className="block w-[120px] max-w-full" data-testid="row-meter">
+      <ProgressMeter received={received} total={total} caption={false} fill={fill} ariaLabel={`${received} of ${total} documents in`} />
     </span>
   );
 }
@@ -53,6 +42,7 @@ export function HivesListRow({
   lastActivityAt,
   onRequestDelete,
   onKindChanged,
+  audience = "pro",
 }: {
   hive: Hive;
   summary: HiveSummary | undefined;
@@ -60,6 +50,7 @@ export function HivesListRow({
   lastActivityAt: string;
   onRequestDelete: (hive: Hive) => void;
   onKindChanged: () => void | Promise<void>;
+  audience?: StatusAudience;
 }) {
   const density = useDensity();
   const sub = hiveRowSubline(hive, viewerUserId);
@@ -92,7 +83,7 @@ export function HivesListRow({
         <span className="flex min-w-0 flex-col gap-[5px] max-[759px]:col-start-1 max-[759px]:row-start-2">
           {showIntake ? (
             <>
-              <MiniMeter received={intake.received} total={intake.total} />
+              <MiniMeter received={intake.received} total={intake.total} fill={audience === "parent" ? "blue" : "ink"} />
               <span className="text-meta tabular-nums text-ink-3">
                 {intake.received} of {intake.total} documents in
               </span>
@@ -101,7 +92,7 @@ export function HivesListRow({
         </span>
         <span className="flex flex-col gap-[3px] max-[759px]:col-start-2 max-[759px]:row-start-1 max-[759px]:items-end">
           {statuses.map((status) => (
-            <StatusDot key={status.label} state={DOT_STATE[status.state]} label={status.label} />
+            <StatusDot key={status.label} state={DOT_STATE[status.state]} label={status.label} audience={audience} />
           ))}
         </span>
         <span

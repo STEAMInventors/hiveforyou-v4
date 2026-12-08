@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import type { CreateHiveFailure } from "@/components/hives/create-hive-flow";
 import { PRIMARY_BUTTON_CLASS } from "@/components/button-classes";
+import { WarningIcon } from "@/components/ui/status-marks";
 import { AddFilesButton, SelectedFileChips } from "@/components/hives/SourceFilePicker";
 import {
   MAX_FILES_PER_BATCH,
@@ -269,12 +270,14 @@ export function HiveComposer({
           </div>
         </div>
         {intentError ? (
-          <p id={intentErrorId} className="m-0 text-center text-[14px] text-coral-deep" role="alert">
+          <p id={intentErrorId} className="m-0 flex items-center justify-center gap-1.5 text-center text-[14px] text-error-fg" role="alert">
+            <WarningIcon />
             {intentError}
           </p>
         ) : null}
         {filesError ? (
-          <p id={filesErrorId} className="m-0 text-center text-[14px] text-coral-deep" role="alert">
+          <p id={filesErrorId} className="m-0 flex items-center justify-center gap-1.5 text-center text-[14px] text-error-fg" role="alert">
+            <WarningIcon />
             {filesError}
           </p>
         ) : null}
@@ -301,9 +304,12 @@ export function HiveComposer({
       {failure ? (
         <div
           role="alert"
-          className="flex flex-col gap-1 rounded-button bg-coral-wash px-3.5 py-2.5 text-[14px] text-coral-deep"
+          className="flex flex-col gap-1 rounded-button bg-error-bg px-3.5 py-2.5 text-[14px] text-error-fg"
         >
-          <p className="m-0 font-semibold">{failure.headline}</p>
+          <p className="m-0 flex items-center gap-1.5 font-semibold">
+            <WarningIcon />
+            {failure.headline}
+          </p>
           <p className="m-0">{failure.message}</p>
           {failure.correlationId ? (
             <p className="m-0 font-mono text-[12px] opacity-80">
@@ -414,12 +420,14 @@ export function HiveComposer({
       </div>
 
       {intentError ? (
-        <p id={intentErrorId} className="m-0 text-[14px] text-coral-deep" role="alert">
+        <p id={intentErrorId} className="m-0 flex items-center gap-1.5 text-[14px] text-error-fg" role="alert">
+          <WarningIcon />
           {intentError}
         </p>
       ) : null}
       {filesError ? (
-        <p id={filesErrorId} className="m-0 text-[14px] text-coral-deep" role="alert">
+        <p id={filesErrorId} className="m-0 flex items-center gap-1.5 text-[14px] text-error-fg" role="alert">
+          <WarningIcon />
           {filesError}
         </p>
       ) : null}

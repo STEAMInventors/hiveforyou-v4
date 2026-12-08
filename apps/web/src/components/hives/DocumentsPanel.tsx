@@ -27,6 +27,7 @@ import { TabEmptyState } from "@/components/tab-empty-state";
 import { ReadingProgress } from "@/components/hives/reading-progress";
 import { readingProgressFromEligibility } from "@/components/hives/reading-progress-model";
 import { Button } from "@/components/ui/Button";
+import { WarningIcon } from "@/components/ui/status-marks";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { SectionPrimary } from "@/components/workspace/phone-primary";
@@ -390,8 +391,11 @@ export function DocumentsPanel({
       ) : null}
 
       {analysis.startError && !analysis.modalMode ? (
-        <div role="alert" className="flex flex-col gap-1 text-meta text-coral-deep" data-testid="rebuild-start-error">
-          {analysis.startError.message}
+        <div role="alert" className="flex flex-col gap-1 text-meta text-error-fg" data-testid="rebuild-start-error">
+          <span className="flex items-start gap-1.5">
+            <WarningIcon className="mt-0.5" />
+            <span>{analysis.startError.message}</span>
+          </span>
           {analysis.startError.correlationId ? (
             <span className="block font-mono text-meta text-ink-3">Support reference: {analysis.startError.correlationId}</span>
           ) : null}

@@ -17,6 +17,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
+import { WarningIcon } from "@/components/ui/status-marks";
+import { useStatusAudience } from "@/components/workspace/use-density";
 import { handleModalTabKeyDown, safeReturnFocus } from "@/lib/a11y/modal-focus";
 import { usePrefersReducedMotion } from "@/lib/a11y/reduced-motion";
 import { hiveReportsPath, hiveStudyPath } from "@/lib/hive-routes";
@@ -53,18 +55,16 @@ type AnalyzeModalProps = {
 };
 
 const STEP_BAR: Record<string, string> = {
-  done: "bg-leaf",
-  active: "bg-blue",
   stopped: "bg-line-strong",
   pending: "bg-line",
 };
 
 const REPORT_BADGE: Record<ReportRowState, string> = {
   pending: "bg-mist text-ink-2",
-  active: "bg-blue-wash text-blue-deep",
-  retrying: "bg-honey-wash text-honey-deep",
-  ready: "bg-leaf-wash text-leaf-deep",
-  failed: "bg-coral-wash text-coral-deep",
+  active: "bg-review-bg text-review-fg",
+  retrying: "bg-changed-bg text-changed-fg",
+  ready: "text-ink-2",
+  failed: "bg-error-bg text-error-fg",
 };
 
 const REPORT_BADGE_TEXT: Record<ReportRowState, string> = {
@@ -115,6 +115,7 @@ function AnalyzeDialog({
   onRetry,
 }: AnalyzeModalProps) {
   const titleId = useId();
+  const progressFill = useStatusAudience() === "parent" ? "bg-blue" : "bg-ink";
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
@@ -264,7 +265,10 @@ function AnalyzeDialog({
                   aria-current={step.state === "active" ? "step" : undefined}
                   data-state={step.state}
                 >
-                  <span className={`h-[3px] rounded-[2px] ${STEP_BAR[step.state]}`} aria-hidden />
+                  <span
+                    className={`h-1 rounded-[2px] ${step.state === "done" || step.state === "active" ? progressFill : STEP_BAR[step.state]}`}
+                    aria-hidden
+                  />
                   <span className={`text-[13px] leading-[1.3] ${step.state === "pending" ? "font-medium text-ink-3" : "font-semibold text-ink"}`}>
                     {step.label}
                     <span className="sr-only">
@@ -298,7 +302,8 @@ function AnalyzeDialog({
                     <span className="text-[14.5px] font-medium text-ink">{row.label}</span>
                     <span className="text-[13px] text-ink-2">{row.detail}</span>
                   </div>
-                  <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-medium ${REPORT_BADGE[row.state]}`}>
+                  <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium ${REPORT_BADGE[row.state]}`}>
+                    {row.state === "failed" ? <WarningIcon /> : null}
                     {REPORT_BADGE_TEXT[row.state]}
                   </span>
                 </li>

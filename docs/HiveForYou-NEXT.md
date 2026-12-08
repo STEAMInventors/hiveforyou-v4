@@ -1,8 +1,18 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-07): EX-3 Table page for export.** The ready table is a spreadsheet grid. Export downloads CSV, a sources CSV, or Excel from the saved view. Columns, picks, ticked rows, and export settings are one view per run. The migration is not applied. No Oracle change.
+> **Active ticket (2026-12-07): UI-5 polish.** Hive pages share one frame. Blue is for actions. Status colour appears only on items that need attention. No backend change.
 
-## Active ticket — EX-3 Table page for export
+## Active — UI-5 polish
+
+**What changed:** Hive pages share one inset work panel, with a phone tab bar, a tablet rail, and the desktop menu. Words for each audience live in `apps/web/src/lib/ui-words.ts`. Ask and Messages open in `AskDrawer` and stay open across sections of the same hive. Documents is a library. Timeline, findings, the report, audit, search, and sign-in use that same frame. Professional lists use tighter rows. No backend change: no new query, migration, prompt, pack, or Oracle change.
+
+**Fix 5:** A report whose study has no documents array no longer says "Based on 0 documents". The line uses the documents the study used, then a count the page already loaded, or only "Checked" and the date. Gallery pages pass their own section, so the menu, the rail, and the phone tabs mark that page. `npm run ui:shots` fails when the visible current item is a different section. Analyze sits in the documents section head only when it can be clicked. On a phone the kind chips stay on one scrolling row, with Needs attention after All. The documents table uses the panel width, and the note above it stays at reading width. Audit trail is one section head. Team notes has a section head, and the composer sits above the newest note. A source chip is cut only with CSS. The parent overview keeps the checked date on one line.
+
+**Colour:** `--ink-3` is `#626a74`. `--canvas` follows mist, so `bg-canvas` paints. Page chips use the cite yellow (`--color-honey-chip`, `--color-honey-chip-border`, `--color-honey-chip-hover`). Review (`--review-bg`, `--review-fg`, `--review-dot`), to-do (`--todo-bg`, `--todo-fg`), and error (`--error-bg`, `--error-fg`) mark to review, a parent's missing item, and a real error. Checked text is ink, with no green dot.
+
+**Verification (2026-12-07):** No live model. No migration. `npm run build` passed. The production build linted the web app with 0 errors and 41 warnings. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.2`. The first `npm test` finished contracts at 144 files, 1103 passed, then the vitest worker timed out on `onTaskUpdate` and the web suite did not start. A contracts re-run exited 0 with the same 144 files and 1103 passed. Web: 241 files passed, 1 skipped, 8 failed; 1493 tests passed, 3 skipped, 7 failed. `page.signed-out.test.tsx` still expected the honey underline; the eyebrow now uses `line-strong`, and that file then passed (7 tests). The other web failures were timeouts inside the full suite (`page.test.tsx` at 30000 ms, and `wording-to-review`, `read-study`, `investigation-rebuild`, `investigation-window-runner`, `pack-guided-rebuild` at 5000 ms) plus `domain-mapping-investigation-schedule.test.ts`, the same `expected 2 to be greater than 3` failure as on main. Re-run together, `page.test.tsx`, `wording-to-review`, `read-study`, and `pack-guided-rebuild` passed. `investigation-rebuild` (18) and `investigation-window-runner` (2) passed alone. `npm run ui:shots` — 60 shots (20 pages × 390, 820, 1440). Failures: 0.
+
+## Parked — EX-3 Table page for export
 
 **Page:** `/hives/{hiveId}/tables/{tableRunId}` shows the ready table as a grid: tick boxes, sortable headers, corner marks, and the quote in a side panel. Columns can be shown, hidden, reordered, and renamed. Add a column drafts one change and rebuilds. Chips and the row filter change the grid only. Export uses the saved view.
 
@@ -15,16 +25,6 @@
 **Oracle:** No change. No new environment variables.
 
 **Verification (2026-12-07):** No live model. The migration was not applied. `npm run typecheck` passed. `npm run lint` on the table files is clean. The full web lint was 0 errors and 40 warnings, one of them a new hook warning in `TableRunView`; that dependency was corrected and those table files then linted with no warnings, which puts the warning count back at 39. `npm test`: contracts 144 files, 1102 passed. Web 237 files passed, 1 skipped, 6 failed; 1455 tests passed, 3 skipped, 5 failed. Five failures were timeouts inside the full suite (`page.test.tsx`, `wording-to-review`, `investigation-rebuild`, `investigation-window-runner`, `pack-guided-rebuild`); run together they passed (30 tests). The remaining failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. `npm run build` passed. `exceljs` is in the server export route bundle and in no client chunk. Client chunks contain no `node:` builtin. The middleware bundle contains one `require("node:buffer")` edge external and no `exceljs`. A signed-in table page was not opened.
-
-## Parked — UI-5 polish
-
-**What changed:** Hive pages share one inset work panel, with a phone tab bar, a tablet rail, and the desktop menu. Words for each audience live in `apps/web/src/lib/ui-words.ts`. Ask and Messages open in `AskDrawer` and stay open across sections of the same hive. Documents is a library. Timeline, findings, the report, audit, search, and sign-in use that same frame. Professional lists use tighter rows. No backend change: no new query, migration, prompt, pack, or Oracle change.
-
-**Fix 5:** A report whose study has no documents array no longer says "Based on 0 documents". The line uses the documents the study used, then a count the page already loaded, or only "Checked" and the date. Gallery pages pass their own section, so the menu, the rail, and the phone tabs mark that page. `npm run ui:shots` fails when the visible current item is a different section. Analyze sits in the documents section head only when it can be clicked. On a phone the kind chips stay on one scrolling row, with Needs attention after All. The documents table uses the panel width, and the note above it stays at reading width. Audit trail is one section head. Team notes has a section head, and the composer sits above the newest note. A source chip is cut only with CSS. The parent overview keeps the checked date on one line.
-
-**Colour:** Section 8b (neutral colour, status only where it means something) is not in this branch. The contrast and status-dot checks from section 9 were not added.
-
-**Verification (2026-12-07):** No live model. No migration. `npm run build` passed. The production build linted the web app with 0 errors and 41 warnings. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.2`. `npm test`: contracts 144 files, 1103 passed. Web 244 files passed, 1 skipped, 4 failed; 1490 tests passed, 1 skipped, 4 failed. Three failures were 5000 ms timeouts inside the full suite (`investigation-rebuild`, `investigation-window-runner`, `pack-guided-rebuild`). The remaining failure is `domain-mapping-investigation-schedule.test.ts`, the same failure as on main. `npm run ui:shots` — 60 shots (20 pages × 390, 820, 1440). Failures: 0. The current-page check passed: the visible menu item matched the gallery page, including Timeline, Audit, Notes, and Tables.
 
 ## Parked — EX-2 Tables screen
 

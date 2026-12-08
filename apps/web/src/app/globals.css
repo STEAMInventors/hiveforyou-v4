@@ -7,10 +7,11 @@
   --ink: #1f2328;
   --ink-ring: rgb(31 35 40 / 0.55);
   --ink-2: #4a525c;
-  --ink-3: #6b737d;
+  --ink-3: #626a74;
   --line: #e3e6ea;
   --line-strong: #d3d8de;
   --mist: #f4f6f8;
+  --canvas: var(--mist);
   --hover: #eef1f4;
   --paper: #ffffff;
   --page-warm: #fffefb;
@@ -58,14 +59,21 @@
   --r-surface: var(--r-input);
   --r-chip: var(--r-ref);
   --shadow-paper: 0 1px 2px rgba(16, 24, 40, 0.04), 0 16px 40px -24px rgba(16, 24, 40, 0.22);
-  --needs-bg: var(--blue-wash);
-  --needs-fg: var(--blue-deep);
+  --review-bg: #eef1f4;
+  --review-fg: var(--ink);
+  --review-dot: var(--blue);
+  --todo-bg: var(--honey-wash);
+  --todo-fg: var(--honey-deep);
+  --error-bg: var(--coral-wash);
+  --error-fg: var(--coral-deep);
+  --needs-bg: var(--review-bg);
+  --needs-fg: var(--review-fg);
   --changed-bg: var(--honey-wash);
   --changed-fg: var(--honey-deep);
   --missing-bg: var(--coral-wash);
   --missing-fg: var(--coral-deep);
-  --checked-bg: var(--leaf-wash);
-  --checked-fg: var(--leaf-deep);
+  --checked-bg: var(--paper);
+  --checked-fg: var(--ink-2);
 }
 
 /* Tailwind theme aliases */
@@ -91,13 +99,21 @@
   --color-honey: var(--honey);
   --color-honey-deep: var(--honey-deep);
   --color-honey-wash: var(--honey-wash);
-  --color-honey-chip: var(--honey-wash);
-  --color-honey-chip-border: #f3d58a;
-  --color-honey-chip-hover: #feedb8;
   --color-leaf: var(--leaf);
   --color-leaf-deep: var(--leaf-deep);
   --color-leaf-wash: var(--leaf-wash);
   --color-mist: var(--mist);
+  --color-canvas: var(--canvas);
+  --color-honey-chip: var(--cite);
+  --color-honey-chip-border: var(--cite-ring);
+  --color-honey-chip-hover: #fee9a0;
+  --color-review-bg: var(--review-bg);
+  --color-review-fg: var(--review-fg);
+  --color-review-dot: var(--review-dot);
+  --color-todo-bg: var(--todo-bg);
+  --color-todo-fg: var(--todo-fg);
+  --color-error-bg: var(--error-bg);
+  --color-error-fg: var(--error-fg);
 }
 
 @layer base {

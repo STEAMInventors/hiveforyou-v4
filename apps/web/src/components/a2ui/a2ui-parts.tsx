@@ -27,7 +27,7 @@ export function SourceChips({
             href={pageHref(ref)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex max-w-[240px] items-center truncate rounded-chip border border-honey-chip-border bg-honey-wash px-[7px] py-[2px] font-mono text-[12px] text-honey-deep hover:bg-honey-chip-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue"
+            className="inline-flex max-w-[240px] items-center truncate rounded-chip border border-honey-chip-border bg-honey-chip px-[7px] py-[2px] font-mono text-[12px] text-ink-2 hover:bg-honey-chip-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue"
             title={`Open ${title}`}
             aria-label={`Open ${title}`}
           >
@@ -50,9 +50,9 @@ export function SourceChips({
 type ValueStatus = BoundValue["status"] | NumericStatus;
 
 const STATUS_BADGE: Record<ValueStatus, { label: string; className: string }> = {
-  VERIFIED: { label: "Verified", className: "bg-leaf-wash text-leaf-deep" },
-  CALCULATED: { label: "Calculated", className: "bg-blue-wash text-blue-deep" },
-  UNVERIFIED: { label: "Not verified", className: "bg-honey-wash text-honey-deep" },
+  VERIFIED: { label: "Verified", className: "text-ink-2" },
+  CALCULATED: { label: "Calculated", className: "text-ink-2" },
+  UNVERIFIED: { label: "Not verified", className: "bg-changed-bg text-changed-fg" },
   NONCALCULABLE: { label: "Not calculable", className: "bg-mist text-ink-2" },
 };
 

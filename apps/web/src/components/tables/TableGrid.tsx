@@ -11,6 +11,8 @@ import {
 } from "@hiveforyou/contracts";
 import { useEffect, useRef, useState } from "react";
 
+import { LeafCheck } from "@/components/ui/status-marks";
+
 export type GridRow = { row: ViewRow; number: number };
 
 type TableGridProps = {
@@ -230,7 +232,7 @@ function CellButton({
       {unreadable ? <Corner tone="border-t-ink-3" label="Unreadable" /> : null}
       {picked ? (
         <>
-          <span className="me-1 inline-block h-1.5 w-1.5 rounded-full bg-leaf align-middle" aria-hidden />
+          <span className="me-1 inline-flex align-middle"><LeafCheck /></span>
           <span className="sr-only">You picked this value</span>
         </>
       ) : null}

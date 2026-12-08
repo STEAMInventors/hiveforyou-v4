@@ -366,6 +366,7 @@ export function MyHivesPanel({
                     lastActivityAt={hiveLastActivity(hive, summaries[hive.id])}
                     onRequestDelete={setHivePendingDelete}
                     onKindChanged={handleRefresh}
+                    audience={startingView === "clients" ? "pro" : "parent"}
                   />
                 ))}
               </ul>

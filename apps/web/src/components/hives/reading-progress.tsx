@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read-progress";
+import { WarningIcon } from "@/components/ui/status-marks";
+import { useStatusAudience } from "@/components/workspace/use-density";
 
 import type { ReadingProgressModel } from "./reading-progress-model";
 
@@ -20,6 +22,7 @@ export function useRefreshWhileReading(active: boolean) {
 }
 
 export function ReadingProgress({ done, total, documents }: Omit<ReadingProgressModel, "active">) {
+  const fill = useStatusAudience() === "parent" ? "bg-blue" : "bg-ink";
   const width = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return (
     <div className="mt-4" data-testid="reading-progress">
@@ -34,14 +37,15 @@ export function ReadingProgress({ done, total, documents }: Omit<ReadingProgress
         aria-valuemax={total}
         aria-label={`${done} of ${total}`}
       >
-        <div className="h-full bg-blue-deep" style={{ width: `${width}%` }} />
+        <div className={`h-full ${fill}`} style={{ width: `${width}%` }} />
       </div>
       {documents.length > 0 ? (
         <ul className="m-0 mt-3 list-none p-0">
           {documents.map((document) => (
             <li key={`${document.state}-${document.fileName}`} className="flex items-center justify-between gap-3 border-b border-line py-2 text-[14px]">
               <span className="min-w-0 truncate text-ink">{document.fileName}</span>
-              <span className={`shrink-0 ${document.status === "Could not read" ? "text-coral-deep" : "text-ink-3"}`}>
+              <span className={`inline-flex shrink-0 items-center gap-1 ${document.status === "Could not read" ? "font-semibold text-error-fg" : "text-ink-3"}`}>
+                {document.status === "Could not read" ? <WarningIcon /> : null}
                 {document.status}
               </span>
             </li>

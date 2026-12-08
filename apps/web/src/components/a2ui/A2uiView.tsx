@@ -29,7 +29,7 @@ function ProvenanceBadge({
 }) {
   if (kind === "FACT") {
     return (
-      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-leaf-wash px-2 text-[11px] font-medium text-leaf-deep">
+      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-mist px-2 text-[11px] font-medium text-ink-2">
         Source-backed fact
       </span>
     );
@@ -54,7 +54,7 @@ function ProvenanceBadge({
       : criterionSource === "DOCUMENT"
         ? "Interpretation · Document criterion"
         : "Interpretation";
-  const tone = criterionSource === "GENERAL_KNOWLEDGE" ? "bg-honey-wash text-honey-deep" : "bg-blue-wash text-blue-deep";
+  const tone = criterionSource === "GENERAL_KNOWLEDGE" ? "bg-changed-bg text-changed-fg" : "bg-mist text-ink-2";
   return <span className={`inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[11px] font-medium ${tone}`}>{label}</span>;
 }
 

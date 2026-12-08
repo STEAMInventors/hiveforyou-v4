@@ -49,7 +49,7 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
     <span className="inline-flex min-w-0 max-w-full align-baseline">
       <button
         type="button"
-        className={`${REF_CLASS} source-ref-screen hover:border-blue hover:bg-blue-wash hover:text-blue-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue`}
+        className={`${REF_CLASS} source-ref-screen hover:bg-honey-chip-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue`}
         title={fullTitle}
         aria-label={`Open ${fullLabel}, page ${chip.pageNumber}`}
         data-testid="source-ref"

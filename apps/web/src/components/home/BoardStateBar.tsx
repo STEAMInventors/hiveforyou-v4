@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 
 import { StatusDot, type StatusDotState } from "@/components/ui/StatusDot";
+import { useStatusAudience } from "@/components/workspace/use-density";
 
 export type BoardStateCounts = {
   needs: number;
@@ -24,6 +27,7 @@ export function BoardStateBar({
   counts: BoardStateCounts;
   hrefs?: Partial<Record<keyof BoardStateCounts, string>>;
 }) {
+  const audience = useStatusAudience();
   const shown = ORDER.filter((item) => counts[item.key] > 0);
   if (shown.length === 0) return null;
   return (
@@ -31,7 +35,7 @@ export function BoardStateBar({
       {shown.map((item) => {
         const label = `${counts[item.key]} ${item.word}`;
         const href = hrefs?.[item.key];
-        const dot = <StatusDot state={item.state} label={label} />;
+        const dot = <StatusDot state={item.state} label={label} audience={audience} linked={Boolean(href)} />;
         return (
           <li key={item.key}>
             {href ? (

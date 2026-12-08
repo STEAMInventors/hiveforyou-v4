@@ -15,6 +15,7 @@ import { A2uiView } from "@/components/a2ui/A2uiView";
 import { TabEmptyState } from "@/components/tab-empty-state";
 import { checkEntitlementAction } from "@/server/entitlements/entitlement-action";
 import { COMPACT_PRIMARY_BUTTON_CLASS, COMPACT_SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
+import { WarningIcon } from "@/components/ui/status-marks";
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read-progress";
 import { ProgressElapsed } from "@/components/hives/progress-elapsed";
 import { coverageGapText } from "@/components/hives/study-preparation-progress";
@@ -215,15 +216,21 @@ export function ReportsPanel({
           </div>
         ) : null}
         {runFailed ? (
-          <div role="alert" className="flex flex-col gap-1 rounded-control bg-missing-bg px-4 py-3 text-small text-missing-fg" data-testid="report-run-status">
-            <span>{run.errorMessageSafe ?? "This report couldn't be written."} Your study is safe; you can generate the report again.</span>
+          <div role="alert" className="flex flex-col gap-1 rounded-control bg-error-bg px-4 py-3 text-small text-error-fg" data-testid="report-run-status">
+            <span className="flex items-start gap-2">
+              <WarningIcon className="mt-0.5 h-4 w-4" />
+              <span>{run.errorMessageSafe ?? "This report couldn't be written."} Your study is safe; you can generate the report again.</span>
+            </span>
             <span className="font-mono text-[11px] text-ink-3">Support reference: {run.correlationId}</span>
           </div>
         ) : null}
         {actionError ? (
-          <p role="alert" className="m-0 text-small text-missing-fg">
-            {actionError.message}
-            {actionError.correlationId ? ` Support reference: ${actionError.correlationId}` : ""}
+          <p role="alert" className="m-0 flex items-start gap-2 text-small text-error-fg">
+            <WarningIcon className="mt-0.5 h-4 w-4" />
+            <span>
+              {actionError.message}
+              {actionError.correlationId ? ` Support reference: ${actionError.correlationId}` : ""}
+            </span>
           </p>
         ) : null}
       </div>

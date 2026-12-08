@@ -32,12 +32,14 @@ export function statusToState(status: string | null | undefined, options: { upda
 }
 
 const STATE_CLASS: Record<DisplayState, string> = {
-  needs: "bg-needs-bg text-needs-fg",
+  needs: "bg-review-bg text-review-fg",
   changed: "bg-changed-bg text-changed-fg",
   missing: "bg-missing-bg text-missing-fg",
-  checked: "bg-checked-bg text-checked-fg",
+  checked: "text-ink-2",
 };
 
-export function stateClass(state: DisplayState): string {
+/** Parent missing uses the to-do wash. Every other state is the same for both audiences. */
+export function stateClass(state: DisplayState, audience: "parent" | "pro" = "pro"): string {
+  if (state === "missing" && audience === "parent") return "bg-todo-bg text-todo-fg";
   return STATE_CLASS[state];
 }

@@ -3,10 +3,10 @@ import type { HiveAttentionCounts } from "@hiveforyou/contracts";
 const ORDER = ["needs", "changed", "missing", "checked"] as const;
 
 const STATE_CLASS: Record<(typeof ORDER)[number], string> = {
-  needs: "text-blue-deep",
+  needs: "text-ink",
   changed: "text-honey-deep",
   missing: "text-coral-deep",
-  checked: "text-leaf-deep",
+  checked: "text-ink-2",
 };
 
 const STATE_LABEL: Record<(typeof ORDER)[number], (n: number) => string> = {
