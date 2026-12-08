@@ -179,6 +179,47 @@ export const GALLERY_ASK_STAFF_PAGE: HiveMessagePage = {
   assistantThreads: GALLERY_ASK_CLIENT_PAGE.assistantThreads,
 };
 
+/** Staff Ask thread: "Give me the timeline" answered from the study, without a model. */
+export const GALLERY_ASK_TIMELINE_PAGE: HiveMessagePage = {
+  messages: [
+    {
+      ...msg({
+        id: "00000000-0000-4000-8000-000000000030",
+        createdAt: "2026-10-28T16:00:00.000Z",
+        body: "Give me the timeline",
+        isMine: true,
+      }),
+      authorRole: "staff",
+      authorUserId: PRIYA_ID,
+      authorDisplayName: "Priya Shah",
+      authorRoleLabel: "Onboarding associate",
+    },
+    {
+      ...msg({
+        id: "00000000-0000-4000-8000-000000000031",
+        createdAt: "2026-10-28T16:00:01.000Z",
+        body: "The 2 most recent dated events.\nDec 15, 2026 — Review meeting held.\nMay 14, 2026 — First statement issued.\nAnd 1 more on the Timeline.",
+      }),
+      authorKind: "assistant",
+      authorRole: "assistant",
+      authorUserId: null,
+      authorDisplayName: GALLERY_ASSISTANT_NAME,
+      authorRoleLabel: "",
+      assistantRunStatus: "routed",
+      triggerMessageId: "00000000-0000-4000-8000-000000000030",
+      sourceRefs: [
+        { sourceDocumentId: "doc-checking", pageNumber: 4, shortLabel: "Checking stmts", factId: "timeline-1" },
+        { sourceDocumentId: "doc-savings", pageNumber: 1, shortLabel: "Savings stmts", factId: "timeline-2" },
+        { sourceDocumentId: "", pageNumber: 0, itemKey: "timeline" },
+      ],
+    },
+  ],
+  participantRoleLabels: [],
+  participantCount: 1,
+  viewerLastReadAt: null,
+  nextCursor: null,
+};
+
 export const GALLERY_ASK_EMPTY_PAGE: HiveMessagePage = {
   messages: [],
   participantRoleLabels: [],

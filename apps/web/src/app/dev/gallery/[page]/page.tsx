@@ -59,6 +59,7 @@ import { GalleryHivesFirmMenu } from "@/dev/gallery/views/GalleryHivesFirmMenu";
 import { GalleryHomeOlderStudy } from "@/dev/gallery/views/GalleryHomeOlderStudy";
 import { GalleryHomeStudyError } from "@/dev/gallery/views/GalleryHomeStudyError";
 import { GalleryLoader } from "@/dev/gallery/views/GalleryLoader";
+import { GalleryAskTimeline } from "@/dev/gallery/views/GalleryAskTimeline";
 import { GalleryTableRun, GalleryTimeline } from "@/dev/gallery/views/GalleryTimelineAndTable";
 
 const PAGES = {
@@ -118,6 +119,7 @@ const PAGES = {
   "overview-parent-with-pro": GalleryParentOverviewWithPro,
   "overview-pro": GalleryHomeStaff,
   timeline: GalleryTimeline,
+  "ask-timeline": GalleryAskTimeline,
   "table-run": GalleryTableRun,
   loader: GalleryLoader,
 } as const;

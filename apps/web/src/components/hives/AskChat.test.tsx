@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({
 import { AskChat, askGreeting, isBareAskPrefill } from "./AskChat";
 import {
   CLIENT_ID,
+  HIVE_ID,
   PUBLIC_ERROR,
   STAFF_ID,
   assistantMessage,
@@ -370,6 +371,33 @@ describe("AskChat", () => {
     });
     expect(state.posts).toHaveLength(2);
     expect(state.posts[1]!.body).toBe("Give me the timeline");
+  });
+
+  it("shows a routed timeline answer with its chip and link, and does not hand it off", () => {
+    const question = personMessage("Give me the timeline", { authorRole: "client", authorUserId: CLIENT_ID, isMine: true });
+    const answer = assistantMessage(
+      "Here are the 1 most recent dated events in your papers.\nMay 14, 2026 — Review meeting held.",
+      question.id,
+      {
+        assistantRunStatus: "routed",
+        sourceRefs: [
+          { sourceDocumentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", pageNumber: 2, shortLabel: "Statements", factId: "f1" },
+          { sourceDocumentId: "", pageNumber: 0, itemKey: "timeline" },
+        ],
+      },
+    );
+    render(
+      <AskChat
+        config={chatConfig({ audience: "client", initialAssistant: loadOf([question, answer]) })}
+        variant="panel"
+      />,
+    );
+    expect(screen.getByText(/Review meeting held/)).toBeTruthy();
+    expect(screen.getByTestId("source-ref").textContent).toContain("Statements");
+    const link = screen.getByTestId("ask-timeline-link");
+    expect(link.textContent).toBe("See the full timeline");
+    expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/timeline`);
+    expect(screen.queryByTestId("ask-handoff")).toBeNull();
   });
 
   it("shows the answer failure as soon as the run fails", async () => {
