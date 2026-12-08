@@ -1,8 +1,16 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-08): UI-8 page width.** Every signed-in hive page, the hive list, and Firm/team share one centred 1080px column. Source chips use the four-colour hive mark. No migration, no prompt change, no Oracle change.
+> **Active ticket (2026-12-08): UI-9 hive list.** All lists every hive. Clients is a menu item when the person has both client and own hives. Audit trail activity rows use the full width beside a 120px date. No migration, no prompt change, no Oracle change.
 
-## Active — UI-8 page width
+## Active — UI-9 hive list
+
+**What changed:** On Your hives, All is every live hive. Clients is the client hives. Your own is unchanged. Needs, ready, Mine, and Unassigned stay client-only. The menu and the phone tabs are All, Clients, Your own, Mine, Unassigned. All is always shown, with the total. Clients and Your own appear only when the person has both kinds. Mine and Unassigned stay firm-only. The old rule that All showed own hives only when there were no client hives is gone. `?queue=clients` selects Clients. The Clients icon is the existing person mark from Mine (head and shoulders) in `clients-home-icons.tsx`.
+
+Audit trail Activity uses the same full-width row as Checks and methods: a 120px date in ink-3, then the actor in ink at weight 500 and the text on one line across the remaining width. Under 760px the date sits on its own line above. Gallery page `hives-mixed` is one client hive and six own hives.
+
+**Verification (2026-12-08):** No live model. No migration. The full suite was not run. `npx vitest run` on `clients-home-queue.test.ts` (7), `HivesLeftMenu.test.tsx` (1), and `MyHivesPanel.test.tsx` (20): 3 files, 28 passed. `npm run build` passed. The production build linted the web app with 0 errors and 41 warnings, the same warnings as before this ticket. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.2`. Port 3000 was already in use, so `UI_SHOTS_PORT=3099 npm run ui:shots` wrote 80 shots (22 pages × 390, 820, 1440, plus 14 hive pages at 1920). Failures: 0.
+
+## Parked — UI-8 page width
 
 **What changed:** `HIVE_PAGE_COLUMN` is `mx-auto flex w-full max-w-[1080px] flex-col`. `WorkspaceShell` wraps the title row and the page body in it, inside the work panel's padding. The panel stays full width with its border. The shell no longer picks `max-w-none` or `max-w-col-wide` per section. Outer width wrappers came off Overview, Timeline, Report, Tables, Team notes, Audit trail, the hive list, and its loading state. Report text and long notes stay at reading width. The hive report grid, text plus "In this report", is capped at 1080px. Source chips use the ticket's 10×14 mark. With no professional, the header Invite is hidden while "Get a second pair of eyes" is showing. A paper that matches an open professional request keeps the request and says who asked, in ink-2.
 

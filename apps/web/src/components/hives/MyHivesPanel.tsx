@@ -178,34 +178,32 @@ export function MyHivesPanel({
     () => clientsHomeQueueCounts(hives, summaries, viewerUserId),
     [hives, summaries, viewerUserId],
   );
-  const hasClientHives = queueCounts.all > 0;
+  const hasClientHives = queueCounts.clients > 0;
   const hasOwnHives = queueCounts.own > 0;
+  const showBothKinds = hasClientHives && hasOwnHives;
 
-  // Queues that exist for this person. "All" shows own hives when there are no client hives.
   const tabOptions = useMemo(() => {
-    const options: TabOption<ClientsHomeQueue>[] = [
-      { id: "all", label: "All", count: hasClientHives ? queueCounts.all : queueCounts.own },
-    ];
+    const options: TabOption<ClientsHomeQueue>[] = [{ id: "all", label: "All", count: queueCounts.all }];
+    if (showBothKinds) {
+      options.push({ id: "clients", label: "Clients", count: queueCounts.clients });
+      options.push({ id: "own", label: "Your own", count: queueCounts.own });
+    }
     if (showFirmRail) {
       options.push({ id: "mine", label: "Mine", count: queueCounts.mine });
       options.push({ id: "unassigned", label: "Unassigned", count: queueCounts.unassigned });
     }
-    if (hasOwnHives && hasClientHives) {
-      options.push({ id: "own", label: "Your own", count: queueCounts.own });
-    }
     return options;
-  }, [hasClientHives, hasOwnHives, queueCounts, showFirmRail]);
+  }, [queueCounts, showBothKinds, showFirmRail]);
 
   const queue: ClientsHomeQueue = tabOptions.some((option) => option.id === requestedQueue) ? requestedQueue : "all";
-  const queueForRows: ClientsHomeQueue = queue === "all" && !hasClientHives && hasOwnHives ? "own" : queue;
 
   const queueHives = useMemo(
-    () => clientsHomeHivesForQueue(hives, summaries, queueForRows, viewerUserId, ""),
-    [hives, queueForRows, summaries, viewerUserId],
+    () => clientsHomeHivesForQueue(hives, summaries, queue, viewerUserId, ""),
+    [hives, queue, summaries, viewerUserId],
   );
   const displayedHives = useMemo(
-    () => (searchTrimmed ? clientsHomeHivesForQueue(hives, summaries, queueForRows, viewerUserId, searchTrimmed) : queueHives),
-    [hives, queueForRows, queueHives, searchTrimmed, summaries, viewerUserId],
+    () => (searchTrimmed ? clientsHomeHivesForQueue(hives, summaries, queue, viewerUserId, searchTrimmed) : queueHives),
+    [hives, queue, queueHives, searchTrimmed, summaries, viewerUserId],
   );
   // Find looks across every hive, so a match is never hidden by the queue.
   const list = useMemo(() => groupHivesForList(displayedHives, summaries), [displayedHives, summaries]);
@@ -288,7 +286,7 @@ export function MyHivesPanel({
     );
 
   const noRows = displayedHives.length === 0 && !listError && !refreshing;
-  const showYourOwn = hasOwnHives && hasClientHives;
+  const showYourOwn = showBothKinds;
 
   return (
     <div className="hv flex h-full min-h-0 flex-1 flex-col bg-canvas min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
@@ -300,6 +298,7 @@ export function MyHivesPanel({
           counts={queueCounts}
           showMine={showFirmRail}
           showUnassigned={showFirmRail}
+          showClients={showBothKinds}
           showYourOwn={showYourOwn}
           searchActive={Boolean(searchTrimmed)}
           onSelectQueue={setQueue}

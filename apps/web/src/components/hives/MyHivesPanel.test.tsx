@@ -206,7 +206,7 @@ describe("MyHivesPanel tabs", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 
-  it("shows All, Mine, Unassigned and Your own for a firm that has own hives, in that order", () => {
+  it("shows All, Clients, Your own, Mine and Unassigned for a firm that has both kinds, in that order", () => {
     const viewer = "11111111-1111-4111-8111-111111111111";
     const mine = hive({ firmId: FIRM_ID, assigneeUserId: viewer, stage: "open", assigneeDisplayName: "Maria Lopez" });
     const open = second({ firmId: FIRM_ID, assigneeUserId: null, stage: "open" });
@@ -225,12 +225,61 @@ describe("MyHivesPanel tabs", () => {
       summaries: { [mine.id]: summary(needsAttention), [open.id]: summary(readyAttention) },
     });
     const tabs = within(screen.getByRole("tablist", { name: "Which hives" })).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["All2", "Mine1", "Unassigned1", "Your own1"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["All3", "Clients2", "Your own1", "Mine1", "Unassigned1"]);
     expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
-    expect(screen.queryByText("Home renovation")).toBeNull();
+    expect(screen.getByText("Home renovation")).toBeTruthy();
+    expect(screen.getByText("Alex Carter")).toBeTruthy();
+    expect(screen.getByText("Jordan Lee")).toBeTruthy();
 
-    fireEvent.click(tabs[3]!);
+    fireEvent.click(tabs[2]!);
     expect(replace).toHaveBeenCalledWith("/hives?queue=own", { scroll: false });
+  });
+
+  it("lists one client hive under Clients and all seven under All", () => {
+    const viewer = "11111111-1111-4111-8111-111111111111";
+    const ownHives = Array.from({ length: 6 }, (_, index) => {
+      const id = `aa0e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`;
+      return hive({
+        id,
+        hiveId: id,
+        kind: "own",
+        name: `Own matter ${index + 1}`,
+        clientRequestId: id,
+      });
+    });
+    renderPanel({
+      initialHives: [hive(), ...ownHives],
+      showFirmRail: true,
+      viewerUserId: viewer,
+      summaries: { [HIVE_ID]: summary(needsAttention) },
+    });
+    const tabs = within(screen.getByRole("tablist", { name: "Which hives" })).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["All7", "Clients1", "Your own6", "Mine0", "Unassigned0"]);
+    expect(screen.getByText("Alex Carter")).toBeTruthy();
+    for (const ownHive of ownHives) {
+      expect(screen.getByText(ownHive.name)).toBeTruthy();
+    }
+
+    fireEvent.click(screen.getByRole("tab", { name: /Clients/ }));
+    expect(replace).toHaveBeenCalledWith("/hives?queue=clients", { scroll: false });
+  });
+
+  it("opens Clients from the URL and lists only the client hive", () => {
+    searchParams = new URLSearchParams("queue=clients");
+    const own = hive({
+      id: "990e8400-e29b-41d4-a716-446655440009",
+      hiveId: "990e8400-e29b-41d4-a716-446655440009",
+      kind: "own",
+      name: "Home renovation",
+      clientRequestId: "55555555-5555-4555-8555-555555555556",
+    });
+    renderPanel({
+      initialHives: [hive(), own],
+      summaries: { [HIVE_ID]: summary(readyAttention) },
+    });
+    expect(screen.getByRole("tab", { name: /Clients/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("Alex Carter")).toBeTruthy();
+    expect(screen.queryByText("Home renovation")).toBeNull();
   });
 
   it("keeps the selected tab in the URL and goes back to a clean URL for All", () => {
@@ -273,6 +322,21 @@ describe("MyHivesPanel tabs", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.getByRole("button", { name: /New hive/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /New hive/ })).toBeNull();
+  });
+
+  it("shows only All, and lists every hive, when the person has only own hives", () => {
+    renderPanel({
+      initialHives: [
+        hive({ kind: "own", name: "Home renovation" }),
+        second({ kind: "own", name: "Tax folder" }),
+      ],
+      summaries: { [HIVE_ID]: summary(readyAttention), [SECOND_ID]: summary(readyAttention) },
+    });
+    const menu = screen.getByRole("navigation", { name: "Which hives" });
+    expect(within(menu).getAllByRole("button").map((button) => button.textContent)).toEqual(["All2"]);
+    expect(screen.queryByRole("tab", { name: /Clients|Your own|Mine/ })).toBeNull();
+    expect(screen.getByText("Home renovation")).toBeTruthy();
+    expect(screen.getByText("Tax folder")).toBeTruthy();
   });
 });
 

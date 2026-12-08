@@ -15,7 +15,7 @@ export function GalleryHivesFirmMenu() {
     document.title = "Development gallery — hives-firm-menu";
   }, []);
 
-  const counts = { all: 6, mine: 2, unassigned: 1, own: 1, needs: 2, ready: 3 };
+  const counts = { all: 7, clients: 6, mine: 2, unassigned: 1, own: 1, needs: 2, ready: 3 };
 
   return (
     <GalleryFrame>
@@ -36,6 +36,7 @@ export function GalleryHivesFirmMenu() {
               counts={counts}
               showMine
               showUnassigned
+              showClients
               showYourOwn
               searchActive={false}
               onSelectQueue={() => {}}

@@ -76,6 +76,33 @@ describe("clients-home-queue", () => {
   it("falls back unknown queue values to all", () => {
     expect(parseClientsHomeQueue("bogus")).toBe("all");
     expect(parseClientsHomeQueue(null)).toBe("all");
+    expect(parseClientsHomeQueue("clients")).toBe("clients");
+  });
+
+  it("counts and lists every hive under all, and only client hives under clients", () => {
+    const ownHives = Array.from({ length: 6 }, (_, index) => {
+      const id = `aa0e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`;
+      return hive({ id, kind: "own", name: `Own matter ${index + 1}`, clientRequestId: id });
+    });
+    const clientHive = hive({ name: "Alex Carter" });
+    const hives = [...ownHives, clientHive];
+    const summaries = {
+      [clientHive.id]: needsSummary,
+      [ownHives[0]!.id]: needsSummary,
+    };
+
+    const counts = clientsHomeQueueCounts(hives, summaries, viewer);
+    expect(counts.all).toBe(7);
+    expect(counts.clients).toBe(1);
+    expect(counts.own).toBe(6);
+    expect(counts.needs).toBe(1);
+    expect(clientsHomeHivesForQueue(hives, summaries, "all", viewer, "")).toHaveLength(7);
+    expect(clientsHomeHivesForQueue(hives, summaries, "clients", viewer, "").map((row) => row.id)).toEqual([
+      clientHive.id,
+    ]);
+    expect(clientsHomeHivesForQueue(hives, summaries, "own", viewer, "")).toHaveLength(6);
+    expect(hiveMatchesClientsHomeQueue(ownHives[0]!, "needs", summaries, viewer)).toBe(false);
+    expect(hiveMatchesClientsHomeQueue(clientHive, "clients", summaries, viewer)).toBe(true);
   });
 
   it("keeps queue counts aligned with filtered lists", () => {
