@@ -5,7 +5,10 @@ export type ParentOverviewSummary = {
   documentsTotal: number;
   /** Papers already in the hive. Zero and not reading is the empty state. */
   paperCount: number;
-  /** Things missing inside papers the parent gave, and checks that could not be answered. */
+  /**
+   * Things missing inside papers the parent already gave.
+   * The overview has no such source yet, so this stays 0 and the sentence leaves it out.
+   */
   missingInside: number;
   toReview: number;
   /** Required papers the pack would expect that are not here yet. */
@@ -25,6 +28,10 @@ export type ParentGapItem = {
   title: string;
 };
 
+export type ParentPaperKind = "REQUESTABLE_DOCUMENT" | "FUTURE_RECORD" | "OBSERVATION";
+
+export type ParentRequestMode = "ask" | "ifYouHaveIt" | "never";
+
 export type ParentGapStep = {
   id: string;
   kind: string;
@@ -33,6 +40,37 @@ export type ParentGapStep = {
   checklistId?: string | null;
   documentType?: string | null;
   spineId?: string | null;
+  /** Gap kind or request-list kind, then the pack row's kind when the item has none. */
+  gapKind?: ParentPaperKind | null;
+  /** Holder category. `COURT_RECORD` is left off the overview. */
+  holderType?: string | null;
+  /** Request mode from the request row, then from the matched pack document. */
+  requestMode?: ParentRequestMode | null;
+  /** Timing text. A future kind, or a when that says later, is not due yet. */
+  when?: string | null;
+  /** This row came from the document request list. */
+  fromRequestList?: boolean;
+};
+
+/** A stored gap or a document-request row, keyed by its own id. */
+export type ParentGapSource = {
+  id: string;
+  title?: string | null;
+  kind?: string | null;
+  holderType?: string | null;
+  when?: string | null;
+  requestMode?: ParentRequestMode | null;
+};
+
+/** One pack document, used when the open item does not carry the field itself. */
+export type ParentPackPaper = {
+  document: string;
+  plainLabel?: string | null;
+  aliases?: readonly string[] | null;
+  gapKind?: string | null;
+  holderType?: string | null;
+  when?: string | null;
+  mode?: ParentRequestMode | null;
 };
 
 export type ParentGapChecklistItem = {
@@ -51,10 +89,28 @@ export type ParentGapFlags = {
   byKey: Readonly<Record<string, ParentPaperFlag>>;
 };
 
+export type ParentGapTrace = {
+  /** Open items of kind `missing` with a title. */
+  missingOpenItems: number;
+  /** Those that matched a checklist row, by id then by title. */
+  matchedChecklist: number;
+  futureOrNotDue: number;
+  courtOrNever: number;
+  /** Unmatched request-list rows the parent was asked for. */
+  requestAdded: number;
+  /** Unmatched papers we could place from kind, mode, or an explicit pack flag. */
+  knownPaper: number;
+  /** Unmatched `ifYouHaveIt` papers. */
+  optional: number;
+  /** No field said what the paper was. Counted with papers to come, and logged once. */
+  unknown: number;
+};
+
 export type ParentGaps = {
   missingInside: ParentGapItem[];
   papersToCome: ParentGapItem[];
   mightHelp: ParentGapItem[];
+  trace: ParentGapTrace;
 };
 
 export type ParentMissingPreviewRow =
@@ -79,14 +135,9 @@ export function parentOverviewSentence(summary: ParentOverviewSummary): string |
     return `We're reading your papers. ${summary.documentsDone} of ${summary.documentsTotal} are done.`;
   }
   if (summary.paperCount <= 0) return null;
-  const missing = countClause(
-    summary.missingInside,
-    "1 thing in them needs an answer.",
-    (n) => `${n} things in them need an answer.`,
-  );
   const review = countClause(
     summary.toReview,
-    "One thing needs your eye.",
+    "1 thing needs your eye.",
     (n) => `${n} things need your eye.`,
   );
   const later = countClause(
@@ -94,8 +145,8 @@ export function parentOverviewSentence(summary: ParentOverviewSummary): string |
     "1 paper we'd expect isn't here yet.",
     (n) => `${n} papers we'd expect aren't here yet.`,
   );
-  const quiet = !missing && !review && !later ? " Nothing is missing." : "";
-  return `Your papers are read.${missing ?? ""}${review ?? ""}${later ?? ""}${quiet}`;
+  const quiet = !review && !later ? " Nothing is missing." : "";
+  return `Your papers are read.${review ?? ""}${later ?? ""}${quiet}`;
 }
 
 export function parentOverviewPrimary(summary: ParentOverviewSummary): ParentOverviewPrimary {
@@ -199,8 +250,144 @@ function dedupe(items: readonly ParentGapItem[]): ParentGapItem[] {
   return out;
 }
 
+function paperKind(value: string | null | undefined): ParentPaperKind | null {
+  if (value === "REQUESTABLE_DOCUMENT" || value === "FUTURE_RECORD" || value === "OBSERVATION") return value;
+  return null;
+}
+
+function paperMode(value: string | null | undefined): ParentRequestMode | null {
+  if (value === "ask" || value === "ifYouHaveIt" || value === "never") return value;
+  return null;
+}
+
+function sourceFor(id: string, sources: readonly ParentGapSource[]): ParentGapSource | null {
+  const stripped = id.replace(OPEN_ITEM_PREFIX, "");
+  return sources.find((source) => source.id === id || source.id === stripped) ?? null;
+}
+
+function packPaperFor(title: string, rows: readonly ParentPackPaper[]): ParentPackPaper | null {
+  const key = normalizePaperTitle(title);
+  if (key === "") return null;
+  for (const row of rows) {
+    const names = [row.document, row.plainLabel ?? "", ...(row.aliases ?? [])];
+    if (names.some((name) => normalizePaperTitle(name) === key)) return row;
+  }
+  return null;
+}
+
+export type ParentGapStepInput = {
+  id: string;
+  kind?: string;
+  title: string;
+  checklistId?: string | null;
+  documentType?: string | null;
+  spineId?: string | null;
+  gapKind?: ParentPaperKind | null;
+  holderType?: string | null;
+  requestMode?: ParentRequestMode | null;
+  when?: string | null;
+  fromRequestList?: boolean;
+};
+
 /**
- * One row per gap. A paper on the checklist is not also listed as something missing inside.
+ * Copy kind, holder, mode, and timing onto each open item.
+ * An id that starts with `request-` is read from the request list. Anything else is read from the gaps.
+ * A field already set on the item is kept. A blank field is filled from the pack row with the same title.
+ */
+export function parentGapSteps(
+  items: readonly ParentGapStepInput[],
+  sources: {
+    gaps?: readonly ParentGapSource[];
+    requests?: readonly ParentGapSource[];
+    packRows?: readonly ParentPackPaper[];
+  } = {},
+): ParentGapStep[] {
+  const gaps = sources.gaps ?? [];
+  const requests = sources.requests ?? [];
+  const packRows = sources.packRows ?? [];
+  return items.map((item) => {
+    const fromRequestList = item.fromRequestList === true || item.id.startsWith("request-");
+    const source = fromRequestList ? sourceFor(item.id, requests) : sourceFor(item.id, gaps);
+    const pack = packPaperFor((source?.title ?? "").trim() || item.title, packRows);
+    return {
+      id: item.id,
+      kind: item.kind ?? "missing",
+      title: item.title,
+      checklistId: item.checklistId,
+      documentType: item.documentType,
+      spineId: item.spineId,
+      gapKind: item.gapKind ?? paperKind(source?.kind) ?? paperKind(pack?.gapKind) ?? null,
+      holderType: item.holderType ?? source?.holderType ?? pack?.holderType ?? null,
+      requestMode: item.requestMode ?? paperMode(source?.requestMode) ?? paperMode(pack?.mode) ?? null,
+      when: item.when ?? source?.when ?? pack?.when ?? null,
+      fromRequestList,
+    };
+  });
+}
+
+function explicitPaperFlag(step: ParentGapStep, flags: ParentGapFlags | null): ParentPaperFlag | null {
+  if (!flags) return null;
+  const keys = [...explicitIds(step), normalizePaperTitle(step.title)].filter((key) => key !== "");
+  for (const key of keys) {
+    const flag = flags.byKey[key];
+    if (flag) return flag;
+  }
+  return null;
+}
+
+function isNotYetDue(step: ParentGapStep): boolean {
+  if (step.gapKind === "FUTURE_RECORD") return true;
+  const when = (step.when ?? "").trim().toLowerCase();
+  return when.includes("(later)") || when === "later" || when.startsWith("later ");
+}
+
+function isCourtRecord(step: ParentGapStep): boolean {
+  return (step.holderType ?? "").trim().toUpperCase() === "COURT_RECORD";
+}
+
+type UnmatchedPlace = "future" | "court" | "optional" | "paper" | "unknown";
+
+function placeUnmatched(step: ParentGapStep, flags: ParentGapFlags | null): UnmatchedPlace {
+  const flag = explicitPaperFlag(step, flags);
+  const mode = step.requestMode ?? null;
+  if (isNotYetDue(step)) return "future";
+  if (isCourtRecord(step) || mode === "never" || flag === "skip") return "court";
+  if (mode === "ifYouHaveIt" || flag === "optional") return "optional";
+  if (step.fromRequestList || mode === "ask" || step.gapKind === "REQUESTABLE_DOCUMENT" || flag === "required") {
+    return "paper";
+  }
+  return "unknown";
+}
+
+const unknownPaperLogged = new Set<string>();
+
+/** Test hook. A page load logs each unknown paper once. */
+export function resetParentOverviewDebugLog(): void {
+  unknownPaperLogged.clear();
+}
+
+function logUnknownPaper(id: string): void {
+  if (id === "" || unknownPaperLogged.has(id)) return;
+  unknownPaperLogged.add(id);
+  console.debug("parent-overview: unmatched paper", id);
+}
+
+function emptyTrace(): ParentGapTrace {
+  return {
+    missingOpenItems: 0,
+    matchedChecklist: 0,
+    futureOrNotDue: 0,
+    courtOrNever: 0,
+    requestAdded: 0,
+    knownPaper: 0,
+    optional: 0,
+    unknown: 0,
+  };
+}
+
+/**
+ * One row per paper. An open item of kind `missing` is always a paper, never something inside a paper.
+ * A checklist match uses that row's flag. An unmatched item uses its own kind, holder, mode, and timing.
  * With no pack flag, every `not_in` paper stays in `papersToCome` and `mightHelp` stays empty.
  */
 export function parentGaps(
@@ -210,6 +397,7 @@ export function parentGaps(
 ): ParentGaps {
   const papersToCome: ParentGapItem[] = [];
   const mightHelp: ParentGapItem[] = [];
+  const trace = emptyTrace();
   for (const item of checklist) {
     if (item.status !== "not_in") continue;
     const title = item.title.trim();
@@ -220,18 +408,45 @@ export function parentGaps(
     if (flag === "optional") mightHelp.push(row);
     else papersToCome.push(row);
   }
-  const missingInside: ParentGapItem[] = [];
   for (const step of reviewSteps) {
     if (step.kind !== "missing") continue;
     const title = step.title.trim();
     if (title === "") continue;
-    if (matchChecklistItem(step, checklist)) continue;
-    missingInside.push({ id: step.id, title });
+    trace.missingOpenItems += 1;
+    if (matchChecklistItem(step, checklist)) {
+      trace.matchedChecklist += 1;
+      continue;
+    }
+    const row = { id: step.id, title };
+    const place = placeUnmatched(step, flags);
+    if (place === "future") {
+      trace.futureOrNotDue += 1;
+      continue;
+    }
+    if (place === "court") {
+      trace.courtOrNever += 1;
+      continue;
+    }
+    if (place === "optional") {
+      trace.optional += 1;
+      mightHelp.push(row);
+      continue;
+    }
+    if (place === "unknown") {
+      trace.unknown += 1;
+      logUnknownPaper(step.id);
+    } else if (step.fromRequestList) {
+      trace.requestAdded += 1;
+    } else {
+      trace.knownPaper += 1;
+    }
+    papersToCome.push(row);
   }
   return {
-    missingInside: dedupe(missingInside),
+    missingInside: [],
     papersToCome: dedupe(papersToCome),
     mightHelp: dedupe(mightHelp),
+    trace,
   };
 }
 

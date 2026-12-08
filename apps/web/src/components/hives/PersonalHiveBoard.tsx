@@ -45,6 +45,7 @@ import {
   parentQuestionLines,
   type ParentGapChecklistItem,
   type ParentGapFlags,
+  type ParentGapStep,
   type ParentOverviewSummary,
 } from "@/lib/parent-overview";
 import { checkedLine, messagesWithLabel, professionalName } from "@/lib/ui-words";
@@ -76,6 +77,14 @@ export type PersonalMissingItem = {
   id: string;
   title: string;
   chip: ChipRef | null;
+  gapKind?: ParentGapStep["gapKind"];
+  holderType?: string | null;
+  requestMode?: ParentGapStep["requestMode"];
+  when?: string | null;
+  fromRequestList?: boolean;
+  checklistId?: string | null;
+  documentType?: string | null;
+  spineId?: string | null;
 };
 
 export type PersonalCaseSummary = {
@@ -505,7 +514,19 @@ function ParentOverview({
   readingDocuments?: readonly ReadingDocument[];
 }) {
   const gaps = parentGaps(
-    missingItems.map((item) => ({ id: item.id, kind: "missing", title: item.title })),
+    missingItems.map((item) => ({
+      id: item.id,
+      kind: "missing",
+      title: item.title,
+      gapKind: item.gapKind,
+      holderType: item.holderType,
+      requestMode: item.requestMode,
+      when: item.when,
+      fromRequestList: item.fromRequestList,
+      checklistId: item.checklistId,
+      documentType: item.documentType,
+      spineId: item.spineId,
+    })),
     checklist,
     paperFlags,
   );
@@ -613,8 +634,8 @@ function ParentOverview({
             </ul>
           )}
           {gaps.mightHelp.length > 0 ? (
-            <p className="m-0 mt-2 text-[15px] text-ink-2" data-testid="overview-might-help">
-              <Link href={hiveRequestedItemsPath(hive.id)} className="inline-flex min-h-11 items-center text-ink-2 no-underline hover:underline">
+            <p className="m-0 mt-2" data-testid="overview-might-help">
+              <Link href={hiveRequestedItemsPath(hive.id)} className="inline-flex min-h-11 items-center text-[15px] text-blue-deep no-underline hover:underline">
                 {gaps.mightHelp.length === 1 ? "1 more paper might help" : `${gaps.mightHelp.length} more papers might help`}
               </Link>
             </p>

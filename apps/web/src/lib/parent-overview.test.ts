@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   PARENT_OVERVIEW_ACTIONS,
   flagsFromDocumentRows,
   parentGaps,
+  parentGapSteps,
   parentMissingPreview,
   parentOverviewPrimary,
   parentOverviewSentence,
   parentQuestionLines,
+  resetParentOverviewDebugLog,
   type ParentOverviewSummary,
 } from "./parent-overview";
 
@@ -39,15 +41,15 @@ describe("parentOverviewSentence", () => {
     expect(parentOverviewSentence(summary())).toBe("Your papers are read. Nothing is missing.");
   });
 
-  it("uses the singular clause for one of each", () => {
+  it("uses digits for one of each counted clause", () => {
     expect(parentOverviewSentence(summary({ missingInside: 1, toReview: 1, papersToCome: 1 }))).toBe(
-      "Your papers are read. 1 thing in them needs an answer. One thing needs your eye. 1 paper we'd expect isn't here yet.",
+      "Your papers are read. 1 thing needs your eye. 1 paper we'd expect isn't here yet.",
     );
   });
 
   it("uses the plural clauses and skips zeros", () => {
     expect(parentOverviewSentence(summary({ missingInside: 4, papersToCome: 6 }))).toBe(
-      "Your papers are read. 4 things in them need an answer. 6 papers we'd expect aren't here yet.",
+      "Your papers are read. 6 papers we'd expect aren't here yet.",
     );
   });
 });
@@ -81,16 +83,22 @@ describe("parentGaps", () => {
   it("counts a missing paper that is also not in once, under papers", () => {
     const gaps = parentGaps(
       [
-        { id: "gap-G1", kind: "missing", title: "Progress report" },
-        { id: "request-G1", kind: "missing", title: "Progress report" },
-        { id: "gap-blank", kind: "missing", title: "A score line was left blank" },
+        { id: "gap-G1", kind: "missing", title: "Progress report", gapKind: "REQUESTABLE_DOCUMENT" },
+        { id: "request-G1", kind: "missing", title: "Progress report", fromRequestList: true },
+        { id: "gap-blank", kind: "missing", title: "A blank line", gapKind: "REQUESTABLE_DOCUMENT" },
       ],
       checklist,
       null,
     );
-    expect(gaps.papersToCome.map((item) => item.title)).toEqual(["Progress report", "Meeting notes", "Old report"]);
-    expect(gaps.missingInside.map((item) => item.title)).toEqual(["A score line was left blank"]);
+    expect(gaps.papersToCome.map((item) => item.title)).toEqual([
+      "Progress report",
+      "Meeting notes",
+      "Old report",
+      "A blank line",
+    ]);
+    expect(gaps.missingInside).toEqual([]);
     expect(gaps.mightHelp).toEqual([]);
+    expect(gaps.trace).toMatchObject({ missingOpenItems: 3, matchedChecklist: 2, knownPaper: 1 });
   });
 
   it("sends optional papers to might help and leaves them out of the papers to come", () => {
@@ -129,18 +137,101 @@ describe("parentGaps", () => {
     expect(gaps.missingInside).toEqual([]);
   });
 
-  it("keeps a missed source id off the paper list unless the title is that paper", () => {
+  it("treats an unmatched missing item as a paper, and does not list a title match twice", () => {
+    resetParentOverviewDebugLog();
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
     const gaps = parentGaps(
       [
-        { id: "gap-other", kind: "missing", title: "A score line was left blank", checklistId: "not-a-paper" },
+        { id: "gap-other", kind: "missing", title: "A blank line", checklistId: "not-a-paper" },
         { id: "gap-same", kind: "missing", title: "Progress report", checklistId: "not-a-paper" },
         { id: "loose", kind: "missing", title: "Meeting notes form" },
       ],
       checklist,
       null,
     );
-    expect(gaps.missingInside.map((item) => item.title)).toEqual(["A score line was left blank"]);
-    expect(gaps.papersToCome.map((item) => item.title)).toEqual(["Progress report", "Meeting notes", "Old report"]);
+    expect(gaps.missingInside).toEqual([]);
+    expect(gaps.papersToCome.map((item) => item.title)).toEqual([
+      "Progress report",
+      "Meeting notes",
+      "Old report",
+      "A blank line",
+    ]);
+    expect(gaps.trace.unknown).toBe(1);
+    expect(debug).toHaveBeenCalledTimes(1);
+    expect(debug).toHaveBeenCalledWith("parent-overview: unmatched paper", "gap-other");
+    parentGaps(
+      [{ id: "gap-other", kind: "missing", title: "A blank line", checklistId: "not-a-paper" }],
+      checklist,
+      null,
+    );
+    expect(debug).toHaveBeenCalledTimes(1);
+    debug.mockRestore();
+  });
+
+  it("drops a future record, a court record, and a never paper, and keeps an added request", () => {
+    const flags = flagsFromDocumentRows([
+      { document: "Progress report", mode: "ask" },
+      { document: "Meeting notes", mode: "ask" },
+      { document: "Old report", mode: "ask" },
+      { document: "Enrollment record", mode: "never" },
+    ]);
+    const gaps = parentGaps(
+      [
+        { id: "gap-later", kind: "missing", title: "A record due later", gapKind: "FUTURE_RECORD" },
+        { id: "gap-when", kind: "missing", title: "A later note", when: "(later)" },
+        { id: "gap-court", kind: "missing", title: "A filed copy", holderType: "COURT_RECORD" },
+        { id: "gap-never", kind: "missing", title: "Enrollment record", requestMode: "never" },
+        {
+          id: "request-added",
+          kind: "missing",
+          title: "A paper the professional added",
+          fromRequestList: true,
+          requestMode: "ask",
+        },
+        { id: "gap-opt", kind: "missing", title: "Spare copy", requestMode: "ifYouHaveIt" },
+      ],
+      checklist,
+      flags,
+    );
+    expect(gaps.papersToCome.map((item) => item.title)).toEqual([
+      "Progress report",
+      "Meeting notes",
+      "Old report",
+      "A paper the professional added",
+    ]);
+    expect(gaps.mightHelp.map((item) => item.title)).toEqual(["Spare copy"]);
+    expect(gaps.missingInside).toEqual([]);
+    expect(gaps.trace).toMatchObject({
+      missingOpenItems: 6,
+      matchedChecklist: 0,
+      futureOrNotDue: 2,
+      courtOrNever: 2,
+      requestAdded: 1,
+      optional: 1,
+      unknown: 0,
+    });
+  });
+
+  it("reads kind, holder, and mode from the gap, the request list, and the pack row", () => {
+    const steps = parentGapSteps(
+      [
+        { id: "gap-L1", title: "A record due later" },
+        { id: "request-R1", title: "A paper the professional added" },
+        { id: "gap-N1", title: "Enrollment record" },
+      ],
+      {
+        gaps: [
+          { id: "L1", kind: "FUTURE_RECORD", holderType: null, when: "(later)" },
+          { id: "N1", kind: "REQUESTABLE_DOCUMENT", holderType: null, title: "Enrollment record" },
+        ],
+        requests: [{ id: "R1", kind: "REQUESTABLE_DOCUMENT", requestMode: "ask", title: "A paper the professional added" }],
+        packRows: [{ document: "Enrollment record", mode: "never", gapKind: "REQUESTABLE_DOCUMENT" }],
+      },
+    );
+    const gaps = parentGaps(steps, [], null);
+    expect(gaps.papersToCome.map((item) => item.title)).toEqual(["A paper the professional added"]);
+    expect(gaps.missingInside).toEqual([]);
+    expect(gaps.trace).toMatchObject({ futureOrNotDue: 1, courtOrNever: 1, requestAdded: 1 });
   });
 });
 

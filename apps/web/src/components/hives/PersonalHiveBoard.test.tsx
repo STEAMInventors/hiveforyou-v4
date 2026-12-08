@@ -115,7 +115,7 @@ describe("PersonalHiveBoard", () => {
     expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers · Checked Nov 2/);
     expect(screen.getByTestId("section-head").querySelector(".whitespace-nowrap")?.textContent).toMatch(/Checked Nov 2/);
     expect(screen.getByTestId("personal-case-summary").textContent).toMatch(
-      /Your papers are read\. One thing needs your eye\. 1 paper we'd expect isn't here yet\./,
+      /Your papers are read\. 1 thing needs your eye\. 1 paper we'd expect isn't here yet\./,
     );
     expect(screen.getByRole("link", { name: "See what's missing" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "See all 1" })).toBeTruthy();
@@ -128,6 +128,46 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByRole("tab", { name: "Ask about your papers" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Messages with your professional" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+  });
+
+  it("links the might-help line to the documents checklist", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    render(
+      <PersonalHiveBoard
+        hive={hive}
+        assistantName="HiveForYou"
+        summary={{
+          hasStudy: true,
+          documentsIn: 2,
+          paperCount: 9,
+          checklistSize: 3,
+          toReview: 1,
+          stillToCome: 1,
+          study: { revisionNumber: 4, acceptedLabel: "Nov 2" },
+        }}
+        requests={[]}
+        uploadedDocuments={[]}
+        initialPeople={emptyThread}
+        initialAsk={emptyThread}
+        currentUserId={OWNER}
+        roster={{ ...EMPTY_PERSONAL_ROSTER, ownerName: "Maya", pendingEmail: "pro@example.test" }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+        checklist={[
+          { id: "paper-1", title: "Progress report", status: "not_in" },
+          { id: "opt-1", title: "Old report", status: "not_in" },
+        ]}
+        paperFlags={{ byKey: { "old report": "optional" } }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "1 more paper might help" });
+    expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/documents#requested`);
+    expect(link.className).toContain("text-blue-deep");
+    expect(link.className).toContain("hover:underline");
   });
 
   it("lists an open request and hides All only when nothing is missing", () => {

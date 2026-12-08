@@ -59,18 +59,27 @@ export function GalleryPersonalBoard() {
           study: { revisionNumber: 4, acceptedLabel: "Nov 5" },
         }}
         missingItems={[
+          { id: "gap-paper-1", title: "Progress report", chip: null, gapKind: "REQUESTABLE_DOCUMENT" },
+          { id: "gap-paper-2", title: "Meeting notes", chip: null, gapKind: "REQUESTABLE_DOCUMENT" },
+          { id: "gap-paper-3", title: "Consent form", chip: null, gapKind: "REQUESTABLE_DOCUMENT" },
           {
-            id: "inside-1",
-            title: "A score line was left blank",
-            chip: { sourceDocumentId: "doc-1", pageNumber: 2, shortLabel: "Savings account statement" },
+            id: "request-added",
+            title: "A paper the professional added",
+            chip: null,
+            fromRequestList: true,
+            requestMode: "ask",
           },
+          { id: "gap-later", title: "A record due later", chip: null, gapKind: "FUTURE_RECORD", when: "(later)" },
+          { id: "gap-never", title: "A record left out", chip: null, requestMode: "never" },
+          { id: "gap-opt", title: "Old report", chip: null, requestMode: "ifYouHaveIt" },
         ]}
         checklist={[
           { id: "paper-1", title: "Progress report", status: "not_in" },
           { id: "paper-2", title: "Meeting notes", status: "not_in" },
+          { id: "paper-3", title: "Consent form", status: "not_in" },
           { id: "opt-1", title: "Old report", status: "not_in" },
         ]}
-        paperFlags={{ byKey: { "old report": "optional" } }}
+        paperFlags={{ byKey: { "old report": "optional", "a record left out": "skip" } }}
         questions={["Is this record still current?", "What should we ask for next?", "Who has the missing pages?"]}
         requests={[]}
         uploadedDocuments={[{ id: "doc-1", fileName: "maya-lease.pdf", createdAt: "2026-11-02T00:00:00.000Z" }]}
