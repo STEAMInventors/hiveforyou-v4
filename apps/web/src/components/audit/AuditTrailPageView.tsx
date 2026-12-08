@@ -139,8 +139,12 @@ export function AuditTrailPageView({
   const visibleActivity = activityExpanded ? activityRows : activityRows.slice(0, ROW_LIMIT);
 
   const content = (
-    <div className="flex w-full max-w-col-read flex-col gap-4" data-testid="audit-trail">
-      <HiveSectionTitle section="audit" meta="Checks and activity recorded for this hive." />
+    <div className="flex w-full max-w-col-read flex-col" data-testid="audit-trail">
+      <HiveSectionTitle
+        section="audit"
+        meta="How HiveForYou reached its findings: each check, its method and result."
+      />
+      <div className="mt-6 flex flex-col gap-4 max-[759px]:mt-2">
       {entries.length === 0 ? (
         <p className="m-0 text-body text-ink-2" data-testid="audit-empty">
           Checks will appear here after a study is accepted.
@@ -223,6 +227,7 @@ export function AuditTrailPageView({
           </ul>
         )}
       </PaginatedSection>
+      </div>
     </div>
   );
 

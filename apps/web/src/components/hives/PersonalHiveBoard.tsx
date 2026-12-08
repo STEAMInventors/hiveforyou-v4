@@ -400,10 +400,20 @@ function overviewCounts(summary: PersonalCaseSummary | null, missingItems: reado
   };
 }
 
-function overviewMeta(summary: PersonalCaseSummary | null): string {
+function overviewMeta(summary: PersonalCaseSummary | null): ReactNode {
   const papers = summary?.paperCount ?? summary?.documentsIn ?? 0;
   const checked = summary?.study?.acceptedLabel ? checkedLine("parent", summary.study.acceptedLabel) : null;
-  return ["Your hive", `${papers} papers`, checked].filter(Boolean).join(" · ");
+  return (
+    <>
+      {`Your hive · ${papers} papers`}
+      {checked ? (
+        <>
+          {" · "}
+          <span className="whitespace-nowrap">{checked}</span>
+        </>
+      ) : null}
+    </>
+  );
 }
 
 function reportQuestions(view: StudyView | null): string[] {

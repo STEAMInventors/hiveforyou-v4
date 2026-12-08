@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Composer } from "@/components/ui/Composer";
 import { TabEmptyState } from "@/components/tab-empty-state";
+import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { useWorkspaceAction } from "@/components/workspace/useWorkspaceAction";
 import type { FirmTeamNote } from "@/server/firm/load-firm-board";
 
@@ -33,6 +34,7 @@ export function HiveTeamNotesPanel({
   const path = `/hives/${hive.id}/notes`;
   const action = useWorkspaceAction(path);
   const [draft, setDraft] = useState("");
+  const ordered = [...notes].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
 
   async function save() {
     const body = draft.trim();
@@ -45,26 +47,8 @@ export function HiveTeamNotesPanel({
     if (result) setDraft("");
   }
 
-  return (
-    <div className="flex w-full max-w-col-read flex-col gap-8" data-testid="team-notes-panel">
-      {notes.length === 0 ? (
-        <TabEmptyState kind="notes" testId="team-notes-list" />
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-0 p-0" data-testid="team-notes-list">
-          {notes.map((note) => (
-            <li key={note.teamNoteId} className="border-b border-line py-4 first:pt-0">
-              <p className="m-0 text-meta text-ink-3">
-                <span className="font-semibold text-ink">{note.authorDisplayName ?? "Team member"}</span>
-                {" · "}
-                {formatNoteTime(note.createdAt)}
-              </p>
-              <p className="m-0 mt-1.5 text-body text-ink">{note.body}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="flex flex-col gap-2">
+  const composer = (
+    <div className="flex flex-col gap-2">
         {action.inlineError ? (
           <p role="alert" className="m-0 text-meta text-coral-deep">
             {action.inlineError.message}
@@ -102,6 +86,29 @@ export function HiveTeamNotesPanel({
           }}
         />
       </div>
+  );
+
+  return (
+    <div className="flex w-full max-w-col-read flex-col gap-6" data-testid="team-notes-panel">
+      <HiveSectionTitle section="notes" meta="Notes here are seen only by your team." />
+      {ordered.length > 0 ? composer : null}
+      {ordered.length === 0 ? (
+        <TabEmptyState kind="notes" testId="team-notes-list" />
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-0 p-0" data-testid="team-notes-list">
+          {ordered.map((note) => (
+            <li key={note.teamNoteId} className="border-b border-line py-4 first:pt-0">
+              <p className="m-0 text-meta text-ink-3">
+                <span className="font-semibold text-ink">{note.authorDisplayName ?? "Team member"}</span>
+                {" · "}
+                {formatNoteTime(note.createdAt)}
+              </p>
+              <p className="m-0 mt-1.5 text-body text-ink">{note.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ordered.length === 0 ? composer : null}
     </div>
   );
 }

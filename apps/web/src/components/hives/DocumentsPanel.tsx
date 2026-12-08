@@ -19,7 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { QUIET_LINK_CLASS, SECONDARY_BUTTON_CLASS, WORKSPACE_PRIMARY } from "@/components/button-classes";
+import { QUIET_LINK_CLASS, SECONDARY_BUTTON_CLASS, WORKSPACE_PRIMARY, WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-model";
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
 import { shortDocumentLabels, shortTypeChipLabels } from "@/components/study/SourceChip";
@@ -262,57 +262,46 @@ export function DocumentsPanel({
   const unreadPageCount = (analysis.run?.coverageGaps ?? []).reduce((sum, gap) => sum + gap.pageNumbers.length, 0);
   const addLabel = audience === "pro" ? "Add documents" : "Add papers";
 
-  const analyzeToolbar =
-    documents.length > 0 ? (
-      <>
-        {analysis.active && analysis.awaiting ? (
-          <button
-            type="button"
-            className={SECONDARY_BUTTON_CLASS}
-            onClick={(event) => {
-              analysis.returnFocusRef.current = event.currentTarget;
-              analysis.openModal();
-            }}
-          >
-            {`Pages we could not read (${unreadPageCount})`}
-          </button>
-        ) : analysis.active ? (
-          <button
-            type="button"
-            className="block max-w-xl text-left"
-            data-testid="analysis-progress"
-            onClick={(event) => {
-              analysis.returnFocusRef.current = event.currentTarget;
-              analysis.openModal();
-            }}
-          >
-            {reading ? <ReadingProgress {...reading} /> : <span className="text-[13px] text-ink-2">Reading your documents</span>}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={SECONDARY_BUTTON_CLASS}
-            disabled={analyzeDisabled}
-            aria-describedby="documents-analyze-hint"
-            data-testid="analyze-button"
-            onClick={(event) => {
-              analysis.returnFocusRef.current = event.currentTarget;
-              analysis.analyze();
-            }}
-          >
-            {analysis.starting ? "Starting…" : "Analyze"}
-          </button>
-        )}
-        {showRebuild ? (
-          <span className="flex flex-col items-start gap-1">
-            <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="documents-open-study">
-              Open study
-            </Link>
-            {rebuildReasonLine ? <span className="text-caption text-ink-3">{rebuildReasonLine}</span> : null}
-          </span>
-        ) : null}
-      </>
+  const showAnalyze = documents.length > 0 && !analysis.active && !analyzeDisabled;
+  const progressControl =
+    documents.length > 0 && analysis.active && analysis.awaiting ? (
+      <button
+        type="button"
+        className={SECONDARY_BUTTON_CLASS}
+        onClick={(event) => {
+          analysis.returnFocusRef.current = event.currentTarget;
+          analysis.openModal();
+        }}
+      >
+        {`Pages we could not read (${unreadPageCount})`}
+      </button>
+    ) : documents.length > 0 && analysis.active ? (
+      <button
+        type="button"
+        className="block max-w-xl text-left"
+        data-testid="analysis-progress"
+        onClick={(event) => {
+          analysis.returnFocusRef.current = event.currentTarget;
+          analysis.openModal();
+        }}
+      >
+        {reading ? <ReadingProgress {...reading} /> : <span className="text-[13px] text-ink-2">Reading your documents</span>}
+      </button>
     ) : null;
+  const rebuildControl = showRebuild ? (
+    <span className="flex flex-col items-start gap-1">
+      <Link href={hiveStudyPath(hiveId)} className={QUIET_LINK_CLASS} data-testid="documents-open-study">
+        Open study
+      </Link>
+      {rebuildReasonLine ? <span className="text-caption text-ink-3">{rebuildReasonLine}</span> : null}
+    </span>
+  ) : null;
+  const analyzeToolbar = progressControl || rebuildControl ? (
+    <>
+      {progressControl}
+      {rebuildControl}
+    </>
+  ) : null;
 
   const openAddPicker = () => {
     const button = document.querySelector<HTMLButtonElement>('[data-documents-add="1"]');
@@ -320,22 +309,37 @@ export function DocumentsPanel({
   };
 
   const panelBody = (
-    <section aria-labelledby="documents-title" className="flex w-full max-w-col-wide flex-col gap-6">
+    <section aria-labelledby="documents-title" className="flex w-full min-w-0 flex-col gap-6">
       <HiveSectionTitle
         section="documents"
         titleId="documents-title"
         action={
-          <SectionPrimary label={addLabel}>
-            <AddFilesButton
-              showLabel
-              label={addLabel}
-              disabled={addDisabled}
-              describedBy="documents-quota"
-              data-documents-add="1"
-              className={WORKSPACE_PRIMARY}
-              onAdd={(picked) => void addFiles(picked)}
-            />
-          </SectionPrimary>
+          <>
+            {showAnalyze ? (
+              <button
+                type="button"
+                className={WORKSPACE_SECONDARY}
+                data-testid="analyze-button"
+                onClick={(event) => {
+                  analysis.returnFocusRef.current = event.currentTarget;
+                  analysis.analyze();
+                }}
+              >
+                {analysis.starting ? "Starting…" : "Analyze"}
+              </button>
+            ) : null}
+            <SectionPrimary label={addLabel}>
+              <AddFilesButton
+                showLabel
+                label={addLabel}
+                disabled={addDisabled}
+                describedBy="documents-quota"
+                data-documents-add="1"
+                className={WORKSPACE_PRIMARY}
+                onAdd={(picked) => void addFiles(picked)}
+              />
+            </SectionPrimary>
+          </>
         }
       />
 
@@ -348,7 +352,7 @@ export function DocumentsPanel({
         />
       ) : null}
 
-      <p id="documents-quota" className="m-0 text-meta text-ink-3" aria-live="polite">
+      <p id="documents-quota" className="m-0 max-w-col-read text-meta text-ink-3" aria-live="polite">
         {quotaText}
       </p>
 
@@ -429,7 +433,7 @@ export function DocumentsPanel({
             onAddFiles={openAddPicker}
             clientFirstName={clientFirstName}
           />
-          <p id="documents-read-hint" className="m-0 text-meta text-ink-2" aria-live="polite">
+          <p id="documents-read-hint" className="m-0 max-w-col-read text-meta text-ink-2" aria-live="polite">
             {analysis.active && toRead > 0
               ? "Reading your documents. This usually takes a few minutes."
               : toRead > 0

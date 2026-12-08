@@ -78,6 +78,8 @@ type StudyReportProps = {
   flatInPaper?: boolean;
   /** Hive workspace is left-aligned. Examples stay centred. */
   align?: ReportGridAlign;
+  /** Documents already loaded for the hive, when the study itself does not carry a count. */
+  hiveDocumentCount?: number | null;
 };
 
 const SECTION_IDS = STUDY_SECTION_IDS;
@@ -96,6 +98,25 @@ export function titleFromIntent(intent: string | undefined): string | null {
   const first = text.split(/(?<=[.?!])\s/)[0] ?? text;
   const short = first.length <= 120 ? first : `${first.slice(0, first.lastIndexOf(" ", 117) > 60 ? first.lastIndexOf(" ", 117) : 117)}…`;
   return short.charAt(0).toUpperCase() + short.slice(1);
+}
+
+function positiveCount(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** Documents the study used, then a count the page already loaded. Never zero. */
+function reportDocumentCount(input: {
+  canonicalDocuments: number | null;
+  studyDocuments: number;
+  loadedPages: number;
+  hiveDocuments: number | null;
+}): number | null {
+  return (
+    positiveCount(input.canonicalDocuments) ??
+    positiveCount(input.studyDocuments) ??
+    positiveCount(input.loadedPages) ??
+    positiveCount(input.hiveDocuments)
+  );
 }
 
 const refChip = (factId: string, ref: StudyViewSourceRef): ChipRef => ({
@@ -137,6 +158,7 @@ export function StudyReport({
   workspaceSurface,
   flatInPaper = false,
   align = "center",
+  hiveDocumentCount = null,
 }: StudyReportProps) {
   const customer = header.kind === "report" && header.audience === "CUSTOMER";
   const isReport = header.kind === "report";
@@ -157,7 +179,7 @@ export function StudyReport({
     const typeByDoc = new Map(
       documents.map((row) => [row.id.toLowerCase(), row.typeInPlainWords?.trim() || null] as const),
     );
-    if (canonicalStudy) {
+    if (canonicalStudy && Array.isArray(canonicalStudy.documents)) {
       for (const document of canonicalStudy.documents) {
         const key = document.sourceDocumentId.toLowerCase();
         if (!typeByDoc.get(key)) typeByDoc.set(key, document.typeInPlainWords.trim() || null);
@@ -238,7 +260,12 @@ export function StudyReport({
 
   const title =
     titleFromIntent(view.intent) ?? (header.kind === "report" ? header.fallbackTitle : "What the documents show");
-  const documentCount = canonicalStudy?.documents.length ?? 0;
+  const documentCount = reportDocumentCount({
+    canonicalDocuments: Array.isArray(canonicalStudy?.documents) ? canonicalStudy.documents.length : null,
+    studyDocuments: model.documents.length,
+    loadedPages: documentPages ? Object.keys(documentPages).length : 0,
+    hiveDocuments: hiveDocumentCount,
+  });
   const checkedOn = formatAcceptedDate(header.kind === "report" ? header.writtenAt : "");
   const meta =
     header.kind === "report" ? (
@@ -246,8 +273,14 @@ export function StudyReport({
         <span className="inline-flex flex-wrap items-center gap-2">
           <HiveMark />
           <span>
-            Based on {documentCount} {documentCount === 1 ? "document" : "documents"}
-            {checkedOn ? ` · checked ${checkedOn}` : ""}
+            {documentCount != null ? (
+              <>
+                Based on {documentCount} {documentCount === 1 ? "document" : "documents"}
+                {checkedOn ? ` · checked ${checkedOn}` : ""}
+              </>
+            ) : checkedOn ? (
+              <>Checked {checkedOn}</>
+            ) : null}
           </span>
         </span>
         {header.currentRevisionNumber != null && header.revisionNumber !== header.currentRevisionNumber ? (

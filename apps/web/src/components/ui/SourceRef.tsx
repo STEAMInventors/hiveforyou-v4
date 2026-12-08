@@ -3,7 +3,6 @@
 import { formatTableDates } from "@hiveforyou/contracts";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { useEvidenceViewer } from "@/components/study/EvidenceViewer";
-import { truncateChipLabel } from "@/components/study/truncate-chip-label";
 
 import { SOURCE_REF_CLASS, SourceRefIcon } from "./source-ref-look";
 
@@ -21,7 +20,7 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
   const viewer = useEvidenceViewer();
   const chipLabel = formatTableDates(chip.shortLabel?.trim() || viewer.chipLabelFor(chip.sourceDocumentId));
   const fullLabel = formatTableDates(chip.shortLabel?.trim() || viewer.labelFor(chip.sourceDocumentId));
-  const display = truncateChipLabel(chipLabel);
+  const display = chipLabel;
   const fullTitle = title ?? `${fullLabel} · p.${chip.pageNumber}`;
   const body = (
     <>
@@ -38,7 +37,7 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
   );
   if (inert) {
     return (
-      <span className="inline-flex max-w-full align-baseline" data-testid="source-ref">
+      <span className="inline-flex min-w-0 max-w-full align-baseline" data-testid="source-ref">
         <span className={`${REF_CLASS} source-ref-screen`} title={fullTitle}>
           {body}
         </span>
@@ -47,7 +46,7 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
     );
   }
   return (
-    <span className="inline-flex max-w-full align-baseline">
+    <span className="inline-flex min-w-0 max-w-full align-baseline">
       <button
         type="button"
         className={`${REF_CLASS} source-ref-screen hover:border-blue hover:bg-blue-wash hover:text-blue-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue`}

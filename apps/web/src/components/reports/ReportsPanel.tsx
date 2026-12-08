@@ -35,6 +35,7 @@ type ReportsPanelProps = {
   documentPages?: Readonly<Record<string, number>>;
   canonicalStudy?: CanonicalStudy | null;
   referencedDocuments?: readonly StudyViewReferencedDocument[];
+  hiveDocumentCount?: number | null;
 };
 
 const AUDIENCES: { key: ReportAudience; label: string; param: string; description: string }[] = [
@@ -72,6 +73,7 @@ export function ReportsPanel({
   documentPages,
   canonicalStudy = null,
   referencedDocuments = [],
+  hiveDocumentCount = null,
 }: ReportsPanelProps) {
   const [state, setState] = useState(initial);
   const [audience, setAudience] = useState<ReportAudience>(initialAudience);
@@ -266,6 +268,7 @@ export function ReportsPanel({
             coverageGaps={state.studyRevision.coverageGaps}
             documentPages={documentPages}
             canonicalStudy={canonicalStudy}
+            hiveDocumentCount={hiveDocumentCount}
             controls={controls}
             status={status}
             flatInPaper

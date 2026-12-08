@@ -35,7 +35,7 @@ type DocumentsSourceLibraryProps = {
 };
 
 const CHIP =
-  "inline-flex min-h-11 items-center rounded-full border px-3 text-[13px] font-medium";
+  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-[13px] font-medium";
 
 function chipClass(on: boolean): string {
   return `${CHIP} ${on ? "border-blue-deep bg-blue-wash text-blue-deep" : "border-line bg-paper text-ink"}`;
@@ -152,35 +152,46 @@ export function DocumentsSourceLibrary({
   );
 
   return (
-    <div data-testid="documents-library">
+    <div className="w-full min-w-0" data-testid="documents-library">
       {toolbar ? <div className="mb-3 flex flex-wrap items-center gap-2">{toolbar}</div> : null}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <button type="button" className={chipClass(filter.kind === "all")} onClick={() => setFilter({ kind: "all" })}>
-          All {entries.length}
-        </button>
-        {visibleKinds.map((item) => (
-          <button
-            key={item.kind}
-            type="button"
-            className={chipClass(filter.kind === "type" && filter.type === item.kind)}
-            onClick={() => setFilter({ kind: "type", type: item.kind })}
+      <div className="mb-3 flex min-w-0 flex-col gap-2 min-[760px]:flex-row min-[760px]:flex-wrap min-[760px]:items-center">
+        <div className="relative min-w-0 max-[759px]:w-full min-[760px]:contents">
+          <div
+            className="flex items-center gap-2 max-[759px]:flex-nowrap max-[759px]:overflow-x-auto max-[759px]:pr-8 max-[759px]:[scrollbar-width:none] min-[760px]:contents [&::-webkit-scrollbar]:hidden"
+            data-testid="document-kind-chips"
           >
-            {item.kind} {item.count}
-          </button>
-        ))}
-        {kinds.length > 5 ? (
-          <button type="button" className={chipClass(false)} onClick={() => setKindsOpen((open) => !open)}>
-            {kindsOpen ? "Fewer" : "More"}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={chipClass(filter.kind === "attention")}
-          onClick={() => setFilter({ kind: "attention" })}
-        >
-          Needs attention {attentionCount}
-        </button>
-        <label className="ml-auto min-w-[12rem] flex-1 text-[13px] text-ink-3 min-[760px]:max-w-xs">
+            <button type="button" className={chipClass(filter.kind === "all")} onClick={() => setFilter({ kind: "all" })}>
+              All {entries.length}
+            </button>
+            <button
+              type="button"
+              className={chipClass(filter.kind === "attention")}
+              onClick={() => setFilter({ kind: "attention" })}
+            >
+              Needs attention {attentionCount}
+            </button>
+            {visibleKinds.map((item) => (
+              <button
+                key={item.kind}
+                type="button"
+                className={chipClass(filter.kind === "type" && filter.type === item.kind)}
+                onClick={() => setFilter({ kind: "type", type: item.kind })}
+              >
+                {item.kind} {item.count}
+              </button>
+            ))}
+            {kinds.length > 5 ? (
+              <button type="button" className={chipClass(false)} onClick={() => setKindsOpen((open) => !open)}>
+                {kindsOpen ? "Fewer" : "More"}
+              </button>
+            ) : null}
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-paper min-[760px]:hidden"
+          />
+        </div>
+        <label className="w-full text-[13px] text-ink-3 min-[760px]:ml-auto min-[760px]:w-auto min-[760px]:min-w-[12rem] min-[760px]:max-w-xs min-[760px]:flex-1">
           <span className="sr-only">Filter documents</span>
           <input
             type="search"
@@ -193,8 +204,8 @@ export function DocumentsSourceLibrary({
         </label>
       </div>
 
-      <div className="min-[760px]:overflow-x-auto" role="region" aria-label="Documents">
-        <table className="w-full min-w-[720px] border-collapse max-[759px]:hidden" data-testid="source-library-table">
+      <div className="w-full min-w-0 min-[760px]:overflow-x-auto" role="region" aria-label="Documents">
+        <table className="w-full border-collapse max-[759px]:hidden" data-testid="source-library-table">
           <thead>
             <tr className="border-b border-line">
               {header("document", "Document")}

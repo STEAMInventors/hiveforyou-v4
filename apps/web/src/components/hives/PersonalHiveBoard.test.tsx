@@ -112,6 +112,7 @@ describe("PersonalHiveBoard", () => {
     );
     renderBoard();
     expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers · Checked Nov 2/);
+    expect(screen.getByTestId("section-head").querySelector(".whitespace-nowrap")?.textContent).toMatch(/Checked Nov 2/);
     expect(screen.queryByRole("link", { name: /^All / })).toBeNull();
     expect(screen.getByTestId("personal-case-summary").textContent).toMatch(
       /Your papers are read\. One thing needs your eye\. One paper is still to come\./,

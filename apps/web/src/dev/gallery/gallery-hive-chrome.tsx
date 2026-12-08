@@ -7,6 +7,7 @@ import type { AppShellAccount } from "@/components/app-header";
 import { HivePageChrome } from "@/components/workspace/HivePageChrome";
 import { buildHiveChatConfig } from "@/lib/build-hive-chat-config";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
+import type { HiveWorkspaceSection } from "@/lib/hive-routes";
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 
 import { installGalleryBoardFetch } from "./gallery-board-fetch";
@@ -48,6 +49,7 @@ export function GalleryHiveChrome({
   workspaceWidth,
   hiveName,
   hiveDescription,
+  section,
 }: {
   titleSlug: string;
   children: ReactNode;
@@ -64,6 +66,7 @@ export function GalleryHiveChrome({
   workspaceWidth?: "board";
   hiveName?: string;
   hiveDescription?: string;
+  section?: HiveWorkspaceSection;
 }) {
   useGalleryTitle(titleSlug);
 
@@ -143,6 +146,7 @@ export function GalleryHiveChrome({
           initialAssistant,
           initialClientAssistant,
           ...(workspaceWidth ? { workspaceWidth } : {}),
+          ...(section ? { section } : {}),
         }}
       >
         <Suspense fallback={null}>{children}</Suspense>

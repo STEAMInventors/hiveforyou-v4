@@ -50,6 +50,8 @@ export type WorkspaceShellProps = {
   viewerDisplayName?: string | null;
   /** Personal Hive board fills the main column. Firm pages stay on the reading width. */
   workspaceWidth?: "board";
+  /** Gallery pages pass the section. A real hive route reads it from the path. */
+  section?: HiveWorkspaceSection;
   children: ReactNode;
 };
 
@@ -66,15 +68,16 @@ export function WorkspaceShell({
   initialClientAssistant = null,
   chatConfig: chatConfigProp,
   viewerDisplayName = null,
+  section: sectionOverride,
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname() ?? "";
-  const section: HiveWorkspaceSection = hiveSectionFromPathname(pathname, hive.id) ?? "board";
+  const section: HiveWorkspaceSection = sectionOverride ?? hiveSectionFromPathname(pathname, hive.id) ?? "board";
   const setWorkspace = useHiveHeaderWorkspace()?.setWorkspace;
   const staffView = showsFirmThreePane(hive);
   const clientFirmHive =
     hive.kind === "client" && Boolean(hive.firmId) && hive.membershipRole === "client";
-  const frameWidth = section === "board" ? "max-w-none" : "max-w-col-wide";
+  const frameWidth = section === "board" || section === "documents" ? "max-w-none" : "max-w-col-wide";
   const audience = uiAudienceForHive(hive, startingView);
 
   const chatConfig = useMemo(

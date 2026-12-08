@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type { StartingView } from "@/lib/auth/profile";
-import { hiveMenuNavForHive, type HiveMenuNavItem } from "@/lib/hive-menu-tabs";
+import { hiveMenuNavForHive, hiveMenuTabForSection, type HiveMenuNavItem } from "@/lib/hive-menu-tabs";
 import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { phoneTabLabel, sectionShortLabel, uiAudienceForHive } from "@/lib/ui-words";
@@ -103,6 +103,8 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
         <button
           type="button"
           data-testid="hive-phone-more"
+          data-tab={moreCurrent ? hiveMenuTabForSection(active) : undefined}
+          aria-current={moreCurrent ? "page" : undefined}
           aria-expanded={moreOpen}
           className={`flex min-h-14 flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1 text-[11px] font-medium leading-[1.15] ${
             moreCurrent ? "text-blue-deep" : "text-ink-2"
@@ -130,6 +132,7 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
                   <Link
                     href={hiveSectionPath(hive.id, item.section)}
                     data-tab={item.tab}
+                    aria-current={sameSlot(item.section, active) ? "page" : undefined}
                     className="flex min-h-11 items-center gap-3 rounded-[9px] px-3 text-[15px] text-ink no-underline hover:bg-hover"
                     onClick={() => setMoreOpen(false)}
                   >

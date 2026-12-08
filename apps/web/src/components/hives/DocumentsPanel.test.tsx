@@ -390,7 +390,7 @@ describe("DocumentsPanel — Analyze", () => {
     server.readDocuments = 0;
     renderPanel();
     await screen.findByText("Upload a document, then analyze.");
-    expect((screen.getByTestId("analyze-button") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId("analyze-button")).toBeNull();
   });
 
   it("reads unread documents without blanket consent, pauses on newly found material gaps, and continues the same run on acknowledgement", async () => {

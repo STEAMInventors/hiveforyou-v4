@@ -12,7 +12,7 @@ import { GalleryHiveChrome } from "../gallery-hive-chrome";
 export function GalleryTimeline() {
   const rows = MEDICAID_FINDINGS.view?.blocks.find((block) => block.name === "timeline")?.rows ?? [];
   return (
-    <GalleryHiveChrome titleSlug="timeline">
+    <GalleryHiveChrome titleSlug="timeline" section="timeline">
       <HiveTimelinePanel
         hiveId={GALLERY_HIVE_ID}
         staffDisplayName="Priya Shah"
@@ -112,7 +112,7 @@ function galleryTable(spec: TableSpec): ExtractedTable {
 export function GalleryTableRun() {
   const spec = gallerySpec();
   return (
-    <GalleryHiveChrome titleSlug="table-run">
+    <GalleryHiveChrome titleSlug="table-run" section="tables">
       <TableRunView
         hiveId={GALLERY_HIVE_ID}
         initialRun={{
