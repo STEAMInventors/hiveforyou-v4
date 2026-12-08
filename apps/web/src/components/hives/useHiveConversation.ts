@@ -10,7 +10,7 @@ import {
 } from "@hiveforyou/contracts";
 
 import {
-  ASSISTANT_TYPING_TIMEOUT_MS,
+  ASSISTANT_ANSWER_TIMEOUT_MS,
   messageWouldTriggerAssistant,
   viewerAuthorRole,
 } from "@/components/hives/assistant-conversation-ui";
@@ -42,6 +42,23 @@ export type PendingHiveMessage = {
   status: "sending" | "failed";
   failure: WorkspaceActionFailure | null;
 };
+
+export type AssistantAnswerFailure = {
+  triggerMessageId: string;
+  body: string;
+};
+
+type LocalAssistantWait = {
+  startedAt: number;
+  triggerMessageId: string;
+  body: string;
+};
+
+function assistantRepliedAfter(messages: readonly HiveMessage[], startedAt: number): boolean {
+  return messages.some(
+    (message) => message.authorKind === "assistant" && Date.parse(message.createdAt) >= startedAt - 5000,
+  );
+}
 
 /** What last changed the thread, so the view can decide how to scroll. */
 export type ConversationChange = { kind: "initial" | "poll" | "earlier" | "sent" | "failed"; seq: number };
@@ -135,15 +152,18 @@ export function useHiveConversation({
   const [failedAssistantForMessageIds, setFailedAssistantForMessageIds] = useState<readonly string[]>(
     initialPage?.failedAssistantForMessageIds ?? [],
   );
-  const [localAssistantWait, setLocalAssistantWait] = useState<{ startedAt: number; triggerMessageId: string } | null>(
-    null,
-  );
-  const effectivePendingAssistant = pendingAssistant || localAssistantWait !== null;
-  const pendingAssistantRef = useRef(effectivePendingAssistant);
-  pendingAssistantRef.current = effectivePendingAssistant;
+  const [localAssistantWait, setLocalAssistantWait] = useState<LocalAssistantWait | null>(null);
+  const [answerFailure, setAnswerFailure] = useState<AssistantAnswerFailure | null>(null);
+  const localWaitRef = useRef<LocalAssistantWait | null>(null);
+  localWaitRef.current = localAssistantWait;
+  const ignoredTriggerRef = useRef<string | null>(null);
+  const sawPendingRef = useRef(false);
+  const fastPoll = pendingAssistant || localAssistantWait !== null;
+  const pendingAssistantRef = useRef(fastPoll);
+  pendingAssistantRef.current = fastPoll;
+  const showAssistantPending = answerFailure === null && fastPoll;
   const [assistantSwitchPending, setAssistantSwitchPending] = useState(false);
   const [assistantSwitchError, setAssistantSwitchError] = useState<WorkspaceActionFailure | null>(null);
-  const [localFailedAssistantIds, setLocalFailedAssistantIds] = useState<string[]>([]);
   const [assistantRevealIds, setAssistantRevealIds] = useState<Set<string>>(() => new Set());
   const [assistantThreads, setAssistantThreads] = useState(initialPage?.assistantThreads ?? []);
 
@@ -217,42 +237,56 @@ export function useHiveConversation({
       setAssistantName(resolveAssistantName(page.assistantName, assistantNameProp));
       if (page.failedAssistantForMessageIds) setFailedAssistantForMessageIds(page.failedAssistantForMessageIds);
       if (page.assistantThreads) setAssistantThreads(page.assistantThreads);
-      if (!page.pendingAssistant) {
-        setLocalAssistantWait((wait) => {
-          if (!wait) return null;
-          const hasReply = merged.some(
-            (message) =>
-              message.authorKind === "assistant" && Date.parse(message.createdAt) >= wait.startedAt - 5000,
-          );
-          return hasReply ? null : wait;
-        });
-      }
-      if (grew) {
-        const newest = merged[merged.length - 1];
-        if (newest?.authorKind === "assistant") {
-          setAssistantRevealIds((current) => new Set(current).add(newest.id));
+      const wait = localWaitRef.current;
+      const newest = merged[merged.length - 1];
+      const replyArrived = newest?.authorKind === "assistant" && grew;
+      if (replyArrived) {
+        setAssistantRevealIds((current) => new Set(current).add(newest.id));
+        setLocalAssistantWait(null);
+        setAnswerFailure(null);
+      } else if (wait && ignoredTriggerRef.current !== wait.triggerMessageId) {
+        const hasReply = assistantRepliedAfter(merged, wait.startedAt);
+        if (page.pendingAssistant === true) sawPendingRef.current = true;
+        const runFailed = (page.failedAssistantForMessageIds ?? []).includes(wait.triggerMessageId);
+        const dropped = sawPendingRef.current && page.pendingAssistant === false;
+        if (hasReply || runFailed || dropped) {
+          if (!hasReply) setAnswerFailure({ triggerMessageId: wait.triggerMessageId, body: wait.body });
           setLocalAssistantWait(null);
         }
-        bump("poll");
       }
+      if (grew) bump("poll");
     },
     [assistantNameProp, bump, replaceMessages],
   );
 
   useEffect(() => {
-    if (!localAssistantWait) return;
+    if (!localAssistantWait || answerFailure) return;
     const elapsed = Date.now() - localAssistantWait.startedAt;
-    const remaining = Math.max(0, ASSISTANT_TYPING_TIMEOUT_MS - elapsed);
+    const remaining = Math.max(0, ASSISTANT_ANSWER_TIMEOUT_MS - elapsed);
     const timer = window.setTimeout(() => {
-      if (!pendingAssistantRef.current) {
+      const wait = localWaitRef.current;
+      if (!wait || ignoredTriggerRef.current === wait.triggerMessageId) return;
+      if (assistantRepliedAfter(messagesRef.current, wait.startedAt)) {
         setLocalAssistantWait(null);
-        setLocalFailedAssistantIds((ids) =>
-          ids.includes(localAssistantWait.triggerMessageId) ? ids : [...ids, localAssistantWait.triggerMessageId],
-        );
+        return;
       }
+      setAnswerFailure({ triggerMessageId: wait.triggerMessageId, body: wait.body });
+      setLocalAssistantWait(null);
     }, remaining);
     return () => window.clearTimeout(timer);
-  }, [localAssistantWait]);
+  }, [answerFailure, localAssistantWait]);
+
+  useEffect(() => {
+    if (answerFailure || localAssistantWait || !pendingAssistant) return;
+    const mine = [...messagesRef.current].reverse().find((message) => message.authorKind === "person" && message.isMine);
+    if (!mine || mine.id === ignoredTriggerRef.current) return;
+    sawPendingRef.current = true;
+    setLocalAssistantWait({
+      startedAt: Date.now(),
+      triggerMessageId: mine.id,
+      body: mine.body,
+    });
+  }, [answerFailure, localAssistantWait, pendingAssistant]);
 
   const scheduleMarkRead = useCallback(() => {
     if (channel !== "people") return;
@@ -328,14 +362,17 @@ export function useHiveConversation({
         stop();
       }
     };
-    if (document.visibilityState === "visible") start();
+    if (document.visibilityState === "visible") {
+      if (pendingAssistantRef.current) void pollOnce();
+      start();
+    }
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
       stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [applyLatest, enablePolling, fetchPage, loaded, effectivePendingAssistant, unavailable]);
+  }, [applyLatest, enablePolling, fetchPage, loaded, fastPoll, unavailable]);
 
   const retryLoad = useCallback(async () => {
     setRetryingLoad(true);
@@ -411,7 +448,14 @@ export function useHiveConversation({
               hiveFirmId: assistantTrigger.hiveFirmId,
             })
           ) {
-            setLocalAssistantWait({ startedAt: Date.now(), triggerMessageId: sent.message.id });
+            ignoredTriggerRef.current = null;
+            sawPendingRef.current = false;
+            setAnswerFailure(null);
+            setLocalAssistantWait({
+              startedAt: Date.now(),
+              triggerMessageId: sent.message.id,
+              body: sent.message.body,
+            });
           }
         }
         bump("sent");
@@ -468,6 +512,19 @@ export function useHiveConversation({
   const remove = useCallback((clientRequestId: string) => {
     setPending((items) => items.filter((item) => item.clientRequestId !== clientRequestId));
   }, []);
+
+  const retryAnswer = useCallback(() => {
+    if (!answerFailure || action.pending) return;
+    const body = answerFailure.body;
+    setAnswerFailure(null);
+    send(body);
+  }, [action.pending, answerFailure, send]);
+
+  const dismissAnswerFailure = useCallback(() => {
+    if (answerFailure) ignoredTriggerRef.current = answerFailure.triggerMessageId;
+    setAnswerFailure(null);
+    setLocalAssistantWait(null);
+  }, [answerFailure]);
 
   const handoffToPeople = useCallback(
     async (body: string, handoffFrom: string): Promise<boolean> => {
@@ -547,14 +604,17 @@ export function useHiveConversation({
     send,
     retry,
     remove,
+    answerFailure,
+    retryAnswer,
+    dismissAnswerFailure,
     retryLoad,
     loadEarlier,
     scheduleMarkRead,
-    pendingAssistant: effectivePendingAssistant,
+    pendingAssistant: showAssistantPending,
     assistantRepliesOn,
     assistantAvailable,
     assistantName,
-    failedAssistantForMessageIds: [...new Set([...failedAssistantForMessageIds, ...localFailedAssistantIds])],
+    failedAssistantForMessageIds: [...failedAssistantForMessageIds],
     assistantTypingStartedAt: localAssistantWait?.startedAt ?? null,
     assistantRevealIds,
     clearAssistantReveal,

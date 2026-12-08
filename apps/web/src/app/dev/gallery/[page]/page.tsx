@@ -58,6 +58,7 @@ import { GalleryPersonalBoard } from "@/dev/gallery/views/GalleryPersonalBoard";
 import { GalleryHivesFirmMenu } from "@/dev/gallery/views/GalleryHivesFirmMenu";
 import { GalleryHomeOlderStudy } from "@/dev/gallery/views/GalleryHomeOlderStudy";
 import { GalleryHomeStudyError } from "@/dev/gallery/views/GalleryHomeStudyError";
+import { GalleryLoader } from "@/dev/gallery/views/GalleryLoader";
 import { GalleryTableRun, GalleryTimeline } from "@/dev/gallery/views/GalleryTimelineAndTable";
 
 const PAGES = {
@@ -118,6 +119,7 @@ const PAGES = {
   "overview-pro": GalleryHomeStaff,
   timeline: GalleryTimeline,
   "table-run": GalleryTableRun,
+  loader: GalleryLoader,
 } as const;
 
 type GalleryPageKey = keyof typeof PAGES;

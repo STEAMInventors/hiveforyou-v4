@@ -31,7 +31,7 @@ import {
   showsAsMine,
   type ConversationViewer,
 } from "@/components/hives/hive-conversation-view";
-import { AssistantReplyBody } from "@/components/hives/assistant-reply-body";
+import { AssistantReplyBody, parentReadableDates } from "@/components/hives/assistant-reply-body";
 import {
   AssistantTypingRow,
   useAssistantMessageReveal,
@@ -176,6 +176,7 @@ function MessageRow({
   onRevealComplete,
   fromAskAssistantName,
   layout,
+  answerAudience = "pro",
 }: {
   hiveId: string;
   message: HiveMessage;
@@ -185,6 +186,7 @@ function MessageRow({
   onRevealComplete: (messageId: string) => void;
   fromAskAssistantName?: string | null;
   layout: "flat" | "ask" | "shared";
+  answerAudience?: "parent" | "pro";
 }) {
   const assistant = message.authorKind === "assistant";
   const role = assistant ? "" : bylineRole(message);
@@ -200,7 +202,8 @@ function MessageRow({
       ...(ref.shortLabel ? { shortLabel: ref.shortLabel } : {}),
       ...(ref.factId ? { factIds: [ref.factId] } : {}),
     }));
-  const bodyText = assistant && revealActive ? displayBody : message.body;
+  const rawBody = assistant && revealActive ? displayBody : message.body;
+  const bodyText = answerAudience === "parent" && assistant ? parentReadableDates(rawBody) : rawBody;
   const showChips = chipRefs.length > 0 && (!assistant || !revealActive || revealComplete);
   const itemKey = message.sourceRefs.find((ref) => ref.itemKey)?.itemKey;
   const bubble =
@@ -239,7 +242,11 @@ function MessageRow({
         {...(assistant && revealActive && !revealComplete ? { "aria-hidden": true } : {})}
         {...(assistant && revealComplete ? { "aria-live": "polite" as const } : {})}
       >
-        {assistant && revealComplete ? <AssistantReplyBody text={message.body} /> : bodyText}
+        {assistant && revealComplete ? (
+          <AssistantReplyBody text={message.body} audience={answerAudience} />
+        ) : (
+          bodyText
+        )}
       </p>
       {showChips ? <CardChips refs={chipRefs} /> : null}
       {itemKey ? (
@@ -308,7 +315,11 @@ function MessageRow({
           {...(assistant && revealActive && !revealComplete ? { "aria-hidden": true } : {})}
           {...(assistant && revealComplete ? { "aria-live": "polite" as const } : {})}
         >
-          {assistant && revealComplete ? <AssistantReplyBody text={message.body} /> : bodyText}
+          {assistant && revealComplete ? (
+          <AssistantReplyBody text={message.body} audience={answerAudience} />
+        ) : (
+          bodyText
+        )}
         </p>
         {showChips ? <CardChips refs={chipRefs} /> : null}
         {itemKey ? (
@@ -793,6 +804,7 @@ export function HiveConversation({
                       onRevealComplete={conversation.clearAssistantReveal}
                       fromAskAssistantName={!assistantMode ? displayAssistantName : null}
                       layout={messageLayout}
+                      answerAudience={staffView ? "pro" : "parent"}
                     />
                     {assistantMode && !preview && !readOnly && !firmless && message.authorKind === "assistant" ? (
                       (() => {
@@ -836,7 +848,21 @@ export function HiveConversation({
                   </Fragment>
                 );
               })}
-              {assistantMode && !preview && !readOnly && conversation.pendingAssistant ? (
+              {assistantMode && !preview && !readOnly && conversation.answerFailure ? (
+                <div className="ms-11" data-testid="hive-assistant-answer-failed">
+                  <p role="alert" className="m-0 text-body text-ink">
+                    I couldn&apos;t get an answer this time.
+                  </p>
+                  <span className="mt-1 inline-flex gap-1">
+                    <Button variant="secondary" size="small" type="button" onClick={() => conversation.retryAnswer()}>
+                      Try again
+                    </Button>
+                    <Button variant="quiet" size="small" type="button" onClick={() => conversation.dismissAnswerFailure()}>
+                      Remove
+                    </Button>
+                  </span>
+                </div>
+              ) : assistantMode && !preview && !readOnly && conversation.pendingAssistant ? (
                 <AssistantTypingRow assistantName={displayAssistantName} longWait={assistantTypingLongWait} />
               ) : null}
               {pending.map((item) => (

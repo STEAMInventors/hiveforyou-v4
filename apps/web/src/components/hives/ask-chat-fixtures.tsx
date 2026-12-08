@@ -98,7 +98,10 @@ export function jsonResponse(body: unknown, status = 200) {
 export type RecordedPost = { channel: string; body: string; handoffFrom: string | null; threadOwner: string | null };
 
 /** A fake messages API: GET returns the thread, POST appends to it. Records every post. */
-export function installChatFetch(initial: HiveMessage[] = [], options: { failPostsWith?: Record<string, unknown> } = {}) {
+export function installChatFetch(
+  initial: HiveMessage[] = [],
+  options: { failPostsWith?: Record<string, unknown>; pendingAssistant?: boolean; failAssistant?: boolean } = {},
+) {
   const state = { messages: [...initial], posts: [] as RecordedPost[], gets: [] as string[] };
   const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     const href = String(url);
@@ -122,7 +125,10 @@ export function installChatFetch(initial: HiveMessage[] = [], options: { failPos
       participantCount: 1,
       viewerLastReadAt: null,
       nextCursor: null,
-      pendingAssistant: false,
+      pendingAssistant: options.pendingAssistant ?? false,
+      failedAssistantForMessageIds: options.failAssistant
+        ? state.messages.filter((message) => message.authorKind === "person").map((message) => message.id)
+        : [],
       assistantAvailable: true,
       assistantRepliesOn: true,
     });

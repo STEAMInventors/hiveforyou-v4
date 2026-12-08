@@ -68,6 +68,25 @@ function memberRoleLabel(role: string | undefined): string {
   return "member";
 }
 
+function avatarMembers(
+  people: readonly PersonRow[],
+  currentUserId: string | null,
+): { key: string; name: string }[] {
+  const viewerId = currentUserId?.toLowerCase() ?? "";
+  const named = people
+    .filter((person) => person.userId && person.joined !== false)
+    .map((person) => ({
+      key: person.userId ?? person.email ?? person.displayName ?? "member",
+      name: personAvatarName(person),
+      viewer: Boolean(viewerId) && person.userId?.toLowerCase() === viewerId,
+    }))
+    .filter((person) => person.name.trim() !== "");
+  if (named.length < 2) return [];
+  return [...named.filter((person) => !person.viewer), ...named.filter((person) => person.viewer)].map(
+    ({ key, name }) => ({ key, name }),
+  );
+}
+
 function personPrimaryName(person: PersonRow, currentUserId: string | null): string {
   if (person.userId && currentUserId && person.userId.toLowerCase() === currentUserId.toLowerCase()) {
     return "You";
@@ -276,24 +295,23 @@ export function HiveBoardPeople({
     })),
   ];
 
-  const avatarLabels = rows
-    .map((row) => row.avatarName)
-    .filter((label) => label.trim() !== "" && label.trim().toLowerCase() !== "you");
-  const avatarShown = avatarLabels.slice(0, 4);
-  const avatarExtra = avatarLabels.length > 4 ? avatarLabels.length - 4 : 0;
+  const memberAvatars = avatarMembers(people, currentUserId);
+  const avatarShown = memberAvatars.slice(0, 4);
+  const avatarExtra = memberAvatars.length > 4 ? memberAvatars.length - 4 : 0;
 
   return (
     <div className={appearance === "avatars" ? "flex flex-wrap items-center gap-2" : "border-t border-line pt-4"}>
-      {appearance === "avatars" ? (
+      {appearance === "avatars" && avatarShown.length > 0 ? (
         <div className="flex items-center" data-testid="hive-people-avatars">
-          {avatarShown.map((label, index) => (
+          {avatarShown.map((person, index) => (
             <span
-              key={`${label}-${index}`}
-              title={label}
+              key={person.key}
+              title={person.name}
+              aria-label={person.name}
               className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-paper text-[11px] font-semibold text-ink"
               style={{ marginLeft: index === 0 ? 0 : -6 }}
             >
-              {personInitials(label)}
+              {personInitials(person.name)}
             </span>
           ))}
           {avatarExtra > 0 ? (

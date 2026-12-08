@@ -1,5 +1,5 @@
-import { WorkspacePageSkeleton } from "@/components/workspace/WorkspacePageSkeleton";
+import { HiveLoader } from "@/components/ui/HiveLoader";
 
 export default function BoardLoading() {
-  return <WorkspacePageSkeleton variant="board" />;
+  return <HiveLoader label="Opening your hive…" />;
 }

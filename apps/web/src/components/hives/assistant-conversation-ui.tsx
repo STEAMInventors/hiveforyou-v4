@@ -10,7 +10,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { HiveMark } from "@/components/study/HiveMark";
 
 export const ASSISTANT_TYPING_LONG_MS = 20_000;
-export const ASSISTANT_TYPING_TIMEOUT_MS = 60_000;
+/** Hard stop for a reply that never arrives. The "still working" line stays until this. */
+export const ASSISTANT_ANSWER_TIMEOUT_MS = 90_000;
 export const ASSISTANT_REVEAL_MAX_MS = 1200;
 
 export function usePrefersReducedMotion(): boolean {

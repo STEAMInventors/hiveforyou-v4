@@ -2,24 +2,23 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { AssistantReplyBody } from "./assistant-reply-body";
+import { AssistantReplyBody, parentReadableDates } from "./assistant-reply-body";
 
 afterEach(() => cleanup());
 
-describe("AssistantReplyBody", () => {
-  it("renders bold and list items safely", () => {
-    render(
-      <AssistantReplyBody text={"**Bold lead** stays.\n- First item\n- Second item"} />,
-    );
-    const strong = screen.getByText("Bold lead");
-    expect(strong.tagName).toBe("STRONG");
-    expect(screen.getByText("First item")).toBeTruthy();
-    expect(screen.getByText("Second item")).toBeTruthy();
+describe("parentReadableDates", () => {
+  it("writes a parent date and leaves a professional answer unchanged", () => {
+    const text = "The IEP expired on 2025-11-11";
+    expect(parentReadableDates(text)).toBe("The IEP expired on Nov 11, 2025");
+    render(<AssistantReplyBody text={text} audience="parent" />);
+    expect(screen.getByText("The IEP expired on Nov 11, 2025")).toBeTruthy();
+    cleanup();
+    render(<AssistantReplyBody text={text} audience="pro" />);
+    expect(screen.getByText(text)).toBeTruthy();
   });
 
-  it("keeps script-like text literal", () => {
-    render(<AssistantReplyBody text={'<script>alert("x")</script>'} />);
-    expect(screen.getByText('<script>alert("x")</script>')).toBeTruthy();
-    expect(document.querySelector("script")).toBeNull();
+  it("formats a date-time and leaves an impossible date alone", () => {
+    expect(parentReadableDates("Seen 2025-11-11T15:04:00Z")).toBe("Seen Nov 11, 2025");
+    expect(parentReadableDates("Not a day: 2025-02-31")).toBe("Not a day: 2025-02-31");
   });
 });

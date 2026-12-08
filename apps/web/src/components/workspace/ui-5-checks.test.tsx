@@ -45,7 +45,8 @@ describe("UI-5 section states", () => {
     for (const section of sections) {
       const loading = readFileSync(path.join(hiveRoot, section, "loading.tsx"), "utf8");
       const error = readFileSync(path.join(hiveRoot, section, "error.tsx"), "utf8");
-      expect(loading).toContain("WorkspacePageSkeleton");
+      expect(loading).toContain("HiveLoader");
+      expect(loading).toContain("Opening your hive");
       expect(error).toContain("HiveSectionError");
     }
   });
