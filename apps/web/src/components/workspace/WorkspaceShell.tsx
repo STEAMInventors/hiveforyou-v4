@@ -23,7 +23,9 @@ import { PhoneActionBar, PhonePrimaryProvider } from "./phone-primary";
 import { WorkspaceChromeProvider } from "./workspace-context";
 import type { HiveSidebarCounts } from "./sidebar-counts";
 
-/** Shared main column for every hive section. Width cap is applied separately. */
+export const HIVE_PAGE_COLUMN = "mx-auto flex w-full max-w-[1080px] flex-col";
+
+/** Shared main column for every hive section. The page column inside it is centred. */
 export const HIVE_MAIN_FRAME =
   "flex w-full flex-1 flex-col gap-4 px-4 py-5 min-[1100px]:px-8 min-[1100px]:py-7 min-[1100px]:pb-16";
 
@@ -48,7 +50,7 @@ export type WorkspaceShellProps = {
   initialClientAssistant?: ConversationLoad | null;
   chatConfig?: HiveChatConfig;
   viewerDisplayName?: string | null;
-  /** Personal Hive board fills the main column. Firm pages stay on the reading width. */
+  /** Kept for gallery callers. Every page uses `HIVE_PAGE_COLUMN`. */
   workspaceWidth?: "board";
   /** Gallery pages pass the section. A real hive route reads it from the path. */
   section?: HiveWorkspaceSection;
@@ -77,7 +79,6 @@ export function WorkspaceShell({
   const staffView = showsFirmThreePane(hive);
   const clientFirmHive =
     hive.kind === "client" && Boolean(hive.firmId) && hive.membershipRole === "client";
-  const frameWidth = section === "board" || section === "documents" ? "max-w-none" : "max-w-col-wide";
   const audience = uiAudienceForHive(hive, startingView);
 
   const chatConfig = useMemo(
@@ -173,17 +174,19 @@ export function WorkspaceShell({
           <HiveMenuRail {...menuProps} />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas max-[759px]:bg-paper min-[760px]:p-2">
             <div data-testid="hive-work-panel" className={HIVE_WORK_PANEL}>
-              <div className={`${HIVE_MAIN_FRAME} ${frameWidth}`} data-testid="hive-main-frame">
-                <HiveWorkspaceHead
-                  hive={hive}
-                  startingView={startingView}
-                  active={section}
-                  counts={counts}
-                  assigneeLabel={assigneeLabel}
-                  assistantName={assistantName}
-                  hideSubline={section === "board"}
-                />
-                {children}
+              <div className={HIVE_MAIN_FRAME} data-testid="hive-main-frame">
+                <div className={`${HIVE_PAGE_COLUMN} gap-4`} data-testid="hive-page-column">
+                  <HiveWorkspaceHead
+                    hive={hive}
+                    startingView={startingView}
+                    active={section}
+                    counts={counts}
+                    assigneeLabel={assigneeLabel}
+                    assistantName={assistantName}
+                    hideSubline={section === "board"}
+                  />
+                  {children}
+                </div>
               </div>
             </div>
             <PhoneActionBar />

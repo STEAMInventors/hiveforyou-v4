@@ -17,6 +17,10 @@ describe("SourceRef", () => {
     const chip = screen.getByTestId("source-ref");
     expect(chip.textContent).toContain("Savings account statement");
     expect(chip.textContent).not.toMatch(/\.\.\.|…/);
-    expect(chip.querySelector("svg")).toBeTruthy();
+    const icon = chip.querySelector("svg");
+    expect(icon?.getAttribute("width")).toBe("10");
+    expect(icon?.getAttribute("height")).toBe("14");
+    expect(icon?.getAttribute("viewBox")).toBe("16 1 68 98");
+    expect(icon?.querySelectorAll("polygon")).toHaveLength(4);
   });
 });

@@ -139,7 +139,7 @@ export function AuditTrailPageView({
   const visibleActivity = activityExpanded ? activityRows : activityRows.slice(0, ROW_LIMIT);
 
   const content = (
-    <div className="flex w-full max-w-col-read flex-col" data-testid="audit-trail">
+    <div className="flex w-full flex-col" data-testid="audit-trail">
       <HiveSectionTitle
         section="audit"
         meta="How HiveForYou reached its findings: each check, its method and result."

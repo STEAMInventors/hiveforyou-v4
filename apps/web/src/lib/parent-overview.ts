@@ -672,6 +672,34 @@ function catalogMatch(title: string, catalog: readonly ParentPackDocument[]): Pa
   return catalog.find((row) => namesOf(row).some((name) => samePaperName(name, title))) ?? null;
 }
 
+/**
+ * An open request matches a paper by document id, otherwise by normalised title.
+ * The note replaces that paper's holder: "<first name> asked for this".
+ */
+export function openRequestAskedNote(
+  paper: { id: string; title: string },
+  catalog: readonly ParentPackDocument[],
+  requests: readonly { title: string; packRowKey?: string | null }[],
+  firstName: string | null,
+): string | null {
+  const name = firstName?.trim() ?? "";
+  if (name === "") return null;
+  const row = catalogMatch(paper.title, catalog);
+  const catalogId = row?.id?.trim() ?? "";
+  const paperIds = [...new Set([catalogId, paper.id.trim()].filter((id) => id !== ""))];
+  const titles = [paper.title, ...(row ? namesOf(row) : [])];
+  const matched = requests.some((request) => {
+    const requestId = request.packRowKey?.trim() ?? "";
+    if (requestId !== "") {
+      if (paperIds.includes(requestId)) return true;
+      if (catalogId !== "") return false;
+    }
+    const key = normalizePaperTitle(request.title);
+    return key !== "" && titles.some((title) => normalizePaperTitle(title) === key);
+  });
+  return matched ? `${name} asked for this` : null;
+}
+
 /** Ask and at-home rows in priority order, then pack order. The title is the plain label when the pack has one. */
 export function presentParentPapers(items: readonly ParentGapItem[], catalog: readonly ParentPackDocument[] = []): ParentPaperRow[] {
   return items

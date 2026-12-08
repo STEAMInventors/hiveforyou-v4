@@ -30,6 +30,7 @@ import { hiveListSentence } from "@/lib/hives/hive-list-copy";
 import { groupHivesForList } from "@/lib/hives/hive-list-groups";
 import { HiveClientError, deleteHive, fetchMyHives } from "@/lib/hives-client";
 import { MY_HIVES_PATH, NEW_CLIENT_HIVE_PATH, hiveDocumentsPath } from "@/lib/hive-routes";
+import { HIVE_PAGE_COLUMN } from "@/components/workspace/WorkspaceShell";
 import type { HiveSummary } from "@/server/hives/hive-summary";
 
 import { CreateHiveModal } from "./CreateHiveModal";
@@ -306,7 +307,8 @@ export function MyHivesPanel({
       ) : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col min-[760px]:p-2">
         <div data-testid="hive-work-panel" className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-paper [scrollbar-gutter:stable] max-[759px]:border-0 min-[760px]:rounded-[14px] min-[760px]:border min-[760px]:border-line-strong">
-          <div className="hv-main mx-auto w-full max-w-col-wide px-4 py-8 min-[760px]:px-8 min-[760px]:py-10">
+          <div className="px-4 py-8 min-[760px]:px-8 min-[760px]:py-10">
+          <div className={`hv-main ${HIVE_PAGE_COLUMN}`}>
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 flex-1 basis-[320px] min-[760px]:basis-[520px]">
           <h1 className="m-0 font-brand text-title-sm font-semibold text-ink min-[760px]:text-title">Your hives</h1>
@@ -376,6 +378,7 @@ export function MyHivesPanel({
       ) : null}
 
       {modals}
+          </div>
           </div>
         </div>
       </div>

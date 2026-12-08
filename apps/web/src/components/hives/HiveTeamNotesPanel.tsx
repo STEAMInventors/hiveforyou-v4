@@ -89,7 +89,7 @@ export function HiveTeamNotesPanel({
   );
 
   return (
-    <div className="flex w-full max-w-col-read flex-col gap-6" data-testid="team-notes-panel">
+    <div className="flex w-full flex-col gap-6" data-testid="team-notes-panel">
       <HiveSectionTitle section="notes" meta="Notes here are seen only by your team." />
       {ordered.length > 0 ? composer : null}
       {ordered.length === 0 ? (
@@ -103,7 +103,7 @@ export function HiveTeamNotesPanel({
                 {" · "}
                 {formatNoteTime(note.createdAt)}
               </p>
-              <p className="m-0 mt-1.5 text-body text-ink">{note.body}</p>
+              <p className="m-0 mt-1.5 max-w-col-read text-body text-ink">{note.body}</p>
             </li>
           ))}
         </ul>

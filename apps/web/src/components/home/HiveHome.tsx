@@ -370,7 +370,7 @@ function HiveHomeBody({
           ) : undefined
         }
       />
-      <div className="w-full max-w-col-read">
+      <div className="w-full min-w-0">
       <div className="min-w-0 pb-8" data-testid="hive-home-brief">
         {loadError ? (
           <WorkspaceLoadError message={loadError.message} correlationId={loadError.correlationId} retryable={loadError.retryable} />

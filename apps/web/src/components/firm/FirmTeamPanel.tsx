@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { PRIMARY_BUTTON_CLASS } from "@/components/button-classes";
 import { FirmPracticeAreasCard } from "@/components/firm/FirmPracticeAreasCard";
+import { HIVE_PAGE_COLUMN } from "@/components/workspace/hive-page-column";
 import type { PracticeAreaSetupOption } from "@/server/firm/practice-area-options";
 
 type FirmTeamPanelProps = {
@@ -22,6 +23,8 @@ export function FirmTeamPanel({ initial, practiceAreaOptions = [] }: FirmTeamPan
 
   if (initial?.firm) {
     return (
+      <div className="px-4 py-8 min-[760px]:px-8 min-[760px]:py-10">
+      <div className={HIVE_PAGE_COLUMN}>
       <div className="flex max-w-xl flex-col gap-6" data-testid="firm-team-panel">
         <div>
           <h1 className="m-0 font-brand text-[30px] font-semibold text-ink">{initial.firm.name}</h1>
@@ -58,10 +61,14 @@ export function FirmTeamPanel({ initial, practiceAreaOptions = [] }: FirmTeamPan
           </section>
         ) : null}
       </div>
+      </div>
+      </div>
     );
   }
 
   return (
+    <div className="px-4 py-8 min-[760px]:px-8 min-[760px]:py-10">
+    <div className={HIVE_PAGE_COLUMN}>
     <form
       className="flex max-w-md flex-col gap-4"
       data-testid="firm-create-form"
@@ -98,6 +105,8 @@ export function FirmTeamPanel({ initial, practiceAreaOptions = [] }: FirmTeamPan
         Create firm
       </button>
     </form>
+    </div>
+    </div>
   );
 
   async function createFirm() {
