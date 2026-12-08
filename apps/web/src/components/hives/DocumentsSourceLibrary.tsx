@@ -10,6 +10,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useEvidenceViewer } from "@/components/study/EvidenceViewer";
 import type { StudyDocumentMeta } from "@/components/study/study-summary";
 import { useHiveChat } from "@/lib/hive-chat-context";
+import { useDensity } from "@/components/workspace/use-density";
 import type { UiAudience } from "@/lib/ui-words";
 
 import type { DocumentsLibraryReadMetrics } from "./documents-library-metrics";
@@ -51,6 +52,7 @@ export function DocumentsSourceLibrary({
   toolbar,
 }: DocumentsSourceLibraryProps) {
   const evidence = useEvidenceViewer();
+  const density = useDensity();
   const chat = useHiveChat();
   const [filter, setFilter] = useState<LibraryFilter>({ kind: "all" });
   const [query, setQuery] = useState("");
@@ -211,7 +213,7 @@ export function DocumentsSourceLibrary({
             {shown.map((entry) => (
               <tr
                 key={entry.sourceDocumentId}
-                className="cursor-pointer border-b border-line hover:bg-hover"
+                className={`cursor-pointer border-b border-line hover:bg-hover ${density.rowClass}`}
                 data-testid="source-library-row"
                 onClick={(event) => openRow(entry.sourceDocumentId, event.currentTarget)}
                 onKeyDown={(event) => {

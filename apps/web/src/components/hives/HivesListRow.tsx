@@ -4,6 +4,7 @@ import type { Hive } from "@hiveforyou/contracts";
 import Link from "next/link";
 
 import { StatusDot, type StatusDotState } from "@/components/ui/StatusDot";
+import { useDensity } from "@/components/workspace/use-density";
 import { hiveHomePath } from "@/lib/hive-routes";
 import { hiveBadgeInitials } from "@/lib/hives/hive-badge-initials";
 import { hiveRowStatuses, type HiveRowStatus } from "@/lib/hives/hive-list-copy";
@@ -60,6 +61,7 @@ export function HivesListRow({
   onRequestDelete: (hive: Hive) => void;
   onKindChanged: () => void | Promise<void>;
 }) {
+  const density = useDensity();
   const sub = hiveRowSubline(hive, viewerUserId);
   const statuses = hiveRowStatuses(summary?.attention);
   const intake = summary?.intake;
@@ -68,7 +70,7 @@ export function HivesListRow({
 
   return (
     <li
-      className="flex list-none items-center gap-2 border-b border-line hover:bg-mist hover:shadow-[-10px_0_0_var(--mist),10px_0_0_var(--mist)]"
+      className={`flex list-none items-center gap-2 border-b border-line hover:bg-mist hover:shadow-[-10px_0_0_var(--mist),10px_0_0_var(--mist)] ${density.rowClass}`}
       data-testid="clients-home-row"
     >
       <Link

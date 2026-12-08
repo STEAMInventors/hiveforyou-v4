@@ -43,6 +43,7 @@ import { StateSentence } from "@/components/ui/StateSentence";
 import { Statement, StatementTopic } from "@/components/ui/Statement";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { useDensity } from "@/components/workspace/use-density";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import { personFirstName } from "@/lib/hives/firm-board";
 import {
@@ -126,10 +127,11 @@ function stepDot(kind: "missing" | "difference" | "needs") {
 
 function NextStepRow({ step, requestAction }: { step: HomeStep; requestAction?: ReactNode }) {
   const viewer = useEvidenceViewer();
+  const density = useDensity();
   const chip = step.ref;
   const text = (
     <span className="min-w-0 w-full flex-1">
-      <span className="block text-[15px] font-semibold text-ink">{step.title}</span>
+      <span className={`block font-semibold text-ink ${density.bodyClass}`}>{step.title}</span>
       {step.detail ? <span className="mt-0.5 block text-[13px] text-ink-3">{step.detail}</span> : null}
     </span>
   );
@@ -137,7 +139,7 @@ function NextStepRow({ step, requestAction }: { step: HomeStep; requestAction?: 
     "flex min-h-11 min-w-0 flex-1 flex-col items-start gap-1 min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3";
   return (
     <div
-      className="flex min-h-11 flex-col items-stretch gap-1 border-b border-line py-2.5 min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3"
+      className={`flex max-[759px]:min-h-11 flex-col items-stretch gap-1 border-b border-line py-2.5 min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3 ${density.rowClass}`}
       data-testid="next-step-row"
     >
       {chip ? (
