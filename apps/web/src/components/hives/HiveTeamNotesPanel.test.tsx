@@ -96,4 +96,37 @@ describe("HiveTeamNotesPanel", () => {
     expect(keys).toHaveLength(2);
     expect(keys[0]).not.toBe(keys[1]);
   });
+
+  it("titles the page and puts the composer above the newest note", () => {
+    render(
+      <HiveTeamNotesPanel
+        hive={hive}
+        firmName="Rivera"
+        clientName="Ruth"
+        notes={[
+          {
+            teamNoteId: "older",
+            authorUserId: "user",
+            authorDisplayName: "Priya",
+            body: "Older note",
+            itemRef: null,
+            createdAt: "2026-10-01T15:00:00.000Z",
+          },
+          {
+            teamNoteId: "newer",
+            authorUserId: "user",
+            authorDisplayName: "Priya",
+            body: "Newer note",
+            itemRef: null,
+            createdAt: "2026-11-02T15:00:00.000Z",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Team notes" })).toBeTruthy();
+    expect(screen.getByText("Notes here are seen only by your team.")).toBeTruthy();
+    const text = screen.getByTestId("team-notes-panel").textContent ?? "";
+    expect(text.indexOf("Add note")).toBeLessThan(text.indexOf("Newer note"));
+    expect(text.indexOf("Newer note")).toBeLessThan(text.indexOf("Older note"));
+  });
 });

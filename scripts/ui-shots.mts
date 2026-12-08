@@ -44,6 +44,26 @@ const pages = [
   "table-run",
 ];
 
+/**
+ * Menu tab (`data-tab`) that should carry aria-current="page" on each hive gallery page.
+ * Phone sections that live under More mark the More control with that tab.
+ */
+const pageTab: Record<string, string> = {
+  "personal-board": "home",
+  "home-staff": "home",
+  "home-firmless": "home",
+  documents: "documents",
+  "documents-empty": "documents",
+  report: "report",
+  "report-pro": "report",
+  audit: "audit",
+  notes: "notes",
+  "overview-parent": "home",
+  "overview-pro": "home",
+  timeline: "timeline",
+  "table-run": "tables",
+};
+
 /** Gallery pages that render the staff/parent hive frame, including the phone bars. */
 const hivePhonePages = new Set([
   "personal-board",
@@ -222,6 +242,30 @@ async function measure(page: Page, width: number): Promise<ShotResult> {
   }, width === 390);
 }
 
+async function visibleCurrentTabs(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    function hidden(el: Element): boolean {
+      let node: Element | null = el;
+      while (node) {
+        if (node.hasAttribute("hidden")) return true;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden") return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+    const tabs = new Set<string>();
+    for (const el of document.querySelectorAll('[aria-current="page"][data-tab]')) {
+      if (hidden(el)) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) continue;
+      const tab = el.getAttribute("data-tab");
+      if (tab) tabs.add(tab);
+    }
+    return [...tabs];
+  });
+}
+
 async function phoneBarsInView(page: Page): Promise<string | null> {
   return page.evaluate(() => {
     const height = window.innerHeight;
@@ -299,6 +343,13 @@ async function main() {
           if (width === 390 && hivePhonePages.has(name)) {
             const bars = await phoneBarsInView(page);
             if (bars) failures.push(`${name} @ 390: phone bars — ${bars}`);
+          }
+          const expectedTab = pageTab[name];
+          if (expectedTab) {
+            const tabs = await visibleCurrentTabs(page);
+            if (tabs.length !== 1 || tabs[0] !== expectedTab) {
+              failures.push(`${name} @ ${width}: current page ${tabs.join(", ") || "none"}, expected ${expectedTab}`);
+            }
           }
           if (name === "overview-parent" && width === 390) {
             const action = await page.locator('[data-testid="hive-phone-action"]').innerText();

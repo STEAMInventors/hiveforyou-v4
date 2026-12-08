@@ -134,4 +134,19 @@ describe("DocumentsSourceLibrary", () => {
     expect(within(table).queryByText("clear.pdf")).toBeNull();
     expect(within(table).getByText("blurry.pdf")).toBeTruthy();
   });
+
+  it("puts Needs attention after All and keeps the chips on one scrolling row", () => {
+    renderLibrary([
+      document(1, { readStatus: "FAILED", fileName: "blurry.pdf" }),
+      document(2, { readStatus: "SUCCEEDED", fileName: "clear.pdf" }),
+    ]);
+    const chips = screen.getByTestId("document-kind-chips");
+    expect(chips.className).toContain("max-[759px]:overflow-x-auto");
+    expect(chips.className).toContain("scrollbar-width:none");
+    const labels = within(chips).getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(labels[0]).toMatch(/^All /);
+    expect(labels[1]).toMatch(/^Needs attention /);
+    expect(screen.getByTestId("source-library-table").className).toContain("w-full");
+    expect(screen.getByTestId("source-library-table").className).not.toContain("min-w-[720px]");
+  });
 });
