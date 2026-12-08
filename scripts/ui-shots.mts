@@ -45,6 +45,7 @@ const pages = [
   "overview-parent-with-pro",
   "overview-pro",
   "timeline",
+  "ask-timeline",
   "table-run",
   "loader",
 ];
@@ -67,6 +68,7 @@ const pageTab: Record<string, string> = {
   "overview-parent-with-pro": "home",
   "overview-pro": "home",
   timeline: "timeline",
+  "ask-timeline": "home",
   "table-run": "tables",
   loader: "home",
 };
@@ -86,6 +88,7 @@ const hivePhonePages = new Set([
   "overview-parent-with-pro",
   "overview-pro",
   "timeline",
+  "ask-timeline",
   "table-run",
   "loader",
 ]);

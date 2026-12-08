@@ -22,11 +22,13 @@ import {
 } from "@hiveforyou/contracts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { TIMELINE_REPLY_KEY } from "@/lib/timeline-reply";
 import { emitStructuredEvent } from "@/server/observability/logger";
 import { resolveStudyWritePack } from "@/server/pipeline/pack-loader";
 import { VaultAdminConfigError } from "@/server/source-documents/v3-vault/persistence/vault-admin-config-error";
 import { getStudyPreparation, getStudyTabView } from "@/server/study-preparation/study-preparation";
 
+import { routeAssistantQuestion } from "./assistant-router";
 import { loadHiveAssistantReplyPrompt } from "./hive-assistant-prompt";
 import { createDefaultAssistantModelRunner, type AssistantModelRunner } from "./hive-assistant-model-runner";
 import {
@@ -34,7 +36,8 @@ import {
   type AssistantHiveFlags,
   type AssistantSkipReason,
 } from "./hive-assistant-trigger";
-import { loadHiveOverview } from "./hive-summary";
+import { loadHiveOverview, loadWorkspaceTimeline } from "./hive-summary";
+import { buildTimelineAssistantAnswer, timelineAnswerAudience } from "./timeline-assistant-answer";
 import { loadAcceptedLegacyAssistantEvidence } from "./load-legacy-assistant-evidence";
 
 type RunInput = {
@@ -490,9 +493,6 @@ export async function maybeScheduleHiveAssistantReply(
 
   let preparation: Awaited<ReturnType<typeof getStudyPreparation>>;
   let overview: Awaited<ReturnType<typeof loadHiveOverview>>;
-  let requests: Awaited<ReturnType<typeof loadBriefingChecklist>>;
-  let rawTab: unknown;
-  let messageList: HiveMessage[];
 
   try {
     preparation = await getStudyPreparation(userClient, {
@@ -501,15 +501,6 @@ export async function maybeScheduleHiveAssistantReply(
       includePreview: false,
     });
     overview = await loadHiveOverview(userClient, { hiveId: input.hiveId, correlationId: input.correlationId });
-    requests = await loadBriefingChecklist(userClient, input.hiveId);
-    rawTab = await getStudyTabView(userClient, { hiveId: input.hiveId, correlationId: input.correlationId });
-    messageList = await loadBriefingMessages(
-      userClient,
-      input.hiveId,
-      assistantName,
-      input.authorRole,
-      input.triggerMessage,
-    );
   } catch {
     const durationMs = Date.now() - started;
     await finishRun(admin, {
@@ -542,6 +533,59 @@ export async function maybeScheduleHiveAssistantReply(
     });
     logAssistantFailed(input, runId, errorCode, cause, durationMs);
   };
+
+  if (routeAssistantQuestion(input.triggerMessage.body)?.kind === "timeline") {
+    const studyRevisionId = preparation.studyRevision?.id ?? null;
+    try {
+      const timeline = await loadWorkspaceTimeline(userClient, {
+        hiveId: input.hiveId,
+        overview,
+        correlationId: input.correlationId,
+      });
+      const answer = buildTimelineAssistantAnswer({
+        rows: timeline.rows,
+        audience: timelineAnswerAudience({ authorRole: input.authorRole, firmId: hive.firmId }),
+        hasStudy: preparation.studyRevision != null,
+        studyRevisionId,
+      });
+      const latencyMs = Date.now() - started;
+      await finishRun(admin, {
+        runId,
+        status: "routed",
+        body: answer.body,
+        sourceRefs: answer.sourceRefs,
+        studyRevisionId,
+        promptId: registryPromptId,
+        model: null,
+        latencyMs,
+        errorCode: null,
+        itemKey: TIMELINE_REPLY_KEY,
+      });
+      logAssistantAnswered(input, runId, "routed", latencyMs, timeline.rows.length, answer.sourceRefs.length, 0);
+      return;
+    } catch (cause) {
+      await failRun("briefing_unavailable", cause, studyRevisionId);
+      return;
+    }
+  }
+
+  let requests: Awaited<ReturnType<typeof loadBriefingChecklist>>;
+  let rawTab: unknown;
+  let messageList: HiveMessage[];
+  try {
+    requests = await loadBriefingChecklist(userClient, input.hiveId);
+    rawTab = await getStudyTabView(userClient, { hiveId: input.hiveId, correlationId: input.correlationId });
+    messageList = await loadBriefingMessages(
+      userClient,
+      input.hiveId,
+      assistantName,
+      input.authorRole,
+      input.triggerMessage,
+    );
+  } catch {
+    await failRun("briefing_unavailable", new Error("briefing_unavailable"));
+    return;
+  }
 
   const tab = normalizeGetStudyTabViewResponse(rawTab);
   let pack: ReturnType<typeof resolveStudyWritePack> = null;

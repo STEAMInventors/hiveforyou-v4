@@ -4,6 +4,8 @@ import {
   verifyStudyInvestigation,
   type AssistantBriefing,
   type CanonicalStudy,
+  type StudyViewRow,
+  type StudyViewValue,
 } from "@hiveforyou/contracts";
 import {
   MAYA_DOCS,
@@ -15,6 +17,8 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatDocumentDate, rowChips, timelineDateText } from "@/components/study/timeline-rows";
+import { TIMELINE_REPLY_KEY } from "@/lib/timeline-reply";
 import { VaultAdminConfigError } from "@/server/source-documents/v3-vault/persistence/vault-admin-config-error";
 
 import {
@@ -62,6 +66,7 @@ const overviewPayload = {
 const {
   getStudyPreparationMock,
   loadHiveOverviewMock,
+  loadWorkspaceTimelineMock,
   getStudyTabViewMock,
   loadSupabaseAdminEnvMock,
   createSupabaseAdminClientMock,
@@ -72,6 +77,7 @@ const {
 } = vi.hoisted(() => ({
   getStudyPreparationMock: vi.fn(),
   loadHiveOverviewMock: vi.fn(),
+  loadWorkspaceTimelineMock: vi.fn(),
   getStudyTabViewMock: vi.fn(),
   loadSupabaseAdminEnvMock: vi.fn(() => ({})),
   createSupabaseAdminClientMock: vi.fn(),
@@ -115,6 +121,7 @@ vi.mock("@/server/study-preparation/study-preparation", () => ({
 }));
 vi.mock("./hive-summary", () => ({
   loadHiveOverview: (...args: unknown[]) => loadHiveOverviewMock(...args),
+  loadWorkspaceTimeline: (...args: unknown[]) => loadWorkspaceTimelineMock(...args),
 }));
 vi.mock("@/server/observability/logger", () => ({
   emitStructuredEvent: (...args: unknown[]) => emitStructuredEventMock(...args),
@@ -131,7 +138,7 @@ vi.mock("./hive-assistant-prompt", () => ({
   loadHiveAssistantReplyPrompt: () => loadHiveAssistantReplyPromptMock(),
 }));
 
-function chainableHiveRow() {
+function chainableHiveRow(firmId: string | null = null) {
   return {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
@@ -141,14 +148,14 @@ function chainableHiveRow() {
         assistant_replies_on: true,
         name: "Solo Hive",
         stage: null,
-        firm_id: null,
+        firm_id: firmId,
       },
       error: null,
     }),
   };
 }
 
-function buildAdminClient(): SupabaseClient {
+function buildAdminClient(firmId: string | null = null): SupabaseClient {
   const assistantRuns = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
@@ -160,8 +167,15 @@ function buildAdminClient(): SupabaseClient {
       if (name !== "hive") throw new Error(`unexpected schema ${name}`);
       return {
         from: vi.fn((table: string) => {
-          if (table === "hives") return chainableHiveRow();
+          if (table === "hives") return chainableHiveRow(firmId);
           if (table === "assistant_runs") return assistantRuns;
+          if (table === "firms") {
+            return {
+              select: vi.fn().mockReturnThis(),
+              eq: vi.fn().mockReturnThis(),
+              maybeSingle: vi.fn().mockResolvedValue({ data: { assistant_name: "Rowan" }, error: null }),
+            };
+          }
           throw new Error(`unexpected table ${table}`);
         }),
       };
@@ -1411,5 +1425,176 @@ describe("runHiveAssistantReply — P0.7-C1 pre-claim stage diagnostics", () => 
       "trigger_eval",
       "assistant_run_claim",
     ]);
+  });
+});
+
+const TIMELINE_DOC = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const TIMELINE_DOC_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const TIMELINE_REVISION = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const TIMELINE_FIRM = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+function timelineValue(factId: string, sourceDocumentId: string, pageNumber: number): StudyViewValue {
+  return { factId, valueAsWritten: "Paper", sourceRef: { sourceDocumentId, pageNumber, quote: "" } };
+}
+
+function timelineEvent(month: number, extraChip = false): StudyViewRow {
+  return {
+    id: `event-${month}`,
+    date: `2026-${String(month).padStart(2, "0")}-15`,
+    statement: `Event ${month}`,
+    values: [
+      timelineValue(`fact-${month}`, TIMELINE_DOC, month),
+      ...(extraChip ? [timelineValue(`fact-${month}-b`, TIMELINE_DOC_B, month + 20)] : []),
+    ],
+  };
+}
+
+describe("maybeScheduleHiveAssistantReply timeline routing", () => {
+  const rows = Array.from({ length: 12 }, (_, index) => timelineEvent(index + 1, index + 1 === 12));
+
+  beforeEach(() => {
+    emitStructuredEventMock.mockReset();
+    getStudyPreparationMock.mockReset();
+    loadHiveOverviewMock.mockReset();
+    loadWorkspaceTimelineMock.mockReset();
+    getStudyTabViewMock.mockReset();
+    createSupabaseAdminClientMock.mockReset();
+    finishRunRpcMock.mockReset();
+    loadPackByIdMock.mockReset();
+    loadHiveAssistantReplyPromptMock.mockReset();
+    getStudyPreparationMock.mockResolvedValue(preparationPayload);
+    loadHiveOverviewMock.mockResolvedValue(overviewPayload);
+    loadWorkspaceTimelineMock.mockResolvedValue({ rows: [], source: "none", report: null });
+    finishRunRpcMock.mockImplementation(async (name: string) => {
+      if (name === "claim_assistant_run") return { data: { runId: RUN_ID, claimed: true }, error: null };
+      if (name === "finish_assistant_run") return { data: null, error: null };
+      throw new Error(`unexpected admin rpc ${name}`);
+    });
+    createSupabaseAdminClientMock.mockReturnValue(buildAdminClient());
+  });
+
+  function ask(body: string, authorRole = "client") {
+    return {
+      hiveId: HIVE_ID,
+      triggerMessage: { ...triggerMessage, body },
+      authorRole,
+      correlationId: CORRELATION_ID,
+      userClient: buildUserClient(),
+    };
+  }
+
+  it("answers the newest dated events from the timeline loader and does not call the model", async () => {
+    const preparation = {
+      ...preparationPayload,
+      studyRevision: { id: TIMELINE_REVISION, revisionNumber: 3, format: "canonical-study-1" as const },
+    };
+    getStudyPreparationMock.mockResolvedValue(preparation);
+    loadHiveOverviewMock.mockResolvedValue({ ...overviewPayload, preparation });
+    loadWorkspaceTimelineMock.mockResolvedValue({ rows, source: "canonical", report: null });
+    const runModel = vi.fn();
+
+    await maybeScheduleHiveAssistantReply(ask("Give me the timeline"), runModel);
+
+    const shown = [...rows].reverse().slice(0, 8);
+    const finish = finishRunRpcMock.mock.calls.find((call) => call[0] === "finish_assistant_run");
+    const payload = finish?.[1] as {
+      p_status: string;
+      p_body: string;
+      p_model: string | null;
+      p_error_code: string | null;
+      p_latency_ms: number;
+      p_source_refs: { factId?: string; itemKey?: string; sourceDocumentId?: string; pageNumber?: number }[];
+    };
+    expect(payload.p_status).toBe("routed");
+    expect(payload.p_model).toBeNull();
+    expect(payload.p_error_code).toBeNull();
+    expect(payload.p_latency_ms).toEqual(expect.any(Number));
+    expect(payload.p_body.split("\n")[0]).toBe("Here are the 8 most recent dated events in your papers.");
+    expect(payload.p_body.endsWith("And 4 more on the Timeline.")).toBe(true);
+    expect(payload.p_body).toContain(`${formatDocumentDate(shown[0]?.date)} — Event 12`);
+    const chips = payload.p_source_refs.filter((ref) => !ref.itemKey);
+    expect(chips).toEqual(
+      shown.flatMap((row) =>
+        rowChips(row).map((chip) => ({
+          sourceDocumentId: chip.sourceDocumentId,
+          pageNumber: chip.pageNumber,
+          factId: chip.factIds?.[0],
+          studyRevisionId: TIMELINE_REVISION,
+        })),
+      ),
+    );
+    expect(payload.p_source_refs.at(-1)).toEqual({ itemKey: TIMELINE_REPLY_KEY });
+    expect(runModel).not.toHaveBeenCalled();
+    expect(loadHiveAssistantReplyPromptMock).not.toHaveBeenCalled();
+    expect(loadWorkspaceTimelineMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ hiveId: HIVE_ID, correlationId: CORRELATION_ID }),
+    );
+    expect(emitStructuredEventMock).toHaveBeenCalledWith(
+      expect.objectContaining({ eventName: "hive.assistant.routed", processingRunId: RUN_ID }),
+    );
+  });
+
+  it("keeps the timeline page date format for a professional", async () => {
+    const row = timelineEvent(5);
+    const preparation = {
+      ...preparationPayload,
+      studyRevision: { id: TIMELINE_REVISION, revisionNumber: 3, format: "canonical-study-1" as const },
+    };
+    getStudyPreparationMock.mockResolvedValue(preparation);
+    loadHiveOverviewMock.mockResolvedValue({ ...overviewPayload, preparation });
+    loadWorkspaceTimelineMock.mockResolvedValue({ rows: [row], source: "canonical", report: null });
+    createSupabaseAdminClientMock.mockReturnValue(buildAdminClient(TIMELINE_FIRM));
+
+    await maybeScheduleHiveAssistantReply(ask("show me the timeline", "staff"));
+
+    const payload = finishRunRpcMock.mock.calls.find((call) => call[0] === "finish_assistant_run")?.[1] as {
+      p_body: string;
+    };
+    expect(payload.p_body.split("\n")[0]).toBe("The 1 most recent dated events.");
+    expect(payload.p_body.split("\n")[1]).toBe(`${timelineDateText(row)} — Event 5`);
+  });
+
+  it("uses the fixed sentences when nothing is dated and when there is no study", async () => {
+    const preparation = {
+      ...preparationPayload,
+      studyRevision: { id: TIMELINE_REVISION, revisionNumber: 3, format: "canonical-study-1" as const },
+    };
+    getStudyPreparationMock.mockResolvedValue(preparation);
+    loadHiveOverviewMock.mockResolvedValue({ ...overviewPayload, preparation });
+    const runModel = vi.fn();
+
+    await maybeScheduleHiveAssistantReply(ask("timeline"), runModel);
+    const empty = finishRunRpcMock.mock.calls.filter((call) => call[0] === "finish_assistant_run").at(-1)?.[1] as {
+      p_body: string;
+      p_source_refs: { itemKey?: string }[];
+    };
+    expect(empty.p_body).toBe("There are no dated events in the documents yet.");
+    expect(empty.p_source_refs).toEqual([{ itemKey: TIMELINE_REPLY_KEY }]);
+
+    getStudyPreparationMock.mockResolvedValue(preparationPayload);
+    loadHiveOverviewMock.mockResolvedValue(overviewPayload);
+    await maybeScheduleHiveAssistantReply(ask("the timeline"), runModel);
+    const unread = finishRunRpcMock.mock.calls.filter((call) => call[0] === "finish_assistant_run").at(-1)?.[1] as {
+      p_body: string;
+      p_source_refs: { factId?: string; itemKey?: string }[];
+    };
+    expect(unread.p_body).toBe("The documents are still being read. The timeline will be ready when they are.");
+    expect(unread.p_source_refs.some((ref) => ref.factId)).toBe(false);
+    expect(runModel).not.toHaveBeenCalled();
+  });
+
+  it("still calls the model for a question about one date", async () => {
+    const runModel = vi.fn(async () => ({
+      ok: true as const,
+      output: { intent: "route_to_team", reply: "", claims: [] },
+      modelId: "harvester",
+      latencyMs: 12,
+    }));
+
+    await maybeScheduleHiveAssistantReply(ask("is there a newer plan?"), runModel);
+
+    expect(loadWorkspaceTimelineMock).not.toHaveBeenCalled();
+    expect(runModel).toHaveBeenCalled();
   });
 });

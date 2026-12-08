@@ -1,6 +1,7 @@
 "use client";
 
 import { HIVE_MESSAGE_BODY_MAX, type HiveMessage } from "@hiveforyou/contracts";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -27,6 +28,8 @@ import { SendIcon } from "@/components/ui/SendIcon";
 import { useOmniCatalog } from "@/components/ui/omni-catalog";
 import { SourceRefs } from "@/components/ui/SourceRefs";
 import { personFirstName } from "@/lib/hives/firm-board";
+import { hiveTimelinePath } from "@/lib/hive-routes";
+import { isTimelineReply, TIMELINE_REPLY_LINK_LABEL } from "@/lib/timeline-reply";
 import { answerDisclosure, type UiAudience } from "@/lib/ui-words";
 import {
   useHiveChat,
@@ -47,6 +50,21 @@ const LOAD_FAILED: ConversationLoad = {
   correlationId: null,
   retryable: true,
 };
+
+function SeeTimelineLink({ hiveId }: { hiveId: string }) {
+  return (
+    <p className="m-0 mt-2">
+      <Link
+        href={hiveTimelinePath(hiveId)}
+        data-hit="44"
+        data-testid="ask-timeline-link"
+        className="font-semibold text-ink underline"
+      >
+        {TIMELINE_REPLY_LINK_LABEL}
+      </Link>
+    </p>
+  );
+}
 
 function chipsOf(message: HiveMessage): ChipRef[] {
   return message.sourceRefs
@@ -298,6 +316,7 @@ function ClientThreadView({
                 <div className={ASSISTANT_BUBBLE}>
                   <AssistantReplyBody text={message.body} audience="pro" />
                   <SourceRefs refs={chipsOf(message)} />
+                  {isTimelineReply(message.sourceRefs) ? <SeeTimelineLink hiveId={config.hiveId} /> : null}
                 </div>
               </AssistantRow>
             ) : (
@@ -574,12 +593,14 @@ export function AskChat({
             : undefined;
           const handedOff = handedOffIds.has(message.id);
           const refs = chipsOf(message);
+          const timelineReply = isTimelineReply(message.sourceRefs);
           return (
             <AssistantRow key={message.id} assistantName={assistantName}>
                 <div className={ASSISTANT_BUBBLE} data-testid="ask-assistant-message">
                 <AssistantReplyBody text={message.body} audience={answerAudience} />
                 {refs.length > 0 ? <SourceRefs refs={refs} /> : null}
-                {viewerIsClient && routed && trigger ? (
+                {timelineReply ? <SeeTimelineLink hiveId={hiveId} /> : null}
+                {viewerIsClient && routed && trigger && !timelineReply ? (
                   handedOff ? (
                     <p
                       className="m-0 mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-leaf-deep"
@@ -702,7 +723,7 @@ export function AskChat({
                     value={draft}
                     maxLength={HIVE_MESSAGE_BODY_MAX}
                     placeholder={`Ask ${assistantName} about the documents…`}
-                    className="block max-h-40 min-h-[38px] w-full resize-none border-0 bg-transparent py-2 text-[14px] leading-[1.55] text-ink outline-none focus:outline-none focus:ring-0 focus-visible:outline-none placeholder:text-ink-3"
+                    className="block max-h-40 min-h-[38px] w-full resize-none border-0 bg-transparent py-2 text-[14px] leading-[1.55] text-ink outline-none focus:outline-none focus:ring-0 focus-visible:outline-none placeholder:text-ink-3 max-[759px]:!min-h-[44px]"
                     onChange={(event) => {
                       setDraft(event.target.value);
                       resizeComposer();

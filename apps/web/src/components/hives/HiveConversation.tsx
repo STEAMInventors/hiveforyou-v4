@@ -48,7 +48,8 @@ import { CallNameField } from "@/components/account/CallNameField";
 import { assistantComposerHint, conversationComposerPlaceholder } from "@/components/hives/board-composer-copy";
 import { readBrowserNamePending } from "@/lib/auth/call-name";
 import { personFirstName } from "@/lib/hives/firm-board";
-import { hiveDocumentsPath, hiveNotesPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath, hiveNotesPath, hiveTimelinePath } from "@/lib/hive-routes";
+import { TIMELINE_REPLY_KEY, TIMELINE_REPLY_LINK_LABEL } from "@/lib/timeline-reply";
 
 export const CONVERSATION_EMPTY = "No messages yet. Start the conversation — everyone in this hive will see it.";
 export const CONVERSATION_STAFF_NOTE_LEAD = "For staff-only notes use";
@@ -167,6 +168,30 @@ function Avatar({
 const BODY_CLASS =
   "m-0 mt-0.5 whitespace-pre-wrap break-words text-body text-ink [overflow-wrap:anywhere]";
 
+function MessageActionLink({ hiveId, itemKey }: { hiveId: string; itemKey: string }) {
+  if (itemKey === TIMELINE_REPLY_KEY) {
+    return (
+      <p className="m-0 mt-2">
+        <Link
+          href={hiveTimelinePath(hiveId)}
+          data-hit="44"
+          data-testid="ask-timeline-link"
+          className="font-semibold text-ink underline"
+        >
+          {TIMELINE_REPLY_LINK_LABEL}
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <p className="m-0 mt-2 text-label">
+      <Link href={`${hiveDocumentsPath(hiveId)}#requested`} className="font-medium text-blue-deep no-underline hover:underline">
+        Documents → What we asked for
+      </Link>
+    </p>
+  );
+}
+
 function MessageRow({
   hiveId,
   message,
@@ -249,13 +274,7 @@ function MessageRow({
         )}
       </p>
       {showChips ? <CardChips refs={chipRefs} /> : null}
-      {itemKey ? (
-        <p className="m-0 mt-2 text-label">
-          <Link href={`${hiveDocumentsPath(hiveId)}#requested`} className="font-medium text-blue-deep no-underline hover:underline">
-            Documents → What we asked for
-          </Link>
-        </p>
-      ) : null}
+      {itemKey ? <MessageActionLink hiveId={hiveId} itemKey={itemKey} /> : null}
     </>
   );
   if (layout === "ask") {
@@ -322,13 +341,7 @@ function MessageRow({
         )}
         </p>
         {showChips ? <CardChips refs={chipRefs} /> : null}
-        {itemKey ? (
-          <p className="m-0 mt-2 text-label">
-            <Link href={`${hiveDocumentsPath(hiveId)}#requested`} className="font-medium text-blue-deep no-underline hover:underline">
-              Documents → What we asked for
-            </Link>
-          </p>
-        ) : null}
+        {itemKey ? <MessageActionLink hiveId={hiveId} itemKey={itemKey} /> : null}
       </div>
     </article>
   );
