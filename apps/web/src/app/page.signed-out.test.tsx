@@ -120,9 +120,9 @@ describe("signed-out front page", () => {
     };
     follows(heroTitle, lede);
     follows(lede, composer);
-    follows(composer, chip);
-    follows(chip, clients);
-    follows(clients, trust);
+    follows(composer, clients);
+    follows(clients, chip);
+    follows(chip, trust);
     follows(trust, returned);
     follows(returned, previewTitle);
     expect(lede.className).toContain("text-center");
