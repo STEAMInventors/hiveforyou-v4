@@ -19,7 +19,7 @@ export function useRefreshWhileReading(active: boolean) {
   }, [active, router]);
 }
 
-export function ReadingProgress({ done, total, documents }: ReadingProgressModel) {
+export function ReadingProgress({ done, total, documents }: Omit<ReadingProgressModel, "active">) {
   const width = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return (
     <div className="mt-4" data-testid="reading-progress">
