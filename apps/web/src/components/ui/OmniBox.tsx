@@ -25,6 +25,8 @@ export type OmniBoxProps = {
   /** Sends the typed text to the chat. */
   onAsk: (question: string) => void;
   onOpenChip: (chip: ChipRef) => void;
+  /** Empty-box shortcuts. What's missing, and dates ahead. */
+  onShortcut?: (which: "missing" | "ahead") => void;
   inputId?: string;
 };
 
@@ -59,7 +61,10 @@ function isAskQuestion(text: string): boolean {
   return text.endsWith("?") || ASK_QUESTION.test(text);
 }
 
-type Row = { kind: "hit"; hit: OmniHit } | { kind: "ask" };
+type Row =
+  | { kind: "hit"; hit: OmniHit }
+  | { kind: "ask" }
+  | { kind: "shortcut"; id: "missing" | "ahead"; label: string };
 
 /**
  * The box is find-only (DESIGN "The box"): statements, open items and documents, filtered client-side,
@@ -75,6 +80,7 @@ export function OmniBox({
   onOpenChange,
   onAsk,
   onOpenChip,
+  onShortcut,
   inputId = "omni",
 }: OmniBoxProps) {
   const listId = useId();
@@ -85,12 +91,24 @@ export function OmniBox({
   const canAsk = assistantName !== null && trimmed !== "";
   const askFirst = canAsk && isAskQuestion(trimmed);
   const rows = useMemo<Row[]>(() => {
+    if (!trimmed) {
+      const recent = catalog.documents.slice(-3);
+      const list: Row[] = [
+        { kind: "shortcut", id: "missing", label: "What's missing" },
+        { kind: "shortcut", id: "ahead", label: "Dates ahead" },
+        ...recent.map((document) => ({
+          kind: "hit" as const,
+          hit: { kind: "document" as const, id: `recent-${document.id}`, document },
+        })),
+      ];
+      return list;
+    }
     const list: Row[] = hits.map((hit) => ({ kind: "hit", hit }));
     if (!canAsk) return list;
     if (askFirst) list.unshift({ kind: "ask" });
     else list.push({ kind: "ask" });
     return list;
-  }, [askFirst, canAsk, hits]);
+  }, [askFirst, canAsk, catalog.documents, hits, trimmed]);
   const placeholder = audience === "client" ? "Find in your documents" : "Find anything in this hive";
 
   useEffect(() => {
@@ -130,6 +148,11 @@ export function OmniBox({
       onAsk(trimmed);
       return;
     }
+    if (row.kind === "shortcut") {
+      onShortcut?.(row.id);
+      onOpenChange(false);
+      return;
+    }
     const hit = row.hit;
     const chip = hit.kind === "statement" ? hit.statement.ref : hit.kind === "item" ? hit.item.ref : hit.document.ref;
     if (chip) onOpenChip(chip);
@@ -151,7 +174,8 @@ export function OmniBox({
     }
   };
 
-  const rowId = (row: Row) => `${listId}-${row.kind === "ask" ? "ask" : row.hit.id}`;
+  const rowId = (row: Row) =>
+    `${listId}-${row.kind === "ask" ? "ask" : row.kind === "shortcut" ? row.id : row.hit.id}`;
   const activeId = active >= 0 && rows[active] ? rowId(rows[active]!) : undefined;
   const askIndex = rows.findIndex((row) => row.kind === "ask");
 
@@ -212,13 +236,38 @@ export function OmniBox({
                 <span className="text-[11.5px] text-ink-3">Enter</span>
               </HitRow>
             ) : null}
-            {!trimmed ? (
-              <p className="m-0 px-3 py-2.5 text-meta text-ink-3" data-testid="omni-empty">
-                Type to find statements, open items and documents in this hive.
-                {assistantName ? ` To ask a question, use ${assistantName}.` : ""}
-              </p>
-            ) : null}
-            {statements.length ? <GroupTitle>In the documents</GroupTitle> : null}
+            {!trimmed
+              ? rows.map((row, index) =>
+                  row.kind === "shortcut" ? (
+                    <HitRow
+                      key={row.id}
+                      id={rowId(row)}
+                      selected={active === index}
+                      onHover={() => setActive(index)}
+                      onChoose={() => activate(row)}
+                    >
+                      <span />
+                      <span>{row.label}</span>
+                      <span />
+                    </HitRow>
+                  ) : row.kind === "hit" && row.hit.kind === "document" ? (
+                    <span key={row.hit.id} className="contents">
+                      {index === rows.findIndex((item) => item.kind === "hit") ? <GroupTitle>Documents</GroupTitle> : null}
+                      <HitRow
+                        id={rowId(row)}
+                        selected={active === index}
+                        onHover={() => setActive(index)}
+                        onChoose={() => activate(row)}
+                      >
+                        <span />
+                        <span>{row.hit.document.role || row.hit.document.fileName || "Document"}</span>
+                        <span className="text-[11.5px] text-ink-3">{row.hit.document.period}</span>
+                      </HitRow>
+                    </span>
+                  ) : null,
+                )
+              : null}
+            {statements.length ? <GroupTitle>Findings</GroupTitle> : null}
             {statements.map((hit) => {
               const index = indexOfHit(hit);
               return (

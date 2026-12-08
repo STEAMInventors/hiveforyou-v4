@@ -1,11 +1,13 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useOpenEvidenceByUrl } from "@/components/study/EvidenceViewer";
 import { OmniBox } from "@/components/ui/OmniBox";
 import { useOmniCatalog } from "@/components/ui/omni-catalog";
 import { useHiveChat } from "@/lib/hive-chat-context";
+import { hiveFindingsPath, hiveTimelinePath } from "@/lib/hive-routes";
 
 /**
  * The top box inside a hive: find only. Statements, open items and documents filter client-side.
@@ -19,6 +21,8 @@ export function HiveOmni({
   audience: "staff" | "client";
 }) {
   const catalog = useOmniCatalog();
+  const pathname = usePathname();
+  const router = useRouter();
   const openChip = useOpenEvidenceByUrl();
   const chat = useHiveChat();
   const [open, setOpen] = useState(false);
@@ -57,6 +61,12 @@ export function HiveOmni({
       onOpenChip={(chip) => {
         setOpen(false);
         openChip(chip);
+      }}
+      onShortcut={(which) => {
+        setOpen(false);
+        const hiveId = pathname.match(/\/hives\/([^/]+)/)?.[1];
+        if (!hiveId) return;
+        router.push(which === "missing" ? hiveFindingsPath(hiveId, "gaps") : `${hiveTimelinePath(hiveId)}#today`);
       }}
     />
   );

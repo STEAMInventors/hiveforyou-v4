@@ -54,7 +54,8 @@ describe("StudyReport", () => {
     expect(within(header).getByRole("heading", { level: 2 }).textContent).toBe(
       "Will the amended plan be approved at the May hearing, and what could stop it?",
     );
-    expect(header.textContent).toContain("Pro report · From study revision 3 · Written Nov 6, 2026");
+    expect(header.textContent).toContain("Based on");
+    expect(header.textContent).toContain("checked Nov 6");
     expect(header.textContent).toContain("You asked:");
     expect(document.body.textContent).not.toMatch(/\.pdf/);
     expect(

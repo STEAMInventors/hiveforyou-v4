@@ -14,7 +14,9 @@ import { useMemo } from "react";
 
 import { TabEmptyState } from "@/components/tab-empty-state";
 
-import { FindingsTimelineList } from "@/components/findings/FindingsTimelineList";
+import Link from "next/link";
+
+import { WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { CanonicalStudyNotice } from "@/components/hives/CanonicalStudyNotice";
 import { HiveStudyRebuildAction } from "@/components/hives/HiveStudyRebuildAction";
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
@@ -22,6 +24,8 @@ import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-m
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { hiveTablesPath } from "@/lib/hive-routes";
+import { TimelineEvents } from "@/components/timeline/TimelineEvents";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import type { StudyAvailability } from "@/lib/hives/study-availability";
 import {
@@ -126,7 +130,7 @@ function HiveTimelineBody({
             </p>
           ) : null}
           <p className="m-0 mb-4 text-meta text-ink-3">Each row opens its source page from the saved report.</p>
-          <FindingsTimelineList rows={timeline} />
+          <TimelineEvents rows={timeline} />
         </div>
       );
     }
@@ -163,7 +167,7 @@ function HiveTimelineBody({
 
   return (
     <div data-testid="timeline-events">
-      <FindingsTimelineList rows={timeline} />
+      <TimelineEvents rows={timeline} />
     </div>
   );
 }
@@ -220,7 +224,24 @@ export function HiveTimelinePanel(props: HiveTimelinePanelProps) {
 
   return (
     <div className="w-full max-w-col-read pb-24" data-testid="hive-timeline-panel">
-      <HiveSectionTitle section="timeline" meta="Dated events from the documents. Each row opens its source page." action={<SectionAskButton />} />
+      <HiveSectionTitle
+        section="timeline"
+        meta="Dated events from the documents. Each row opens its source page."
+        action={
+          <>
+            {props.staffView && !props.viewerIsClient ? (
+              <Link
+                href={`${hiveTablesPath(props.hiveId)}/new?describe=${encodeURIComponent("One row per dated event: date, event, what happened, document")}`}
+                className={WORKSPACE_SECONDARY}
+                data-testid="timeline-export-table"
+              >
+                Export as a table
+              </Link>
+            ) : null}
+            <SectionAskButton />
+          </>
+        }
+      />
       {evidence ? (
         <EvidenceViewerProvider
           hiveId={props.hiveId}

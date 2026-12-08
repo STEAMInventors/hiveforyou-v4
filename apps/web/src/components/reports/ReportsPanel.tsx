@@ -173,6 +173,10 @@ export function ReportsPanel({
         })}
       </nav>
       <div className="flex flex-wrap gap-2">
+        <SectionAskButton />
+        <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
+          Save as PDF
+        </button>
         {selected && selected.audience === audience && latest && selected.id !== latest.id ? (
           <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={() => setSelected(null)}>
             Back to latest
@@ -231,14 +235,6 @@ export function ReportsPanel({
       <HiveSectionTitle
         section="reports"
         meta="Written from the papers already read. Nothing new is analyzed."
-        action={
-          <>
-            <SectionAskButton />
-            <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
-              Save as PDF
-            </button>
-          </>
-        }
       />
       <HiveMissingDocumentsChrome
         hiveId={hiveId}

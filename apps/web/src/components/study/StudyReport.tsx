@@ -14,6 +14,7 @@ import {
 } from "@hiveforyou/contracts";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
+import { formatAcceptedDate } from "@/components/home/home-model";
 import { hiveDocumentsPath } from "@/lib/hive-routes";
 import { itemMatchesShowFilter } from "@/lib/missing-show-filter";
 
@@ -237,14 +238,16 @@ export function StudyReport({
 
   const title =
     titleFromIntent(view.intent) ?? (header.kind === "report" ? header.fallbackTitle : "What the documents show");
+  const documentCount = canonicalStudy?.documents.length ?? 0;
+  const checkedOn = formatAcceptedDate(header.kind === "report" ? header.writtenAt : "");
   const meta =
     header.kind === "report" ? (
       <span className="inline-flex flex-col gap-1">
         <span className="inline-flex flex-wrap items-center gap-2">
           <HiveMark />
           <span>
-            {header.audience === "CUSTOMER" ? "Your" : "Pro"} report · From study revision {header.revisionNumber} · Written{" "}
-            <span className="font-brand">{writtenFormat.format(new Date(header.writtenAt))}</span>
+            Based on {documentCount} {documentCount === 1 ? "document" : "documents"}
+            {checkedOn ? ` · checked ${checkedOn}` : ""}
           </span>
         </span>
         {header.currentRevisionNumber != null && header.revisionNumber !== header.currentRevisionNumber ? (
@@ -496,7 +499,7 @@ export function StudyReport({
           {!workspaceSurface ? (
           <header className={flatInPaper ? "mb-2 flex flex-col gap-4" : `${CARD} gap-4`} data-testid="report-header">
             {controls || isReport ? (
-              <div className="no-print flex flex-wrap items-center justify-between gap-3">
+              <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-paper py-2">
                 {controls}
                 {isReport ? (
                   <label className="inline-flex min-h-11 items-center gap-2 text-small text-ink">

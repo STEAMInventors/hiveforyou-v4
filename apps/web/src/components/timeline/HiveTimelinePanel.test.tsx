@@ -51,7 +51,7 @@ describe("HiveTimelinePanel", () => {
     );
 
     expect(screen.getByTestId("timeline-events")).toBeTruthy();
-    expect(screen.getByTestId("findings-timeline-list").children.length).toBe(timeline.length);
+    expect(screen.getAllByTestId("timeline-event")).toHaveLength(timeline.length);
     expect(screen.getByText("Dated events from the documents. Each row opens its source page.")).toBeTruthy();
   });
 
@@ -117,7 +117,7 @@ describe("HiveTimelinePanel", () => {
 
     expect(screen.getByTestId("timeline-legacy-events")).toBeTruthy();
     expect(screen.getByTestId("timeline-legacy-notice").textContent).toContain("These dates come from a saved report.");
-    expect(screen.getByTestId("findings-timeline-list").children.length).toBe(timeline.length);
+    expect(screen.getAllByTestId("timeline-event")).toHaveLength(timeline.length);
     expect(screen.getByTestId("canonical-study-notice")).toBeTruthy();
   });
 
@@ -285,7 +285,7 @@ describe("HiveTimelinePanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("findings-timeline-list").children.length).toBe(8);
+    expect(screen.getAllByTestId("timeline-event")).toHaveLength(8);
     const notice = screen.getByTestId("timeline-legacy-notice");
     expect(notice.getAttribute("data-historical")).toBe("true");
     expect(notice.getAttribute("data-report-id")).toBe("44444444-4444-4444-8444-444444444444");

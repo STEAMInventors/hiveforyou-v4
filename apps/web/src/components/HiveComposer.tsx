@@ -119,6 +119,8 @@ export type HiveComposerProps = {
   onAddFiles: (files: File[]) => void;
   onRemoveFile: (key: string) => void;
   onSubmit: () => void;
+  /** Quiet link beside Start on the signed-out composer. Wraps under Start on a narrow row. */
+  clientsLink?: { label: string; onClick: () => void } | null;
 };
 
 export function HiveComposer({
@@ -136,6 +138,7 @@ export function HiveComposer({
   onAddFiles,
   onRemoveFile,
   onSubmit,
+  clientsLink = null,
 }: HiveComposerProps) {
   const inputId = useId();
   const audienceId = useId();
@@ -174,7 +177,7 @@ export function HiveComposer({
         }}
       >
         <div
-          className={`ring-brand w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : "ring-brand-on"}`}
+          className={`ring-brand ring-brand-focus w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : ""}`}
           data-front-start
           onDragOver={(event) => {
             if (!canAddFiles) return;
@@ -241,16 +244,27 @@ export function HiveComposer({
                 <SelectedFileChips files={files} onRemove={onRemoveFile} busy={busy} />
               </div>
             ) : null}
-            <div className="flex items-center justify-between gap-2 pl-1.5 pr-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pl-1.5 pr-1.5">
               <AddFilesButton
                 variant="icon"
                 label={FRONT_PAGE_COPY.addDocuments}
                 disabled={!canAddFiles}
                 onAdd={onAddFiles}
               />
-              <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
-                Start
-              </button>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                {clientsLink ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center text-[13px] font-medium text-ink-3 hover:underline"
+                    onClick={clientsLink.onClick}
+                  >
+                    {clientsLink.label}
+                  </button>
+                ) : null}
+                <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
+                  Start
+                </button>
+              </div>
             </div>
           </div>
         </div>

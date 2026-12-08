@@ -8,6 +8,19 @@ import { TabEmptyState } from "@/components/tab-empty-state";
 import { useWorkspaceAction } from "@/components/workspace/useWorkspaceAction";
 import type { FirmTeamNote } from "@/server/firm/load-firm-board";
 
+const noteTime = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+function formatNoteTime(iso: string): string {
+  const parsed = Date.parse(iso);
+  if (!Number.isFinite(parsed)) return iso;
+  return noteTime.format(new Date(parsed));
+}
+
 export function HiveTeamNotesPanel({
   hive,
   notes,
@@ -43,7 +56,7 @@ export function HiveTeamNotesPanel({
               <p className="m-0 text-meta text-ink-3">
                 <span className="font-semibold text-ink">{note.authorDisplayName ?? "Team member"}</span>
                 {" · "}
-                {note.createdAt}
+                {formatNoteTime(note.createdAt)}
               </p>
               <p className="m-0 mt-1.5 text-body text-ink">{note.body}</p>
             </li>

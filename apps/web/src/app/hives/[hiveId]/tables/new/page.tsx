@@ -10,7 +10,7 @@ import { getTableRun } from "@/server/tables/tables";
 
 type NewTablePageProps = {
   params: Promise<{ hiveId: string }>;
-  searchParams: Promise<{ from?: string | string[] }>;
+  searchParams: Promise<{ from?: string | string[]; describe?: string | string[] }>;
 };
 
 export default async function NewTablePage({ params, searchParams }: NewTablePageProps) {
@@ -18,6 +18,7 @@ export default async function NewTablePage({ params, searchParams }: NewTablePag
   const query = await searchParams;
   const hive = await loadOwnedHiveOrNotFound(hiveId, `${hiveTablesPath(hiveId)}/new`);
   const from = Array.isArray(query.from) ? query.from[0] : query.from;
+  const describe = Array.isArray(query.describe) ? query.describe[0] : query.describe;
   let initialSpec: unknown = null;
   let initialCaseDate: string | null = null;
   if (from && isValidUuid(from)) {
@@ -46,7 +47,13 @@ export default async function NewTablePage({ params, searchParams }: NewTablePag
         }
         title="New table"
       />
-      <TableBuilder hiveId={hive.id} initialSpec={initialSpec} initialCaseDate={initialCaseDate} fromTableRunId={from && isValidUuid(from) ? from : null} />
+      <TableBuilder
+        hiveId={hive.id}
+        initialSpec={initialSpec}
+        initialCaseDate={initialCaseDate}
+        fromTableRunId={from && isValidUuid(from) ? from : null}
+        initialRequest={describe?.trim() ? describe : null}
+      />
     </div>
   );
 }

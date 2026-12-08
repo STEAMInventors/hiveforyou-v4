@@ -234,7 +234,6 @@ export function SignInFlow({
             readOnly={lockEmail === true}
             onChange={lockEmail ? undefined : (event) => setEmail(event.target.value)}
             error={emailError}
-            ring
           />
           <button type="submit" disabled={requestPending} className={`${PRIMARY_BUTTON_CLASS} w-full`}>
             {requestPending ? "Sending…" : "Email me a code"}

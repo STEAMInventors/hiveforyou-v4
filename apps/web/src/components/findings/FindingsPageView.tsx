@@ -24,7 +24,10 @@ import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-m
 import { shortDocumentLabels, SourceChips } from "@/components/study/SourceChip";
 import { Timeline } from "@/components/study/Timeline";
 import { ReadProblemNotice, readProblemsFromCoverage } from "@/components/study/ReadProblemNotice";
+import { formatAcceptedDate } from "@/components/home/home-model";
+import { useUiAudience } from "@/components/workspace/workspace-context";
 import { hiveDocumentsPath, FINDINGS_ANCHORS } from "@/lib/hive-routes";
+import { checkedLine } from "@/lib/ui-words";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { DOCUMENT_REQUEST_LIST_COMPONENT, documentRequestListHasContent } from "@hiveforyou/contracts";
 
@@ -145,6 +148,7 @@ export function FindingsPageView({
   preparation,
   pack,
 }: FindingsPageViewProps) {
+  const audience = useUiAudience();
   const [calculationId, setCalculationId] = useState<string | null>(null);
   const pageCountFor = (id: string) => documentPages?.[id] ?? documentPages?.[id.toLowerCase()];
 
@@ -218,12 +222,13 @@ export function FindingsPageView({
           </p>
         ) : null}
 
-        <div
-          className={`${CARD} border border-blue-tint bg-blue-wash text-[14px] text-ink`}
-          data-testid="findings-notice"
-        >
-          Accepted Study v{revisionNumber} · Findings describe what the documents say; they are not independent verification of
-          real-world events.
+        <div className="flex flex-col gap-1 text-[13px] text-ink-2" data-testid="findings-notice" data-revision={revisionNumber}>
+          {formatAcceptedDate(preparation?.studyRevision?.createdAt ?? "") ? (
+            <p className="m-0">{checkedLine(audience, formatAcceptedDate(preparation?.studyRevision?.createdAt ?? ""))}</p>
+          ) : null}
+          <p className="m-0">
+            Findings describe what the documents say; they are not independent verification of real-world events.
+          </p>
         </div>
 
         <section className="flex flex-col gap-4 rounded-[12px] border border-line bg-blue-wash px-4 py-3 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">

@@ -69,9 +69,8 @@ describe("HiveOmni (find only)", () => {
     setup();
     fireEvent.focus(box());
 
-    expect(screen.getByTestId("omni-empty").textContent).toBe(
-      "Type to find statements, open items and documents in this hive. To ask a question, use Rowan.",
-    );
+    expect(screen.getByRole("option", { name: "What's missing" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Dates ahead" })).toBeTruthy();
     expect(screen.queryByText("Your questions")).toBeNull();
     expect(screen.queryByText("What is still to come?")).toBeNull();
     expect(screen.queryByRole("button", { name: /New question/ })).toBeNull();
@@ -82,7 +81,7 @@ describe("HiveOmni (find only)", () => {
     fireEvent.focus(box());
     fireEvent.change(box(), { target: { value: "premium" } });
 
-    expect(screen.getByText("In the documents")).toBeTruthy();
+    expect(screen.getByText("Findings")).toBeTruthy();
     expect(screen.getByText("Open items")).toBeTruthy();
     expect(screen.getByText("Documents")).toBeTruthy();
     expect(screen.getByText("Still to come")).toBeTruthy();
@@ -168,9 +167,9 @@ describe("HiveOmni (find only)", () => {
     const { state } = installChatFetch();
     setup({ off: true });
     fireEvent.focus(box());
-    expect(screen.getByTestId("omni-empty").textContent).toBe(
-      "Type to find statements, open items and documents in this hive.",
-    );
+    expect(screen.getByRole("option", { name: "What's missing" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Dates ahead" })).toBeTruthy();
+    expect(screen.getByTestId("omni-pop").textContent).not.toContain("Rowan");
     fireEvent.change(box(), { target: { value: "premium" } });
     expect(screen.queryByRole("option", { name: /Ask Rowan/ })).toBeNull();
 
