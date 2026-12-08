@@ -125,6 +125,8 @@ describe("colour tokens", () => {
     const hits: string[] = [];
     for (const file of TOUCHED) {
       const text = readFileSync(join(webRoot, file), "utf8");
+      // source-ref-look.tsx is the brand mark.
+      if (file.endsWith("source-ref-look.tsx")) continue;
       const found = text.match(hex);
       if (found) hits.push(`${file}: ${found.join(", ")}`);
     }

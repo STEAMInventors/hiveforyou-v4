@@ -42,7 +42,7 @@ export function TableGrid({ spec, view, table, rows, shownKeys, onOpen, onToggle
   }, [someTicked]);
 
   return (
-    <div className="max-w-col-wide overflow-x-auto" data-testid="table-grid">
+    <div className="overflow-x-auto" data-testid="table-grid">
       <table className="w-max min-w-full border-collapse text-small tabular-nums">
         <thead>
           <tr className="h-8 max-[759px]:min-h-11">

@@ -120,7 +120,7 @@ export function TableBuilder({
 
   if (!spec) {
     return (
-      <div className="flex max-w-col-read flex-col gap-3" data-testid="table-describe">
+      <div className="flex flex-col gap-3" data-testid="table-describe">
         <label className="flex flex-col gap-1 text-small font-semibold text-ink">
           What table do you need?
           <textarea

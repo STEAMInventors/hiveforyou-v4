@@ -13,6 +13,7 @@ import {
   parentGaps,
   parentOverviewLead,
   parentOverviewTally,
+  openRequestAskedNote,
   presentParentPapers,
   type ParentPackDocument,
 } from "./parent-overview";
@@ -120,6 +121,42 @@ describe("papers to ask for", () => {
     expect(homeLikeLabel([{ title: "Testing done outside school", packOrder: 2 }, { title: "Notes from home", packOrder: 1 }])).toBe(
       "notes from home",
     );
+  });
+});
+
+describe("a paper a professional already asked for", () => {
+  const plan = row({
+    id: "document:plan",
+    document: "Plan",
+    plainLabel: "The written plan for your child's help",
+    holder: "The school",
+    mode: "ask",
+    priority: 1,
+    why: "This is the plan itself.",
+    packOrder: 0,
+  });
+
+  it("keeps the request and replaces the holder when the document id matches", () => {
+    expect(
+      openRequestAskedNote(
+        { id: "document:plan", title: "Plan" },
+        [plan],
+        [{ title: "Send the written plan", packRowKey: "document:plan" }],
+        "Pat",
+      ),
+    ).toBe("Pat asked for this");
+  });
+
+  it("matches a normalised title when there is no document id, and leaves a different paper alone", () => {
+    expect(
+      openRequestAskedNote({ id: "paper-1", title: "Progress report" }, [plan], [{ title: "Progress report form", packRowKey: null }], "Pat"),
+    ).toBe("Pat asked for this");
+    expect(
+      openRequestAskedNote({ id: "paper-2", title: "A bank statement" }, [plan], [{ title: "Send the lease", packRowKey: null }], "Pat"),
+    ).toBeNull();
+    expect(
+      openRequestAskedNote({ id: "document:plan", title: "Plan" }, [plan], [{ title: "Plan", packRowKey: "document:other" }], "Pat"),
+    ).toBeNull();
   });
 });
 

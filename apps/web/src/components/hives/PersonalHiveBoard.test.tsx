@@ -135,7 +135,8 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByRole("heading", { name: "Messages with your professional" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "What we need from you" })).toBeNull();
     expect(screen.getByTestId("overview-invite").textContent).toMatch(/Get a second pair of eyes/);
-    expect(screen.getAllByRole("button", { name: "Invite" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Invite" })).toHaveLength(1);
+    expect(screen.getByTestId("overview-invite").querySelector("button")?.textContent).toBe("Invite");
   });
 
   it("links the might-help line to the documents checklist", () => {
@@ -219,6 +220,58 @@ describe("PersonalHiveBoard", () => {
     expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers/);
   });
 
+  it("keeps an open request and says who asked on the matching paper", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    render(
+      <PersonalHiveBoard
+        hive={hive}
+        assistantName="HiveForYou"
+        summary={{
+          hasStudy: true,
+          documentsIn: 2,
+          paperCount: 9,
+          checklistSize: 1,
+          toReview: 0,
+          stillToCome: 1,
+          study: { revisionNumber: 4, acceptedLabel: "Nov 2" },
+        }}
+        requests={[{ ...packRequest, source: "staff", packRowKey: "document:plan", title: "Send the written plan" }]}
+        uploadedDocuments={[]}
+        initialPeople={emptyThread}
+        initialAsk={emptyThread}
+        currentUserId={OWNER}
+        roster={{ ...EMPTY_PERSONAL_ROSTER, ownerName: "Maya Chen", professionalJoined: true, professionalName: "Pat Pro" }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+        checklist={[{ id: "document:plan", title: "Plan", status: "not_in" }]}
+        paperCatalog={[
+          {
+            id: "document:plan",
+            document: "Plan",
+            plainLabel: "The written plan for your child's help",
+            aliases: [],
+            holder: "The school",
+            mode: "ask",
+            priority: 1,
+            why: "This is the plan itself.",
+            packOrder: 0,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId("overview-requests").textContent).toMatch(/Send the written plan/);
+    expect(screen.getByText("The written plan for your child's help")).toBeTruthy();
+    const asked = screen.getByText("Pat asked for this");
+    expect(asked.className).toContain("text-ink-2");
+    expect(screen.queryByText("The school")).toBeNull();
+    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+    expect(screen.queryByTestId("overview-invite")).toBeNull();
+  });
+
   it("puts the invitation in the shared empty state and reports a document load failure", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
     nav.params = new URLSearchParams("view=conversation");
@@ -243,7 +296,7 @@ describe("PersonalHiveBoard", () => {
       />,
     );
     expect(screen.getByTestId("overview-invite").textContent).toMatch(/Get a second pair of eyes/);
-    expect(screen.getAllByRole("button", { name: "Invite" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Invite" })).toHaveLength(1);
     expect(screen.queryByText(/Nothing needed from you/)).toBeNull();
     expect(screen.getByTestId("my-work-documents-error").textContent).toMatch(/Could not load your documents/);
     expect(screen.queryByText("No documents uploaded yet.")).toBeNull();

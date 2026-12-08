@@ -44,6 +44,7 @@ import {
   askHolderPhrase,
   homeLikeLabel,
   papersAskHeading,
+  openRequestAskedNote,
   parentGaps,
   parentOverviewLead,
   parentOverviewPrimary,
@@ -616,9 +617,13 @@ function ParentOverview({
         ? hiveFindingsPath(hive.id, "review")
         : hiveReportsPath(hive.id);
   const chat = useHiveChat();
-  const openRequests = buildMyWorkModel(requests.filter(isProRequest), "client", currentUserId).groups.find(
+  const openRequestItems = requests.filter(isProRequest);
+  const openRequests = buildMyWorkModel(openRequestItems, "client", currentUserId).groups.find(
     (group) => group.key === "waiting_on_me",
   )?.requests ?? [];
+  const openRequestKeys = openRequestItems
+    .filter((item) => openRequests.some((row) => row.id === item.id))
+    .map((item) => ({ title: item.title, packRowKey: item.packRowKey }));
   const latest = latestPersonMessage(initialPeople);
   const messagesTitle = messagesWithLabel("parent", otherFirst);
 
@@ -641,6 +646,7 @@ function ParentOverview({
             viewerRole="owner"
             onRoster={onRoster}
             appearance="avatars"
+            showInviteButton={hasProfessional || !showColumns}
             inviteOpen={inviteOpen}
             onInviteOpenChange={setInviteOpen}
           />
@@ -746,16 +752,25 @@ function ParentOverview({
                   <p className="mb-[2px] mt-[14px] text-[12px] font-semibold uppercase tracking-[0.04em] text-ink-3">Most important</p>
                 ) : null}
                 <ul className="m-0 list-none p-0">
-                  {shownAsk.map((row) => (
+                  {shownAsk.map((row) => {
+                    const source = gaps.papersToCome.find((item) => item.id === row.id);
+                    const asked = source ? openRequestAskedNote(source, paperCatalog, openRequestKeys, otherFirst) : null;
+                    const side = asked || row.holder || null;
+                    return (
                     <li key={row.id} className="flex gap-[12px] border-b border-line py-[11px]">
                       <TodoDot />
                       <div className="min-w-0 flex-1">
                         <span className="block text-[15px] font-medium text-ink">{row.title}</span>
                         {row.why ? <span className="mt-[2px] block text-[13px] text-ink-2">{row.why}</span> : null}
                       </div>
-                      {row.holder ? <span className="mt-[3px] hidden shrink-0 text-[12.5px] text-ink-3 min-[760px]:block">{row.holder}</span> : null}
+                      {side ? (
+                        <span className={`mt-[3px] hidden shrink-0 text-[12.5px] min-[760px]:block ${asked ? "text-ink-2" : "text-ink-3"}`}>
+                          {side}
+                        </span>
+                      ) : null}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
                 {moreAsk > 0 ? (
                   <Link href={documentsHref} data-hit="44" className="mt-[11px] block text-[14px] text-blue-deep no-underline hover:underline">

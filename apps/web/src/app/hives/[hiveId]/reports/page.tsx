@@ -69,7 +69,7 @@ export default async function ReportsPage({ params, searchParams }: ReportsPageP
   const load = await loadReports(hive.id, correlationId);
 
   return (
-    <div className="w-full max-w-col-read">
+    <div className="w-full min-w-0">
       {load.ok ? (
         <ReportsPanel
           hiveId={hive.id}

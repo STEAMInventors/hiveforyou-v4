@@ -152,7 +152,7 @@ export function GalleryBoardLayout({
         summaryLoaded
         initialAssistant={askLoad}
       >
-        <BoardColumn className="flex w-full max-w-col-read flex-col gap-3">
+        <BoardColumn className="flex w-full flex-col gap-3">
           <SectionHead title="Hive board" meta={subtitle} />
           <div className="flex flex-col gap-3" data-testid="hive-board">
           {progress ? <HiveStillToCome hiveId={GALLERY_HIVE_ID} progress={progress} /> : null}

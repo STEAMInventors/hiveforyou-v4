@@ -223,7 +223,7 @@ export function HiveTimelinePanel(props: HiveTimelinePanelProps) {
   );
 
   return (
-    <div className="w-full max-w-col-read pb-24" data-testid="hive-timeline-panel">
+    <div className="w-full pb-24" data-testid="hive-timeline-panel">
       <HiveSectionTitle
         section="timeline"
         meta="Dated events from the documents. Each row opens its source page."

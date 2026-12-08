@@ -1,7 +1,8 @@
 /**
  * UI-5 screenshot check. Starts the built app, opens every dev gallery page at
- * 390, 820 and 1440, and fails when a page scrolls sideways or a phone control
- * a finger can tap is smaller than 44×44.
+ * 390, 820 and 1440, plus hive pages at 1920. Fails when a page scrolls sideways,
+ * a phone control a finger can tap is smaller than 44×44, hive page titles do not
+ * share one left edge, or the 1920 column is off-centre in the panel.
  *
  * PNGs go in eval/ui-shots/<width>/ (git-ignored).
  * Requires a production build: npm run build
@@ -18,6 +19,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const webDir = path.join(root, "apps/web");
 const outRoot = path.join(root, "eval/ui-shots");
 const widths = [390, 820, 1440] as const;
+const hiveWide = 1920;
 const serverPort = Number(process.env.UI_SHOTS_PORT ?? 3000);
 const baseUrl = process.env.UI_SHOTS_BASE_URL ?? `http://127.0.0.1:${serverPort}`;
 
@@ -287,17 +289,51 @@ async function phoneBarsInView(page: Page): Promise<string | null> {
   });
 }
 
+function shotHeight(width: number): number {
+  if (width === 390) return 844;
+  if (width === 820) return 1180;
+  if (width === hiveWide) return 1080;
+  return 900;
+}
+
+type ColumnMeasure = { h1: number | null; left: number | null; right: number | null };
+
+async function measureColumn(page: Page): Promise<ColumnMeasure> {
+  return page.evaluate(() => {
+    const column = document.querySelector("[data-testid='hive-page-column']");
+    const panel = document.querySelector("[data-testid='hive-work-panel']");
+    const h1 = column?.querySelector("h1");
+    if (!column || !panel) return { h1: h1 ? h1.getBoundingClientRect().left : null, left: null, right: null };
+    const panelBox = panel.getBoundingClientRect();
+    const colBox = column.getBoundingClientRect();
+    const style = getComputedStyle(panel);
+    const borderLeft = Number.parseFloat(style.borderLeftWidth) || 0;
+    const borderRight = Number.parseFloat(style.borderRightWidth) || 0;
+    const padLeft = Number.parseFloat(style.paddingLeft) || 0;
+    const padRight = Number.parseFloat(style.paddingRight) || 0;
+    const scrollbar = Math.max(0, panel.offsetWidth - panel.clientWidth - borderLeft - borderRight);
+    const left = colBox.left - (panelBox.left + borderLeft + padLeft);
+    const right = panelBox.right - borderRight - padRight - scrollbar - colBox.right;
+    return { h1: h1 ? h1.getBoundingClientRect().left : null, left, right };
+  });
+}
+
 async function main() {
   const child = await ensureServer();
   const browser = await chromium.launch();
   const failures: string[] = [];
   let shots = 0;
+  const passes: { width: number; names: readonly string[] }[] = [
+    ...widths.map((width) => ({ width, names: pages })),
+    { width: hiveWide, names: pages.filter((name) => hivePhonePages.has(name)) },
+  ];
   try {
-    for (const width of widths) {
+    for (const { width, names } of passes) {
       const dir = path.join(outRoot, String(width));
       await mkdir(dir, { recursive: true });
-      const height = width === 390 ? 844 : width === 820 ? 1180 : 900;
-      for (const name of pages) {
+      const height = shotHeight(width);
+      const h1Left: { name: string; x: number }[] = [];
+      for (const name of names) {
         const page = await browser.newPage({ viewport: { width, height } });
         const url = `${baseUrl}/dev/gallery/${name}`;
         const pageProblems: string[] = [];
@@ -364,6 +400,23 @@ async function main() {
               failures.push("overview-parent @ 390: action bar missing See papers to find");
             }
           }
+          if ((width === 1440 || width === hiveWide) && hivePhonePages.has(name)) {
+            const measured = await measureColumn(page);
+            if (measured.h1 == null) {
+              failures.push(`${name} @ ${width}: page h1 missing`);
+            } else {
+              h1Left.push({ name, x: measured.h1 });
+            }
+            if (width === hiveWide) {
+              if (measured.left == null || measured.right == null) {
+                failures.push(`${name} @ ${width}: page column missing`);
+              } else if (Math.abs(measured.left - measured.right) > 2) {
+                failures.push(
+                  `${name} @ ${width}: column gaps ${measured.left.toFixed(1)}px and ${measured.right.toFixed(1)}px`,
+                );
+              }
+            }
+          }
           noteProblems();
         } catch (error) {
           noteProblems();
@@ -384,6 +437,16 @@ async function main() {
           await page.close();
         }
       }
+      if (width === 1440 || width === hiveWide) {
+        if (h1Left.length > 1) {
+          const min = Math.min(...h1Left.map((sample) => sample.x));
+          const max = Math.max(...h1Left.map((sample) => sample.x));
+          if (max - min > 1) {
+            const detail = h1Left.map((sample) => `${sample.name} ${sample.x.toFixed(1)}`).join(", ");
+            failures.push(`h1 alignment @ ${width}: ${detail}`);
+          }
+        }
+      }
     }
   } finally {
     await browser.close();
@@ -395,7 +458,10 @@ async function main() {
       }
     }
   }
-  console.log(`ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}). Failures: ${failures.length}.`);
+  const hiveCount = pages.filter((name) => hivePhonePages.has(name)).length;
+  console.log(
+    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${hiveCount} hive pages at ${hiveWide}). Failures: ${failures.length}.`,
+  );
   for (const failure of failures) console.log(`  ${failure}`);
   if (failures.length > 0) process.exit(1);
 }

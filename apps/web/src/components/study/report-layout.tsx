@@ -9,11 +9,13 @@ export type ReportGridAlign = "center" | "start";
 /**
  * Reading column up to 860px plus a 220px index, gap 40px.
  * From 1440px the reading column may grow to 920px.
- * `center` is the default (examples). Hive workspace pages pass `start`.
+ * `center` is the default (examples). Hive workspace pages pass `start`
+ * and stay inside the 1080px page column, text and index together.
  */
 export function reportGridClass(align: ReportGridAlign = "center"): string {
   const placement = align === "start" ? "min-[1024px]:justify-start" : "mx-auto min-[1024px]:justify-center";
-  return `${placement} grid w-full min-w-0 max-w-[1120px] grid-cols-1 gap-6 min-[1024px]:grid-cols-[minmax(0,860px)_220px] min-[1024px]:gap-10 min-[1440px]:max-w-[1180px] min-[1440px]:grid-cols-[minmax(0,920px)_220px]`;
+  const cap = align === "start" ? "max-w-[1080px]" : "max-w-[1120px] min-[1440px]:max-w-[1180px]";
+  return `${placement} grid w-full min-w-0 ${cap} grid-cols-1 gap-6 min-[1024px]:grid-cols-[minmax(0,860px)_220px] min-[1024px]:gap-10 min-[1440px]:grid-cols-[minmax(0,920px)_220px]`;
 }
 
 export const REPORT_GRID = reportGridClass("center");
