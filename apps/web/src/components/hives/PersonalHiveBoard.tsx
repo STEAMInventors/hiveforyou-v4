@@ -20,7 +20,7 @@ import { WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveBoardMessaging } from "@/components/hives/HiveBoardMessaging";
 import { HiveBoardPeople } from "@/components/hives/HiveBoardPeople";
-import { compareMessages, messageTimeLabel } from "@/components/hives/hive-conversation-view";
+import { compareMessages } from "@/components/hives/hive-conversation-view";
 import { MyWorkPanel } from "@/components/hives/MyWorkPanel";
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 import { BoardStateBar } from "@/components/home/BoardStateBar";
@@ -32,21 +32,30 @@ import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
 import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
+import { shortTypeLabel } from "@/components/study/document-labels";
 import type { ChipRef } from "@/components/study/SourceChip";
+import { SourceRef } from "@/components/ui/SourceRef";
 import { personFirstName } from "@/lib/hives/firm-board";
 import { useHiveChat } from "@/lib/hive-chat-context";
 import { hiveDocumentsPath, hiveFindingsPath, hiveReportsPath, hiveRequestedItemsPath } from "@/lib/hive-routes";
 import {
   PARENT_OVERVIEW_ACTIONS,
+  PARENT_OVERVIEW_LEAD_FALLBACK,
+  askHolderPhrase,
+  homeLikeLabel,
+  papersAskHeading,
   parentGaps,
-  parentMissingPreview,
+  parentOverviewLead,
   parentOverviewPrimary,
   parentOverviewSentence,
+  parentOverviewTally,
   parentQuestionLines,
+  presentParentPapers,
   type ParentGapChecklistItem,
   type ParentGapFlags,
   type ParentGapStep,
   type ParentOverviewSummary,
+  type ParentPackDocument,
 } from "@/lib/parent-overview";
 import { checkedLine, messagesWithLabel, professionalName } from "@/lib/ui-words";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
@@ -132,6 +141,11 @@ export type PersonalHiveBoardProps = {
   /** Customer questions. When omitted, the professional view is not used. */
   questions?: readonly string[];
   readingDocuments?: readonly ReadingDocument[];
+  /** Pack document rows, with mode, priority, why, and holder filled from the newest edition when needed. */
+  paperCatalog?: readonly ParentPackDocument[];
+  /** Customer report, used only for the opening sentences. */
+  customerReport?: StudyView | null;
+  customerReportSources?: StudyViewSources | null;
 };
 
 export function PersonalHiveBoard({
@@ -157,6 +171,9 @@ export function PersonalHiveBoard({
   paperFlags = null,
   questions,
   readingDocuments = [],
+  paperCatalog = [],
+  customerReport = null,
+  customerReportSources = null,
 }: PersonalHiveBoardProps) {
   const [roster, setRoster] = useState(initialRoster);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -198,7 +215,7 @@ export function PersonalHiveBoard({
         setInviteOpen={setInviteOpen}
         onRoster={onRoster}
         otherFirst={otherFirst}
-        closed={closed}
+        hasProfessional={roster.professionalJoined}
         studyLoadError={studyLoadError}
         loadError={loadError}
         missingItems={missingItems}
@@ -206,6 +223,9 @@ export function PersonalHiveBoard({
         paperFlags={paperFlags}
         questions={questions}
         readingDocuments={readingDocuments}
+        paperCatalog={paperCatalog}
+        customerReport={customerReport}
+        customerReportSources={customerReportSources}
       />
     );
   }
@@ -408,8 +428,9 @@ export function PersonalHiveBoard({
 }
 
 const OVERVIEW_SENTENCE = "rounded-[12px] bg-mist p-4";
-const OVERVIEW_SECTION = "border-t border-line min-[760px]:[&:nth-child(odd)]:border-r min-[760px]:[&:nth-child(odd)]:border-line min-[760px]:[&:nth-child(odd)]:pr-7 min-[760px]:[&:nth-child(even)]:pl-7";
-const OVERVIEW_LINK = "inline-flex min-h-11 items-center text-[13px] text-blue-deep no-underline hover:underline";
+const COLUMN_LINK = "text-[13px] text-blue-deep no-underline hover:underline";
+const PRIMARY_LINK =
+  "inline-flex h-[44px] items-center justify-center rounded-button border border-blue-deep bg-blue-deep px-[14px] text-[14px] font-semibold text-paper no-underline hover:bg-blue-press min-[760px]:h-[36px]";
 
 function overviewCounts(
   summary: PersonalCaseSummary | null,
@@ -426,35 +447,70 @@ function overviewCounts(
   };
 }
 
-function OverviewHead({
-  id,
-  title,
-  count,
-  href,
-  onSeeAll,
-}: {
-  id: string;
-  title: string;
-  count: number;
-  href?: string;
-  onSeeAll?: () => void;
-}) {
-  const label = `See all ${count}`;
+function ColumnHead({ id, title, count, href }: { id: string; title: string; count: number; href?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="mb-[6px] flex items-baseline justify-between gap-3 border-t border-line pt-[14px]">
       <h2 id={id} className="m-0 text-[15px] font-semibold text-ink">
         {title}
       </h2>
       {count > 0 && href ? (
-        <Link href={href} data-hit="44" className={OVERVIEW_LINK}>
-          {label}
+        <Link href={href} data-hit="44" className={COLUMN_LINK}>
+          {`See all ${count}`}
         </Link>
-      ) : count > 0 && onSeeAll ? (
-        <button type="button" data-hit="44" className={OVERVIEW_LINK} onClick={onSeeAll}>
-          {label}
-        </button>
       ) : null}
     </div>
+  );
+}
+
+function TodoDot() {
+  return (
+    <span aria-hidden className="mt-[3px] inline-flex size-[16px] shrink-0 items-center justify-center rounded-full bg-todo-bg">
+      <span className="size-[6px] rounded-full bg-todo-fg" />
+    </span>
+  );
+}
+
+function leadChipRefs(factIds: readonly string[], sources: StudyViewSources | null): ChipRef[] {
+  if (!sources) return [];
+  const seen = new Set<string>();
+  const chips: ChipRef[] = [];
+  for (const id of factIds) {
+    const ref = sources.facts[id];
+    if (!ref) continue;
+    const key = `${ref.sourceDocumentId.toLowerCase()}:${ref.pageNumber}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const shortLabel = shortTypeLabel(sources.documents[ref.sourceDocumentId]?.typeInPlainWords);
+    chips.push({
+      sourceDocumentId: ref.sourceDocumentId,
+      pageNumber: ref.pageNumber,
+      quote: ref.quote,
+      factIds: [id],
+      ...(shortLabel ? { shortLabel } : {}),
+    });
+  }
+  return chips;
+}
+
+function LeadSentence({ text, chips }: { text: string; chips: readonly ChipRef[] }) {
+  if (chips.length === 0) return <>{text} </>;
+  const marks = chips.map((chip) => <SourceRef key={`${chip.sourceDocumentId}:${chip.pageNumber}`} chip={chip} />);
+  const match = /^(.*\S)(\s+)(\S+?)([.!?])$/.exec(text);
+  if (!match) {
+    return (
+      <>
+        {text} {marks}{" "}
+      </>
+    );
+  }
+  return (
+    <>
+      {match[1]}{" "}
+      <span className="whitespace-nowrap">
+        {match[3]} {marks}
+        {match[4]}
+      </span>{" "}
+    </>
   );
 }
 
@@ -485,7 +541,7 @@ function ParentOverview({
   setInviteOpen,
   onRoster,
   otherFirst,
-  closed,
+  hasProfessional,
   studyLoadError,
   loadError,
   missingItems,
@@ -493,6 +549,9 @@ function ParentOverview({
   paperFlags,
   questions = [],
   readingDocuments = [],
+  paperCatalog = [],
+  customerReport = null,
+  customerReportSources = null,
 }: {
   hive: Hive;
   summary: PersonalCaseSummary | null;
@@ -504,7 +563,7 @@ function ParentOverview({
   setInviteOpen: (open: boolean) => void;
   onRoster: (data: unknown) => void;
   otherFirst: string | null;
-  closed: string | null;
+  hasProfessional: boolean;
   studyLoadError: StudyLoadError | null;
   loadError: { message: string; correlationId: string; retryable: boolean } | null;
   missingItems: readonly PersonalMissingItem[];
@@ -512,6 +571,9 @@ function ParentOverview({
   paperFlags: ParentGapFlags | null;
   questions?: readonly string[];
   readingDocuments?: readonly ReadingDocument[];
+  paperCatalog?: readonly ParentPackDocument[];
+  customerReport?: StudyView | null;
+  customerReportSources?: StudyViewSources | null;
 }) {
   const gaps = parentGaps(
     missingItems.map((item) => ({
@@ -531,16 +593,25 @@ function ParentOverview({
     paperFlags,
   );
   const counts = overviewCounts(summary, gaps);
-  const sentence = summary ? parentOverviewSentence(counts) : null;
+  const readingSentence = counts.reading && summary ? parentOverviewSentence(counts) : null;
   const questionLines = parentQuestionLines(questions.map((statement) => ({ statement })));
-  const missingRows = parentMissingPreview(gaps.missingInside, gaps.papersToCome);
-  const missingTotal = gaps.missingInside.length + gaps.papersToCome.length;
+  const askRows = presentParentPapers(gaps.papersToCome, paperCatalog);
+  const homeRows = presentParentPapers(gaps.mightHelp, paperCatalog);
+  const shownAsk = askRows.slice(0, 3);
+  const moreAsk = askRows.length - shownAsk.length;
+  const holder = askHolderPhrase(askRows);
+  const lead = parentOverviewLead(customerReport);
+  const tallyInput = { papersRead: counts.paperCount, ask: askRows, home: homeRows.length };
+  const tally = parentOverviewTally(tallyInput);
+  const phoneTally = parentOverviewTally({ ...tallyInput, compactAsk: true });
+  const like = homeLikeLabel(homeRows);
+  const showLead = !counts.reading && counts.paperCount > 0;
   const empty = !counts.reading && counts.paperCount <= 0 && !documentsLoadError && !loadError;
   useRefreshWhileReading(counts.reading);
   const primary = parentOverviewPrimary(counts);
   const primaryHref =
-    primary === "missing"
-      ? hiveFindingsPath(hive.id, "gaps")
+    counts.papersToCome > 0
+      ? hiveRequestedItemsPath(hive.id)
       : primary === "review"
         ? hiveFindingsPath(hive.id, "review")
         : hiveReportsPath(hive.id);
@@ -551,8 +622,13 @@ function ParentOverview({
   const latest = latestPersonMessage(initialPeople);
   const messagesTitle = messagesWithLabel("parent", otherFirst);
 
+  const documentsHref = hiveRequestedItemsPath(hive.id);
+  const showColumns = !counts.reading && !empty;
+  const homeCount = homeRows.length;
+  const homeNoun = homeCount === 1 ? "paper" : "papers";
+
   return (
-    <main className="flex w-full min-w-0 flex-col gap-6 pb-4" data-testid="personal-hive-board">
+    <main className="flex w-full min-w-0 flex-col pb-4" data-testid="personal-hive-board">
       <SectionHead
         meta={overviewMeta(summary)}
         action={
@@ -590,22 +666,53 @@ function ParentOverview({
           retryable={studyLoadError.retryable}
         />
       ) : null}
-      {sentence ? (
-        <section className={OVERVIEW_SENTENCE} data-testid="personal-case-summary">
+      {readingSentence ? (
+        <section className={`${OVERVIEW_SENTENCE} mt-[22px]`} data-testid="personal-case-summary">
           <p className="m-0 font-brand text-[22px] font-medium leading-[1.35] tracking-[-0.02em] text-ink min-[760px]:text-[24px]">
-            {sentence}
+            {readingSentence}
           </p>
-          {counts.reading ? (
-            <ReadingProgress done={counts.documentsDone} total={counts.documentsTotal} documents={[...readingDocuments]} />
-          ) : null}
+          <ReadingProgress done={counts.documentsDone} total={counts.documentsTotal} documents={[...readingDocuments]} />
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <SectionPrimary label={PARENT_OVERVIEW_ACTIONS[primary]}>
-            <Link href={primaryHref} className="inline-flex h-11 items-center justify-center rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[15px] font-semibold text-paper no-underline hover:bg-blue-press min-[760px]:h-[34px] min-[760px]:text-[13.5px]">
-              {PARENT_OVERVIEW_ACTIONS[primary]}
-            </Link>
+              <Link href={primaryHref} className={PRIMARY_LINK}>
+                {PARENT_OVERVIEW_ACTIONS[primary]}
+              </Link>
             </SectionPrimary>
             {primary === "report" ? null : (
-              <Link href={hiveReportsPath(hive.id)} data-hit="44" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline">
+              <Link href={hiveReportsPath(hive.id)} data-hit="44" className="font-semibold text-ink underline">
+                Read the report
+              </Link>
+            )}
+          </div>
+        </section>
+      ) : showLead ? (
+        <section className="mt-[22px] rounded-[12px] bg-mist p-[16px] min-[760px]:px-[22px] min-[760px]:py-[20px]" data-testid="personal-case-summary">
+          <p className="m-0 mb-[8px] text-[12px] font-semibold uppercase tracking-[0.04em] text-ink-3">What we found</p>
+          <p className="m-0 max-w-[860px] font-brand text-[18px] font-medium leading-[1.4] text-ink min-[760px]:text-evidence">
+            {lead.fallback
+              ? PARENT_OVERVIEW_LEAD_FALLBACK
+              : lead.sentences.map((sentence) => (
+                  <LeadSentence key={sentence.text} text={sentence.text} chips={leadChipRefs(sentence.factIds, customerReportSources)} />
+                ))}
+          </p>
+          {tally ? (
+            <p className="mb-[16px] mt-[12px] text-[14px] text-ink-2" data-testid="overview-tally">
+              <span className="min-[760px]:hidden" data-tally="phone">
+                {phoneTally}
+              </span>
+              <span className="hidden min-[760px]:inline" data-tally="desk">
+                {tally}
+              </span>
+            </p>
+          ) : null}
+          <div className="flex items-center gap-[16px]">
+            <SectionPrimary label={PARENT_OVERVIEW_ACTIONS[primary]}>
+              <Link href={primaryHref} className={PRIMARY_LINK}>
+                {PARENT_OVERVIEW_ACTIONS[primary]}
+              </Link>
+            </SectionPrimary>
+            {primary === "report" ? null : (
+              <Link href={hiveReportsPath(hive.id)} data-hit="44" className="font-semibold text-ink underline">
                 Read the report
               </Link>
             )}
@@ -614,102 +721,106 @@ function ParentOverview({
       ) : empty ? (
         <TabEmptyState kind="overview" audience="parent" hiveId={hive.id} testId="overview-empty" />
       ) : null}
-      {empty ? null : (
-      <div className="grid grid-cols-1 min-[760px]:grid-cols-2" data-testid="personal-hive-workspace">
-        <section className={OVERVIEW_SECTION} aria-labelledby="overview-missing">
-          <OverviewHead id="overview-missing" title="What's missing" count={missingTotal} href={hiveFindingsPath(hive.id, "gaps")} />
-          {missingRows.length === 0 ? (
-            <p className="m-0 mt-3 text-[15px] text-ink-2">Nothing is missing.</p>
-          ) : (
-            <ul className="m-0 mt-2 list-none p-0">
-              {missingRows.map((row) => (
-                <li key={row.id} className="flex items-center gap-3 border-b border-line py-2.5">
-                  <span aria-hidden className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-todo-bg">
-                    <span className="size-[7px] rounded-full bg-todo-fg" />
-                  </span>
-                  <span className="min-w-0 flex-1 text-[15px] text-ink">{row.title}</span>
-                  {row.kind === "paper" ? <span className="shrink-0 text-[12px] text-ink-3">Paper</span> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-          {gaps.mightHelp.length > 0 ? (
-            <p className="m-0 mt-2" data-testid="overview-might-help">
-              <Link href={hiveRequestedItemsPath(hive.id)} className="inline-flex min-h-11 items-center text-[15px] text-blue-deep no-underline hover:underline">
-                {gaps.mightHelp.length === 1 ? "1 more paper might help" : `${gaps.mightHelp.length} more papers might help`}
-              </Link>
-            </p>
-          ) : null}
+      {showColumns && openRequests.length > 0 ? (
+        <section className="mt-[28px]" aria-labelledby="overview-requests" data-testid="overview-requests">
+          <ColumnHead id="overview-requests" title="What we need from you" count={openRequests.length} href={documentsHref} />
+          <ul className="m-0 list-none p-0">
+            {openRequests.slice(0, 3).map((row) => (
+              <li key={row.id} className="flex gap-[12px] border-b border-line py-[11px]">
+                <TodoDot />
+                <span className="min-w-0 flex-1 text-[15px] font-medium text-ink">{row.title}</span>
+              </li>
+            ))}
+          </ul>
         </section>
-        <section className={OVERVIEW_SECTION} aria-labelledby="overview-questions">
-          <OverviewHead id="overview-questions" title="Questions to ask" count={questionLines.length} href={hiveReportsPath(hive.id)} />
-          {questionLines.length > 0 ? (
-            <ol className="m-0 mt-2 list-none p-0">
-              {questionLines.slice(0, 3).map((question, index) => (
-                <li key={question} className="flex gap-2 border-b border-line py-2.5 text-[15px] text-ink">
-                  <span className="w-5 shrink-0 tabular-nums text-ink-3">{index + 1}</span>
-                  <span className="min-w-0">{question}</span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="m-0 mt-3 text-[15px] text-ink-2">Your report lists the questions to ask.</p>
-          )}
-        </section>
-        <section className={OVERVIEW_SECTION} aria-labelledby="overview-requests">
-          <OverviewHead id="overview-requests" title="What we need from you" count={openRequests.length} href={hiveRequestedItemsPath(hive.id)} />
-          {openRequests.length === 0 ? (
-            <p className="m-0 mt-3 text-[15px] text-ink-2">Nothing needed from you right now.</p>
-          ) : (
-            <>
-              <ul className="m-0 mt-2 list-none p-0">
-                {openRequests.slice(0, 3).map((row) => (
-                  <li key={row.id} className="border-b border-line py-2.5 text-[15px] text-ink">
-                    {row.title}
+      ) : null}
+      {showColumns ? (
+        <div className="mt-[22px] grid grid-cols-1 min-[760px]:mt-[28px] min-[760px]:grid-cols-2" data-testid="personal-hive-workspace">
+          <section className="max-[759px]:mb-[22px] min-[760px]:border-r min-[760px]:border-line min-[760px]:pr-[28px]" aria-labelledby="overview-missing">
+            <ColumnHead id="overview-missing" title={papersAskHeading(holder)} count={askRows.length} href={documentsHref} />
+            {askRows.length === 0 ? (
+              <p className="m-0 mt-3 text-[15px] text-ink-2">Nothing to ask for right now.</p>
+            ) : (
+              <>
+                {shownAsk.every((row) => row.priority === 1) ? (
+                  <p className="mb-[2px] mt-[14px] text-[12px] font-semibold uppercase tracking-[0.04em] text-ink-3">Most important</p>
+                ) : null}
+                <ul className="m-0 list-none p-0">
+                  {shownAsk.map((row) => (
+                    <li key={row.id} className="flex gap-[12px] border-b border-line py-[11px]">
+                      <TodoDot />
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-medium text-ink">{row.title}</span>
+                        {row.why ? <span className="mt-[2px] block text-[13px] text-ink-2">{row.why}</span> : null}
+                      </div>
+                      {row.holder ? <span className="mt-[3px] hidden shrink-0 text-[12.5px] text-ink-3 min-[760px]:block">{row.holder}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+                {moreAsk > 0 ? (
+                  <Link href={documentsHref} data-hit="44" className="mt-[11px] block text-[14px] text-blue-deep no-underline hover:underline">
+                    {`${moreAsk} more to ask for`}
+                  </Link>
+                ) : null}
+              </>
+            )}
+            {homeCount > 0 ? (
+              <div className="mt-[16px] flex items-center justify-between gap-[12px] rounded-[10px] border border-line px-[14px] py-[12px] text-[14px] text-ink-2" data-testid="overview-might-help">
+                <span>
+                  {`${homeCount} ${homeNoun} you may have at home`}
+                  {like ? <span className="max-[759px]:hidden">{`, like ${like}`}</span> : null}
+                </span>
+                <Link href={documentsHref} data-hit="44" className="shrink-0 whitespace-nowrap font-normal text-blue-deep no-underline hover:underline">
+                  See them
+                </Link>
+              </div>
+            ) : null}
+          </section>
+          <section className="min-[760px]:pl-[28px]" aria-labelledby="overview-questions">
+            <ColumnHead id="overview-questions" title="Questions to ask" count={questionLines.length} href={hiveReportsPath(hive.id)} />
+            {questionLines.length > 0 ? (
+              <ol className="m-0 list-none p-0">
+                {questionLines.slice(0, 3).map((question, index) => (
+                  <li key={question} className="flex gap-[10px] border-b border-line py-[11px] text-[15px] text-ink">
+                    <span className="w-5 shrink-0 tabular-nums text-ink-3">{index + 1}</span>
+                    <span className="min-w-0">{question}</span>
                   </li>
                 ))}
-              </ul>
-              <p className="m-0 mt-3 text-[15px] text-ink-2">Everything else is in.</p>
-            </>
-          )}
-        </section>
-        <section className={OVERVIEW_SECTION} aria-labelledby="overview-messages" data-testid="personal-pro-panel">
-          <OverviewHead
-            id="overview-messages"
-            title={messagesTitle}
-            count={messageCount(initialPeople)}
-            onSeeAll={() => chat?.openMessages()}
-          />
-          {closed ? (
-            <p className="m-0 mt-3 text-[15px] text-ink-2" data-testid="hive-pro-conversation-closed">
-              {closed}
-            </p>
-          ) : latest.message ? (
-            <div className="mt-2">
-              <p className="m-0 border-b border-line py-2.5 text-[15px] text-ink">{latest.message.body}</p>
-              <p className="m-0 mt-1 flex items-center gap-2 text-[13px] tabular-nums text-ink-3">
-                <span>{messageTimeLabel(latest.message.createdAt)}</span>
-                {latest.unread > 0 ? (
-                  <span className="rounded-full bg-mist px-2 py-0.5 text-[13px] font-semibold text-ink">{latest.unread}</span>
-                ) : null}
-              </p>
-              <Button variant="secondary" className="mt-3" data-testid="overview-messages-reply" onClick={() => chat?.openMessages()}>
-                Reply
-              </Button>
+              </ol>
+            ) : (
+              <p className="m-0 mt-3 text-[15px] text-ink-2">Your report lists the questions to ask.</p>
+            )}
+          </section>
+        </div>
+      ) : null}
+      {showColumns ? (
+        hasProfessional ? (
+          <button
+            type="button"
+            data-testid="overview-messages"
+            className="mt-[28px] flex w-full flex-col items-start gap-1 border-t border-line bg-transparent pt-[16px] text-left"
+            onClick={() => chat?.openMessages()}
+          >
+            <span className="text-[15px] font-semibold text-ink">{messagesTitle}</span>
+            <span className="text-[14px] text-ink-2">{latest.message?.body ?? "No messages yet."}</span>
+          </button>
+        ) : (
+          <div className="mt-[28px] flex flex-col items-start gap-[16px] border-t border-line pt-[16px] min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="overview-invite">
+            <div>
+              <b className="block text-[15px] font-semibold text-ink">Get a second pair of eyes</b>
+              <span className="text-[14px] text-ink-2">
+                Invite an advocate or lawyer.
+                <span className="max-[759px]:hidden"> You can message them here once they join.</span>
+              </span>
             </div>
-          ) : (
-            <p className="m-0 mt-3 text-[15px] text-ink-2">No messages yet.</p>
-          )}
-        </section>
-      </div>
-      )}
+            <Button variant="secondary" onClick={() => setInviteOpen(true)}>
+              Invite
+            </Button>
+          </div>
+        )
+      ) : null}
     </main>
   );
-}
-
-function messageCount(load: ConversationLoad): number {
-  if (!load.ok) return 0;
-  return load.page.messages.filter((message) => message.authorKind === "person").length;
 }
 
 function latestPersonMessage(load: ConversationLoad): { message: { body: string; createdAt: string } | null; unread: number } {

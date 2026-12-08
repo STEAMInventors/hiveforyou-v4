@@ -115,19 +115,27 @@ describe("PersonalHiveBoard", () => {
     expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers · Checked Nov 2/);
     expect(screen.getByTestId("section-head").querySelector(".whitespace-nowrap")?.textContent).toMatch(/Checked Nov 2/);
     expect(screen.getByTestId("personal-case-summary").textContent).toMatch(
-      /Your papers are read\. 1 thing needs your eye\. 1 paper we'd expect isn't here yet\./,
+      /We read your papers\. Here's what to ask for next\./,
     );
-    expect(screen.getByRole("link", { name: "See what's missing" })).toBeTruthy();
+    expect(screen.getByTestId("overview-tally").querySelector("[data-tally='desk']")?.textContent).toBe(
+      "9 papers read · 1 paper to ask for",
+    );
+    expect(screen.getByTestId("overview-tally").querySelector("[data-tally='phone']")?.textContent).toBe(
+      "9 papers read · 1 to ask for",
+    );
+    expect(screen.getByRole("link", { name: "See papers to find" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "See all 1" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Open the study" })).toBeNull();
     expect(screen.queryByText("What the documents show")).toBeNull();
     expect(screen.queryByText("Study suggestion")).toBeNull();
     expect(screen.queryByTestId("board-state-bar")).toBeNull();
-    expect(screen.getByText("Nothing needed from you right now.")).toBeTruthy();
+    expect(screen.queryByText(/Nothing needed from you/)).toBeNull();
     expect(screen.queryByText("Everything else is in.")).toBeNull();
     expect(screen.queryByRole("tab", { name: "Ask about your papers" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Messages with your professional" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Messages with your professional" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What we need from you" })).toBeNull();
+    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Get a second pair of eyes/);
+    expect(screen.getAllByRole("button", { name: "Invite" }).length).toBeGreaterThan(0);
   });
 
   it("links the might-help line to the documents checklist", () => {
@@ -164,7 +172,8 @@ describe("PersonalHiveBoard", () => {
         paperFlags={{ byKey: { "old report": "optional" } }}
       />,
     );
-    const link = screen.getByRole("link", { name: "1 more paper might help" });
+    const link = screen.getByRole("link", { name: "See them" });
+    expect(screen.getByTestId("overview-might-help").textContent).toMatch(/1 paper you may have at home, like old report/);
     expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/documents#requested`);
     expect(link.className).toContain("text-blue-deep");
     expect(link.className).toContain("hover:underline");
@@ -201,10 +210,12 @@ describe("PersonalHiveBoard", () => {
         coverageGaps={[]}
       />,
     );
-    expect(screen.getByText("Send the lease")).toBeTruthy();
-    expect(screen.getByText("Everything else is in.")).toBeTruthy();
+    expect(screen.getByTestId("overview-requests").textContent).toMatch(/Send the lease/);
+    expect(screen.queryByText("Everything else is in.")).toBeNull();
+    expect(screen.queryByText(/Nothing needed from you/)).toBeNull();
     expect(document.getElementById("overview-missing")?.closest("section")?.textContent).toMatch(/See all 1/);
     expect(screen.getByText("A bank statement")).toBeTruthy();
+    expect(screen.getByTestId("overview-messages").textContent).toMatch(/Messages with Pat/);
     expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers/);
   });
 
@@ -231,9 +242,9 @@ describe("PersonalHiveBoard", () => {
         coverageGaps={[]}
       />,
     );
-    const shared = screen.getByTestId("personal-pro-panel");
-    expect(shared.textContent).toMatch(/Invite a professional/);
-    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Get a second pair of eyes/);
+    expect(screen.getAllByRole("button", { name: "Invite" }).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Nothing needed from you/)).toBeNull();
     expect(screen.getByTestId("my-work-documents-error").textContent).toMatch(/Could not load your documents/);
     expect(screen.queryByText("No documents uploaded yet.")).toBeNull();
   });
@@ -241,7 +252,8 @@ describe("PersonalHiveBoard", () => {
   it("keeps the shared composer closed until a professional joins", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
     renderBoard("view=conversation");
-    expect(screen.getByTestId("hive-pro-conversation-closed").textContent).toMatch(/pro@example.test is invited/);
+    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Get a second pair of eyes/);
+    expect(screen.queryByTestId("hive-pro-conversation-closed")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
   });
 
@@ -340,12 +352,12 @@ describe("PersonalHiveBoard", () => {
         coverageGaps={[]}
       />,
     );
-    expect(screen.getByRole("heading", { name: /What we need from you/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /What we need from you/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a request" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Client requests" })).toBeNull();
     expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
-    expect(screen.getByTestId("personal-pro-panel").textContent).toMatch(/Messages with Aryya/);
-    expect(screen.getByText("No messages yet.")).toBeTruthy();
+    expect(screen.getByTestId("overview-messages").textContent).toMatch(/Messages with Aryya/);
+    expect(screen.getByTestId("overview-messages").textContent).toMatch(/No messages yet/);
   });
 
   it("asks a pending professional to join instead of opening the shared composer", () => {
