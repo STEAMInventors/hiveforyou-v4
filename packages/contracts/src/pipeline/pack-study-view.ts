@@ -183,6 +183,7 @@ export function buildQuestionRows(
   pack: Pack,
   facts: ReadonlyMap<string, WriteFactRecord>,
   audience: PackAudience = "professional",
+  options?: { cap?: boolean },
 ): StudyViewRow[] {
   const checks = checkById(pack);
   const standing = standingQuestionById(pack);
@@ -225,6 +226,7 @@ export function buildQuestionRows(
       });
     }
   }
+  if (options?.cap === false) return rows;
   return [...capCustomerQuestions(rows, audience)];
 }
 

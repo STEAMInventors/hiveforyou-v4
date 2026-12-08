@@ -51,13 +51,27 @@ export function GalleryPersonalBoard() {
         assistantName="HiveForYou"
         summary={{
           hasStudy: true,
-          documentsIn: 2,
-          paperCount: 9,
-          checklistSize: 3,
+          documentsIn: 8,
+          paperCount: 8,
+          checklistSize: 11,
           toReview: 1,
-          stillToCome: 1,
-          study: { revisionNumber: 4, acceptedLabel: "Nov 2" },
+          stillToCome: 2,
+          study: { revisionNumber: 4, acceptedLabel: "Nov 5" },
         }}
+        missingItems={[
+          {
+            id: "inside-1",
+            title: "A score line was left blank",
+            chip: { sourceDocumentId: "doc-1", pageNumber: 2, shortLabel: "Savings account statement" },
+          },
+        ]}
+        checklist={[
+          { id: "paper-1", title: "Progress report", status: "not_in" },
+          { id: "paper-2", title: "Meeting notes", status: "not_in" },
+          { id: "opt-1", title: "Old report", status: "not_in" },
+        ]}
+        paperFlags={{ byKey: { "old report": "optional" } }}
+        questions={["Is this record still current?", "What should we ask for next?", "Who has the missing pages?"]}
         requests={[]}
         uploadedDocuments={[{ id: "doc-1", fileName: "maya-lease.pdf", createdAt: "2026-11-02T00:00:00.000Z" }]}
         initialPeople={{ ok: true, page: GALLERY_PEOPLE_CLIENT_PAGE }}

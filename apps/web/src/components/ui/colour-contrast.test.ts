@@ -64,6 +64,7 @@ const TOUCHED = [
   "src/components/ui/ProgressMeter.tsx",
   "src/components/ui/source-ref-look.tsx",
   "src/components/ui/SourceRef.tsx",
+  "src/components/hives/PersonalHiveBoard.tsx",
   "src/components/study/StatusBadge.tsx",
   "src/components/study/StateBar.tsx",
   "src/components/study/status-state.ts",

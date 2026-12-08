@@ -4,20 +4,11 @@ export const SOURCE_REF_CLASS =
 
 export function SourceRefIcon() {
   return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="shrink-0 opacity-70"
-      aria-hidden
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
+    <svg width="10" height="10" viewBox="0 0 10 10" className="shrink-0" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M3.15 1.6L4.41 2.33L4.41 3.77L3.15 4.5L1.89 3.77L1.89 2.32ZM6.85 1.6L8.11 2.33L8.11 3.77L6.85 4.5L5.59 3.77L5.59 2.32ZM5 4.4L6.26 5.13L6.26 6.57L5 7.3L3.74 6.57L3.74 5.13Z"
+      />
     </svg>
   );
 }

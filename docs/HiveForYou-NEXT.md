@@ -1,8 +1,18 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-07): UI-5 polish.** Hive pages share one frame. Blue is for actions. Status colour appears only on items that need attention. No backend change.
+> **Active ticket (2026-12-08): UI-6 parent overview.** The parent Overview counts each gap once, shows the parent's questions, and lays the two columns out as two lists. No migration, no prompt change, no Oracle change.
 
-## Active — UI-5 polish
+## Active — UI-6 parent overview
+
+**§1.** The "42 things are missing" count was every findings open item of kind `missing`: each canonical gap that is not an observation, plus every row on the study view's document request list. On an IEP pack study those are missing papers and future records, and a paper that is both a stored gap and a request-list row was counted twice. A blank field inside a paper the parent already gave is an observation gap, and a check the papers only partly answer is kind `needs` ("needs your eye"). Neither is in the 42. The "19 papers are still to come" count was the board checklist: one row per requestable paper that is not a court record, not already in the study, and not waiting on a rebuild. Those 19 papers also sat inside the 42.
+
+The board checklist has no required, optional, or applies-when field. The pack's expected-document list does. `customerRequest.mode` is `ask`, `ifYouHaveIt`, or `never` on all 35 documents in `iep-us-federal` 0.5.5 through 0.6.2 (25 ask, 6 ifYouHaveIt, 4 never). Editions 0.5.0 through 0.5.4 have no `customerRequest`. `appliesWhen` on every document in 0.5.0 through 0.6.2 is `REVIEW_REQUIRED`, so it is not an "only when" gate. `ifYouHaveIt` goes to "might help". `never` is left out of both lists. With no `customerRequest`, every `not_in` paper stays in the papers-to-come count.
+
+**What changed:** The parent sentence counts things missing inside the papers, and required papers that are not here, each once. Optional papers sit under What's missing as "might help" and are not in the sentence. Questions come from the customer report view when the page already loaded it, otherwise from the customer question text, and a check statement is never shown in its place. The four blocks share one head row, a vertical rule from 760px, and at most three rows. Source chips use one small hive mark. A chip label is no longer cut in code.
+
+**Verification (2026-12-08):** No live model. No migration. `npm run build` passed. The production build linted the web app with 0 errors and 41 warnings. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.2`. `npm test` finished contracts at 144 files, 1103 passed, then the vitest worker timed out on `onTaskUpdate` and the web suite did not start. A contracts re-run had the same 144 files and 1103 passed, and the same worker timeout, so the web suite was run on its own. Web: 246 files passed, 1 skipped, 5 failed; 1504 tests passed, 3 skipped, 5 failed. The failures were the known full-suite timeouts (`page.test.tsx` at 30000 ms, `investigation-rebuild`, `investigation-window-runner`, and `pack-guided-rebuild` at 5000 ms) and `domain-mapping-investigation-schedule.test.ts`, the same `expected 2 to be greater than 3` failure as on main. `wording-to-review` and `read-study` passed in this run. `npm run ui:shots` wrote 60 shots (20 pages × 390, 820, 1440). Failures: 0. The parent overview at those widths shows a missing line inside the papers, two papers still to come, one optional paper, and the parent's questions.
+
+## Parked — UI-5 polish
 
 **What changed:** Hive pages share one inset work panel, with a phone tab bar, a tablet rail, and the desktop menu. Words for each audience live in `apps/web/src/lib/ui-words.ts`. Ask and Messages open in `AskDrawer` and stay open across sections of the same hive. Documents is a library. Timeline, findings, the report, audit, search, and sign-in use that same frame. Professional lists use tighter rows. No backend change: no new query, migration, prompt, pack, or Oracle change.
 

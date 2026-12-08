@@ -20,6 +20,8 @@ import { personalBoardRole, personalHiveRoster } from "@/components/hives/person
 import { buildHiveHomeContent } from "@/components/home/home-model";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { studyAvailability } from "@/lib/hives/study-availability";
+import { flagsFromDocumentRows } from "@/lib/parent-overview";
+import { parentOverviewQuestions } from "@/lib/parent-overview-questions";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadFirm } from "@/server/firm/load-firm";
 import { loadHiveBoard } from "@/server/hives/hive-board-loader";
@@ -239,6 +241,21 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       correlationId,
       retryable: true,
     };
+    const parentQuestions = parentOverviewQuestions({
+      customerView: overview?.studyView?.audience === "CUSTOMER" ? overview.studyView.view : null,
+      study: canonicalStudy,
+      pack,
+    });
+    const paperFlags = pack
+      ? flagsFromDocumentRows(
+          pack.documentsUsuallyNeeded.map((row) => ({
+            document: row.document,
+            plainLabel: row.plainLabel,
+            aliases: row.aliases,
+            mode: row.customerRequest?.mode ?? null,
+          })),
+        )
+      : null;
     return (
       <PersonalHiveBoard
         hive={hive}
@@ -267,6 +284,9 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
                 .map((step) => ({ id: step.id, title: step.title, chip: step.refs[0] ?? null }))
             : []
         }
+        checklist={boardChecklist.map((item) => ({ id: item.gapId, title: item.title, status: item.status }))}
+        paperFlags={paperFlags}
+        questions={parentQuestions}
         requests={requests}
         uploadedDocuments={uploaded.documents}
         documentsLoadError={uploaded.loadError}
