@@ -41,7 +41,9 @@ export function ReadingProgress({ done, total, documents }: ReadingProgressModel
           {documents.map((document) => (
             <li key={`${document.state}-${document.fileName}`} className="flex items-center justify-between gap-3 border-b border-line py-2 text-[14px]">
               <span className="min-w-0 truncate text-ink">{document.fileName}</span>
-              <span className="shrink-0 text-ink-3">{document.state === "read" ? "Read" : "Reading…"}</span>
+              <span className={`shrink-0 ${document.status === "Could not read" ? "text-coral-deep" : "text-ink-3"}`}>
+                {document.status}
+              </span>
             </li>
           ))}
         </ul>

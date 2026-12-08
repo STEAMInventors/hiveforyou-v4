@@ -196,7 +196,7 @@ export function SectionAskButton() {
   const chat = useHiveChat();
   if (!chat?.assistantOn) return null;
   return (
-    <Button variant="secondary" data-testid="section-ask" onClick={() => chat.openChat()}>
+    <Button variant="secondary" data-testid="section-ask" className="max-[759px]:hidden" onClick={() => chat.openChat()}>
       Ask
     </Button>
   );

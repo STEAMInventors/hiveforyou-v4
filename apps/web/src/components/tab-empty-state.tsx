@@ -24,8 +24,10 @@ function proWords(audience: UiAudience): boolean {
 function copyFor(kind: TabEmptyKind, audience: UiAudience): { title: string; body: string; actionLabel: string | null } {
   const add = proWords(audience) ? "Add documents" : "Add papers";
   if (kind === "overview" || kind === "documents") {
+    const parentTitle = "Add your first paper";
+    const proTitle = kind === "documents" ? "No documents yet" : "Add documents";
     return {
-      title: proWords(audience) ? "Add documents" : "Add your first paper",
+      title: proWords(audience) ? proTitle : parentTitle,
       body: "We read every page and tell you what's missing.",
       actionLabel: add,
     };

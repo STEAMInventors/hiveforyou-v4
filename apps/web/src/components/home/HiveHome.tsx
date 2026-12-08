@@ -18,7 +18,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { AskBar } from "@/components/hives/AskBar";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { ReadingProgress, useRefreshWhileReading } from "@/components/hives/reading-progress";
 import { readingProgressFromEligibility } from "@/components/hives/reading-progress-model";
@@ -53,7 +52,7 @@ import {
 } from "@/lib/hives/study-availability";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
 import { EVIDENCE_COMPOSE_PARAM } from "@/lib/hive-compose-query";
-import { HIVE_CHAT_PANEL_MIN_WIDTH, useHiveChat, useMinWidth } from "@/lib/hive-chat-context";
+import { useHiveChat } from "@/lib/hive-chat-context";
 import { EVIDENCE_SOURCE_PARAM } from "@/lib/evidence-source-query";
 import { hiveDocumentsPath, hiveFindingsPath, hiveRequestedItemsPath, hiveStudyPath } from "@/lib/hive-routes";
 import { checkedLine, messagesWithLabel } from "@/lib/ui-words";
@@ -252,7 +251,7 @@ function HiveHomeBody({
   const searchParams = useSearchParams();
   const chat = useHiveChat();
   const reading = readingProgressFromEligibility(initialPreparation?.eligibility);
-  useRefreshWhileReading(reading != null);
+  useRefreshWhileReading(reading?.active === true);
 
   const openedCompose = useRef<string | null>(null);
   useEffect(() => {
@@ -270,9 +269,7 @@ function HiveHomeBody({
   const canonicalView = studyAvailability?.kind === "canonical";
   const olderStudy = studyAvailability?.kind === "older";
 
-  const wide = useMinWidth(HIVE_CHAT_PANEL_MIN_WIDTH);
   const askOn = Boolean(chat?.assistantOn);
-  const showAskBar = askOn && !wide && viewer !== "client";
   const evidenceOpen = Boolean(searchParams.get(EVIDENCE_SOURCE_PARAM)?.trim());
   const legacyComparisons = legacyHome?.comparisons ?? [];
   const studyDocumentRows = useMemo(
@@ -371,7 +368,7 @@ function HiveHomeBody({
           ) : undefined
         }
       />
-      <div className={`w-full max-w-col-read ${showAskBar ? "pb-[120px]" : ""}`}>
+      <div className="w-full max-w-col-read">
       <div className="min-w-0 pb-8" data-testid="hive-home-brief">
         {loadError ? (
           <WorkspaceLoadError message={loadError.message} correlationId={loadError.correlationId} retryable={loadError.retryable} />
@@ -565,7 +562,6 @@ function HiveHomeBody({
           title={messagesWithLabel(viewer === "staff" ? "pro" : "parent", viewer === "staff" ? clientFirst : staffFirst)}
         />
       ) : null}
-      {showAskBar ? <AskBar /> : null}
       </div>
     </div>
   );

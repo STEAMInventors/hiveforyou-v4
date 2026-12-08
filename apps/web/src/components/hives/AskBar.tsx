@@ -3,8 +3,8 @@
 import { useHiveChat } from "@/lib/hive-chat-context";
 
 /**
- * Home under 1100px (staff and own hive): fixed at the bottom centre, opens the chat sheet.
- * Hidden when the assistant is off for the hive.
+ * Floating Ask for a page that has no section-head Ask. Hive pages use SectionAskButton
+ * and the phone action bar instead, so they do not render this.
  */
 export function AskBar() {
   const chat = useHiveChat();
