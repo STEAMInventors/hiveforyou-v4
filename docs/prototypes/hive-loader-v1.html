@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype — Hive loader (UI-10)</title>
+<meta name="claude:search" content="A small loading animation prototype: four coloured hexagons of a honeycomb logo appear one by one, then pulse gently, with a short grey line of text underneath. Shown at full size and inside a page panel, with the reduced-motion still version.">
+<style>
+  /* Copy this block exactly into the HiveLoader component (CSS module or globals). */
+  .hive-loader{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:320px;padding:48px 16px}
+  .hive-loader svg{width:44px;height:64px;overflow:visible}
+  .hive-loader polygon{transform-box:fill-box;transform-origin:center;opacity:0;animation:hl-in 260ms cubic-bezier(.2,.8,.2,1) forwards, hl-pulse 1600ms ease-in-out 900ms infinite}
+  .hive-loader polygon:nth-child(1){animation-delay:0ms,900ms}
+  .hive-loader polygon:nth-child(2){animation-delay:150ms,1050ms}
+  .hive-loader polygon:nth-child(3){animation-delay:300ms,1200ms}
+  .hive-loader polygon:nth-child(4){animation-delay:450ms,1350ms}
+  .hive-loader p{margin:0;font:400 14px/1.4 "DM Sans","Helvetica Neue",Arial,sans-serif;color:#626a74}
+  @keyframes hl-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+  @keyframes hl-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.92)}}
+  @media (prefers-reduced-motion:reduce){.hive-loader polygon{animation:none;opacity:1}}
+  .hive-loader.still polygon{animation:none;opacity:1}
+
+  /* page around the prototype only */
+  body{margin:0;background:#f4f6f8;font-family:"DM Sans",Arial,sans-serif;color:#1f2328}
+  .wrap{max-width:1100px;margin:0 auto;padding:32px 24px 64px}
+  h1{font:600 22px "Outfit",Arial,sans-serif;margin:0 0 6px}
+  .lede{color:#4a525c;margin:0 0 24px;max-width:760px}
+  .row{display:flex;gap:24px;flex-wrap:wrap}
+  .card{flex:1 1 320px;background:#fff;border:1px solid #d3d8de;border-radius:14px}
+  .cap{font:600 12px Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#626a74;margin:0 0 8px}
+  ul{color:#4a525c;max-width:760px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Prototype — Hive loader (UI-10)</h1>
+  <p class="lede">The four hexagons of the HiveForYou mark appear one at a time (blue, red, yellow, green, 150ms apart), then pulse gently until the page is ready. Under it, one grey line. Copy the SVG and CSS exactly.</p>
+  <div class="row">
+    <div><p class="cap">Inside a hive (animated)</p>
+      <div class="card"><div class="hive-loader" role="status" aria-live="polite">
+        <svg viewBox="16 1 68 98" aria-hidden="true">
+          <polygon points="50,2.4 65.24,11.2 65.24,28.8 50,37.6 34.76,28.8 34.76,11.2" fill="#3B7CF6"/>
+          <polygon points="67.32,32.4 82.56,41.2 82.56,58.8 67.32,67.6 52.08,58.8 52.08,41.2" fill="#EF5143"/>
+          <polygon points="50,62.4 65.24,71.2 65.24,88.8 50,97.6 34.76,88.8 34.76,71.2" fill="#F6B826"/>
+          <polygon points="32.68,32.4 47.92,41.2 47.92,58.8 32.68,67.6 17.44,58.8 17.44,41.2" fill="#2FA35A"/>
+        </svg>
+        <p>Opening Maya's Hive 11/05…</p>
+      </div></div>
+    </div>
+    <div><p class="cap">Your hives (animated)</p>
+      <div class="card"><div class="hive-loader" role="status" aria-live="polite">
+        <svg viewBox="16 1 68 98" aria-hidden="true">
+          <polygon points="50,2.4 65.24,11.2 65.24,28.8 50,37.6 34.76,28.8 34.76,11.2" fill="#3B7CF6"/>
+          <polygon points="67.32,32.4 82.56,41.2 82.56,58.8 67.32,67.6 52.08,58.8 52.08,41.2" fill="#EF5143"/>
+          <polygon points="50,62.4 65.24,71.2 65.24,88.8 50,97.6 34.76,88.8 34.76,71.2" fill="#F6B826"/>
+          <polygon points="32.68,32.4 47.92,41.2 47.92,58.8 32.68,67.6 17.44,58.8 17.44,41.2" fill="#2FA35A"/>
+        </svg>
+        <p>Opening your hives…</p>
+      </div></div>
+    </div>
+    <div><p class="cap">Reduced motion (still)</p>
+      <div class="card"><div class="hive-loader still" role="status">
+        <svg viewBox="16 1 68 98" aria-hidden="true">
+          <polygon points="50,2.4 65.24,11.2 65.24,28.8 50,37.6 34.76,28.8 34.76,11.2" fill="#3B7CF6"/>
+          <polygon points="67.32,32.4 82.56,41.2 82.56,58.8 67.32,67.6 52.08,58.8 52.08,41.2" fill="#EF5143"/>
+          <polygon points="50,62.4 65.24,71.2 65.24,88.8 50,97.6 34.76,88.8 34.76,71.2" fill="#F6B826"/>
+          <polygon points="32.68,32.4 47.92,41.2 47.92,58.8 32.68,67.6 17.44,58.8 17.44,41.2" fill="#2FA35A"/>
+        </svg>
+        <p>Opening Maya's Hive 11/05…</p>
+      </div></div>
+    </div>
+  </div>
+  <ul>
+    <li>Size: mark 44×64px, 14px gap, text 14px ink-3. Centred in the work panel (inside the hive frame, so the menu stays visible).</li>
+    <li>Text: "Opening &lt;hive name&gt;…" inside a hive when the name is known, otherwise "Opening your hive…"; "Opening your hives…" on Your hives.</li>
+    <li>Shown only if loading takes longer than 300ms, so fast pages don't flash it.</li>
+    <li>role="status" with the text as its accessible name; the SVG is aria-hidden.</li>
+  </ul>
+</div>
+</body>
+</html>
