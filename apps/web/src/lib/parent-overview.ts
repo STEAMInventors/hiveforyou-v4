@@ -18,10 +18,13 @@ export type ParentOverviewSummary = {
 export type ParentOverviewPrimary = "missing" | "review" | "report";
 
 export const PARENT_OVERVIEW_ACTIONS = {
-  missing: "See what's missing",
+  missing: "See papers to find",
   review: "See what needs your eye",
   report: "Read the report",
 } as const;
+
+/** The only sentence this screen may write itself. */
+export const PARENT_OVERVIEW_LEAD_FALLBACK = "We read your papers. Here's what to ask for next.";
 
 export type ParentGapItem = {
   id: string;
@@ -500,4 +503,229 @@ export function parentQuestionLines(
     out.push(text);
   }
   return out;
+}
+
+export type ParentLeadSentence = {
+  text: string;
+  factIds: readonly string[];
+};
+
+export type ParentOverviewLead = {
+  /** Opening section heading, when the report has one. */
+  heading: string | null;
+  sentences: readonly ParentLeadSentence[];
+  fallback: boolean;
+};
+
+type LeadSentenceInput = {
+  text?: string | null;
+  kind?: string | null;
+  factIds?: readonly string[] | null;
+};
+
+type LeadSectionInput = {
+  heading?: string | null;
+  order?: number | null;
+  paragraphs?: readonly { readonly sentences?: readonly LeadSentenceInput[] | null }[] | null;
+};
+
+/**
+ * One or two sentences from the customer report's opening section.
+ * Framing and general sentences are skipped. Anything else is kept as written.
+ */
+export function parentOverviewLead(
+  view: { sections?: readonly LeadSectionInput[] | null; packSections?: readonly LeadSectionInput[] | null } | null,
+): ParentOverviewLead {
+  const packSections = view?.packSections ?? [];
+  const sections = packSections.length > 0 ? [...packSections].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : [...(view?.sections ?? [])];
+  const opening = sections[0] ?? null;
+  const sentences: ParentLeadSentence[] = [];
+  for (const paragraph of opening?.paragraphs ?? []) {
+    for (const sentence of paragraph.sentences ?? []) {
+      if (sentence.kind === "framing" || sentence.kind === "general") continue;
+      const text = (sentence.text ?? "").trim();
+      if (text === "") continue;
+      sentences.push({ text, factIds: (sentence.factIds ?? []).filter((id) => id.trim() !== "") });
+      if (sentences.length === 2) break;
+    }
+    if (sentences.length === 2) break;
+  }
+  if (sentences.length === 0) {
+    return { heading: opening?.heading?.trim() || null, sentences: [], fallback: true };
+  }
+  return { heading: opening?.heading?.trim() || null, sentences, fallback: false };
+}
+
+export type ParentPackDocument = {
+  id: string | null;
+  document: string;
+  plainLabel: string | null;
+  aliases: readonly string[];
+  holder: string | null;
+  mode: ParentRequestMode | null;
+  priority: 1 | 2 | 3 | null;
+  why: string | null;
+  packOrder: number;
+};
+
+type PackSourceDocument = {
+  kind?: string;
+  id?: string;
+  label?: string;
+  aliases?: readonly string[];
+  plainLabel?: string;
+  holder?: string;
+  customerRequest?: { mode?: string; priority?: number; why?: string } | null;
+};
+
+/** Document rows from a domain-pack source, in pack order, with their definition ids. */
+export function documentsFromPackSource(source: { definitions?: readonly PackSourceDocument[] | null } | null): ParentPackDocument[] {
+  const rows: ParentPackDocument[] = [];
+  for (const definition of source?.definitions ?? []) {
+    if (definition.kind !== "document") continue;
+    const mode = paperMode(definition.customerRequest?.mode);
+    const priority = definition.customerRequest?.priority;
+    rows.push({
+      id: definition.id?.trim() || null,
+      document: (definition.label ?? "").trim(),
+      plainLabel: definition.plainLabel?.trim() || null,
+      aliases: (definition.aliases ?? []).map((alias) => alias.trim()).filter((alias) => alias !== ""),
+      holder: definition.holder?.trim() || null,
+      mode,
+      priority: priority === 1 || priority === 2 || priority === 3 ? priority : null,
+      why: definition.customerRequest?.why?.trim() || null,
+      packOrder: rows.length,
+    });
+  }
+  return rows;
+}
+
+function namesOf(row: ParentPackDocument): string[] {
+  return [row.document, row.plainLabel ?? "", ...row.aliases];
+}
+
+function samePaperName(left: string, right: string): boolean {
+  const key = normalizePaperTitle(left);
+  return key !== "" && key === normalizePaperTitle(right);
+}
+
+/**
+ * Match a study document to the fallback edition.
+ * An id matches only an id. Alias and title are used only when the study row has no id.
+ */
+function matchFallbackDocument(row: ParentPackDocument, fallback: readonly ParentPackDocument[]): ParentPackDocument | null {
+  if (row.id) return fallback.find((item) => item.id === row.id) ?? null;
+  const byTitle = fallback.find((item) => namesOf(item).some((name) => samePaperName(name, row.document)));
+  if (byTitle) return byTitle;
+  return fallback.find((item) => row.aliases.some((alias) => namesOf(item).some((name) => samePaperName(name, alias)))) ?? null;
+}
+
+function blank(value: string | null | undefined): boolean {
+  return (value ?? "").trim() === "";
+}
+
+/**
+ * Fill mode, priority, why, and holder from the newest edition when the study edition left them out.
+ * A value the study edition already has is kept. plainLabel is never copied.
+ */
+export function overlayParentPapers(
+  studyRows: readonly ParentPackDocument[],
+  fallback: { edition: string; rows: readonly ParentPackDocument[] } | null,
+): { rows: ParentPackDocument[]; suppliedEdition: string | null } {
+  if (!fallback) return { rows: studyRows.map((row) => ({ ...row, aliases: [...row.aliases] })), suppliedEdition: null };
+  let filled = false;
+  const rows = studyRows.map((row) => {
+    const source = matchFallbackDocument(row, fallback.rows);
+    if (!source) return { ...row, aliases: [...row.aliases] };
+    const next: ParentPackDocument = { ...row, aliases: [...row.aliases] };
+    if (next.mode == null && source.mode != null) {
+      next.mode = source.mode;
+      filled = true;
+    }
+    if (next.priority == null && source.priority != null) {
+      next.priority = source.priority;
+      filled = true;
+    }
+    if (blank(next.why) && !blank(source.why)) {
+      next.why = source.why;
+      filled = true;
+    }
+    if (blank(next.holder) && !blank(source.holder)) {
+      next.holder = source.holder;
+      filled = true;
+    }
+    return next;
+  });
+  return { rows, suppliedEdition: filled ? fallback.edition : null };
+}
+
+export type ParentPaperRow = {
+  id: string;
+  title: string;
+  why: string;
+  holder: string;
+  priority: 1 | 2 | 3;
+  packOrder: number;
+};
+
+function catalogMatch(title: string, catalog: readonly ParentPackDocument[]): ParentPackDocument | null {
+  return catalog.find((row) => namesOf(row).some((name) => samePaperName(name, title))) ?? null;
+}
+
+/** Ask and at-home rows in priority order, then pack order. The title is the plain label when the pack has one. */
+export function presentParentPapers(items: readonly ParentGapItem[], catalog: readonly ParentPackDocument[] = []): ParentPaperRow[] {
+  return items
+    .map((item, index) => {
+      const row = catalogMatch(item.title, catalog);
+      const priority = row?.priority === 1 || row?.priority === 2 || row?.priority === 3 ? row.priority : 3;
+      return {
+        id: item.id,
+        title: row?.plainLabel?.trim() || item.title,
+        why: row?.why?.trim() || "",
+        holder: row?.holder?.trim() || "",
+        priority,
+        packOrder: row?.packOrder ?? index,
+      };
+    })
+    .sort((a, b) => a.priority - b.priority || a.packOrder - b.packOrder || a.title.localeCompare(b.title));
+}
+
+/** The holder named in the tally and the papers heading. Null when the ask rows do not share one. */
+export function askHolderPhrase(rows: readonly { holder: string }[]): string | null {
+  const holders = rows.map((row) => row.holder.trim()).filter((holder) => holder !== "");
+  if (holders.length !== rows.length || holders.length === 0) return null;
+  const first = holders[0]!.toLocaleLowerCase("en-US");
+  return holders.every((holder) => holder.toLocaleLowerCase("en-US") === first) ? first : null;
+}
+
+/** "<n> papers read · <a> papers to ask <holder> for · <h> you may have at home". Parts at 0 are left out. compactAsk drops the ask noun, as the phone drawing does. */
+export function parentOverviewTally(input: {
+  papersRead: number;
+  ask: readonly { holder: string }[];
+  home: number;
+  compactAsk?: boolean;
+}): string {
+  const parts: string[] = [];
+  if (input.papersRead === 1) parts.push("1 paper read");
+  else if (input.papersRead > 1) parts.push(`${input.papersRead} papers read`);
+  const askCount = input.ask.length;
+  if (askCount > 0) {
+    const holder = askHolderPhrase(input.ask);
+    const amount = input.compactAsk ? String(askCount) : `${askCount} ${askCount === 1 ? "paper" : "papers"}`;
+    parts.push(holder ? `${amount} to ask ${holder} for` : `${amount} to ask for`);
+  }
+  if (input.home === 1) parts.push("1 you may have at home");
+  else if (input.home > 1) parts.push(`${input.home} you may have at home`);
+  return parts.join(" · ");
+}
+
+export function papersAskHeading(holder: string | null): string {
+  return holder ? `Papers to ask ${holder} for` : "Papers to ask for";
+}
+
+/** First at-home plain label, lower-cased, for the "like …" clause. */
+export function homeLikeLabel(rows: readonly { title: string; packOrder: number }[]): string | null {
+  const first = [...rows].sort((a, b) => a.packOrder - b.packOrder)[0];
+  const label = first?.title.trim() ?? "";
+  return label === "" ? null : label.toLocaleLowerCase("en-US");
 }

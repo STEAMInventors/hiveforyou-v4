@@ -22,6 +22,7 @@ import { buildHiveHomeContent } from "@/components/home/home-model";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { studyAvailability } from "@/lib/hives/study-availability";
 import { flagsFromDocumentRows, parentGapSteps } from "@/lib/parent-overview";
+import { loadParentPaperCatalog } from "@/server/hives/parent-paper-catalog";
 import { parentOverviewQuestions } from "@/lib/parent-overview-questions";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadFirm } from "@/server/firm/load-firm";
@@ -242,21 +243,31 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       correlationId,
       retryable: true,
     };
+    const customerReport = overview?.studyView?.audience === "CUSTOMER" ? overview.studyView : null;
     const parentQuestions = parentOverviewQuestions({
-      customerView: overview?.studyView?.audience === "CUSTOMER" ? overview.studyView.view : null,
+      customerView: customerReport?.view ?? null,
       study: canonicalStudy,
       pack,
     });
-    const paperFlags = pack
-      ? flagsFromDocumentRows(
-          pack.documentsUsuallyNeeded.map((row) => ({
-            document: row.document,
-            plainLabel: row.plainLabel,
-            aliases: row.aliases,
-            mode: row.customerRequest?.mode ?? null,
-          })),
-        )
-      : null;
+    const paperCatalog = loadParentPaperCatalog(canonicalStudy);
+    const catalogRows = paperCatalog.rows.map((row) => ({
+      document: row.document,
+      plainLabel: row.plainLabel,
+      aliases: row.aliases,
+      mode: row.mode,
+    }));
+    const paperFlags = catalogRows.length
+      ? flagsFromDocumentRows(catalogRows)
+      : pack
+        ? flagsFromDocumentRows(
+            pack.documentsUsuallyNeeded.map((row) => ({
+              document: row.document,
+              plainLabel: row.plainLabel,
+              aliases: row.aliases,
+              mode: row.customerRequest?.mode ?? null,
+            })),
+          )
+        : null;
     const requestItems =
       view?.components?.find((entry) => entry.name === DOCUMENT_REQUEST_LIST_COMPONENT)?.items ?? [];
     const missingSteps = content
@@ -280,15 +291,22 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
               when: item.when ?? null,
               requestMode: item.customerRequest?.mode ?? null,
             })),
-            packRows: (pack?.documentsUsuallyNeeded ?? []).map((row) => ({
-              document: row.document,
-              plainLabel: row.plainLabel,
-              aliases: row.aliases,
-              gapKind: row.gapKind,
-              holderType: row.holderType,
-              when: row.when,
-              mode: row.customerRequest?.mode ?? null,
-            })),
+            packRows: catalogRows.length
+              ? catalogRows.map((row) => ({
+                  document: row.document,
+                  plainLabel: row.plainLabel,
+                  aliases: row.aliases,
+                  mode: row.mode,
+                }))
+              : (pack?.documentsUsuallyNeeded ?? []).map((row) => ({
+                  document: row.document,
+                  plainLabel: row.plainLabel,
+                  aliases: row.aliases,
+                  gapKind: row.gapKind,
+                  holderType: row.holderType,
+                  when: row.when,
+                  mode: row.customerRequest?.mode ?? null,
+                })),
           },
         )
       : [];
@@ -331,6 +349,9 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
         checklist={boardChecklist.map((item) => ({ id: item.gapId, title: item.title, status: item.status }))}
         paperFlags={paperFlags}
         questions={parentQuestions}
+        paperCatalog={paperCatalog.rows}
+        customerReport={customerReport?.view ?? null}
+        customerReportSources={customerReport?.studyViewSources ?? null}
         requests={requests}
         uploadedDocuments={uploaded.documents}
         documentsLoadError={uploaded.loadError}

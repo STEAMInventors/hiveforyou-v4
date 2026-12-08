@@ -39,6 +39,7 @@ const pages = [
   "notes",
   "shell",
   "overview-parent",
+  "overview-parent-with-pro",
   "overview-pro",
   "timeline",
   "table-run",
@@ -59,6 +60,7 @@ const pageTab: Record<string, string> = {
   audit: "audit",
   notes: "notes",
   "overview-parent": "home",
+  "overview-parent-with-pro": "home",
   "overview-pro": "home",
   timeline: "timeline",
   "table-run": "tables",
@@ -76,6 +78,7 @@ const hivePhonePages = new Set([
   "audit",
   "notes",
   "overview-parent",
+  "overview-parent-with-pro",
   "overview-pro",
   "timeline",
   "table-run",
@@ -351,10 +354,14 @@ async function main() {
               failures.push(`${name} @ ${width}: current page ${tabs.join(", ") || "none"}, expected ${expectedTab}`);
             }
           }
+          const bodyText = await page.locator("body").innerText();
+          if (bodyText.includes("Nothing needed from you")) {
+            failures.push(`${name} @ ${width}: shows Nothing needed from you`);
+          }
           if (name === "overview-parent" && width === 390) {
             const action = await page.locator('[data-testid="hive-phone-action"]').innerText();
-            if (!action.includes("See what's missing")) {
-              failures.push("overview-parent @ 390: action bar missing See what's missing");
+            if (!action.includes("See papers to find")) {
+              failures.push("overview-parent @ 390: action bar missing See papers to find");
             }
           }
           noteProblems();

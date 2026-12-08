@@ -58,7 +58,7 @@ describe("parentOverviewPrimary", () => {
   it("opens what's missing when a paper or something inside is waiting", () => {
     expect(parentOverviewPrimary(summary({ papersToCome: 1, toReview: 4 }))).toBe("missing");
     expect(parentOverviewPrimary(summary({ missingInside: 1 }))).toBe("missing");
-    expect(PARENT_OVERVIEW_ACTIONS.missing).toBe("See what's missing");
+    expect(PARENT_OVERVIEW_ACTIONS.missing).toBe("See papers to find");
   });
 
   it("opens what needs an eye when nothing is missing", () => {

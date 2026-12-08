@@ -52,6 +52,7 @@ import {
   GallerySignInPrefill,
 } from "@/dev/gallery/views/GalleryUI3Bundle";
 import { GalleryClientHomeOlderStudy } from "@/dev/gallery/views/GalleryClientHomeOlderStudy";
+import { GalleryParentOverview, GalleryParentOverviewWithPro } from "@/dev/gallery/views/GalleryParentOverview";
 import { GalleryPersonalBoard } from "@/dev/gallery/views/GalleryPersonalBoard";
 import { GalleryHivesFirmMenu } from "@/dev/gallery/views/GalleryHivesFirmMenu";
 import { GalleryHomeOlderStudy } from "@/dev/gallery/views/GalleryHomeOlderStudy";
@@ -110,7 +111,8 @@ const PAGES = {
   "client-home-older-study": GalleryClientHomeOlderStudy,
   "hives-firm-menu": GalleryHivesFirmMenu,
   "personal-board": GalleryPersonalBoard,
-  "overview-parent": GalleryPersonalBoard,
+  "overview-parent": GalleryParentOverview,
+  "overview-parent-with-pro": GalleryParentOverviewWithPro,
   "overview-pro": GalleryHomeStaff,
   timeline: GalleryTimeline,
   "table-run": GalleryTableRun,
