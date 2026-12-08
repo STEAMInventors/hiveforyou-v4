@@ -1,5 +1,5 @@
-import { WorkspacePageSkeleton } from "@/components/workspace/WorkspacePageSkeleton";
+import { HiveLoader } from "@/components/ui/HiveLoader";
 
 export default function NotesLoading() {
-  return <WorkspacePageSkeleton variant="list" />;
+  return <HiveLoader label="Opening your hive…" />;
 }

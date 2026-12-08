@@ -46,6 +46,7 @@ const pages = [
   "overview-pro",
   "timeline",
   "table-run",
+  "loader",
 ];
 
 /**
@@ -67,6 +68,7 @@ const pageTab: Record<string, string> = {
   "overview-pro": "home",
   timeline: "timeline",
   "table-run": "tables",
+  loader: "home",
 };
 
 /** Gallery pages that render the staff/parent hive frame, including the phone bars. */
@@ -85,6 +87,7 @@ const hivePhonePages = new Set([
   "overview-pro",
   "timeline",
   "table-run",
+  "loader",
 ]);
 
 function probe(url: string, timeoutMs = 4000): Promise<boolean> {
@@ -366,6 +369,7 @@ async function main() {
             continue;
           }
           const finalPath = new URL(page.url()).pathname;
+          if (name === "loader") await page.waitForSelector(".hive-loader", { timeout: 5_000 });
           await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
           shots += 1;
           if (finalPath !== `/dev/gallery/${name}`) {

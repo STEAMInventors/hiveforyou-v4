@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { AskChat, askGreeting } from "./AskChat";
+import { AskChat, askGreeting, isBareAskPrefill } from "./AskChat";
 import {
   CLIENT_ID,
   PUBLIC_ERROR,
@@ -27,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const composer = () => screen.getByRole("textbox", { name: /Question for Rowan/ });
@@ -125,6 +126,7 @@ describe("AskChat", () => {
   });
 
   it("shows a typing bubble while a reply is pending", () => {
+    installChatFetch([personMessage("Q")], { pendingAssistant: true });
     render(
       <AskChat
         config={chatConfig({ initialAssistant: loadOf([personMessage("Q")], { pendingAssistant: true }) })}
@@ -319,5 +321,64 @@ describe("AskChat", () => {
       render(<AskChat config={chatConfig({ firmless: true, initialAssistant: loadOf([q, a]) })} variant="sheet" />);
       expect(screen.queryByTestId("ask-handoff")).toBeNull();
     });
+  });
+
+  it("does not send a bare pre-fill, and does send once there is a question", async () => {
+    const { state } = installChatFetch();
+    render(<AskChat config={chatConfig()} variant="panel" />);
+    const prefill = "About the Parent consent for initial special education evaluation page 1: ";
+    expect(isBareAskPrefill(prefill)).toBe(true);
+    const area = composer() as HTMLTextAreaElement;
+    fireEvent.change(area, { target: { value: prefill } });
+    area.setSelectionRange(prefill.length, prefill.length);
+    expect((screen.getByRole("button", { name: "Send to Rowan" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(area, { key: "Enter" });
+    expect(state.posts).toHaveLength(0);
+    expect(area.value).toBe(prefill);
+    expect(area.selectionStart).toBe(prefill.length);
+
+    const asked = `${prefill}what does it say?`;
+    fireEvent.change(composer(), { target: { value: asked } });
+    expect((screen.getByRole("button", { name: "Send to Rowan" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.keyDown(composer(), { key: "Enter" });
+    await waitFor(() => expect(state.posts).toHaveLength(1));
+    expect(state.posts[0]!.body).toBe(asked.trim());
+  });
+
+  it("replaces a reply that never arrives after 90 seconds, and Try again sends once", async () => {
+    vi.useFakeTimers();
+    const { state } = installChatFetch([], { pendingAssistant: true });
+    render(<AskChat config={chatConfig()} variant="panel" />);
+    fireEvent.change(composer(), { target: { value: "Give me the timeline" } });
+    fireEvent.keyDown(composer(), { key: "Enter" });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(state.posts).toHaveLength(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(screen.getByTestId("ask-typing").textContent).toContain("…still working on it…");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(70_000);
+    });
+    expect(screen.queryByTestId("ask-typing")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe("I couldn't get an answer this time.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(state.posts).toHaveLength(2);
+    expect(state.posts[1]!.body).toBe("Give me the timeline");
+  });
+
+  it("shows the answer failure as soon as the run fails", async () => {
+    const { state } = installChatFetch([], { failAssistant: true });
+    render(<AskChat config={chatConfig()} variant="panel" />);
+    fireEvent.change(composer(), { target: { value: "Give me the timeline" } });
+    fireEvent.keyDown(composer(), { key: "Enter" });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("I couldn't get an answer this time."));
+    expect(state.posts).toHaveLength(1);
+    expect(screen.queryByText("…still working on it…")).toBeNull();
   });
 });

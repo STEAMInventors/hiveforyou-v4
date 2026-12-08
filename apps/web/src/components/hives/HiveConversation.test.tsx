@@ -310,7 +310,7 @@ describe("HiveConversation", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
-    expect(listCalls()).toHaveLength(1);
+    expect(listCalls()).toHaveLength(2);
   });
 
   it("polls every 15 seconds while visible and stops when hidden", async () => {

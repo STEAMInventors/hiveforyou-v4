@@ -2,6 +2,20 @@ import type { ReactNode } from "react";
 import { Fragment } from "react";
 
 const LIST_LINE = /^(\d+\.\s+|[-•]\s+)/;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/** Render-only: ISO dates become "Mon D, YYYY". Stored text is unchanged. */
+export function parentReadableDates(text: string): string {
+  return text.replace(/\b(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?\b/g, (match, yearText: string, monthText: string, dayText: string) => {
+    const year = Number(yearText);
+    const month = Number(monthText);
+    const day = Number(dayText);
+    if (month < 1 || month > 12) return match;
+    const utc = new Date(Date.UTC(year, month - 1, day));
+    if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) return match;
+    return `${MONTHS[month - 1]} ${day}, ${year}`;
+  });
+}
 
 function stripStrayMarkdown(text: string): string {
   return text
@@ -42,8 +56,15 @@ function parseInline(text: string, keyPrefix: string): ReactNode[] {
 }
 
 /** Safe assistant reply text: bold, line breaks, and simple list lines only. */
-export function AssistantReplyBody({ text }: { text: string }): ReactNode {
-  const lines = text.split("\n");
+export function AssistantReplyBody({
+  text,
+  audience = "pro",
+}: {
+  text: string;
+  audience?: "parent" | "pro";
+}): ReactNode {
+  const source = audience === "parent" ? parentReadableDates(text) : text;
+  const lines = source.split("\n");
   const blocks: ReactNode[] = [];
   let listItems: ReactNode[] = [];
   let index = 0;

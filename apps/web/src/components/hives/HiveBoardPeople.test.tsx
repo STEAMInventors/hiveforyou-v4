@@ -66,10 +66,32 @@ describe("HiveBoardPeople", () => {
     expect(screen.getByRole("button", { name: "Send again" })).toBeTruthy();
   });
 
-  it("shows the viewer's own initials, never YO", async () => {
+  it("shows both members with the viewer last", async () => {
     render(<HiveBoardPeople hive={ownerHive} currentUserId={USER_ID} appearance="avatars" />);
-    expect(await screen.findByText("SR")).toBeTruthy();
+    const group = await screen.findByTestId("hive-people-avatars");
+    const avatars = [...group.querySelectorAll("[title]")];
+    expect(avatars.map((node) => node.getAttribute("title"))).toEqual(["client", "Sam Rivera"]);
+    expect(avatars.map((node) => node.getAttribute("aria-label"))).toEqual(["client", "Sam Rivera"]);
     expect(screen.queryByText("YO")).toBeNull();
+  });
+
+  it("hides the avatar group when the viewer is the only member", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          people: [{ userId: USER_ID, role: "owner", displayName: "Ada Rivera", joined: true }],
+          pendingInvitations: [
+            { invitationId: "44444444-4444-4444-8444-444444444444", email: "pending@example.com", role: "client" },
+          ],
+        }),
+      ),
+    );
+    const onRoster = vi.fn();
+    render(<HiveBoardPeople hive={ownerHive} currentUserId={USER_ID} appearance="avatars" onRoster={onRoster} />);
+    await waitFor(() => expect(onRoster).toHaveBeenCalled());
+    expect(screen.queryByTestId("hive-people-avatars")).toBeNull();
+    expect(screen.queryByText("AR")).toBeNull();
   });
 
   it("sends again by revoking the open invitation and creating a new one", async () => {

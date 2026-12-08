@@ -731,3 +731,17 @@
 .report-print-only {
   display: none;
 }
+
+/* Copied from docs/prototypes/hive-loader-v1.html */
+.hive-loader{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:320px;padding:48px 16px}
+.hive-loader svg{width:44px;height:64px;overflow:visible}
+.hive-loader polygon{transform-box:fill-box;transform-origin:center;opacity:0;animation:hl-in 260ms cubic-bezier(.2,.8,.2,1) forwards, hl-pulse 1600ms ease-in-out 900ms infinite}
+.hive-loader polygon:nth-child(1){animation-delay:0ms,900ms}
+.hive-loader polygon:nth-child(2){animation-delay:150ms,1050ms}
+.hive-loader polygon:nth-child(3){animation-delay:300ms,1200ms}
+.hive-loader polygon:nth-child(4){animation-delay:450ms,1350ms}
+.hive-loader p{margin:0;font:400 14px/1.4 "DM Sans","Helvetica Neue",Arial,sans-serif;color:#626a74}
+@keyframes hl-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes hl-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.92)}}
+@media (prefers-reduced-motion:reduce){.hive-loader polygon{animation:none;opacity:1}}
+.hive-loader.still polygon{animation:none;opacity:1}

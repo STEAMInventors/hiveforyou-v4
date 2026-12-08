@@ -35,6 +35,12 @@ import {
 } from "@/lib/hive-chat-context";
 
 const COMPOSER_MAX_PX = 154;
+const BARE_PREFILL = /^About the .+ page \d+:$/;
+
+/** A pre-fill with nothing after the colon must not be sent. */
+export function isBareAskPrefill(text: string): boolean {
+  return BARE_PREFILL.test(text.trim());
+}
 const LOAD_FAILED: ConversationLoad = {
   ok: false,
   message: "Could not load the conversation. Try again.",
@@ -290,7 +296,7 @@ function ClientThreadView({
             message.authorKind === "assistant" ? (
               <AssistantRow key={message.id} assistantName={conversation.assistantName}>
                 <div className={ASSISTANT_BUBBLE}>
-                  <AssistantReplyBody text={message.body} />
+                  <AssistantReplyBody text={message.body} audience="pro" />
                   <SourceRefs refs={chipsOf(message)} />
                 </div>
               </AssistantRow>
@@ -341,6 +347,7 @@ export function AskChat({
   const { hiveId, assistantName: assistantNameProp, audience, firmless, firmId, currentUserId } = config;
   const viewerIsClient = audience === "client" && !firmless;
   const staffView = audience === "staff" && !firmless;
+  const answerAudience = audience === "client" || firmless ? "parent" : "pro";
   const staffFirst = config.staffFirstName?.trim() ? personFirstName(config.staffFirstName) : null;
   const clientFirst = personFirstName(config.clientName) ?? "the client";
 
@@ -389,7 +396,7 @@ export function AskChat({
   useLayoutEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [messages.length, pending.length, pendingAssistant, active, reading, conversation.loadError]);
+  }, [messages.length, pending.length, pendingAssistant, conversation.answerFailure, active, reading, conversation.loadError]);
 
   const focusComposer = useCallback(() => {
     const area = textareaRef.current;
@@ -408,6 +415,7 @@ export function AskChat({
 
   const send = useCallback(
     (text: string): boolean => {
+      if (isBareAskPrefill(text)) return false;
       const sent = conversation.send(text);
       if (sent) onSent?.();
       return sent !== false;
@@ -447,6 +455,7 @@ export function AskChat({
   const onComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
+    if (isBareAskPrefill(draft)) return;
     submitDraft();
   };
 
@@ -567,8 +576,8 @@ export function AskChat({
           const refs = chipsOf(message);
           return (
             <AssistantRow key={message.id} assistantName={assistantName}>
-              <div className={ASSISTANT_BUBBLE} data-testid="ask-assistant-message">
-                <AssistantReplyBody text={message.body} />
+                <div className={ASSISTANT_BUBBLE} data-testid="ask-assistant-message">
+                <AssistantReplyBody text={message.body} audience={answerAudience} />
                 {refs.length > 0 ? <SourceRefs refs={refs} /> : null}
                 {viewerIsClient && routed && trigger ? (
                   handedOff ? (
@@ -609,7 +618,23 @@ export function AskChat({
             onRemove={() => conversation.remove(item.clientRequestId)}
           />
         ))}
-        {pendingAssistant ? (
+        {conversation.answerFailure ? (
+          <AssistantRow assistantName={assistantName}>
+            <div className={ASSISTANT_BUBBLE} data-testid="ask-answer-failed">
+              <p role="alert" className="m-0">
+                I couldn&apos;t get an answer this time.
+              </p>
+              <span className="mt-1 inline-flex gap-1">
+                <Button variant="secondary" size="small" type="button" onClick={() => conversation.retryAnswer()}>
+                  Try again
+                </Button>
+                <Button variant="quiet" size="small" type="button" onClick={() => conversation.dismissAnswerFailure()}>
+                  Remove
+                </Button>
+              </span>
+            </div>
+          </AssistantRow>
+        ) : pendingAssistant ? (
           <AssistantRow assistantName={assistantName}>
             <div className={ASSISTANT_BUBBLE} role="status" data-testid="ask-typing">
               {longWait ? (
@@ -687,7 +712,7 @@ export function AskChat({
                   <button
                     type="button"
                     aria-label={`Send to ${assistantName}`}
-                    disabled={!draft.trim() || conversation.sending}
+                    disabled={!draft.trim() || isBareAskPrefill(draft) || conversation.sending}
                     onClick={submitDraft}
                     className="grid h-[38px] w-[38px] shrink-0 cursor-pointer place-items-center rounded-button border border-blue-deep bg-blue-deep text-paper hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-50"
                   >
