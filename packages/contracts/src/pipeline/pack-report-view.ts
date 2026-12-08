@@ -185,7 +185,7 @@ function isCustomerQuestionSentence(text: string): boolean {
   return trimmed.endsWith("?") || /^ask\b/i.test(trimmed);
 }
 
-function capSectionQuestions(rows: readonly StudyViewRow[], narrative: readonly string[], cap: number): StudyViewRow[] {
+export function capSectionQuestions(rows: readonly StudyViewRow[], narrative: readonly string[], cap: number): StudyViewRow[] {
   const narrativeQuestions = narrative.filter(isCustomerQuestionSentence).length;
   const budget = Math.max(0, cap - narrativeQuestions);
   const kept = [...rows];

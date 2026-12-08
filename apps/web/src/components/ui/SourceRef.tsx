@@ -25,7 +25,7 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
   const body = (
     <>
       <DocumentOutlineIcon />
-      <span className="min-w-0 truncate">
+      <span className="min-w-0 max-w-[9rem] truncate">
         {display} · <span className="text-ink-3">p.{chip.pageNumber}</span>
       </span>
     </>

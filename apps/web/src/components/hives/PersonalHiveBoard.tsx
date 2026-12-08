@@ -25,7 +25,6 @@ import { MyWorkPanel } from "@/components/hives/MyWorkPanel";
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 import { BoardStateBar } from "@/components/home/BoardStateBar";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
-import { SourceRef } from "@/components/ui/SourceRef";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Button } from "@/components/ui/Button";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
@@ -36,11 +35,17 @@ import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { personFirstName } from "@/lib/hives/firm-board";
 import { useHiveChat } from "@/lib/hive-chat-context";
-import { hiveDocumentsPath, hiveFindingsPath, hiveReportsPath } from "@/lib/hive-routes";
+import { hiveDocumentsPath, hiveFindingsPath, hiveReportsPath, hiveRequestedItemsPath } from "@/lib/hive-routes";
 import {
   PARENT_OVERVIEW_ACTIONS,
+  parentGaps,
+  parentMissingPreview,
   parentOverviewPrimary,
   parentOverviewSentence,
+  parentQuestionLines,
+  type ParentGapChecklistItem,
+  type ParentGapFlags,
+  type ParentGapStep,
   type ParentOverviewSummary,
 } from "@/lib/parent-overview";
 import { checkedLine, messagesWithLabel, professionalName } from "@/lib/ui-words";
@@ -72,6 +77,14 @@ export type PersonalMissingItem = {
   id: string;
   title: string;
   chip: ChipRef | null;
+  gapKind?: ParentGapStep["gapKind"];
+  holderType?: string | null;
+  requestMode?: ParentGapStep["requestMode"];
+  when?: string | null;
+  fromRequestList?: boolean;
+  checklistId?: string | null;
+  documentType?: string | null;
+  spineId?: string | null;
 };
 
 export type PersonalCaseSummary = {
@@ -114,6 +127,10 @@ export type PersonalHiveBoardProps = {
   coverageGaps: readonly CoverageGap[];
   documentPages?: Readonly<Record<string, number>>;
   missingItems?: readonly PersonalMissingItem[];
+  checklist?: readonly ParentGapChecklistItem[];
+  paperFlags?: ParentGapFlags | null;
+  /** Customer questions. When omitted, the professional view is not used. */
+  questions?: readonly string[];
   readingDocuments?: readonly ReadingDocument[];
 };
 
@@ -136,6 +153,9 @@ export function PersonalHiveBoard({
   coverageGaps,
   documentPages,
   missingItems = [],
+  checklist = [],
+  paperFlags = null,
+  questions,
   readingDocuments = [],
 }: PersonalHiveBoardProps) {
   const [roster, setRoster] = useState(initialRoster);
@@ -182,7 +202,9 @@ export function PersonalHiveBoard({
         studyLoadError={studyLoadError}
         loadError={loadError}
         missingItems={missingItems}
-        view={view}
+        checklist={checklist}
+        paperFlags={paperFlags}
+        questions={questions}
         readingDocuments={readingDocuments}
       />
     );
@@ -386,18 +408,54 @@ export function PersonalHiveBoard({
 }
 
 const OVERVIEW_SENTENCE = "rounded-[12px] bg-mist p-4";
-const OVERVIEW_SECTION = "border-t border-line";
+const OVERVIEW_SECTION = "border-t border-line min-[760px]:[&:nth-child(odd)]:border-r min-[760px]:[&:nth-child(odd)]:border-line min-[760px]:[&:nth-child(odd)]:pr-7 min-[760px]:[&:nth-child(even)]:pl-7";
+const OVERVIEW_LINK = "inline-flex min-h-11 items-center text-[13px] text-blue-deep no-underline hover:underline";
 
-function overviewCounts(summary: PersonalCaseSummary | null, missingItems: readonly PersonalMissingItem[]): ParentOverviewSummary {
+function overviewCounts(
+  summary: PersonalCaseSummary | null,
+  gaps: { missingInside: readonly { id: string }[]; papersToCome: readonly { id: string }[] },
+): ParentOverviewSummary {
   return {
     reading: Boolean(summary?.reading),
     documentsDone: summary?.reading?.done ?? 0,
     documentsTotal: summary?.reading?.total ?? 0,
     paperCount: summary?.paperCount ?? summary?.documentsIn ?? 0,
-    missing: summary?.missingCount ?? missingItems.length,
+    missingInside: gaps.missingInside.length,
     toReview: summary?.toReview ?? 0,
-    stillToCome: summary?.stillToCome ?? 0,
+    papersToCome: gaps.papersToCome.length,
   };
+}
+
+function OverviewHead({
+  id,
+  title,
+  count,
+  href,
+  onSeeAll,
+}: {
+  id: string;
+  title: string;
+  count: number;
+  href?: string;
+  onSeeAll?: () => void;
+}) {
+  const label = `See all ${count}`;
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 id={id} className="m-0 text-[15px] font-semibold text-ink">
+        {title}
+      </h2>
+      {count > 0 && href ? (
+        <Link href={href} data-hit="44" className={OVERVIEW_LINK}>
+          {label}
+        </Link>
+      ) : count > 0 && onSeeAll ? (
+        <button type="button" data-hit="44" className={OVERVIEW_LINK} onClick={onSeeAll}>
+          {label}
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 function overviewMeta(summary: PersonalCaseSummary | null): ReactNode {
@@ -416,11 +474,6 @@ function overviewMeta(summary: PersonalCaseSummary | null): ReactNode {
   );
 }
 
-function reportQuestions(view: StudyView | null): string[] {
-  const rows = view?.blocks.find((block) => block.name === "questions")?.rows ?? [];
-  return rows.map((row) => (row.statement ?? row.label ?? "").trim()).filter(Boolean);
-}
-
 function ParentOverview({
   hive,
   summary,
@@ -436,7 +489,9 @@ function ParentOverview({
   studyLoadError,
   loadError,
   missingItems,
-  view,
+  checklist,
+  paperFlags,
+  questions = [],
   readingDocuments = [],
 }: {
   hive: Hive;
@@ -453,11 +508,33 @@ function ParentOverview({
   studyLoadError: StudyLoadError | null;
   loadError: { message: string; correlationId: string; retryable: boolean } | null;
   missingItems: readonly PersonalMissingItem[];
-  view: StudyView | null;
+  checklist: readonly ParentGapChecklistItem[];
+  paperFlags: ParentGapFlags | null;
+  questions?: readonly string[];
   readingDocuments?: readonly ReadingDocument[];
 }) {
-  const counts = overviewCounts(summary, missingItems);
+  const gaps = parentGaps(
+    missingItems.map((item) => ({
+      id: item.id,
+      kind: "missing",
+      title: item.title,
+      gapKind: item.gapKind,
+      holderType: item.holderType,
+      requestMode: item.requestMode,
+      when: item.when,
+      fromRequestList: item.fromRequestList,
+      checklistId: item.checklistId,
+      documentType: item.documentType,
+      spineId: item.spineId,
+    })),
+    checklist,
+    paperFlags,
+  );
+  const counts = overviewCounts(summary, gaps);
   const sentence = summary ? parentOverviewSentence(counts) : null;
+  const questionLines = parentQuestionLines(questions.map((statement) => ({ statement })));
+  const missingRows = parentMissingPreview(gaps.missingInside, gaps.papersToCome);
+  const missingTotal = gaps.missingInside.length + gaps.papersToCome.length;
   const empty = !counts.reading && counts.paperCount <= 0 && !documentsLoadError && !loadError;
   useRefreshWhileReading(counts.reading);
   const primary = parentOverviewPrimary(counts);
@@ -468,7 +545,6 @@ function ParentOverview({
         ? hiveFindingsPath(hive.id, "review")
         : hiveReportsPath(hive.id);
   const chat = useHiveChat();
-  const questions = reportQuestions(view);
   const openRequests = buildMyWorkModel(requests.filter(isProRequest), "client", currentUserId).groups.find(
     (group) => group.key === "waiting_on_me",
   )?.requests ?? [];
@@ -539,60 +615,55 @@ function ParentOverview({
         <TabEmptyState kind="overview" audience="parent" hiveId={hive.id} testId="overview-empty" />
       ) : null}
       {empty ? null : (
-      <div className="grid grid-cols-1 gap-6 min-[760px]:landscape:grid-cols-2 min-[1100px]:grid-cols-2" data-testid="personal-hive-workspace">
+      <div className="grid grid-cols-1 min-[760px]:grid-cols-2" data-testid="personal-hive-workspace">
         <section className={OVERVIEW_SECTION} aria-labelledby="overview-missing">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="overview-missing" className="m-0 text-[15px] font-semibold text-ink">
-              What&apos;s missing
-            </h2>
-            {counts.missing > 0 ? (
-              <Link href={hiveFindingsPath(hive.id, "gaps")} data-hit="44" className="inline-flex min-h-11 items-center text-[13px] font-semibold text-ink no-underline hover:underline">
-                All {counts.missing}
-              </Link>
-            ) : null}
-          </div>
-          {missingItems.length === 0 ? (
+          <OverviewHead id="overview-missing" title="What's missing" count={missingTotal} href={hiveFindingsPath(hive.id, "gaps")} />
+          {missingRows.length === 0 ? (
             <p className="m-0 mt-3 text-[15px] text-ink-2">Nothing is missing.</p>
           ) : (
             <ul className="m-0 mt-2 list-none p-0">
-              {missingItems.slice(0, 3).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 border-b border-line py-2.5">
-                  <span className="min-w-0 text-[15px] text-ink">{item.title}</span>
-                  {item.chip ? <SourceRef chip={item.chip} inert /> : null}
+              {missingRows.map((row) => (
+                <li key={row.id} className="flex items-center gap-3 border-b border-line py-2.5">
+                  <span aria-hidden className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-todo-bg">
+                    <span className="size-[7px] rounded-full bg-todo-fg" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-[15px] text-ink">{row.title}</span>
+                  {row.kind === "paper" ? <span className="shrink-0 text-[12px] text-ink-3">Paper</span> : null}
                 </li>
               ))}
             </ul>
           )}
+          {gaps.mightHelp.length > 0 ? (
+            <p className="m-0 mt-2" data-testid="overview-might-help">
+              <Link href={hiveRequestedItemsPath(hive.id)} className="inline-flex min-h-11 items-center text-[15px] text-blue-deep no-underline hover:underline">
+                {gaps.mightHelp.length === 1 ? "1 more paper might help" : `${gaps.mightHelp.length} more papers might help`}
+              </Link>
+            </p>
+          ) : null}
         </section>
         <section className={OVERVIEW_SECTION} aria-labelledby="overview-questions">
-          <h2 id="overview-questions" className="m-0 text-[15px] font-semibold text-ink">
-            Questions to ask
-          </h2>
-          {questions.length > 0 ? (
-            <ul className="m-0 mt-2 list-none p-0">
-              {questions.slice(0, 3).map((question) => (
-                <li key={question} className="border-b border-line py-2.5 text-[15px] text-ink">
-                  {question}
+          <OverviewHead id="overview-questions" title="Questions to ask" count={questionLines.length} href={hiveReportsPath(hive.id)} />
+          {questionLines.length > 0 ? (
+            <ol className="m-0 mt-2 list-none p-0">
+              {questionLines.slice(0, 3).map((question, index) => (
+                <li key={question} className="flex gap-2 border-b border-line py-2.5 text-[15px] text-ink">
+                  <span className="w-5 shrink-0 tabular-nums text-ink-3">{index + 1}</span>
+                  <span className="min-w-0">{question}</span>
                 </li>
               ))}
-            </ul>
+            </ol>
           ) : (
             <p className="m-0 mt-3 text-[15px] text-ink-2">Your report lists the questions to ask.</p>
           )}
-          <Link href={hiveReportsPath(hive.id)} data-hit="44" className="mt-3 inline-flex min-h-11 items-center text-[13px] font-semibold text-ink no-underline hover:underline">
-            See questions
-          </Link>
         </section>
         <section className={OVERVIEW_SECTION} aria-labelledby="overview-requests">
-          <h2 id="overview-requests" className="m-0 text-[15px] font-semibold text-ink">
-            What we need from you
-          </h2>
+          <OverviewHead id="overview-requests" title="What we need from you" count={openRequests.length} href={hiveRequestedItemsPath(hive.id)} />
           {openRequests.length === 0 ? (
             <p className="m-0 mt-3 text-[15px] text-ink-2">Nothing needed from you right now.</p>
           ) : (
             <>
               <ul className="m-0 mt-2 list-none p-0">
-                {openRequests.map((row) => (
+                {openRequests.slice(0, 3).map((row) => (
                   <li key={row.id} className="border-b border-line py-2.5 text-[15px] text-ink">
                     {row.title}
                   </li>
@@ -603,16 +674,19 @@ function ParentOverview({
           )}
         </section>
         <section className={OVERVIEW_SECTION} aria-labelledby="overview-messages" data-testid="personal-pro-panel">
-          <h2 id="overview-messages" className="m-0 text-[15px] font-semibold text-ink">
-            {messagesTitle}
-          </h2>
+          <OverviewHead
+            id="overview-messages"
+            title={messagesTitle}
+            count={messageCount(initialPeople)}
+            onSeeAll={() => chat?.openMessages()}
+          />
           {closed ? (
             <p className="m-0 mt-3 text-[15px] text-ink-2" data-testid="hive-pro-conversation-closed">
               {closed}
             </p>
           ) : latest.message ? (
-            <div className="mt-3">
-              <p className="m-0 text-[15px] text-ink">{latest.message.body}</p>
+            <div className="mt-2">
+              <p className="m-0 border-b border-line py-2.5 text-[15px] text-ink">{latest.message.body}</p>
               <p className="m-0 mt-1 flex items-center gap-2 text-[13px] tabular-nums text-ink-3">
                 <span>{messageTimeLabel(latest.message.createdAt)}</span>
                 {latest.unread > 0 ? (
@@ -631,6 +705,11 @@ function ParentOverview({
       )}
     </main>
   );
+}
+
+function messageCount(load: ConversationLoad): number {
+  if (!load.ok) return 0;
+  return load.page.messages.filter((message) => message.authorKind === "person").length;
 }
 
 function latestPersonMessage(load: ConversationLoad): { message: { body: string; createdAt: string } | null; unread: number } {

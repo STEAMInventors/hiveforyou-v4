@@ -94,6 +94,7 @@ function renderBoard(search = "") {
       sources={null}
       canonicalStudy={null}
       coverageGaps={[]}
+      checklist={[{ id: "paper-1", title: "Progress report", status: "not_in" }]}
     />,
   );
 }
@@ -113,11 +114,11 @@ describe("PersonalHiveBoard", () => {
     renderBoard();
     expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers · Checked Nov 2/);
     expect(screen.getByTestId("section-head").querySelector(".whitespace-nowrap")?.textContent).toMatch(/Checked Nov 2/);
-    expect(screen.queryByRole("link", { name: /^All / })).toBeNull();
     expect(screen.getByTestId("personal-case-summary").textContent).toMatch(
-      /Your papers are read\. One thing needs your eye\. One paper is still to come\./,
+      /Your papers are read\. 1 thing needs your eye\. 1 paper we'd expect isn't here yet\./,
     );
-    expect(screen.getByRole("link", { name: "See what needs your eye" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See what's missing" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See all 1" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Open the study" })).toBeNull();
     expect(screen.queryByText("What the documents show")).toBeNull();
     expect(screen.queryByText("Study suggestion")).toBeNull();
@@ -127,6 +128,46 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByRole("tab", { name: "Ask about your papers" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Messages with your professional" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+  });
+
+  it("links the might-help line to the documents checklist", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    render(
+      <PersonalHiveBoard
+        hive={hive}
+        assistantName="HiveForYou"
+        summary={{
+          hasStudy: true,
+          documentsIn: 2,
+          paperCount: 9,
+          checklistSize: 3,
+          toReview: 1,
+          stillToCome: 1,
+          study: { revisionNumber: 4, acceptedLabel: "Nov 2" },
+        }}
+        requests={[]}
+        uploadedDocuments={[]}
+        initialPeople={emptyThread}
+        initialAsk={emptyThread}
+        currentUserId={OWNER}
+        roster={{ ...EMPTY_PERSONAL_ROSTER, ownerName: "Maya", pendingEmail: "pro@example.test" }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+        checklist={[
+          { id: "paper-1", title: "Progress report", status: "not_in" },
+          { id: "opt-1", title: "Old report", status: "not_in" },
+        ]}
+        paperFlags={{ byKey: { "old report": "optional" } }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "1 more paper might help" });
+    expect(link.getAttribute("href")).toBe(`/hives/${HIVE_ID}/documents#requested`);
+    expect(link.className).toContain("text-blue-deep");
+    expect(link.className).toContain("hover:underline");
   });
 
   it("lists an open request and hides All only when nothing is missing", () => {
@@ -162,7 +203,8 @@ describe("PersonalHiveBoard", () => {
     );
     expect(screen.getByText("Send the lease")).toBeTruthy();
     expect(screen.getByText("Everything else is in.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "All 1" })).toBeTruthy();
+    expect(document.getElementById("overview-missing")?.closest("section")?.textContent).toMatch(/See all 1/);
+    expect(screen.getByText("A bank statement")).toBeTruthy();
     expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers/);
   });
 
@@ -340,5 +382,32 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a request" })).toBeNull();
     expect(screen.getByTestId("hive-pro-conversation-closed").textContent).toMatch(/haven't joined/);
+  });
+
+  it("shows the parent's question and never the check statement", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    const check = "The record is current: the study date falls within the record dates.";
+    render(
+      <PersonalHiveBoard
+        hive={hive}
+        assistantName="HiveForYou"
+        summary={{ hasStudy: true, documentsIn: 2, paperCount: 8, checklistSize: null, toReview: 0, stillToCome: 0, study: { revisionNumber: 4, acceptedLabel: "Nov 2" } }}
+        requests={[]}
+        uploadedDocuments={[]}
+        initialPeople={emptyThread}
+        initialAsk={emptyThread}
+        currentUserId={OWNER}
+        roster={{ ...EMPTY_PERSONAL_ROSTER, ownerName: "Maya", viewerRole: "owner", viewerJoined: true }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+        questions={["Is this record still current?"]}
+      />,
+    );
+    expect(screen.getByText("Is this record still current?")).toBeTruthy();
+    expect(screen.queryByText(check)).toBeNull();
   });
 });

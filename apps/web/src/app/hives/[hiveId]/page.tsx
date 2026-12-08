@@ -1,6 +1,7 @@
 import {
   buildFindingsOpenItems,
   buildFindingsTopics,
+  DOCUMENT_REQUEST_LIST_COMPONENT,
   isValidUuid,
 } from "@hiveforyou/contracts";
 import { notFound } from "next/navigation";
@@ -20,6 +21,8 @@ import { personalBoardRole, personalHiveRoster } from "@/components/hives/person
 import { buildHiveHomeContent } from "@/components/home/home-model";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { studyAvailability } from "@/lib/hives/study-availability";
+import { flagsFromDocumentRows, parentGapSteps } from "@/lib/parent-overview";
+import { parentOverviewQuestions } from "@/lib/parent-overview-questions";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadFirm } from "@/server/firm/load-firm";
 import { loadHiveBoard } from "@/server/hives/hive-board-loader";
@@ -239,6 +242,70 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       correlationId,
       retryable: true,
     };
+    const parentQuestions = parentOverviewQuestions({
+      customerView: overview?.studyView?.audience === "CUSTOMER" ? overview.studyView.view : null,
+      study: canonicalStudy,
+      pack,
+    });
+    const paperFlags = pack
+      ? flagsFromDocumentRows(
+          pack.documentsUsuallyNeeded.map((row) => ({
+            document: row.document,
+            plainLabel: row.plainLabel,
+            aliases: row.aliases,
+            mode: row.customerRequest?.mode ?? null,
+          })),
+        )
+      : null;
+    const requestItems =
+      view?.components?.find((entry) => entry.name === DOCUMENT_REQUEST_LIST_COMPONENT)?.items ?? [];
+    const missingSteps = content
+      ? parentGapSteps(
+          content.reviewSteps
+            .filter((step) => step.kind === "missing")
+            .map((step) => ({ id: step.id, kind: step.kind, title: step.title })),
+          {
+            gaps: (canonicalStudy?.gaps ?? []).map((gap) => ({
+              id: gap.id,
+              title: gap.title,
+              kind: gap.kind,
+              holderType: gap.holderType,
+              when: gap.when,
+            })),
+            requests: requestItems.map((item) => ({
+              id: item.id,
+              title: item.title,
+              kind: item.kind,
+              holderType: item.holderType,
+              when: item.when ?? null,
+              requestMode: item.customerRequest?.mode ?? null,
+            })),
+            packRows: (pack?.documentsUsuallyNeeded ?? []).map((row) => ({
+              document: row.document,
+              plainLabel: row.plainLabel,
+              aliases: row.aliases,
+              gapKind: row.gapKind,
+              holderType: row.holderType,
+              when: row.when,
+              mode: row.customerRequest?.mode ?? null,
+            })),
+          },
+        )
+      : [];
+    const chipByStep = new Map((content?.reviewSteps ?? []).map((step) => [step.id, step.refs[0] ?? null]));
+    const missingItems = missingSteps.map((step) => ({
+      id: step.id,
+      title: step.title,
+      chip: chipByStep.get(step.id) ?? null,
+      gapKind: step.gapKind,
+      holderType: step.holderType,
+      requestMode: step.requestMode,
+      when: step.when,
+      fromRequestList: step.fromRequestList,
+      checklistId: step.checklistId,
+      documentType: step.documentType,
+      spineId: step.spineId,
+    }));
     return (
       <PersonalHiveBoard
         hive={hive}
@@ -260,13 +327,10 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
               }
             : null
         }
-        missingItems={
-          content
-            ? content.reviewSteps
-                .filter((step) => step.kind === "missing")
-                .map((step) => ({ id: step.id, title: step.title, chip: step.refs[0] ?? null }))
-            : []
-        }
+        missingItems={missingItems}
+        checklist={boardChecklist.map((item) => ({ id: item.gapId, title: item.title, status: item.status }))}
+        paperFlags={paperFlags}
+        questions={parentQuestions}
         requests={requests}
         uploadedDocuments={uploaded.documents}
         documentsLoadError={uploaded.loadError}
