@@ -480,7 +480,7 @@ describe("DocumentsPanel — Analyze", () => {
     expect(screen.queryByTestId("analyze-button")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Run in background" }));
     expect(screen.queryByTestId("analyze-modal")).toBeNull();
-    screen.getByRole("button", { name: "Show analysis progress" });
+    screen.getByTestId("analysis-progress");
   });
 
   it("reopens the coverage review for a paused analysis after a refresh", async () => {
@@ -491,7 +491,7 @@ describe("DocumentsPanel — Analyze", () => {
     await within(dialog).findByRole("heading", { name: "Some content couldn't be read" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Not now" }));
     expect(screen.queryByTestId("analyze-modal")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Review missing content" }));
+    fireEvent.click(screen.getByRole("button", { name: /Pages we could not read/ }));
     await screen.findByTestId("analyze-acknowledge");
   });
 

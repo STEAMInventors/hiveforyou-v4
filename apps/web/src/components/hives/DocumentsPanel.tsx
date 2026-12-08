@@ -19,15 +19,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { QUIET_LINK_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
+import { QUIET_LINK_CLASS, SECONDARY_BUTTON_CLASS, WORKSPACE_PRIMARY } from "@/components/button-classes";
 import { buildHiveEvidenceViewerModel } from "@/components/study/hive-evidence-model";
 import { EvidenceViewerProvider } from "@/components/study/EvidenceViewer";
 import { shortDocumentLabels, shortTypeChipLabels } from "@/components/study/SourceChip";
 import { TabEmptyState } from "@/components/tab-empty-state";
+import { ReadingProgress } from "@/components/hives/reading-progress";
+import { readingProgressFromEligibility } from "@/components/hives/reading-progress-model";
 import { Button } from "@/components/ui/Button";
-import { MetaDot, MetaLine } from "@/components/ui/MetaLine";
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { useUiAudience } from "@/components/workspace/workspace-context";
 import { hiveReportsPath, hiveStudyPath } from "@/lib/hive-routes";
 import { studyAvailability } from "@/lib/hives/study-availability";
@@ -37,14 +39,13 @@ import {
   omniOpenItemsFromChecklist,
 } from "@/lib/omni-catalog-build";
 import { HiveClientError } from "@/lib/hives-client";
-import { fetchSourceDocuments, fetchUploadQuota, startDocumentReads } from "@/lib/source-documents-client";
+import { fetchSourceDocuments, fetchUploadQuota } from "@/lib/source-documents-client";
 
 import {
   DocumentsSourceLibrary,
   libraryEvidenceCoverageLines,
 } from "./DocumentsSourceLibrary";
 import { buildDocumentsLibraryReadMetrics } from "./documents-library-metrics";
-import { buildDocumentsSummaryParts } from "./documents-page-model";
 import { DocumentsStillToCome } from "./DocumentsStillToCome";
 import { AnalyzeModal } from "./AnalyzeModal";
 import { CanonicalStudyNotice } from "./CanonicalStudyNotice";
@@ -85,6 +86,8 @@ type DocumentsPanelProps = {
   /** Fixture view. Skips quota and preparation requests so a gallery page needs no session. */
   offline?: boolean;
   initialQuota?: UploadQuota | null;
+  /** First name for "Remind <name>". The page does not load a separate uploader name. */
+  clientFirstName?: string | null;
 };
 
 function toLoadError(error: unknown, fallback: string): LoadError {
@@ -112,6 +115,7 @@ export function DocumentsPanel({
   rebuildReasonLine = "",
   offline = false,
   initialQuota = null,
+  clientFirstName = null,
 }: DocumentsPanelProps) {
   const audience = useUiAudience();
   const router = useRouter();
@@ -188,11 +192,6 @@ export function DocumentsPanel({
       }),
     [analysis.active, documentMeta, documents, readMetrics, studyView],
   );
-  const summaryParts = useMemo(
-    () => buildDocumentsSummaryParts(documents, libraryRows, readMetrics),
-    [documents, libraryRows, readMetrics],
-  );
-
   const evidenceModel = useMemo(
     () =>
       buildHiveEvidenceViewerModel({
@@ -234,20 +233,6 @@ export function DocumentsPanel({
     };
   }, [documents, documentMeta, evidenceModel, readMetrics]);
 
-  const retryRead = useCallback(
-    async (sourceDocumentId: string) => {
-      setBusy(true);
-      try {
-        await startDocumentReads(hiveId, { clientRequestId: crypto.randomUUID(), sourceDocumentIds: [sourceDocumentId] });
-        await refresh();
-        void refreshAnalysis();
-      } finally {
-        setBusy(false);
-      }
-    },
-    [hiveId, refresh, refreshAnalysis],
-  );
-
   const addFiles = async (picked: File[]) => {
     const selected = toSelectedSourceFiles(picked).slice(0, MAX_FILES_PER_BATCH);
     setBatch(selected);
@@ -273,11 +258,14 @@ export function DocumentsPanel({
         : `PDF, PNG, JPG or DOCX, up to 25 MB each. ${remaining} of ${quota?.limit} free uploads left this month.`;
 
   const acceptedRevisionId = analysis.state?.studyRevision?.id ?? null;
+  const reading = readingProgressFromEligibility(analysis.state?.eligibility);
+  const unreadPageCount = (analysis.run?.coverageGaps ?? []).reduce((sum, gap) => sum + gap.pageNumbers.length, 0);
+  const addLabel = audience === "pro" ? "Add documents" : "Add papers";
 
   const analyzeToolbar =
     documents.length > 0 ? (
       <>
-        {analysis.active ? (
+        {analysis.active && analysis.awaiting ? (
           <button
             type="button"
             className={SECONDARY_BUTTON_CLASS}
@@ -286,7 +274,19 @@ export function DocumentsPanel({
               analysis.openModal();
             }}
           >
-            {analysis.awaiting ? "Review missing content" : "Show analysis progress"}
+            {`Pages we could not read (${unreadPageCount})`}
+          </button>
+        ) : analysis.active ? (
+          <button
+            type="button"
+            className="block max-w-xl text-left"
+            data-testid="analysis-progress"
+            onClick={(event) => {
+              analysis.returnFocusRef.current = event.currentTarget;
+              analysis.openModal();
+            }}
+          >
+            {reading ? <ReadingProgress {...reading} /> : <span className="text-[13px] text-ink-2">Reading your documents</span>}
           </button>
         ) : (
           <button
@@ -321,58 +321,22 @@ export function DocumentsPanel({
 
   const panelBody = (
     <section aria-labelledby="documents-title" className="flex w-full max-w-col-wide flex-col gap-6">
-      <HiveSectionTitle section="documents" titleId="documents-title" />
-
-      {documents.length > 0 ? (
-        <header className="flex flex-col gap-3 rounded-[12px] border border-line bg-blue-wash px-4 py-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between">
-          <MetaLine>
-            <span data-testid="documents-meta-files">
-              {summaryParts.fileCount} {summaryParts.fileCount === 1 ? "file" : "files"}
-            </span>
-            {summaryParts.pageCount > 0 ? (
-              <>
-                <MetaDot />
-                <span>{summaryParts.pageCount} pages</span>
-              </>
-            ) : null}
-            {summaryParts.unreadableFiles > 0 ? (
-              <>
-                <MetaDot />
-                <span>
-                  {summaryParts.unreadableFiles} with unreadable {summaryParts.unreadableFiles === 1 ? "page" : "pages"}
-                </span>
-              </>
-            ) : null}
-            {summaryParts.duplicateSets > 0 ? (
-              <>
-                <MetaDot />
-                <span>
-                  {summaryParts.duplicateSets} duplicate {summaryParts.duplicateSets === 1 ? "set" : "sets"} aside
-                </span>
-              </>
-            ) : null}
-          </MetaLine>
-          <AddFilesButton
-            showLabel
-            label="Add documents"
-            disabled={addDisabled}
-            describedBy="documents-quota"
-            data-documents-add="1"
-            className="inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[13.5px] font-semibold text-paper hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-50 max-[759px]:h-11"
-            onAdd={(picked) => void addFiles(picked)}
-          />
-        </header>
-      ) : null}
-
-      <DocumentsStillToCome
-        hiveId={hiveId}
-        checklist={checklist}
-        openItems={openItems}
-        sources={sources}
-        documents={documents}
-        acceptedStudyRevisionId={acceptedRevisionId}
-        onDocumentsChange={setDocuments}
-        onAddFiles={openAddPicker}
+      <HiveSectionTitle
+        section="documents"
+        titleId="documents-title"
+        action={
+          <SectionPrimary label={addLabel}>
+            <AddFilesButton
+              showLabel
+              label={addLabel}
+              disabled={addDisabled}
+              describedBy="documents-quota"
+              data-documents-add="1"
+              className={WORKSPACE_PRIMARY}
+              onAdd={(picked) => void addFiles(picked)}
+            />
+          </SectionPrimary>
+        }
       />
 
       {documents.length === 0 && !loadError ? (
@@ -380,17 +344,7 @@ export function DocumentsPanel({
           kind="documents"
           audience={audience}
           testId="documents-empty-state"
-          action={
-            <AddFilesButton
-              showLabel
-              label={audience === "pro" ? "Add documents" : "Add papers"}
-              disabled={addDisabled}
-              describedBy="documents-quota"
-              className="inline-flex h-[34px] w-fit cursor-pointer items-center gap-2 rounded-button border border-blue-deep bg-blue-deep px-[13px] text-[13.5px] font-semibold text-paper hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-50 max-[759px]:h-11"
-              onAdd={(picked) => void addFiles(picked)}
-              data-documents-add="1"
-            />
-          }
+          action={<></>}
         />
       ) : null}
 
@@ -460,8 +414,20 @@ export function DocumentsPanel({
             studyView={studyView}
             metrics={readMetrics}
             readingInProgress={analysis.active}
-            onRetryRead={(sourceDocumentId) => void retryRead(sourceDocumentId)}
+            audience={audience}
+            onAddClearerCopy={openAddPicker}
             toolbar={analyzeToolbar}
+          />
+          <DocumentsStillToCome
+            hiveId={hiveId}
+            checklist={checklist}
+            openItems={openItems}
+            sources={sources}
+            documents={documents}
+            acceptedStudyRevisionId={acceptedRevisionId}
+            onDocumentsChange={setDocuments}
+            onAddFiles={openAddPicker}
+            clientFirstName={clientFirstName}
           />
           <p id="documents-read-hint" className="m-0 text-meta text-ink-2" aria-live="polite">
             {analysis.active && toRead > 0

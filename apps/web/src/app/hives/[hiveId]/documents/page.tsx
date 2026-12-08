@@ -4,6 +4,7 @@ import {
 } from "@hiveforyou/contracts";
 
 import { DocumentsPanel } from "@/components/hives/DocumentsPanel";
+import { personFirstName } from "@/lib/hives/firm-board";
 import { StudyDependentAlerts } from "@/components/hives/StudyDependentAlerts";
 import { studyDocumentMeta } from "@/components/study/study-summary";
 import { loadHiveBoard } from "@/server/hives/hive-board-loader";
@@ -102,6 +103,7 @@ export default async function DocumentsPage({ params }: DocumentsPageProps) {
       showLegacyRebuild={hive.membershipRole !== "client"}
       viewerIsOwner={hive.isOwner === true}
       rebuildReasonLine={rebuild && rebuild.reasons.length > 0 ? rebuild.line : ""}
+      clientFirstName={hive.kind === "client" ? personFirstName(hive.name) : null}
     />
     </>
   );
