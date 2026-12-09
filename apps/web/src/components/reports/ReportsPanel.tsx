@@ -13,14 +13,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { A2uiView } from "@/components/a2ui/A2uiView";
 import { TabEmptyState } from "@/components/tab-empty-state";
-import { checkEntitlementAction } from "@/server/entitlements/entitlement-action";
 import { COMPACT_PRIMARY_BUTTON_CLASS, COMPACT_SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
 import { WarningIcon } from "@/components/ui/status-marks";
 import { DOCUMENT_READ_POLL_INTERVAL_MS } from "@/components/hives/document-read-progress";
 import { ProgressElapsed } from "@/components/hives/progress-elapsed";
 import { coverageGapText } from "@/components/hives/study-preparation-progress";
 import { HiveMissingDocumentsChrome } from "@/components/study/HiveMissingDocumentsChrome";
-import { REPORT_PAPER } from "@/components/study/report-layout";
 import { StudyReport } from "@/components/study/StudyReport";
 import { StudyView } from "@/components/study/StudyView";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
@@ -143,18 +141,12 @@ export function ReportsPanel({
     );
   }
 
-  const printReport = () => {
-    void checkEntitlementAction("export_pdf").finally(() => {
-      window.print();
-    });
-  };
-
   const runActive = !!run && isActiveReportRunStatus(run.status);
   const runFailed = run?.status === "FAILED";
 
   const controls = (
     <>
-      <nav aria-label="Report audience" className="inline-flex rounded-control border border-line bg-mist p-1">
+      <nav aria-label="Report audience" className="inline-flex rounded-control border border-line bg-mist p-1 max-[759px]:flex max-[759px]:w-full">
         {AUDIENCES.map((option) => {
           const current = audience === option.key;
           return (
@@ -162,7 +154,7 @@ export function ReportsPanel({
               key={option.key}
               href={`?audience=${option.param}`}
               aria-current={current ? "page" : undefined}
-              className={`inline-flex min-h-9 items-center rounded-[9px] px-4 text-small font-medium no-underline max-sm:min-h-[44px] ${
+              className={`inline-flex min-h-9 items-center justify-center rounded-[9px] px-4 text-small font-medium no-underline max-[759px]:min-h-11 max-[759px]:flex-1 ${
                 current ? "bg-blue-deep text-paper" : "text-ink-2 hover:text-ink"
               }`}
               onClick={(event) => {
@@ -177,26 +169,20 @@ export function ReportsPanel({
           );
         })}
       </nav>
-      <div className="flex flex-wrap gap-2">
-        <SectionAskButton />
-        <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={printReport} data-testid="save-as-pdf">
-          Save as PDF
+      {selected && selected.audience === audience && latest && selected.id !== latest.id ? (
+        <button type="button" className={`${COMPACT_SECONDARY_BUTTON_CLASS} max-[759px]:w-full`} onClick={() => setSelected(null)}>
+          Back to latest
         </button>
-        {selected && selected.audience === audience && latest && selected.id !== latest.id ? (
-          <button type="button" className={COMPACT_SECONDARY_BUTTON_CLASS} onClick={() => setSelected(null)}>
-            Back to latest
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={runFailed || (!shown && !runActive) ? COMPACT_PRIMARY_BUTTON_CLASS : COMPACT_SECONDARY_BUTTON_CLASS}
-          disabled={runActive || generating !== null}
-          onClick={() => void generate()}
-          data-testid="generate-again"
-        >
-          {generating === audience ? "Starting…" : "Generate again"}
-        </button>
-      </div>
+      ) : null}
+      <button
+        type="button"
+        className={`${runFailed || (!shown && !runActive) ? COMPACT_PRIMARY_BUTTON_CLASS : COMPACT_SECONDARY_BUTTON_CLASS} max-[759px]:hidden`}
+        disabled={runActive || generating !== null}
+        onClick={() => void generate()}
+        data-testid="generate-again"
+      >
+        {generating === audience ? "Starting…" : "Generate again"}
+      </button>
     </>
   );
 
@@ -240,9 +226,7 @@ export function ReportsPanel({
 
   return (
     <section aria-label="Reports" className="flex flex-col gap-5">
-      <button type="button" className="sr-only" data-testid="print-report" onClick={printReport}>
-        Print
-      </button>
+      <SectionAskButton />
       <HiveSectionTitle
         section="reports"
         meta="Written from the papers already read. Nothing new is analyzed."
@@ -260,7 +244,7 @@ export function ReportsPanel({
       ) : null}
 
       {shown && isStudyViewReport(shown) ? (
-        <article aria-label={shown.title} data-testid="report-view" data-print="report" className={audience === "CUSTOMER" ? "min-w-0" : REPORT_PAPER}>
+        <article aria-label={shown.title} data-testid="report-view" data-print="report" className="min-w-0">
           <StudyReport
             key={`${shown.id}:${audience}`}
             hiveId={hiveId}

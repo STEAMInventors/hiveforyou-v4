@@ -310,8 +310,12 @@ export function buildAbbreviationRows(
   const matched = pack.abbreviations.filter((entry) => {
     const expansion = entry.expansion.trim();
     const expansionHit = expansion !== "" && boundedPattern(expansion, "i").test(haystack);
-    if (entry.match === "expansion") return expansionHit;
-    const forms = [entry.short, ...entry.alsoWritten].map((form) => form.trim()).filter((form) => form !== "");
+    const short = entry.short.trim();
+    // Two-letter forms such as ID and AT stay on the spelled-out phrase. A longer short form
+    // is listed when the papers use it, even if the glossary only links the spelled-out phrase.
+    const shortHit = short.length >= 3 && boundedPattern(short, "").test(haystack);
+    if (entry.match === "expansion") return expansionHit || shortHit;
+    const forms = [short, ...entry.alsoWritten].map((form) => form.trim()).filter((form) => form !== "");
     return forms.some((form) => boundedPattern(form, "").test(haystack)) || expansionHit;
   });
   matched.sort((a, b) => a.short.localeCompare(b.short, "en", { numeric: true, sensitivity: "base" }));

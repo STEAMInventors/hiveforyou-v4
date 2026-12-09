@@ -218,7 +218,7 @@ function renderBlock(
       case "questions":
         return questionListBlock(rows);
       case "abbreviations":
-        return <AbbreviationTable rows={rows} customer={true} />;
+        return props.parentLayout ? null : <AbbreviationTable rows={rows} customer={true} />;
       case "terms":
       case "general_notes":
       case "outside_spine":
@@ -504,7 +504,7 @@ export function PackReportSections({ sections, flat = false, parentLayout = fals
               renderParagraphs(section, prose, flat, props, used)
             )}
             {section.blocks.map((block, blockIndex) => {
-              if (parentLayout && (block.name === "terms" || block.name === "abbreviations")) return null;
+              if (parentLayout && block.name === "terms") return null;
               return (
                 <div key={`${section.order}-block-${blockIndex}`} className="flex min-w-0 flex-col gap-2" data-pack-block={block.name}>
                   {renderBlock(

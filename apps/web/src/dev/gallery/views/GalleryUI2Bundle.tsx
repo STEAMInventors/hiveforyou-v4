@@ -25,8 +25,6 @@ import { MyHivesPanel } from "@/components/hives/MyHivesPanel";
 import { ClientHome } from "@/components/home/ClientHome";
 import { HiveHome } from "@/components/home/HiveHome";
 import { StudyReport } from "@/components/study/StudyReport";
-import { REPORT_PAPER } from "@/components/study/report-layout";
-
 import { GALLERY_REPORT_FIXTURE, GALLERY_REPORT_PRO_FIXTURE } from "../fixtures/gallery-report";
 import { AppShell } from "@/components/app-header";
 
@@ -439,7 +437,7 @@ export function GalleryReportPro() {
   const fixture = GALLERY_REPORT_PRO_FIXTURE;
   return (
     <GalleryHiveChrome titleSlug="report-pro" section="reports">
-      <article className={REPORT_PAPER} data-print="report">
+      <article className="min-w-0" data-print="report">
         <StudyReport
           hiveId={GALLERY_HIVE_ID}
           view={fixture.view}

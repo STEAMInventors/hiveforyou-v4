@@ -56,7 +56,7 @@ describe("StudyReport", () => {
     );
     expect(header.textContent).toContain("Based on");
     expect(header.textContent).toContain("checked Nov 6");
-    expect(header.textContent).toContain("You asked:");
+    expect(header.textContent).not.toContain("You asked:");
     expect(document.body.textContent).not.toMatch(/\.pdf/);
     expect(
       screen.getAllByTestId("source-chip").every((chip) => {
@@ -64,6 +64,38 @@ describe("StudyReport", () => {
         return /^.+ · p\.\d+$/.test(visible);
       }),
     ).toBe(true);
+  });
+
+  it("shows You asked only when the question differs from the title, for both audiences", () => {
+    renderReport("CUSTOMER");
+    expect(screen.getByTestId("report-header").textContent).toContain("You asked:");
+    cleanup();
+
+    const customer = bankruptcyC13Fixture("CUSTOMER");
+    render(
+      <StudyReport
+        hiveId={customer.hiveId}
+        view={{ ...customer.view, intent: customer.title }}
+        sources={customer.sources}
+        header={{ kind: "report", audience: "CUSTOMER", fallbackTitle: customer.title, revisionNumber: 3, writtenAt: customer.writtenAt }}
+        documentPages={customer.documentPages}
+      />,
+    );
+    expect(screen.getByTestId("report-header").textContent).not.toContain("You asked:");
+    cleanup();
+
+    const pro = bankruptcyC13Fixture("PRO");
+    render(
+      <StudyReport
+        hiveId={pro.hiveId}
+        view={{ ...pro.view, intent: "Will the amended plan be approved? Tell me what could stop it." }}
+        sources={pro.sources}
+        header={{ kind: "report", audience: "PRO", fallbackTitle: pro.title, revisionNumber: 3, writtenAt: pro.writtenAt }}
+        documentPages={pro.documentPages}
+      />,
+    );
+    expect(screen.getByTestId("report-header").textContent).toContain("You asked:");
+    expect(screen.getByRole("button", { name: "Print or save as PDF" })).toBeTruthy();
   });
 
   it("hides the in-card state bar when the report revision matches the current revision", () => {

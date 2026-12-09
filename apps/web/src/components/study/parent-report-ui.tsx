@@ -1,10 +1,10 @@
 "use client";
 
-import type { StudyViewGlossaryEntry, StudyViewPackSection } from "@hiveforyou/contracts";
+import type { StudyViewGlossaryEntry, StudyViewPackSection, StudyViewRow } from "@hiveforyou/contracts";
 import { useMemo, useState } from "react";
 
 import { SourceChips, type ChipRef } from "./SourceChip";
-import { glossaryAnchor, glossaryMatches, linkTerms, packShortName, selectReportTiles } from "./parent-report";
+import { coveredByShortForm, glossaryAnchor, glossaryMatches, linkTerms, packShortName, selectReportTiles } from "./parent-report";
 import { LinkedSentence } from "./parent-report-terms";
 
 export function ParentPackLead({
@@ -73,10 +73,12 @@ export function WordsToKnow({
   entries,
   packTitle,
   sections,
+  abbreviations = [],
 }: {
   entries: readonly StudyViewGlossaryEntry[];
   packTitle?: string;
   sections: readonly StudyViewPackSection[];
+  abbreviations?: readonly StudyViewRow[];
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -87,7 +89,12 @@ export function WordsToKnow({
       ...section.blocks.flatMap((block) => (block.name === "gaps" ? [] : block.rows.map((row) => `${row.label ?? ""} ${row.statement ?? ""}`))),
     ])
     .join("\n");
-  const inReport = entries.filter((entry) => glossaryMatches(entry, "") && linkHit(reportText, entry));
+  const shortLabels = new Set(
+    abbreviations.map((row) => (row.label ?? "").trim().toLowerCase()).filter((label) => label !== ""),
+  );
+  const inReport = entries.filter(
+    (entry) => glossaryMatches(entry, "") && linkHit(reportText, entry) && !coveredByShortForm(entry, shortLabels),
+  );
   const sorted = [...entries].sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
   const shown = sorted.filter((entry) => glossaryMatches(entry, query));
   const short = packShortName(packTitle);
@@ -101,8 +108,24 @@ export function WordsToKnow({
   return (
     <section id="words-to-know" className="parent-section mt-11 scroll-mt-24 border-t border-line pt-7" data-testid="words-to-know">
       <h3 className="m-0 mb-3 font-brand text-[22px] font-semibold text-ink">Words to know</h3>
+      {abbreviations.length > 0 ? (
+        <div data-testid="short-forms">
+          <p className="m-0 mb-2 text-[15px] font-semibold text-ink">Short forms in your papers</p>
+          <dl className="m-0 grid max-w-[760px] grid-cols-2 gap-x-7 max-[759px]:grid-cols-1">
+            {abbreviations.map((row) => (
+              <div key={row.id} className="glossary-entry border-b border-line py-2.5">
+                <dt className="text-[15px] text-ink">
+                  <span className="font-semibold">{row.label}</span>
+                  {expansionOf(row) ? <span> · {expansionOf(row)}</span> : null}
+                </dt>
+                {row.statement ? <dd className="m-0 mt-0.5 text-[14.5px] text-ink-2">{row.statement}</dd> : null}
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
       {inReport.length > 0 ? (
-        <div>
+        <div className={abbreviations.length > 0 ? "mt-4" : undefined}>
           <p className="m-0 mb-2 text-[15px] font-semibold text-ink">Words in this report</p>
           <dl className="m-0 grid max-w-[760px] grid-cols-2 gap-x-7 max-[759px]:grid-cols-1">
             {inReport.map((entry) => (
@@ -154,6 +177,10 @@ export function WordsToKnow({
       </div>
     </section>
   );
+}
+
+function expansionOf(row: StudyViewRow): string {
+  return row.values[0]?.valueAsWritten ?? "";
 }
 
 function entryTitle(entry: StudyViewGlossaryEntry): string {

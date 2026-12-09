@@ -26,8 +26,8 @@ export const REPORT_PROSE = "report-prose m-0 max-w-[72ch] text-[17px] leading-[
 export const REPORT_HEADING =
   "report-heading m-0 mb-3 font-brand text-[22px] font-semibold leading-[1.25] tracking-[-0.015em] text-ink";
 
-/** 48px between sections. */
-export const REPORT_SECTION = "report-section mt-12 flex min-w-0 flex-col first:mt-0";
+/** 40px above each section heading. Padding, so a row of chips cannot collapse it away. */
+export const REPORT_SECTION = "report-section flex min-w-0 flex-col pt-10 first:pt-0";
 
 /** 16px between paragraphs and full-width blocks under a heading. */
 export const REPORT_STACK = "flex min-w-0 flex-col gap-4";

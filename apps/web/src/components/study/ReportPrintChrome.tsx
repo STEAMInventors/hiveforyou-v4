@@ -56,8 +56,8 @@ export function ReportPrintHeader({ title }: { title: string }) {
 export function ReportPrintFooter() {
   const stamp = usePrintedStamp();
   return (
-    <footer className="report-print-only report-print-footer" data-testid="report-print-footer">
-      <span>Prepared with HiveForYou · hiveforyou.com · Printed {stamp || "…"}</span>
-    </footer>
+    <p className="report-print-only report-print-footer m-0" data-testid="report-print-footer">
+      Prepared with HiveForYou · hiveforyou.com · Printed {stamp || "…"}
+    </p>
   );
 }

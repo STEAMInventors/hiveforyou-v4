@@ -8,6 +8,7 @@ import type { StartingView } from "@/lib/auth/profile";
 import { hiveMenuNavForHive, hiveMenuTabForSection, type HiveMenuNavItem } from "@/lib/hive-menu-tabs";
 import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
+import { printReport } from "@/components/study/print-report";
 import { phoneTabLabel, sectionShortLabel, uiAudienceForHive } from "@/lib/ui-words";
 
 import {
@@ -130,18 +131,32 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
             </div>
             <ul className="m-0 flex list-none flex-col p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
               {active === "reports" ? (
-                <li>
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full items-center rounded-[9px] border-0 bg-transparent px-3 text-left text-[15px] text-ink"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      window.print();
-                    }}
-                  >
-                    Print or save as PDF
-                  </button>
-                </li>
+                <>
+                  <li>
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full items-center rounded-[9px] border-0 bg-transparent px-3 text-left text-[15px] text-ink"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        document.querySelector<HTMLButtonElement>("[data-testid='generate-again']")?.click();
+                      }}
+                    >
+                      Generate again
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full items-center rounded-[9px] border-0 bg-transparent px-3 text-left text-[15px] text-ink"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        printReport();
+                      }}
+                    >
+                      Print or save as PDF
+                    </button>
+                  </li>
+                </>
               ) : null}
               {more.map((item) => (
                 <li key={item.section}>

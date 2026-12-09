@@ -335,27 +335,27 @@ async function measureColumn(page: Page): Promise<ColumnMeasure> {
 }
 
 /** Title wraps onto one or two lines, and the reading column is a page wide, not a word. */
-async function parentReportPrintLayout(page: Page): Promise<string | null> {
+async function parentReportPrintLayout(page: Page, name: string): Promise<string | null> {
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
-  return page.evaluate(() => {
+  return page.evaluate((reportName) => {
     const title = document.querySelector("[data-testid='report-header'] h2");
-    if (!title) return "report-parent print title is missing";
+    if (!title) return `${reportName} print title is missing`;
     const titleBox = title.getBoundingClientRect();
     const style = getComputedStyle(title);
     const fontSize = Number.parseFloat(style.fontSize) || 16;
     const parsedLine = Number.parseFloat(style.lineHeight);
     const lineHeight = Number.isFinite(parsedLine) ? parsedLine : fontSize * 1.2;
     if (titleBox.height >= lineHeight * 3) {
-      return `report-parent title is ${Math.round(titleBox.height)}px tall, line height ${Math.round(lineHeight)}px`;
+      return `${reportName} title is ${Math.round(titleBox.height)}px tall, line height ${Math.round(lineHeight)}px`;
     }
     let widest = 0;
     for (const el of document.querySelectorAll("[data-print='report'] p, [data-print='report'] [data-testid='report-paragraph']")) {
       const box = el.getBoundingClientRect();
       if (box.width > widest) widest = box.width;
     }
-    if (widest < 450) return `report-parent widest paragraph is ${Math.round(widest)}px`;
+    if (widest < 450) return `${reportName} widest paragraph is ${Math.round(widest)}px`;
     return null;
-  });
+  }, name);
 }
 
 /**
@@ -363,12 +363,23 @@ async function parentReportPrintLayout(page: Page): Promise<string | null> {
  * The PDF is taken while print media is already on. Restoring screen media first makes
  * Chromium print the clipped hive shell instead of the report.
  */
-async function parentReportPdf(page: Page): Promise<string | null> {
+function pageTextLength(text: string): number {
+  return text.replace(/\s+/g, " ").trim().length;
+}
+
+/**
+ * Gallery print check. Counts pages and reads the text with pdf.js.
+ * The PDF is taken while print media is already on. Restoring screen media first makes
+ * Chromium print the clipped hive shell instead of the report.
+ * Every page needs at least 100 characters, and the last page needs report text
+ * besides the footer (more than 200 characters).
+ */
+async function reportPdf(page: Page, name: string): Promise<string | null> {
   await page.emulateMedia({ media: "print" });
   let layoutProblem: string | null = null;
   let textProblem: string | null = null;
   try {
-    layoutProblem = await parentReportPrintLayout(page);
+    layoutProblem = await parentReportPrintLayout(page, name);
     const buffer = Buffer.from(await page.pdf({ format: "Letter", printBackground: false }));
     const { createRequire } = await import("node:module");
     const { pathToFileURL } = await import("node:url");
@@ -383,17 +394,32 @@ async function parentReportPdf(page: Page): Promise<string | null> {
       parts.push(content.items.map((item: { str?: string }) => item.str ?? "").join(" "));
     }
     const text = parts.join("\n");
-    console.log(`report-parent pdf pages: ${doc.numPages}`);
+    const lengths = parts.map(pageTextLength);
+    const shortPage = lengths.findIndex((length) => length < 100);
+    const lastLength = lengths.at(-1) ?? 0;
+    console.log(`${name} pdf pages: ${doc.numPages}; last page characters: ${lastLength}`);
     if (layoutProblem) textProblem = layoutProblem;
-    else if (doc.numPages < 2) textProblem = `report-parent pdf has ${doc.numPages} page`;
-    else if (doc.numPages > 25) textProblem = `report-parent pdf has ${doc.numPages} pages`;
-    else if (text.includes("Page 0")) textProblem = "report-parent pdf contains Page 0";
-    else if (!text.includes("What happens next")) textProblem = "report-parent pdf is missing the last section";
-    else if (!text.includes("legal advice")) textProblem = "report-parent pdf is missing the footer";
+    else if (name === "report-parent" && doc.numPages < 2) textProblem = `${name} pdf has ${doc.numPages} page`;
+    else if (name === "report-parent" && doc.numPages > 25) textProblem = `${name} pdf has ${doc.numPages} pages`;
+    else if (text.includes("Page 0")) textProblem = `${name} pdf contains Page 0`;
+    else if (name === "report-parent" && !text.includes("What happens next")) textProblem = `${name} pdf is missing the last section`;
+    else if (name === "report-parent" && !text.includes("legal advice")) textProblem = `${name} pdf is missing the footer`;
+    else if (shortPage >= 0) textProblem = `${name} pdf page ${shortPage + 1} has ${lengths[shortPage]} characters`;
+    else if (lastLength <= 200) textProblem = `${name} pdf last page has ${lastLength} characters`;
   } finally {
     await page.emulateMedia({ media: "screen" });
   }
   return textProblem;
+}
+
+async function pdfButtonCount(page: Page, width: number): Promise<number> {
+  if (width === 390) {
+    const more = page.getByTestId("hive-phone-more");
+    if (await more.isVisible()) await more.click();
+  }
+  const count = await page.getByRole("button", { name: "Print or save as PDF", exact: true }).count();
+  if (width === 390) await page.keyboard.press("Escape");
+  return count;
 }
 
 async function main() {
@@ -446,8 +472,12 @@ async function main() {
           if (name === "loader") await page.waitForSelector(".hive-loader", { timeout: 5_000 });
           await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
           shots += 1;
-          if (name === "report-parent" && width === 1440) {
-            const printProblem = await parentReportPdf(page);
+          if (name === "report" || name === "report-parent" || name === "report-pro") {
+            const pdfButtons = await pdfButtonCount(page, width);
+            if (pdfButtons !== 1) failures.push(`${name} @ ${width}: ${pdfButtons} Print or save as PDF buttons`);
+          }
+          if ((name === "report-parent" || name === "report-pro") && width === 1440) {
+            const printProblem = await reportPdf(page, name);
             if (printProblem) failures.push(printProblem);
           }
           if (finalPath !== `/dev/gallery/${name}`) {

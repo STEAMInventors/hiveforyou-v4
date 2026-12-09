@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import {
   DOCUMENT_REQUEST_LIST_COMPONENT,
+  buildAbbreviationRows,
   domainPackToLegacyPack,
   packGlossary,
   STUDY_VIEW_SCHEMA,
@@ -149,6 +150,40 @@ function parentView(): StudyView {
       blocks: [],
     },
   ];
+  const reportText = sections
+    .flatMap((section) => section.paragraphs.flatMap((paragraph) => paragraph.sentences.map((item) => item.text)))
+    .join("\n");
+  const shortForms = buildAbbreviationRows(
+    pack,
+    [
+      {
+        id: "paper-fape",
+        subject: "Plan",
+        attribute: "offer",
+        valueAsWritten: "FAPE",
+        sourceDocumentId: "doc-1",
+        pageNumber: 1,
+        quote: "The school offers FAPE.",
+      },
+      {
+        id: "paper-lre",
+        subject: "Placement",
+        attribute: "setting",
+        valueAsWritten: "LRE",
+        sourceDocumentId: "doc-2",
+        pageNumber: 2,
+        quote: "The services are provided in the LRE.",
+      },
+    ],
+    reportText,
+  );
+  sections.push({
+    order: 9,
+    heading: "Short forms you'll see",
+    paragraphStyle: "plain",
+    paragraphs: [],
+    blocks: [{ name: "abbreviations", rows: shortForms }],
+  });
   return {
     schema: STUDY_VIEW_SCHEMA,
     sections: [],
