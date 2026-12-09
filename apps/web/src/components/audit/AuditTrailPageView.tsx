@@ -16,6 +16,8 @@ import { buildHiveEvidenceViewerModel, type HiveWorkspaceDocument } from "@/comp
 import { EMPTY_OMNI_CATALOG, useRegisterOmniCatalog } from "@/components/ui/omni-catalog";
 import { mergeOmniCatalog, omniDocumentsFromWorkspace, omniStatementsFromAudit } from "@/lib/omni-catalog-build";
 
+import Link from "next/link";
+
 import type { ChipRef } from "@/components/study/SourceChip";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Section } from "@/components/ui/Section";
@@ -86,6 +88,8 @@ export function AuditTrailPageView({
   studyDocumentRows,
   documentPages,
   sourcesDocuments,
+  actorFilter = null,
+  personActivity = null,
 }: {
   hiveId?: string;
   entries: readonly AuditTrailEntry[];
@@ -99,11 +103,13 @@ export function AuditTrailPageView({
   studyDocumentRows?: readonly StudyViewRow[];
   documentPages?: Readonly<Record<string, number>>;
   sourcesDocuments?: StudyViewSources["documents"];
+  actorFilter?: { name: string; clearHref: string } | null;
+  personActivity?: readonly { at: string; atLabel: string; actor: string; text: string }[] | null;
 }) {
   const [checksExpanded, setChecksExpanded] = useState(false);
   const [activityExpanded, setActivityExpanded] = useState(false);
 
-  const activityRows = [...board.activity].reverse();
+  const activityRows = personActivity ? [...personActivity] : [...board.activity].reverse();
   const evidence = useMemo(
     () =>
       hiveId
@@ -143,6 +149,14 @@ export function AuditTrailPageView({
         section="audit"
         meta="How HiveForYou reached its findings: each check, its method and result."
       />
+      {actorFilter ? (
+        <p className="m-0 mt-2 text-[14px] text-ink-2" data-testid="audit-actor-filter">
+          {`Showing ${actorFilter.name}'s activity · `}
+          <Link href={actorFilter.clearHref} className="inline-flex min-h-11 items-center text-blue-deep no-underline hover:underline">
+            Show everyone
+          </Link>
+        </p>
+      ) : null}
       <div className="mt-6 flex flex-col gap-4 max-[759px]:mt-2">
       {entries.length === 0 ? (
         <p className="m-0 text-body text-ink-2" data-testid="audit-empty">

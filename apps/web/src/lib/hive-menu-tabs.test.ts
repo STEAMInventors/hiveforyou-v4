@@ -16,6 +16,7 @@ describe("hive-menu-tabs", () => {
     expect(hiveMenuTabForSection("tables")).toBe("tables");
     expect(hiveMenuTabForSection("audit")).toBe("audit");
     expect(hiveMenuTabForSection("notes")).toBe("notes");
+    expect(hiveMenuTabForSection("people")).toBe("people");
   });
 
   it("each menu item href matches its page route", () => {
@@ -32,9 +33,9 @@ describe("hive-menu-tabs", () => {
     const staff = hiveMenuNavForHive({ staffClientHive: true, professional: false }).map((row) => row.tab);
     const own = hiveMenuNavForHive({ staffClientHive: false, professional: false }).map((row) => row.tab);
     const professional = hiveMenuNavForHive({ staffClientHive: false, professional: true }).map((row) => row.tab);
-    expect(staff).toEqual(["home", "documents", "study", "timeline", "report", "tables", "audit", "notes"]);
-    expect(own).toEqual(["home", "documents", "study", "timeline", "report", "audit"]);
-    expect(professional).toContain("tables");
+    expect(staff).toEqual(["home", "documents", "study", "timeline", "report", "tables", "audit", "notes", "people"]);
+    expect(own).toEqual(["home", "documents", "study", "timeline", "report", "people", "audit"]);
+    expect(professional).toEqual(["home", "documents", "study", "timeline", "report", "tables", "audit", "people"]);
     expect(HIVE_MENU_NAV.find((row) => row.tab === "notes")?.staffOnly).toBe(true);
     expect(HIVE_MENU_NAV.find((row) => row.tab === "tables")?.proOnly).toBe(true);
   });

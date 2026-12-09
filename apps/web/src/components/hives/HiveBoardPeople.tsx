@@ -40,7 +40,7 @@ type HiveBoardPeopleProps = {
   inviteOpen?: boolean;
   onInviteOpenChange?: (open: boolean) => void;
   /** Avatars and Invite replace the people list on the parent Overview. */
-  appearance?: "list" | "avatars";
+  appearance?: "list" | "avatars" | "dialog";
 };
 
 function personAvatarName(person: { displayName?: string | null; email?: string | null }): string {
@@ -51,7 +51,8 @@ function personAvatarName(person: { displayName?: string | null; email?: string 
   return "";
 }
 
-function personInitials(name: string): string {
+/** Header avatar initials. One word uses two letters; two words use the first and last. */
+export function boardPersonInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
   const first = parts[0] ?? "";
@@ -284,24 +285,38 @@ export function HiveBoardPeople({
         avatarName: personAvatarName(p),
       };
     }),
-    ...pending.map((p) => ({
-      key: p.invitationId ?? p.email ?? "pending",
-      line: `${p.email?.trim() || "Invited"} · invited, not joined yet`,
-      invitationId: p.invitationId,
-      email: p.email?.trim().toLowerCase(),
-      role: p.role,
-      removeLabel: p.email?.trim() || "Invited",
-      avatarName: personAvatarName(p),
-    })),
+    ...pending.map((p) => {
+      const inviteEmail = p.email?.trim() || "";
+      const inviteLabel = inviteEmail || "Invited person";
+      return {
+        key: p.invitationId ?? (inviteEmail || "pending"),
+        line: `${inviteLabel} · invited, not joined yet`,
+        invitationId: p.invitationId,
+        email: inviteEmail ? inviteEmail.toLowerCase() : undefined,
+        role: p.role,
+        removeLabel: inviteLabel,
+        avatarName: inviteEmail ? personAvatarName(p) : inviteLabel,
+      };
+    }),
   ];
 
   const memberAvatars = avatarMembers(people, currentUserId);
   const avatarShown = memberAvatars.slice(0, 4);
   const avatarExtra = memberAvatars.length > 4 ? memberAvatars.length - 4 : 0;
 
+  const showChrome = appearance !== "dialog";
+  const showAvatars = showChrome && appearance === "avatars" && avatarShown.length > 0;
+  const showList = showChrome && appearance === "list";
+  const showInvite = showChrome && isOwner && showInviteButton && appearance !== "avatars";
+  const showAvatarInvite = showAvatars && isOwner && showInviteButton;
+
+  if (!showAvatars && !showList && !showInvite && !showAvatarInvite && !dialogOpen && !removeTarget && !(showChrome && err)) {
+    return null;
+  }
+
   return (
-    <div className={appearance === "avatars" ? "flex flex-wrap items-center gap-2" : "border-t border-line pt-4"}>
-      {appearance === "avatars" && avatarShown.length > 0 ? (
+    <div className={appearance === "avatars" ? "flex flex-wrap items-center gap-2" : showList ? "border-t border-line pt-4" : ""}>
+      {showAvatars ? (
         <div className="flex items-center" data-testid="hive-people-avatars">
           {avatarShown.map((person, index) => (
             <span
@@ -311,14 +326,15 @@ export function HiveBoardPeople({
               className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-paper text-[11px] font-semibold text-ink"
               style={{ marginLeft: index === 0 ? 0 : -6 }}
             >
-              {personInitials(person.name)}
+              {boardPersonInitials(person.name)}
             </span>
           ))}
           {avatarExtra > 0 ? (
             <span className="ml-1.5 text-[13px] tabular-nums text-ink-3">+{avatarExtra}</span>
           ) : null}
         </div>
-      ) : (
+      ) : null}
+      {showList ? (
         <>
       <p className="m-0 text-caption text-ink-2">People in this hive</p>
       <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
@@ -363,37 +379,36 @@ export function HiveBoardPeople({
         )}
         </ul>
         </>
-      )}
-      {err && !open && !removeTarget ? (
+      ) : null}
+      {showChrome && err && !open && !removeTarget ? (
         <p className="mt-2 text-small text-coral-deep" role="alert">
           {err}
         </p>
       ) : null}
-      {isOwner && showInviteButton ? (
-        appearance === "avatars" ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setErr(null);
-              setOpen(true);
-            }}
-          >
-            Invite
-          </Button>
-        ) : (
-          <button
-            type="button"
-            className={`${QUIET_BUTTON_CLASS} mt-3 min-h-11`}
-            onClick={() => {
-              setErr(null);
-              setOpen(true);
-            }}
-          >
-            {hive.kind === "client" ? "Invite your client" : "Share with a professional"}
-          </button>
-        )
+      {showAvatarInvite ? (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setErr(null);
+            setOpen(true);
+          }}
+        >
+          Invite
+        </Button>
       ) : null}
-      {removeTarget ? (
+      {showInvite ? (
+        <button
+          type="button"
+          className={`${QUIET_BUTTON_CLASS} mt-3 min-h-11`}
+          onClick={() => {
+            setErr(null);
+            setOpen(true);
+          }}
+        >
+          {hive.kind === "client" ? "Invite your client" : "Share with a professional"}
+        </button>
+      ) : null}
+      {showChrome && removeTarget ? (
         <div
           role="dialog"
           aria-modal="true"

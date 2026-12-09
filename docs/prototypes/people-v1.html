@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype — People and access (UI-12)</title>
+<meta name="claude:search" content="Design prototype for managing who can see a case: an overview card for a professional who has joined, a People page listing members and invites with status and recent activity, and a remove-access confirmation. Desktop and phone frames with numbered developer notes.">
+<style>
+  :root{
+    --ink:#1f2328; --ink-2:#4a525c; --ink-3:#626a74;
+    --line:#e3e6ea; --line-strong:#d3d8de; --mist:#f4f6f8; --hover:#eef1f4; --paper:#fff;
+    --cite:#fff1bf; --cite-ring:#f3d97a;
+    --blue:#3b7cf6; --blue-deep:#1a56c4; --blue-wash:#e8f0fe;
+    --honey-deep:#7a5200; --honey-wash:#fef3d6;
+    --todo-bg:var(--honey-wash); --todo-fg:var(--honey-deep);
+    --r-button:9px; --r-ref:7px; --r-panel:14px;
+    --font-ui:"DM Sans","Helvetica Neue",Arial,sans-serif;
+    --font-brand:"Outfit","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9ecef;font-family:var(--font-ui);color:var(--ink);font-size:14.5px;line-height:1.45}
+  a{color:var(--blue-deep);text-decoration:none} a:hover{text-decoration:underline}
+  .doc{max-width:1500px;margin:0 auto;padding:32px 24px 80px}
+  .doc h1.t{font:600 22px var(--font-brand);margin:0 0 4px}
+  .doc p.lede{margin:0 0 24px;color:var(--ink-2);max-width:820px}
+  .frames{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+  .frame-label{font:600 12px var(--font-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+
+  /* ---------- desktop frame ---------- */
+  .desk{width:1100px;background:var(--mist);border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;display:flex}
+  .side{width:220px;padding:18px 12px;flex:none}
+  .logo{display:flex;align-items:center;gap:8px;font:600 17px var(--font-brand);margin:0 6px 22px}
+  .logo svg{width:28px;height:28px}
+  .hivecard{display:flex;gap:10px;align-items:center;padding:0 8px 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 11px var(--font-ui);background:var(--paper);border:1px solid var(--line-strong)}
+  .hivecard b{display:block;font-size:14px} .hivecard span{font-size:12.5px;color:var(--ink-3)}
+  .nav a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:9px;color:var(--ink);font-size:14.5px}
+  .nav a.on{background:var(--blue-wash);color:var(--blue-deep);font-weight:600}
+  .nav a small{color:var(--ink-3)}
+  .main{flex:1;padding:16px 20px 20px 0}
+  .panel{background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--r-panel);padding:28px 32px 36px;min-height:760px}
+
+  /* ---------- shared page parts ---------- */
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+  .head h2{font:600 28px var(--font-brand);margin:0 0 6px;letter-spacing:-.01em}
+  .meta{font-size:13px;color:var(--ink-3)}
+  .btns{display:flex;gap:8px;align-items:center}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:var(--r-button);border:1px solid var(--line-strong);background:var(--paper);font:600 14px var(--font-ui);color:var(--ink);cursor:pointer;white-space:nowrap}
+  .btn.primary{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff}
+  .lead{margin-top:22px;background:var(--mist);border-radius:12px;padding:20px 22px}
+  .eyebrow{font:600 12px var(--font-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+  .lead p.find{font:500 21px/1.4 var(--font-brand);margin:0;max-width:860px}
+  .chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:var(--r-ref);background:var(--cite);border:1px solid var(--cite-ring);color:var(--honey-deep);font:500 12px var(--font-ui);vertical-align:3px;white-space:nowrap}
+  .chip svg{width:10px;height:10px}
+  .lead .tally{margin:12px 0 16px;font-size:14px;color:var(--ink-2)}
+  .lead .acts{display:flex;gap:16px;align-items:center}
+  .lead .acts a.plain{color:var(--ink);text-decoration:underline;font-weight:600}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;margin-top:28px}
+  .cols > section{padding:0 28px}
+  .cols > section:first-child{padding-left:0;border-right:1px solid var(--line)}
+  .cols > section:last-child{padding-right:0}
+  .bh{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px;margin-bottom:6px}
+  .bh h3{margin:0;font:600 15px var(--font-ui)}
+  .bh a{font-size:13px}
+  .sub{font:600 12px var(--font-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 2px}
+  ul.rows{list-style:none;margin:0;padding:0}
+  ul.rows li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .dot{flex:none;width:16px;height:16px;border-radius:50%;background:var(--todo-bg);display:grid;place-items:center;margin-top:3px}
+  .dot::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--todo-fg)}
+  .rt{flex:1;min-width:0}
+  .rt b{display:block;font-weight:500;font-size:15px}
+  .rt span{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+  .who{flex:none;font-size:12.5px;color:var(--ink-3);margin-top:3px}
+  .more{display:block;padding:11px 0 0;font-size:14px}
+  .nw{white-space:nowrap}
+  .home-line a{white-space:nowrap;margin-left:12px}
+  .home-line{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px;color:var(--ink-2)}
+  ol.q{list-style:none;margin:0;padding:0;counter-reset:q}
+  ol.q li{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+  ol.q li::before{counter-increment:q;content:counter(q);flex:none;width:20px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .invite-old{margin-top:28px;display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid var(--line);padding-top:16px}
+  .invite b{font-weight:600;font-size:15px;display:block}
+  .invite span{font-size:14px;color:var(--ink-2)}
+
+  .invcard{margin-top:16px;display:flex;align-items:center;gap:16px;background:var(--blue-wash);border-radius:12px;padding:16px 20px}
+  .invcard .ic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--paper);display:grid;place-items:center;color:var(--blue-deep)}
+  .invcard .ic svg{width:22px;height:22px}
+  .invcard .tx{flex:1;min-width:0}
+  .invcard b{display:block;font:600 16px var(--font-ui)}
+  .invcard span{display:block;font-size:14px;color:var(--ink-2);margin-top:2px}
+  .btn.outline{border-color:var(--blue-deep);color:var(--blue-deep);background:var(--paper)}
+  .head .btns{margin-top:4px}
+  /* ---------- phone frame ---------- */
+  .phone{width:390px;height:844px;background:var(--paper);border:1px solid var(--line-strong);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .ptop{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:var(--mist)}
+  .ptop .l{display:flex;gap:8px;align-items:center;font:600 15px var(--font-ui)} .ptop svg.lg{width:24px;height:24px}
+  .pbody{flex:1;overflow:auto;padding:18px 16px 140px}
+  .phone .head h2{font-size:24px}
+  .phone .lead{padding:16px}
+  .phone .lead p.find{font-size:18px}
+  .phone .cols{display:block;margin-top:22px}
+  .phone .cols > section{padding:0;border:0;margin-bottom:22px}
+  .phone .invcard{flex-wrap:wrap;padding:14px 16px}
+  .phone .invcard .btn{width:100%;height:44px}
+  .pbar{position:absolute;left:0;right:0;bottom:64px;padding:10px 16px;display:flex;justify-content:space-between;background:var(--paper);border-top:1px solid var(--line)}
+  .pbar .btn{height:44px}
+  .ptabs{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);background:var(--paper);font-size:11.5px;color:var(--ink-2)}
+  .ptabs span.on{color:var(--blue-deep);font-weight:600}
+
+  /* ---------- spec notes ---------- */
+  .notes{margin-top:40px;background:var(--paper);border:1px solid var(--line-strong);border-radius:12px;padding:24px 28px;max-width:1100px}
+  .notes h3{font:600 17px var(--font-brand);margin:18px 0 6px} .notes h3:first-child{margin-top:0}
+  .notes li{margin:4px 0} .notes code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--mist);padding:1px 4px;border-radius:4px}
+  .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1f2328;color:#fff;font:600 11px var(--font-ui);margin-right:4px;vertical-align:1px}
+  .tag{position:relative}
+  .tag > .num{position:absolute;left:-28px;top:2px;z-index:2}
+
+  .pavs{display:flex;align-items:center}
+  .pavs .av{width:30px;height:30px;font-size:11px}
+  .pavs .av+.av{margin-left:-6px}
+  .procard{margin-top:16px;border:1px solid var(--line-strong);border-radius:12px;padding:18px 20px}
+  .procard .top{display:flex;gap:14px;align-items:center}
+  .bigav{flex:none;width:40px;height:40px;border-radius:50%;background:var(--blue-wash);color:var(--blue-deep);display:grid;place-items:center;font:600 14px var(--font-ui)}
+  .procard .who2{flex:1;min-width:0}
+  .procard .who2 b{display:block;font:600 16px var(--font-ui)}
+  .procard .who2 span{display:block;font-size:13px;color:var(--ink-3);margin-top:1px}
+  .acts2{display:flex;gap:8px}
+  .recent{list-style:none;margin:12px 0 0 54px;padding:0;border-top:1px solid var(--line)}
+  .recent li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .recent li:last-child{border-bottom:0}
+  .recent time{flex:none;color:var(--ink-3);font-size:13px;font-variant-numeric:tabular-nums}
+  .ptitle{display:flex;justify-content:space-between;align-items:flex-start}
+  .person{border-top:1px solid var(--line);padding:20px 0}
+  .person:first-of-type{margin-top:20px}
+  .prow{display:flex;gap:14px;align-items:center}
+  .prow .who2{flex:1;min-width:0}
+  .prow .who2 b{display:block;font:600 16px var(--font-ui)}
+  .prow .who2 span{display:block;font-size:13px;color:var(--ink-3)}
+  .pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font:500 12px var(--font-ui);background:var(--mist);color:var(--ink-2);margin-left:8px;vertical-align:2px}
+  .pill.todo{background:var(--todo-bg);color:var(--todo-fg)}
+  .linkbtn{background:none;border:0;padding:0 4px;height:36px;font:500 14px var(--font-ui);color:var(--blue-deep);cursor:pointer}
+  .linkbtn.danger{color:#b42318}
+  .person .recent{margin-left:54px}
+  .note{margin:6px 0 0 54px;font-size:13px;color:var(--ink-3)}
+  .dlgwrap{background:rgba(31,35,40,.35);border-radius:12px;padding:48px 24px;display:grid;place-items:center;width:560px}
+  .dlg{background:var(--paper);border-radius:14px;padding:24px;width:440px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  .dlg h4{margin:0 0 8px;font:600 18px var(--font-brand)}
+  .dlg p{margin:0 0 8px;color:var(--ink-2);font-size:14.5px}
+  .dlg .row{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  .btn.danger{background:#b42318;border-color:#b42318;color:#fff}
+  .who2 span.pill,.who2 b .pill{display:inline-flex!important;margin-top:0}
+  .phone .prow{flex-wrap:wrap}
+  .phone .prow .acts2{width:100%;margin-left:54px}
+  .phone .recent,.phone .person .recent{margin-left:0}
+  .phone .note{margin-left:0}
+</style></head><body>
+<div class="doc">
+<h1 class="t">Prototype — People and access (UI-12)</h1>
+<p class="lede">Access is all or nothing: a person on the hive sees and does everything; removing them takes all access away. Follow this page exactly. Numbers in black circles match the notes at the bottom. Sample data: Maya's Hive 11/05, Pat Price (advocate, joined), and an invite to Dr. Lee that hasn't been accepted.</p>
+
+<p class="frame-label">A · Overview once a professional has joined (replaces the Invite a professional card, same spot)</p>
+<div class="desk" style="width:1100px"><aside class="side"><div class="logo"><svg viewBox="0 0 32 32"><polygon points="16,2 22,5.5 22,12.5 16,16 10,12.5 10,5.5" fill="#3b7cf6"/><polygon points="8,15 14,18.5 14,25.5 8,29 2,25.5 2,18.5" fill="#2fa35a"/><polygon points="24,15 30,18.5 30,25.5 24,29 18,25.5 18,18.5" fill="#ef5143"/><polygon points="16,19 20,21.3 20,26 16,28.3 12,26 12,21.3" fill="#f6b826"/></svg>HiveForYou</div>
+<div class="hivecard"><div class="av">MH</div><div><b>Maya's Hive 11/05</b><span>Your hive</span></div></div>
+<nav class="nav"><a class="on" href="#">Overview</a><a class="" href="#">Your papers <small>8</small></a><a class="" href="#">What we found</a><a class="" href="#">Timeline</a><a class="" href="#">Report</a><a class="" href="#">People <small>2</small></a><a class="" href="#">Activity</a></nav></aside>
+<div class="main"><div class="panel" style="min-height:0">
+ <div class="head"><div><h2>Maya's Hive 11/05</h2><div class="meta">Your hive · 8 papers · Checked Dec 6</div></div>
+ <div class="btns"><div class="pavs"><div class="av" title="Pat Price">PP</div><div class="av" title="You">AR</div></div><button class="btn">Ask</button></div></div>
+ <div class="lead"><p class="eyebrow">What we found</p><p class="find">Maya's plan ended on Oct 30, 2026, and we don't see a newer one.</p>
+ <p class="tally">8 papers read · 14 papers to ask the school for · 3 you may have at home</p>
+ <div class="acts"><button class="btn primary">See papers to find</button><a class="plain" href="#">Read the report</a></div></div>
+ <div class="procard tag"><span class="num">1</span>
+  <div class="top"><div class="bigav">PP</div><div class="who2"><b>Pat Price · Advocate</b><span>Joined Dec 3 · Active today</span></div>
+  <div class="acts2"><button class="btn">Message</button><button class="btn">Manage</button></div></div>
+  <ul class="recent">
+ <li><span>Asked you for <b style="font-weight:500">the written plan</b></span><time>Dec 5</time></li>
+ <li><span>Sent you a message</span><time>Dec 4</time></li>
+ <li><span>Added outside-testing-2025.pdf</span><time>Dec 3</time></li>
+</ul>
+ </div>
+ <p class="meta" style="margin-top:14px">… Papers to ask for and Questions to ask continue below, unchanged.</p>
+</div></div></div>
+
+<div class="frames" style="margin-top:36px">
+<div><p class="frame-label">B · People page (desktop)</p>
+<div class="desk" style="width:1100px"><aside class="side"><div class="logo"><svg viewBox="0 0 32 32"><polygon points="16,2 22,5.5 22,12.5 16,16 10,12.5 10,5.5" fill="#3b7cf6"/><polygon points="8,15 14,18.5 14,25.5 8,29 2,25.5 2,18.5" fill="#2fa35a"/><polygon points="24,15 30,18.5 30,25.5 24,29 18,25.5 18,18.5" fill="#ef5143"/><polygon points="16,19 20,21.3 20,26 16,28.3 12,26 12,21.3" fill="#f6b826"/></svg>HiveForYou</div>
+<div class="hivecard"><div class="av">MH</div><div><b>Maya's Hive 11/05</b><span>Your hive</span></div></div>
+<nav class="nav"><a class="" href="#">Overview</a><a class="" href="#">Your papers <small>8</small></a><a class="" href="#">What we found</a><a class="" href="#">Timeline</a><a class="" href="#">Report</a><a class="on" href="#">People <small>2</small></a><a class="" href="#">Activity</a></nav></aside>
+<div class="main"><div class="panel">
+ <div class="ptitle"><div><h2 style="font:600 28px var(--font-brand);margin:0 0 6px">People</h2><div class="meta">Everyone here can see all of Maya's papers, the report and messages.</div></div>
+ <button class="btn primary tag"><span class="num" style="left:-30px">2</span>Invite a professional</button></div>
+
+ <div class="person tag"><span class="num">3</span>
+  <div class="prow"><div class="bigav">PP</div><div class="who2"><b>Pat Price <span class="pill">Advocate</span></b><span>pat@priceadvocacy.com · Joined Dec 3 · Active today</span></div>
+  <div class="acts2"><button class="btn">Message</button><button class="linkbtn danger">Remove access</button></div></div>
+  <ul class="recent">
+ <li><span>Asked you for <b style="font-weight:500">the written plan</b></span><time>Dec 5</time></li>
+ <li><span>Sent you a message</span><time>Dec 4</time></li>
+ <li><span>Added outside-testing-2025.pdf</span><time>Dec 3</time></li>
+</ul>
+  <a class="more" href="#" style="margin-left:54px">See all of Pat's activity</a>
+ </div>
+
+ <div class="person tag"><span class="num">4</span>
+  <div class="prow"><div class="bigav" style="background:var(--mist);color:var(--ink-2)">DL</div><div class="who2"><b>dr.lee@clinic.org <span class="pill todo">Invited</span></b><span>Invited Dec 6 · hasn't joined yet · invite ends Dec 20</span></div>
+  <div class="acts2"><button class="linkbtn">Send again</button><button class="linkbtn danger">Cancel invite</button></div></div>
+ </div>
+
+ <div class="person tag"><span class="num">5</span>
+  <div class="prow"><div class="bigav">AR</div><div class="who2"><b>You <span class="pill">Owner</span></b><span>aryya@… · Started this hive Nov 5</span></div></div>
+ </div>
+</div></div></div></div>
+
+<div><p class="frame-label">C · People (phone)</p>
+<div class="phone">
+ <div class="ptop"><div class="l"><svg class="lg" viewBox="0 0 32 32"><polygon points="16,2 22,5.5 22,12.5 16,16 10,12.5 10,5.5" fill="#3b7cf6"/><polygon points="8,15 14,18.5 14,25.5 8,29 2,25.5 2,18.5" fill="#2fa35a"/><polygon points="24,15 30,18.5 30,25.5 24,29 18,25.5 18,18.5" fill="#ef5143"/><polygon points="16,19 20,21.3 20,26 16,28.3 12,26 12,21.3" fill="#f6b826"/></svg>Maya's Hive 11/05</div></div>
+ <div class="pbody">
+  <h2 style="font:600 24px var(--font-brand);margin:0 0 6px">People</h2><div class="meta">Everyone here can see all of Maya's papers, the report and messages.</div>
+  <div class="person"><div class="prow"><div class="bigav">PP</div><div class="who2"><b>Pat Price <span class="pill">Advocate</span></b><span>Joined Dec 3 · Active today</span></div>
+   <div class="acts2" style="margin-left:0"><button class="btn" style="height:44px;flex:1">Message</button><button class="linkbtn danger" style="height:44px">Remove access</button></div></div>
+   <ul class="recent">
+ <li><span>Asked you for <b style="font-weight:500">the written plan</b></span><time>Dec 5</time></li>
+ <li><span>Sent you a message</span><time>Dec 4</time></li>
+ <li><span>Added outside-testing-2025.pdf</span><time>Dec 3</time></li>
+</ul></div>
+  <div class="person"><div class="prow"><div class="bigav" style="background:var(--mist);color:var(--ink-2)">DL</div><div class="who2"><b>dr.lee@clinic.org</b><span><span class="pill todo" style="margin-left:0">Invited</span> hasn't joined yet</span></div>
+   <div class="acts2" style="margin-left:0"><button class="linkbtn" style="height:44px">Send again</button><button class="linkbtn danger" style="height:44px">Cancel invite</button></div></div></div>
+ </div>
+ <div class="pbar"><button class="btn primary" style="flex:1">Invite a professional</button></div>
+ <div class="ptabs"><span>Overview</span><span>Papers</span><span>Found</span><span>Report</span><span class="on">More</span></div>
+</div></div>
+
+<div><p class="frame-label">D · Remove access</p>
+<div class="dlgwrap tag"><span class="num" style="left:-28px">6</span><div class="dlg" role="dialog">
+ <h4>Remove Pat Price?</h4>
+ <p>Pat will no longer see Maya's papers, the report or messages, and can't add anything new.</p>
+ <p>What Pat already added stays in the hive. You can invite Pat again later.</p>
+ <div class="row"><button class="btn">Keep Pat</button><button class="btn danger">Remove access</button></div>
+</div></div></div>
+</div>
+
+<div class="notes">
+<h3><span class="num">1</span> "Your professional" card on Overview</h3>
+<ul>
+ <li>Replaces the Invite a professional card in the same spot once at least one professional has joined. One card per joined professional, newest first, max 2; a third shows as "and 1 more · See people".</li>
+ <li>Bordered (1px line-strong), 12px radius, 18 × 20px padding. 40px initials circle (blue-wash, blue-deep). Name · role 16px 600; "Joined <i>Mon D</i> · Active <i>today / yesterday / Mon D</i>" 13px ink-3.</li>
+ <li>Up to 3 recent actions by that person (text ink 14px, date ink-3 13px right), from the hive activity log filtered to their user id, newest first. Include messages and requests. Exclude team notes unless the viewer is on the professional team. Do not add tracking of page views. None yet: "No activity yet."</li>
+ <li>Buttons: Message (opens Ask drawer on the Messages tab with that person) and Manage (goes to People, scrolled to that person). The header shows the avatar group (others first, you last) left of Ask.</li>
+ <li>A pending invite with nobody joined yet keeps the Invite a professional card, with one line under its text: "Invite sent to dr.lee@clinic.org · Dec 6" and a "See people" link.</li>
+</ul>
+<h3><span class="num">2</span> People page</h3>
+<ul>
+ <li>New hive menu item "People" with the count of joined people + pending invites, placed after Report (parent) and after Team notes (pro). On phone it is under More.</li>
+ <li>Head: title, one line "Everyone here can see all of <i>&lt;child/client first name&gt;</i>'s papers, the report and messages." (use the hive subject's first name when known, else "this hive's"), and the primary button "Invite a professional" (opens the existing invite dialog). Phone: the button is in the action bar.</li>
+ <li>Owner sees all actions. A professional sees the page read-only (no Remove, no Cancel), and the owner row shows "Owner".</li>
+</ul>
+<h3><span class="num">3</span> A joined person</h3>
+<ul>
+ <li>Row: initials circle · name with role pill (mist) · "email · Joined <i>Mon D</i> · Active <i>…</i>" · actions Message (button) and Remove access (text button, error colour).</li>
+ <li>Below: their last 3 actions, then "See all of <i>first name</i>'s activity" → Audit trail filtered to that person (<code>?actor=&lt;userId&gt;</code>).</li>
+</ul>
+<h3><span class="num">4</span> A pending invite</h3>
+<ul><li>Grey initials from the email. Email with a todo pill "Invited". "Invited <i>Mon D</i> · hasn't joined yet · invite ends <i>Mon D</i>". Actions: Send again and Cancel invite (existing endpoints). Expired invites are not listed. A professional's read-only view has no email: show "Invited person", not the address.</li></ul>
+<h3><span class="num">5</span> You</h3>
+<ul><li>Your own row last, "You" with the Owner pill, "Started this hive <i>Mon D</i>". No actions.</li></ul>
+<h3><span class="num">6</span> Remove access</h3>
+<ul>
+ <li>Dialog exactly as drawn, title "Remove <i>name</i>?", two sentences, buttons "Keep <i>first name</i>" and "Remove access" (error colour). Uses the existing remove endpoint. After removal the person disappears from People, their avatar leaves the header, the Overview card returns to Invite a professional if nobody is left, and a toast says "<i>Name</i> no longer has access."</li>
+ <li>Cancel invite uses the same dialog pattern: "Cancel the invite to <i>email</i>?" / "The link in their email will stop working." / "Keep invite" · "Cancel invite".</li>
+</ul>
+</div>
+</div></body></html>

@@ -122,18 +122,35 @@ const OWNER = {
   pendingInvitations: [],
 };
 
+const PAT_ID = "33333333-3333-4333-8333-333333333333";
+
 const WITH_PRO = {
   people: [
     ...OWNER.people,
     {
-      userId: "33333333-3333-4333-8333-333333333333",
+      userId: PAT_ID,
       role: "professional",
       displayName: "Pat Pro",
       state: "active",
       joined: true,
+      joinedAt: "2026-11-20T16:00:00.000Z",
+      lastActiveAt: "2026-12-08T16:00:00.000Z",
     },
   ],
   pendingInvitations: [],
+};
+
+const WITH_PRO_ACTIVITY = {
+  byUser: {
+    [PAT_ID]: [
+      {
+        at: "2026-12-06T16:00:00.000Z",
+        actorUserId: PAT_ID,
+        kind: "message",
+        text: "sent you a message",
+      },
+    ],
+  },
 };
 
 function ParentOverviewGallery({ withProfessional }: { withProfessional: boolean }) {
@@ -148,6 +165,7 @@ function ParentOverviewGallery({ withProfessional }: { withProfessional: boolean
       assistantPage={GALLERY_ASK_CLIENT_PAGE}
       peoplePage={GALLERY_PEOPLE_CLIENT_PAGE}
       people={withProfessional ? WITH_PRO : OWNER}
+      activity={withProfessional ? WITH_PRO_ACTIVITY : undefined}
       account={{ initials: "AR", displayName: "Maya Chen", email: "maya@example.test", startingView: "own" }}
     >
       <PersonalHiveBoard

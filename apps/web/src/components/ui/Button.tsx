@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "quiet" | "text";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "quiet" | "text";
 export type ButtonSize = "default" | "small";
 
 const BASE =
@@ -9,6 +9,7 @@ const BASE =
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "border-blue-deep bg-blue-deep text-paper hover:bg-blue-press",
   secondary: "border-line-strong bg-paper text-ink hover:bg-hover",
+  outline: "border-blue-deep bg-paper text-blue-deep hover:bg-blue-wash",
   quiet: "border-transparent bg-transparent text-ink-2 hover:bg-hover",
   text: "border-transparent bg-transparent px-1.5 text-blue-deep hover:bg-blue-wash",
 };

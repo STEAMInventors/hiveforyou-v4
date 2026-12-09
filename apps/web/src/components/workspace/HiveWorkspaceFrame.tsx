@@ -12,6 +12,8 @@ import { loadHiveOverview, type HiveSummary } from "@/server/hives/hive-summary"
 import type { AuthenticatedSession } from "@/server/supabase/server-client";
 
 import { HivePageChrome } from "./HivePageChrome";
+import { parsePeopleList, peopleMenuCount } from "@/lib/people-list";
+
 import { sidebarCounts } from "./sidebar-counts";
 
 export async function HiveWorkspaceFrame({
@@ -69,7 +71,14 @@ export async function HiveWorkspaceFrame({
   }
 
   const unreadMessageCount = await loadUnreadMessageCount(auth.client, hive.id);
-  const counts = sidebarCounts(summary, { reportCount, teamNotesCount, unreadMessageCount });
+  let peopleCount: number | null = null;
+  try {
+    const { data, error } = await auth.client.rpc("list_hive_people", { p_hive_id: hive.id });
+    if (!error) peopleCount = peopleMenuCount(parsePeopleList(data), auth.userId ?? null);
+  } catch {
+    peopleCount = null;
+  }
+  const counts = { ...sidebarCounts(summary, { reportCount, teamNotesCount, unreadMessageCount }), people: peopleCount };
 
   const initialAssistant = await loadHiveConversation(auth.client, hive.id, correlationId, {
     channel: "assistant",

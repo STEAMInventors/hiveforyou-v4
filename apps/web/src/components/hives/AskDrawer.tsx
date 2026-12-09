@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 
 import { ConnectedAskChat } from "@/components/hives/AskChat";
 import { HiveConversation } from "@/components/hives/HiveConversation";
@@ -8,6 +9,7 @@ import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 import { EvidenceViewerOpenOverride, useOpenEvidenceByUrl } from "@/components/study/EvidenceViewer";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { Button } from "@/components/ui/Button";
+import { useHiveHeaderSlots } from "@/components/workspace/hive-header-actions";
 import { SheetHandle } from "@/components/workspace/SheetHandle";
 import { personFirstName } from "@/lib/hives/firm-board";
 import { useHiveChat, type HiveChatConfig } from "@/lib/hive-chat-context";
@@ -191,13 +193,19 @@ export function AskDrawer() {
   );
 }
 
-/** Secondary Ask control for a section head. Opens the drawer on the Ask tab. */
+/** Ask for the hive title row. Opens the drawer on the Ask tab. */
 export function SectionAskButton() {
   const chat = useHiveChat();
-  if (!chat?.assistantOn) return null;
-  return (
-    <Button variant="secondary" data-testid="section-ask" className="max-[759px]:hidden" onClick={() => chat.openChat()}>
+  const slots = useHiveHeaderSlots();
+  const [placed, setPlaced] = useState(false);
+  useEffect(() => setPlaced(true), []);
+  if (!chat?.assistantOn || !placed) return null;
+  const button = (
+    <Button variant="secondary" data-testid="section-ask" onClick={() => chat.openChat()}>
       Ask
     </Button>
   );
+  if (slots?.slot) return createPortal(button, slots.slot);
+  if (slots) return null;
+  return <div className="max-[759px]:hidden">{button}</div>;
 }

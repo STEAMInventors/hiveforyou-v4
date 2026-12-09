@@ -3,11 +3,17 @@ import type { HiveMessagePage } from "@hiveforyou/contracts";
 export function installGalleryBoardFetch(
   hiveId: string,
   assistantPage: HiveMessagePage,
-  extras?: { peoplePage?: HiveMessagePage; people?: unknown },
+  extras?: { peoplePage?: HiveMessagePage; people?: unknown; activity?: unknown },
 ): () => void {
   const prior = globalThis.fetch.bind(globalThis);
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.includes(`/api/v1/hives/${hiveId}/people/activity`) && init?.method !== "POST") {
+      return new Response(JSON.stringify(extras?.activity ?? { byUser: {} }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     if (url.includes(`/api/v1/hives/${hiveId}/people`) && init?.method !== "POST") {
       return new Response(JSON.stringify(extras?.people ?? { people: [], pendingInvitations: [] }), {
         status: 200,

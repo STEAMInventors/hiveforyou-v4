@@ -43,6 +43,8 @@ const pages = [
   "shell",
   "overview-parent",
   "overview-parent-with-pro",
+  "people",
+  "people-pro-view",
   "overview-pro",
   "timeline",
   "ask-timeline",
@@ -66,6 +68,8 @@ const pageTab: Record<string, string> = {
   notes: "notes",
   "overview-parent": "home",
   "overview-parent-with-pro": "home",
+  people: "people",
+  "people-pro-view": "people",
   "overview-pro": "home",
   timeline: "timeline",
   "ask-timeline": "home",
@@ -86,6 +90,8 @@ const hivePhonePages = new Set([
   "notes",
   "overview-parent",
   "overview-parent-with-pro",
+  "people",
+  "people-pro-view",
   "overview-pro",
   "timeline",
   "ask-timeline",
@@ -401,6 +407,41 @@ async function main() {
           const bodyText = await page.locator("body").innerText();
           if (bodyText.includes("Nothing needed from you")) {
             failures.push(`${name} @ ${width}: shows Nothing needed from you`);
+          }
+          if (hivePhonePages.has(name)) {
+            const headerText = await page.evaluate(() => {
+              const parts = ["hive-workspace-head", "hive-header-actions", "section-head"].map(
+                (id) => document.querySelector(`[data-testid="${id}"]`)?.textContent ?? "",
+              );
+              return parts.join("\n");
+            });
+            if (headerText.includes("People in this hive")) {
+              failures.push(`${name} @ ${width}: People in this hive in the hive header`);
+            }
+          }
+          if (width === 1440 && hivePhonePages.has(name)) {
+            const askAlign = await page.evaluate(() => {
+              const h1 = document.querySelector("[data-testid='hive-page-column'] h1");
+              const ask = document.querySelector("[data-testid='section-ask']");
+              if (!h1 || !ask) return null;
+              const askBox = ask.getBoundingClientRect();
+              if (askBox.height < 1) return null;
+              return Math.abs(askBox.top - h1.getBoundingClientRect().top);
+            });
+            if (askAlign != null && askAlign > 6) {
+              failures.push(`${name} @ 1440: Ask top is ${askAlign.toFixed(1)}px from the h1`);
+            }
+          }
+          if (width === 1440 && (name === "overview-parent" || name === "overview-parent-with-pro")) {
+            const cardAbove = await page.evaluate(() => {
+              const card = document.querySelector("[data-testid='overview-invite'], [data-testid='overview-professionals']");
+              const papers = document.getElementById("overview-missing");
+              if (!card || !papers) return "missing";
+              return card.getBoundingClientRect().top < papers.getBoundingClientRect().top ? "above" : "below";
+            });
+            if (cardAbove !== "above") {
+              failures.push(`${name} @ 1440: invite or professional card is ${cardAbove} Papers to ask the school for`);
+            }
           }
           if (name === "overview-parent" && width === 390) {
             const action = await page.locator('[data-testid="hive-phone-action"]').innerText();

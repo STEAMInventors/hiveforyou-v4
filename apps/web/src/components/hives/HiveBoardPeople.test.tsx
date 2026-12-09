@@ -92,6 +92,50 @@ describe("HiveBoardPeople", () => {
     await waitFor(() => expect(onRoster).toHaveBeenCalled());
     expect(screen.queryByTestId("hive-people-avatars")).toBeNull();
     expect(screen.queryByText("AR")).toBeNull();
+    expect(screen.queryByText("People in this hive")).toBeNull();
+    expect(screen.queryByText(/You · owner/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Invite" })).toBeNull();
+  });
+
+  it("shows Invited person when a professional cannot see the invite email", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          people: [
+            { userId: USER_ID, role: "professional", displayName: "Pat Price", joined: true },
+            {
+              userId: "55555555-5555-4555-8555-555555555555",
+              role: "owner",
+              displayName: "Ada Rivera",
+              joined: true,
+            },
+          ],
+          pendingInvitations: [
+            {
+              invitationId: "44444444-4444-4444-8444-444444444444",
+              email: null,
+              role: "professional",
+            },
+          ],
+        }),
+      ),
+    );
+
+    render(
+      <HiveBoardPeople
+        hive={{ ...ownerHive, isOwner: false, membershipRole: "professional" }}
+        currentUserId={USER_ID}
+        canInvite={false}
+        viewerRole="professional"
+      />,
+    );
+
+    expect(await screen.findByText("Invited person · invited, not joined yet")).toBeTruthy();
+    expect(screen.queryByText(/@/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Revoke" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   });
 
   it("sends again by revoking the open invitation and creating a new one", async () => {

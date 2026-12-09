@@ -19,6 +19,7 @@ const SECTION_LABELS: Record<MenuAudience, Record<HiveWorkspaceSection, string>>
     tables: "Tables",
     notes: "Team notes",
     audit: "Activity",
+    people: "People",
   },
   pro: {
     board: "Overview",
@@ -30,6 +31,7 @@ const SECTION_LABELS: Record<MenuAudience, Record<HiveWorkspaceSection, string>>
     tables: "Tables",
     notes: "Team notes",
     audit: "Audit trail",
+    people: "People",
   },
 };
 
@@ -60,6 +62,7 @@ const SECTION_SHORT: Record<MenuAudience, Record<HiveWorkspaceSection, string>> 
     tables: "Tables",
     notes: "Notes",
     audit: "Activity",
+    people: "People",
   },
   pro: {
     board: "Overview",
@@ -71,6 +74,7 @@ const SECTION_SHORT: Record<MenuAudience, Record<HiveWorkspaceSection, string>> 
     tables: "Tables",
     notes: "Notes",
     audit: "Audit",
+    people: "People",
   },
 };
 

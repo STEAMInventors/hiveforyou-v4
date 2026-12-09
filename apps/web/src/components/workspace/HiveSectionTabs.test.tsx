@@ -41,6 +41,7 @@ describe("HiveSectionTabs", () => {
       "tables",
       "audit",
       "notes",
+      "people",
     ]);
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
   });

@@ -1,5 +1,9 @@
 import { AuditTrailPageView } from "@/components/audit/AuditTrailPageView";
-import { buildAuditTrailEntries, valuesToSourceRefs } from "@hiveforyou/contracts";
+import { buildAuditTrailEntries, isValidUuid, valuesToSourceRefs } from "@hiveforyou/contracts";
+import { monD } from "@/lib/people-activity";
+import { parsePeopleList } from "@/lib/people-list";
+import { hiveAuditPath } from "@/lib/hive-routes";
+import { loadPersonActivity, viewerSeesTeamNotes } from "@/server/hives/load-person-activity";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadFirm } from "@/server/firm/load-firm";
 import { loadHiveBoardResilient } from "@/server/hives/hive-board-loader";
@@ -9,8 +13,17 @@ import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { loadPackById } from "@/server/pipeline/pack-loader";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
-export default async function AuditPage({ params }: { params: Promise<{ hiveId: string }> }) {
+export default async function AuditPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ hiveId: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { hiveId } = await params;
+  const search = searchParams ? await searchParams : {};
+  const actorRaw = Array.isArray(search.actor) ? search.actor[0] : search.actor;
+  const actorId = actorRaw?.trim().toLowerCase() ?? "";
   const hive = await loadOwnedHiveOrNotFound(hiveId, `/hives/${hiveId}/audit`);
   const auth = await requireAuthenticatedUser();
   if (!auth.ok) return null;
@@ -67,6 +80,23 @@ export default async function AuditPage({ params }: { params: Promise<{ hiveId: 
 
   const revisions = await loadStudyRevisionHistory(auth.client, hive.id);
 
+  let actorFilter: { name: string; clearHref: string } | null = null;
+  let personRows: { at: string; atLabel: string; actor: string; text: string }[] | null = null;
+  if (isValidUuid(actorId)) {
+    const includeTeamNotes = viewerSeesTeamNotes(hive.membershipRole, hive);
+    const events = await loadPersonActivity(auth.client, hive.id, actorId, 50, { includeTeamNotes });
+    const { data } = await auth.client.rpc("list_hive_people", { p_hive_id: hive.id });
+    const match = parsePeopleList(data).people.find((person) => person.userId.toLowerCase() === actorId);
+    const name = match?.displayName?.trim() || "This person";
+    actorFilter = { name, clearHref: hiveAuditPath(hive.id) };
+    personRows = events.map((event) => ({
+      at: event.at,
+      atLabel: monD(event.at) ?? "",
+      actor: name,
+      text: event.emphasis ? `${event.text} ${event.emphasis}` : event.text,
+    }));
+  }
+
   return (
     <>
       <p className="m-0 mb-6 text-meta text-ink-3">
@@ -85,6 +115,8 @@ export default async function AuditPage({ params }: { params: Promise<{ hiveId: 
         studyDocumentRows={workspaceView.view?.blocks.find((block) => block.name === "documents")?.rows}
         documentPages={documentPageCounts(overview.preparation)}
         sourcesDocuments={workspaceView.sources?.documents}
+        actorFilter={actorFilter}
+        personActivity={personRows}
       />
     </>
   );

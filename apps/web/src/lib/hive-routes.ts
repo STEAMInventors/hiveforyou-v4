@@ -19,7 +19,17 @@ export function clientsSignInPath(email?: string): string {
   return trimmed ? `${base}&prefill=${encodeURIComponent(trimmed)}` : base;
 }
 
-export type HiveWorkspaceSection = "board" | "documents" | "study" | "findings" | "timeline" | "reports" | "tables" | "audit" | "notes";
+export type HiveWorkspaceSection =
+  | "board"
+  | "documents"
+  | "study"
+  | "findings"
+  | "timeline"
+  | "reports"
+  | "tables"
+  | "audit"
+  | "notes"
+  | "people";
 
 /** Pro labels. Parent and client pages use `sectionLabel` for their own words. */
 export const HIVE_SECTION_LABELS: Record<HiveWorkspaceSection, string> = {
@@ -32,6 +42,7 @@ export const HIVE_SECTION_LABELS: Record<HiveWorkspaceSection, string> = {
   tables: sectionLabel("tables", "pro"),
   audit: sectionLabel("audit", "pro"),
   notes: sectionLabel("notes", "pro"),
+  people: sectionLabel("people", "pro"),
 };
 
 export { FINDINGS_ANCHORS } from "@hiveforyou/contracts";
@@ -110,6 +121,10 @@ export function hiveNotesPath(hiveId: string): string {
   return `${MY_HIVES_PATH}/${hiveId}/notes`;
 }
 
+export function hivePeoplePath(hiveId: string): string {
+  return `${MY_HIVES_PATH}/${hiveId}/people`;
+}
+
 export function hiveTimelinePath(hiveId: string): string {
   return `${MY_HIVES_PATH}/${hiveId}/timeline`;
 }
@@ -149,6 +164,8 @@ export function hiveSectionPath(hiveId: string, section: HiveWorkspaceSection): 
       return hiveAuditPath(hiveId);
     case "notes":
       return hiveNotesPath(hiveId);
+    case "people":
+      return hivePeoplePath(hiveId);
     default: {
       const exhaustive: never = section;
       return exhaustive;
@@ -173,6 +190,7 @@ export function hiveSectionFromPathname(pathname: string, hiveId: string): HiveW
   if (pathname.startsWith(`${base}/tables`)) return "tables";
   if (pathname.startsWith(`${base}/audit`) || pathname.startsWith(`${base}/activity`)) return "audit";
   if (pathname.startsWith(`${base}/notes`)) return "notes";
+  if (pathname.startsWith(`${base}/people`)) return "people";
   return null;
 }
 

@@ -50,6 +50,9 @@ export function GalleryHiveChrome({
   hiveName,
   hiveDescription,
   section,
+  peopleCount,
+  viewerProfessional = false,
+  activity,
 }: {
   titleSlug: string;
   children: ReactNode;
@@ -67,13 +70,16 @@ export function GalleryHiveChrome({
   hiveName?: string;
   hiveDescription?: string;
   section?: HiveWorkspaceSection;
+  peopleCount?: number;
+  viewerProfessional?: boolean;
+  activity?: unknown;
 }) {
   useGalleryTitle(titleSlug);
 
   const fetchRestore = useRef<(() => void) | null>(null);
   if (typeof window !== "undefined") {
     fetchRestore.current?.();
-    fetchRestore.current = installGalleryBoardFetch(GALLERY_HIVE_ID, assistantPage, { peoplePage, people });
+    fetchRestore.current = installGalleryBoardFetch(GALLERY_HIVE_ID, assistantPage, { peoplePage, people, activity });
   }
   useEffect(
     () => () => {
@@ -89,6 +95,7 @@ export function GalleryHiveChrome({
       : clientViewer
         ? { ...GALLERY_HIVE, membershipRole: "client" as const, isOwner: false }
         : GALLERY_HIVE),
+    ...(viewerProfessional ? { membershipRole: "professional" as const, isOwner: false } : {}),
     ...(hiveName ? { name: hiveName } : {}),
     ...(hiveDescription !== undefined ? { description: hiveDescription } : {}),
   };
@@ -123,6 +130,7 @@ export function GalleryHiveChrome({
             reports: 2,
             teamNotes: 1,
             unreadMessages,
+            ...(typeof peopleCount === "number" ? { people: peopleCount } : {}),
           },
           firm: firmless
             ? null

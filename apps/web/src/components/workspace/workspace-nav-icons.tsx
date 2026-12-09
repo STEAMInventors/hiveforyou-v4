@@ -94,6 +94,17 @@ export function NavIconTable() {
   );
 }
 
+export function NavIconPeople() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
+      <circle cx="9" cy="8" r="2.2" />
+      <path d="M4.5 18c.6-2.4 2.4-3.5 4.5-3.5s3.9 1.1 4.5 3.5" />
+      <circle cx="16.5" cy="9" r="1.8" />
+      <path d="M15 14.6c1.6.2 2.8 1.1 3.5 2.9" />
+    </svg>
+  );
+}
+
 export function NavIconNote() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className={BASE} aria-hidden>
@@ -113,4 +124,5 @@ export const WORKSPACE_NAV_ICONS: Record<HiveWorkspaceSection, () => ReactNode> 
   tables: NavIconTable,
   audit: NavIconAudit,
   notes: NavIconNote,
+  people: NavIconPeople,
 };

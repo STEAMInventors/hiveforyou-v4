@@ -17,6 +17,7 @@ import {
   NavIconFindings,
   NavIconHome,
   NavIconNote,
+  NavIconPeople,
   NavIconTable,
   NavIconTimeline,
 } from "./workspace-nav-icons";
@@ -31,6 +32,7 @@ const ICONS = {
   tables: NavIconTable,
   notes: NavIconNote,
   audit: NavIconAudit,
+  people: NavIconPeople,
 } as const;
 
 const PHONE_SLOTS: HiveWorkspaceSection[] = ["board", "documents", "study", "reports"];

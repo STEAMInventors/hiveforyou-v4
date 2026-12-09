@@ -24,6 +24,7 @@ import {
   NavIconHome,
   NavIconLock,
   NavIconNote,
+  NavIconPeople,
   NavIconTable,
   NavIconTimeline,
 } from "./workspace-nav-icons";
@@ -37,6 +38,7 @@ const MENU_ICONS = {
   tables: NavIconTable,
   audit: NavIconAudit,
   notes: NavIconNote,
+  people: NavIconPeople,
 } as const;
 
 export type StudyRailRevision = {
@@ -59,6 +61,8 @@ function menuCount(section: HiveWorkspaceSection, counts: HiveSidebarCounts): nu
       return counts.documents;
     case "findings":
       return counts.toReviewCount;
+    case "people":
+      return typeof counts.people === "number" ? counts.people : null;
     default:
       return null;
   }
@@ -67,6 +71,7 @@ function menuCount(section: HiveWorkspaceSection, counts: HiveSidebarCounts): nu
 function countLabel(section: HiveWorkspaceSection): string | undefined {
   if (section === "documents") return "documents";
   if (section === "findings") return "to review";
+  if (section === "people") return "people";
   return undefined;
 }
 
