@@ -31,8 +31,12 @@ import { groupMissing, MissingList, missingCount } from "./MissingList";
 import { studyDocumentRequestCount } from "./study-summary";
 import { ReadProblemNotice, readProblemsFromCoverage } from "./ReadProblemNotice";
 import { ReportFooter } from "./ReportFooter";
-import { ReportPrintChrome } from "./ReportPrintChrome";
+import { ReportPrintFooter, ReportPrintHeader } from "./ReportPrintChrome";
 import { reportGridClass, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence, type ReportGridAlign } from "./report-layout";
+import { sectionShowsInParentReport, shortContentsLabel, showYouAsked } from "./parent-report";
+import { ParentPackLead, WordsToKnow } from "./parent-report-ui";
+import { SectionPrimary } from "@/components/workspace/phone-primary";
+import { PARENT_OVERVIEW_ACTIONS } from "@/lib/parent-overview";
 import { PackReportSections } from "./PackReportSections";
 import { BasisChips, type ChipRef, GeneralAdviceChip, JudgmentLabel, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
 import { ShowSourcesProvider, useShowSourcesPreference } from "./show-sources";
@@ -80,6 +84,10 @@ type StudyReportProps = {
   align?: ReportGridAlign;
   /** Documents already loaded for the hive, when the study itself does not carry a count. */
   hiveDocumentCount?: number | null;
+  /** Shown in the report bar as "Report · name". */
+  hiveName?: string | null;
+  /** Pack words, when the saved view was written before it stored them. */
+  glossary?: readonly import("@hiveforyou/contracts").StudyViewGlossaryEntry[];
 };
 
 const SECTION_IDS = STUDY_SECTION_IDS;
@@ -159,12 +167,15 @@ export function StudyReport({
   flatInPaper = false,
   align = "center",
   hiveDocumentCount = null,
+  hiveName = null,
+  glossary,
 }: StudyReportProps) {
   const customer = header.kind === "report" && header.audience === "CUSTOMER";
   const isReport = header.kind === "report";
   const sourcesPreference = useShowSourcesPreference(isReport ? header.audience : "PRO");
   const [detailsOpen, setDetailsOpen] = useState(!customer);
   const [pendingScroll, setPendingScroll] = useState<string | null>(null);
+  const [phoneFocus, setPhoneFocus] = useState<"questions" | "papers" | "other">("other");
   const reducedMotion = usePrefersReducedMotion();
   const detailsId = `study-details-${hiveId}`;
 
@@ -252,14 +263,38 @@ export function StudyReport({
     setPendingScroll(null);
   }, [pendingScroll, reducedMotion]);
 
+  useEffect(() => {
+    if (!customer) return;
+    const nodes = [...document.querySelectorAll<HTMLElement>("[data-testid='pack-report-section']")];
+    if (nodes.length === 0 || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+        const target = visible.target;
+        if (target.querySelector("[data-testid='copy-questions']")) setPhoneFocus("questions");
+        else if (target.querySelector("[data-pack-block='gaps']")) setPhoneFocus("papers");
+        else setPhoneFocus("other");
+      },
+      { threshold: [0.35] },
+    );
+    for (const node of nodes) observer.observe(node);
+    return () => observer.disconnect();
+  }, [customer, view]);
+
   const sentenceChips = (factIds: readonly string[]): ChipRef[] =>
     factIds.flatMap((id) => {
       const ref = sources?.facts[id];
       return ref ? [refChip(id, ref)] : [];
     });
 
+  const storedTitle = header.kind === "report" ? header.fallbackTitle.trim() : "";
   const title =
-    titleFromIntent(view.intent) ?? (header.kind === "report" ? header.fallbackTitle : "What the documents show");
+    customer && storedTitle !== ""
+      ? storedTitle
+      : titleFromIntent(view.intent) ?? (header.kind === "report" ? header.fallbackTitle : "What the documents show");
+  const reportGlossary = glossary ?? view.glossary ?? [];
+  const askedVisible = !customer || showYouAsked(title, view.intent, view.packMeta?.packTitle);
   const documentCount = reportDocumentCount({
     canonicalDocuments: Array.isArray(canonicalStudy?.documents) ? canonicalStudy.documents.length : null,
     studyDocuments: model.documents.length,
@@ -275,7 +310,14 @@ export function StudyReport({
           <span>
             {documentCount != null ? (
               <>
-                Based on {documentCount} {documentCount === 1 ? "document" : "documents"}
+                Based on {documentCount}{" "}
+                {customer
+                  ? documentCount === 1
+                    ? "paper"
+                    : "papers"
+                  : documentCount === 1
+                    ? "document"
+                    : "documents"}
                 {checkedOn ? ` · checked ${checkedOn}` : ""}
               </>
             ) : checkedOn ? (
@@ -346,7 +388,9 @@ export function StudyReport({
   const toc: { id: string; label: string }[] = [
     ...(glanceRows.length > 0 && !packSections ? [{ id: SECTION_IDS.glance, label: "At a glance" }] : []),
     ...(packSections
-      ? packSections.map((section) => ({ id: `pack-section-${section.order}`, label: section.heading }))
+      ? packSections
+          .filter((section, index) => !customer || index === 0 || sectionShowsInParentReport(section))
+          .map((section) => ({ id: `pack-section-${section.order}`, label: section.heading }))
       : narrative.map((section, index) => ({ id: `narrative-${index + 1}`, label: section.heading }))),
     ...(model.conflicts.length > 0 ? [{ id: SECTION_IDS.disagree, label: "Where the documents disagree" }] : []),
     ...(!customer && hasEstablish ? [{ id: SECTION_IDS.establish, label: "What the documents show" }] : []),
@@ -451,12 +495,12 @@ export function StudyReport({
       citationContexts={model.citationContexts}
     >
       <div
-        className={reportGridClass(align)}
+        className={customer ? "mx-auto grid w-full min-w-0 max-w-[1080px] grid-cols-1 gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_200px] min-[1100px]:gap-10" : reportGridClass(align)}
         data-testid="study-view"
         data-audience={isReport ? header.audience : "STUDY"}
       >
         {!workspaceSurface && toc.length > 1 ? (
-          <label className="no-print mb-4 flex flex-col gap-1 text-[13px] text-ink-3 min-[760px]:hidden">
+          <label className={`no-print mb-4 flex flex-col gap-1 text-[13px] text-ink-3 ${customer ? "hidden" : "min-[760px]:hidden"}`}>
             Jump to
             <select
               data-testid="report-jump"
@@ -478,6 +522,23 @@ export function StudyReport({
           </label>
         ) : null}
         {!workspaceSurface && toc.length > 1 ? (
+          customer ? (
+            <nav aria-label="In this report" data-testid="report-index-disclosure" className="no-print mb-4 hidden gap-2 overflow-x-auto min-[760px]:flex min-[1100px]:hidden">
+              {toc.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className="inline-flex h-8 shrink-0 items-center rounded-full border border-line-strong px-3 text-[13.5px] text-ink no-underline"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    navigate(item.id);
+                  }}
+                >
+                  {shortContentsLabel(item.label)}
+                </a>
+              ))}
+            </nav>
+          ) : (
           <details className="no-print mb-4 hidden min-[760px]:block min-[1024px]:hidden" data-testid="report-index-disclosure">
             <summary className="cursor-pointer text-caption font-semibold text-ink-3">In this report</summary>
             <nav aria-label="In this report" className="mt-2">
@@ -499,10 +560,11 @@ export function StudyReport({
               </ul>
             </nav>
           </details>
+          )
         ) : null}
         {!workspaceSurface && toc.length > 1 ? (
           <aside
-            className="no-print hidden self-start min-[1024px]:col-start-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:sticky min-[1024px]:top-[88px]"
+            className={`no-print hidden self-start ${customer ? "min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:block min-[1100px]:sticky min-[1100px]:top-16" : "min-[1024px]:col-start-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:sticky min-[1024px]:top-[88px]"}`}
             aria-label="In this report"
             data-testid="report-index"
           >
@@ -528,24 +590,62 @@ export function StudyReport({
           </aside>
         ) : null}
         <div className={`flex min-w-0 flex-col lg:col-start-1 lg:row-start-1 ${pageGap}`}>
-          {isReport ? <ReportPrintChrome title={title} /> : null}
+          {isReport ? <ReportPrintHeader title={title} /> : null}
           {!workspaceSurface ? (
           <header className={flatInPaper ? "mb-2 flex flex-col gap-4" : `${CARD} gap-4`} data-testid="report-header">
             {controls || isReport ? (
-              <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-paper py-2">
+              <div className={`no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-paper py-2 ${customer ? "border-b border-line" : ""}`} data-testid="report-bar">
+                {customer ? (
+                  <>
+                    <details className="min-[760px]:hidden">
+                      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[9px] border border-line-strong px-3 text-[14px]">Jump to</summary>
+                      <nav aria-label="Jump to" className="absolute left-0 right-0 z-20 mt-2 max-h-80 overflow-auto border border-line bg-paper p-2 shadow-pop">
+                        {toc.map((item) => (
+                          <a
+                            key={item.id}
+                            href={`#${item.id}`}
+                            className="flex min-h-11 items-center px-2 text-[15px] text-ink no-underline"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              navigate(item.id);
+                            }}
+                          >
+                            {shortContentsLabel(item.label)}
+                          </a>
+                        ))}
+                      </nav>
+                    </details>
+                    <span className="text-[13px] text-ink-3 max-[759px]:hidden">Report{hiveName ? ` · ${hiveName}` : ""}</span>
+                  </>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
                 {controls}
                 {isReport ? (
-                  <label className="inline-flex min-h-11 items-center gap-2 text-small text-ink">
+                  <label className="inline-flex min-h-11 items-center gap-2 text-[14px] text-ink">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-cell"
+                      role="switch"
+                      className="peer sr-only"
                       checked={sourcesPreference.show}
                       onChange={sourcesPreference.toggle}
                       data-testid="show-sources"
                     />
-                    Show sources
+                    <span aria-hidden className="relative h-5 w-[34px] rounded-full bg-line-strong after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-paper peer-checked:bg-blue-deep peer-checked:after:left-4" />
+                    <span className={customer ? "max-[1099px]:hidden" : ""}>{customer ? "Show where it says this" : "Show sources"}</span>
+                    {customer ? <span className="min-[1100px]:hidden">Sources</span> : null}
                   </label>
                 ) : null}
+                {customer ? (
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-line-strong bg-paper px-3.5 text-[14px] font-semibold text-ink max-[759px]:hidden"
+                    onClick={() => window.print()}
+                  >
+                    <span className="max-[1099px]:hidden">Print or save as PDF</span>
+                    <span className="hidden min-[760px]:inline min-[1100px]:hidden">Print</span>
+                  </button>
+                ) : null}
+                </div>
               </div>
             ) : null}
             <div className="flex flex-col gap-1.5">
@@ -567,7 +667,7 @@ export function StudyReport({
                 </div>
               ) : null}
             </div>
-            {view.intent ? (
+            {view.intent && askedVisible ? (
               <p className={flatInPaper ? REPORT_PROSE : "m-0 max-w-prose text-body text-ink-2"}>
                 <span className="font-medium text-ink">You asked:</span>{" "}
                 <span className="font-quote italic">{view.intent}</span>
@@ -615,7 +715,7 @@ export function StudyReport({
             </section>
           ) : null}
 
-          {showFacts && glanceRows.length > 0 ? (
+          {showFacts && glanceRows.length > 0 && !(customer && packSections) ? (
             <section
               id={SECTION_IDS.glance}
               tabIndex={-1}
@@ -636,16 +736,26 @@ export function StudyReport({
             </section>
           ) : null}
 
+          {showFacts && customer && packSections ? (
+            <ParentPackLead sections={packSections} glossary={reportGlossary} sentenceChips={sentenceChips} navigate={navigate} />
+          ) : null}
+
           {showFacts && packSections ? (
             <PackReportSections
               sections={packSections}
               customer={customer}
-              flat={flatInPaper}
+              flat={flatInPaper || Boolean(customer)}
+              parentLayout={Boolean(customer)}
+              glossary={customer ? reportGlossary : undefined}
               sentenceChips={sentenceChips}
               documentDate={model.documentDate}
               unreadableIds={model.unreadableIds}
               pageCountFor={pageCountFor}
             />
+          ) : null}
+
+          {showFacts && customer && reportGlossary.length > 0 ? (
+            <WordsToKnow entries={reportGlossary} packTitle={view.packMeta?.packTitle} sections={packSections ?? []} />
           ) : null}
 
           {showFacts && !packSections
@@ -784,7 +894,45 @@ export function StudyReport({
             )
           ) : null}
 
-          {!workspaceSurface ? <ReportFooter /> : null}
+          {customer ? (
+            <div className="min-[760px]:hidden">
+              <SectionPrimary label="report-action">
+                <button
+                  type="button"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-[9px] border border-line-strong bg-paper px-3 text-[14px] font-semibold text-ink"
+                  onClick={() => {
+                    if (phoneFocus === "questions") {
+                      document.querySelector<HTMLButtonElement>("[data-testid='copy-questions']")?.click();
+                      return;
+                    }
+                    if (phoneFocus === "papers") {
+                      document.querySelector<HTMLButtonElement>("[data-testid='copy-request-letter']")?.click();
+                      return;
+                    }
+                    const papers = document.querySelector("[data-pack-block='gaps']")?.closest("section");
+                    if (papers instanceof HTMLElement) navigate(papers.id);
+                  }}
+                >
+                  {phoneFocus === "questions" ? "Copy the questions" : phoneFocus === "papers" ? "Copy a request letter" : PARENT_OVERVIEW_ACTIONS.missing}
+                </button>
+              </SectionPrimary>
+            </div>
+          ) : null}
+          {!workspaceSurface ? (
+            customer ? (
+              <footer className="mt-10 flex flex-wrap items-start justify-between gap-4 border-t border-line pt-4 text-[13px] text-ink-3" data-testid="report-footer">
+                <span>
+                  Prepared with HiveForYou
+                  {checkedOn ? ` · ${checkedOn}` : ""}
+                  {documentCount != null ? ` · Based on ${documentCount} ${documentCount === 1 ? "paper" : "papers"}` : ""}
+                </span>
+                <span>{"This explains your papers. It isn't legal advice."}</span>
+              </footer>
+            ) : (
+              <ReportFooter />
+            )
+          ) : null}
+          {isReport ? <ReportPrintFooter /> : null}
         </div>
       </div>
     </EvidenceViewerProvider>

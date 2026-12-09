@@ -44,6 +44,8 @@ export type StudyViewPackSection = {
   readonly paragraphStyle?: "plain" | "numbered" | "list";
   /** Pack definition ids a judgment in this section may rest on. Omitted means no judgments. */
   readonly judgmentBasis?: readonly string[];
+  /** This section is the list of questions to ask. Set from a questions block or a question menu. */
+  readonly asksQuestions?: boolean;
 };
 
 export type PackReportAssemblyDrops = {
@@ -486,6 +488,9 @@ export function assemblePackReportSections(input: {
       drops.packSectionsOmitted += 1;
       continue;
     }
+    const asksQuestions =
+      isQuestionsSection(spec) ||
+      ((spec.paragraphStyle ?? "plain") === "numbered" && /\bquestion menu\b/i.test(sectionTemplateText(spec)));
     sections.push({
       order: spec.order,
       heading,
@@ -493,6 +498,7 @@ export function assemblePackReportSections(input: {
       blocks,
       paragraphStyle: spec.paragraphStyle ?? "plain",
       ...(spec.judgmentBasis ? { judgmentBasis: [...spec.judgmentBasis] } : {}),
+      ...(asksQuestions ? { asksQuestions: true } : {}),
       ...(gapsList ? { documentRequestList: gapsList } : {}),
     });
   }

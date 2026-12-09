@@ -153,6 +153,7 @@ export function HiveSidebar({
 
   return (
     <aside
+      data-print-chrome=""
       className="side hidden h-full w-[232px] shrink-0 flex-col overflow-y-auto bg-canvas px-3 pb-[18px] pt-4 min-[1100px]:flex"
       aria-label="Hive menu"
       data-testid="hive-left-menu"

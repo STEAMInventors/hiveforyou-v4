@@ -19,6 +19,8 @@ import {
   packStudyViewMeta,
   type PersonaCoverageCardRow,
   type PackStudyViewMeta,
+  type StudyViewGlossaryEntry,
+  packGlossary,
 } from "./pack-study-view";
 import { capCustomerQuestions } from "./pack-write";
 import { assemblePackReportSections, type StudyViewPackSection } from "./pack-report-view";
@@ -176,6 +178,8 @@ export type StudyView = {
   readonly personaCoverageCard?: readonly PersonaCoverageCardRow[];
   readonly writtenFor?: string;
   readonly packSections?: readonly StudyViewPackSection[];
+  /** Every word defined by the pack that wrote this view. Absent on views saved before that list was stored. */
+  readonly glossary?: readonly StudyViewGlossaryEntry[];
 };
 
 /** Optional inputs beyond the canonical study; views built without them simply lack those fields. */
@@ -967,6 +971,7 @@ export function buildStudyView(
       ...(personaCoverageCard && personaCoverageCard.length > 0 ? { personaCoverageCard } : {}),
       ...(writtenFor ? { writtenFor } : {}),
       ...(packSections && packSections.length > 0 ? { packSections } : {}),
+      ...(context.pack ? { glossary: packGlossary(context.pack) } : {}),
     },
     labelsFor(context.pack),
   );

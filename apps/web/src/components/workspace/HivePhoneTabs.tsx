@@ -80,7 +80,7 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
   }, [moreOpen]);
 
   return (
-    <div data-testid="hive-phone-tabs" className="flex min-w-0 flex-col min-[760px]:hidden">
+    <div data-testid="hive-phone-tabs" data-print-chrome="" className="flex min-w-0 flex-col min-[760px]:hidden">
       <nav
         aria-label="Hive pages"
         className="grid shrink-0 grid-cols-5 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]"
@@ -129,6 +129,20 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
               <span className="h-1 w-10 rounded-full bg-line-strong" />
             </div>
             <ul className="m-0 flex list-none flex-col p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              {active === "reports" ? (
+                <li>
+                  <button
+                    type="button"
+                    className="flex min-h-11 w-full items-center rounded-[9px] border-0 bg-transparent px-3 text-left text-[15px] text-ink"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      window.print();
+                    }}
+                  >
+                    Print or save as PDF
+                  </button>
+                </li>
+              ) : null}
               {more.map((item) => (
                 <li key={item.section}>
                   <Link

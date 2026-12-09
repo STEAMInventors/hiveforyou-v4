@@ -413,7 +413,7 @@ export function GalleryReport() {
   const fixture = GALLERY_REPORT_FIXTURE;
   return (
     <GalleryHiveChrome titleSlug="report" section="reports">
-      <article className={REPORT_PAPER} data-print="report">
+      <article className="min-w-0" data-print="report">
         <StudyReport
           hiveId={GALLERY_HIVE_ID}
           view={fixture.view}

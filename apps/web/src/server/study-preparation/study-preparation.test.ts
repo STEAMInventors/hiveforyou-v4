@@ -181,8 +181,8 @@ describe("rebuildStudy", () => {
   });
 
   it("refuses a rebuild when the canonical study pack is the newest published edition", async () => {
-    const db = readStudyClient({ id: PUBLISHED_PACK_ID, version: "0.6.2" });
-    const assessment = await loadStudyRebuildAssessment(db, HIVE_ID, { id: PUBLISHED_PACK_ID, version: "0.6.2" });
+    const db = readStudyClient({ id: PUBLISHED_PACK_ID, version: "0.6.3" });
+    const assessment = await loadStudyRebuildAssessment(db, HIVE_ID, { id: PUBLISHED_PACK_ID, version: "0.6.3" });
     expect(assessment.reasons).toEqual([]);
     expect(assessment.line).toBe("This study is up to date with your documents.");
     await expect(

@@ -37,6 +37,7 @@ const pages = [
   "documents-empty",
   "client-home",
   "report",
+  "report-parent",
   "report-pro",
   "audit",
   "notes",
@@ -63,6 +64,7 @@ const pageTab: Record<string, string> = {
   documents: "documents",
   "documents-empty": "documents",
   report: "report",
+  "report-parent": "report",
   "report-pro": "report",
   audit: "audit",
   notes: "notes",
@@ -85,6 +87,7 @@ const hivePhonePages = new Set([
   "documents",
   "documents-empty",
   "report",
+  "report-parent",
   "report-pro",
   "audit",
   "notes",
@@ -331,6 +334,68 @@ async function measureColumn(page: Page): Promise<ColumnMeasure> {
   });
 }
 
+/** Title wraps onto one or two lines, and the reading column is a page wide, not a word. */
+async function parentReportPrintLayout(page: Page): Promise<string | null> {
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  return page.evaluate(() => {
+    const title = document.querySelector("[data-testid='report-header'] h2");
+    if (!title) return "report-parent print title is missing";
+    const titleBox = title.getBoundingClientRect();
+    const style = getComputedStyle(title);
+    const fontSize = Number.parseFloat(style.fontSize) || 16;
+    const parsedLine = Number.parseFloat(style.lineHeight);
+    const lineHeight = Number.isFinite(parsedLine) ? parsedLine : fontSize * 1.2;
+    if (titleBox.height >= lineHeight * 3) {
+      return `report-parent title is ${Math.round(titleBox.height)}px tall, line height ${Math.round(lineHeight)}px`;
+    }
+    let widest = 0;
+    for (const el of document.querySelectorAll("[data-print='report'] p, [data-print='report'] [data-testid='report-paragraph']")) {
+      const box = el.getBoundingClientRect();
+      if (box.width > widest) widest = box.width;
+    }
+    if (widest < 450) return `report-parent widest paragraph is ${Math.round(widest)}px`;
+    return null;
+  });
+}
+
+/**
+ * Gallery print check for the parent report. Counts pages and reads the text with pdf.js.
+ * The PDF is taken while print media is already on. Restoring screen media first makes
+ * Chromium print the clipped hive shell instead of the report.
+ */
+async function parentReportPdf(page: Page): Promise<string | null> {
+  await page.emulateMedia({ media: "print" });
+  let layoutProblem: string | null = null;
+  let textProblem: string | null = null;
+  try {
+    layoutProblem = await parentReportPrintLayout(page);
+    const buffer = Buffer.from(await page.pdf({ format: "Letter", printBackground: false }));
+    const { createRequire } = await import("node:module");
+    const { pathToFileURL } = await import("node:url");
+    const require = createRequire(path.join(webDir, "package.json"));
+    const pdfRoot = path.dirname(require.resolve("pdfjs-dist/package.json", { paths: [path.dirname(require.resolve("react-pdf"))] }));
+    const pdfjs = await import(pathToFileURL(path.join(pdfRoot, "legacy/build/pdf.mjs")).href);
+    pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(pdfRoot, "legacy/build/pdf.worker.mjs")).href;
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise;
+    const parts: string[] = [];
+    for (let index = 1; index <= doc.numPages; index += 1) {
+      const content = await (await doc.getPage(index)).getTextContent();
+      parts.push(content.items.map((item: { str?: string }) => item.str ?? "").join(" "));
+    }
+    const text = parts.join("\n");
+    console.log(`report-parent pdf pages: ${doc.numPages}`);
+    if (layoutProblem) textProblem = layoutProblem;
+    else if (doc.numPages < 2) textProblem = `report-parent pdf has ${doc.numPages} page`;
+    else if (doc.numPages > 25) textProblem = `report-parent pdf has ${doc.numPages} pages`;
+    else if (text.includes("Page 0")) textProblem = "report-parent pdf contains Page 0";
+    else if (!text.includes("What happens next")) textProblem = "report-parent pdf is missing the last section";
+    else if (!text.includes("legal advice")) textProblem = "report-parent pdf is missing the footer";
+  } finally {
+    await page.emulateMedia({ media: "screen" });
+  }
+  return textProblem;
+}
+
 async function main() {
   const child = await ensureServer();
   const browser = await chromium.launch();
@@ -381,6 +446,10 @@ async function main() {
           if (name === "loader") await page.waitForSelector(".hive-loader", { timeout: 5_000 });
           await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
           shots += 1;
+          if (name === "report-parent" && width === 1440) {
+            const printProblem = await parentReportPdf(page);
+            if (printProblem) failures.push(printProblem);
+          }
           if (finalPath !== `/dev/gallery/${name}`) {
             failures.push(`${name} @ ${width}: redirected to ${finalPath}`);
             noteProblems();

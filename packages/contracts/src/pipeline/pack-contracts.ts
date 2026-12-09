@@ -154,7 +154,7 @@ export type PackDocumentExpectation = {
   customerRequest?: CustomerRequest;
 };
 
-export type PackTerm = { term: string; plainMeaning: string };
+export type PackTerm = { term: string; plainMeaning: string; alsoWritten?: string[] };
 
 export type PackAbbreviationMatch = "word" | "expansion";
 

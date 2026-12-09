@@ -11,6 +11,8 @@ import {
 } from "@hiveforyou/contracts";
 import { useCallback, useId, useMemo, useState } from "react";
 
+import { COMPACT_PRIMARY_BUTTON_CLASS, COMPACT_SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
+
 import { SourceChips, type ChipRef } from "./SourceChip";
 
 type DocumentRequestListProps = {
@@ -95,10 +97,11 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
     () => (customer ? askNow.filter((item) => customerMode(item) === "ifYouHaveIt") : []),
     [askNow, customer],
   );
+  const [preview, setPreview] = useState(false);
   const summary = useMemo(() => {
     if (!customer) return headerLine(professionalAsk.length, askLater.length);
-    return customerAsk.length > 0 ? `${Math.min(CUSTOMER_ASK_CAP, customerAsk.length)} to ask for first` : "";
-  }, [askLater.length, customer, customerAsk.length, professionalAsk.length]);
+    return "";
+  }, [askLater.length, customer, professionalAsk.length]);
 
   const toggle = useCallback((id: string) => {
     setSelected((prev) => {
@@ -201,7 +204,17 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
         />
       ) : null}
       {askLater.length > 0 ? (
-        <RequestGroup title="Later" items={askLater} listId={`${listId}-later`} interactive={false} selected={selected} onToggle={toggle} later />
+        <RequestGroup
+          title="Later"
+          items={askLater}
+          listId={`${listId}-later`}
+          interactive={customer && interactive}
+          selected={selected}
+          onToggle={toggle}
+          later
+          customer={customer}
+          dot={customer ? "later" : undefined}
+        />
       ) : null}
       {component.intakePrompts && component.intakePrompts.length > 0 ? (
         <section className="flex flex-col gap-2" aria-labelledby={`${listId}-intake`}>
@@ -230,9 +243,35 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
           </ul>
         </details>
       ) : null}
-      {interactive && (customer ? customerAsk.length > 0 : professionalAsk.length > 0) ? (
+      {interactive && (customer ? customerAsk.length > 0 || askLater.length > 0 : professionalAsk.length > 0) ? (
         <div className="flex flex-wrap items-center gap-3">
-          {customer || holderGroups.length === 0 ? (
+          {customer ? (
+            <>
+              <button
+                type="button"
+                className={COMPACT_PRIMARY_BUTTON_CLASS}
+                data-action="draftRequest"
+                data-testid="copy-request-letter"
+                onClick={() => void copyDraft()}
+              >
+                {copied ? "Copied" : `Copy a request letter (${selected.size} ${selected.size === 1 ? "paper" : "papers"})`}
+              </button>
+              <button
+                type="button"
+                className={COMPACT_SECONDARY_BUTTON_CLASS}
+                data-testid="preview-request-letter"
+                aria-expanded={preview}
+                onClick={() => setPreview((open) => !open)}
+              >
+                Preview
+              </button>
+              {preview ? (
+                <div className="mt-1 w-full max-w-[680px] rounded-[12px] border border-line-strong px-4 py-3.5 text-[14px] leading-[1.55] text-ink-2" data-testid="request-letter">
+                  {draftRequestPlainText(parts.items.map((item) => ({ ...item, why: customerWhy(item) })), selected)}
+                </div>
+              ) : null}
+            </>
+          ) : holderGroups.length === 0 ? (
             <button
               type="button"
               className="inline-flex min-h-11 min-w-0 max-w-full items-center justify-center whitespace-normal rounded-control border border-line bg-paper px-4 text-center text-body font-medium text-ink hover:bg-mist"
@@ -261,7 +300,6 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
   );
 }
 
-const CUSTOMER_ASK_CAP = 5;
 const PROFESSIONAL_ASK_CAP = 10;
 
 function customerMode(item: DocumentRequestItem): "ask" | "ifYouHaveIt" | "never" {
@@ -289,7 +327,7 @@ function sortCustomerAsk(items: readonly DocumentRequestItem[]): DocumentRequest
 
 function defaultSelectedIds(customer: boolean, items: readonly DocumentRequestItem[]): string[] {
   if (!customer) return sortCustomerAsk(items.filter((item) => customerMode(item) !== "never")).map((item) => item.id);
-  return sortCustomerAsk(items.filter((item) => customerMode(item) === "ask")).slice(0, CUSTOMER_ASK_CAP).map((item) => item.id);
+  return sortCustomerAsk(items.filter((item) => customerMode(item) === "ask")).map((item) => item.id);
 }
 
 function ProfessionalAskList({
@@ -343,37 +381,17 @@ function CustomerAskList({
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
-  const first = items.slice(0, CUSTOMER_ASK_CAP);
-  const rest = items.slice(CUSTOMER_ASK_CAP);
   return (
-    <>
-      <RequestGroup
-        title="Ask for these first"
-        items={first}
-        listId={listId}
-        interactive={interactive}
-        selected={selected}
-        onToggle={onToggle}
-        customer
-      />
-      {rest.length > 0 ? (
-        <details className="text-body text-ink" data-testid="more-you-can-ask-for">
-          <summary className="cursor-pointer text-small font-medium text-ink">More you can ask for ({rest.length})</summary>
-          <div className="mt-2">
-            <RequestGroup
-              title="More you can ask for"
-              items={rest}
-              listId={`${listId}-more`}
-              interactive={interactive}
-              selected={selected}
-              onToggle={onToggle}
-              customer
-              hideHeading
-            />
-          </div>
-        </details>
-      ) : null}
-    </>
+    <RequestGroup
+      title="Ask for these now"
+      items={items}
+      listId={listId}
+      interactive={interactive}
+      selected={selected}
+      onToggle={onToggle}
+      customer
+      dot="now"
+    />
   );
 }
 
@@ -387,6 +405,7 @@ function RequestGroup({
   later = false,
   customer = false,
   hideHeading = false,
+  dot,
 }: {
   title: string;
   items: readonly DocumentRequestItem[];
@@ -397,32 +416,48 @@ function RequestGroup({
   later?: boolean;
   customer?: boolean;
   hideHeading?: boolean;
+  dot?: "now" | "later";
 }) {
   return (
     <section className="flex flex-col gap-2" aria-labelledby={hideHeading ? undefined : listId}>
       {hideHeading ? null : (
-        <h4 id={listId} className="m-0 flex items-center gap-2 text-small font-semibold text-ink">
-          <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-pill bg-coral" />
+        <h4 id={listId} className="m-0 flex items-center gap-2 text-[14px] font-semibold text-ink">
+          {dot === "now" ? (
+            <span aria-hidden className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-todo-bg"><span className="h-1.5 w-1.5 rounded-full bg-todo-fg" /></span>
+          ) : dot === "later" ? (
+            <span aria-hidden className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-mist"><span className="h-1.5 w-1.5 rounded-full bg-ink-3" /></span>
+          ) : (
+            <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-pill bg-coral" />
+          )}
           {title}
         </h4>
       )}
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-1.5 rounded-input border border-line bg-paper p-3" data-row-id={item.id} data-kind={item.kind}>
-            {interactive && item.kind === "REQUESTABLE_DOCUMENT" ? (
-              <label className="flex min-h-11 items-center gap-3">
+          <li key={item.id} className={customer ? "flex gap-3 border-b border-line py-3" : "flex flex-col gap-1.5 rounded-input border border-line bg-paper p-3"} data-row-id={item.id} data-kind={item.kind}>
+            {interactive && (item.kind === "REQUESTABLE_DOCUMENT" || (customer && item.kind === "FUTURE_RECORD")) ? (
+              <label className={`flex min-h-11 items-start gap-3 ${customer ? "" : "items-center"}`}>
                 <input
                   type="checkbox"
-                  className="h-4 w-4 shrink-0 accent-cell"
+                  className={customer ? "mt-0.5 h-5 w-5 shrink-0 accent-blue-deep" : "h-4 w-4 shrink-0 accent-cell"}
                   checked={selected.has(item.id)}
                   onChange={() => onToggle(item.id)}
                   aria-label={`Include ${item.title} in draft request`}
                 />
-                <span className="font-medium text-ink">{item.title}</span>
+                {customer ? (
+                  <span>
+                    <span className="block text-[16px] font-medium text-ink">{item.title}</span>
+                    {customerWhy(item) ? <span className="block text-[14px] text-ink-2">{customerWhy(item)}</span> : null}
+                    {capitalHolder(item.holder) ? <span className="mt-0.5 block text-[13px] text-ink-3">{capitalHolder(item.holder)} has it</span> : null}
+                  </span>
+                ) : (
+                  <span className="font-medium text-ink">{item.title}</span>
+                )}
               </label>
             ) : (
               <span className="font-medium text-ink">{item.title}</span>
             )}
+            {customer && interactive && (item.kind === "REQUESTABLE_DOCUMENT" || item.kind === "FUTURE_RECORD") ? null : (
             <div className="flex min-w-0 flex-col gap-1.5">
               {item.nameLine && !customer ? <span className="text-small text-ink-3">{item.nameLine}</span> : null}
               {!later && !customer ? (
@@ -447,6 +482,7 @@ function RequestGroup({
                 </span>
               )}
             </div>
+            )}
           </li>
         ))}
       </ul>

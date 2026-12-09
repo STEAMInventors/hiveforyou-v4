@@ -25,6 +25,39 @@ export type PersonaCoverageCardRow = {
   readonly values: readonly StudyViewValue[];
 };
 
+/** One pack word the report can explain. Abbreviations carry the spelled-out form. */
+export type StudyViewGlossaryEntry = {
+  readonly label: string;
+  readonly meaning: string;
+  readonly abbreviation?: string;
+  readonly expansion?: string;
+  readonly alsoWritten: readonly string[];
+  readonly match: "word" | "expansion";
+};
+
+export function packGlossary(pack: Pack): StudyViewGlossaryEntry[] {
+  const entries: StudyViewGlossaryEntry[] = [];
+  for (const row of pack.abbreviations) {
+    entries.push({
+      label: row.short,
+      meaning: row.meaning,
+      abbreviation: row.short,
+      expansion: row.expansion,
+      alsoWritten: row.alsoWritten,
+      match: row.match,
+    });
+  }
+  for (const row of pack.terms) {
+    entries.push({
+      label: row.term,
+      meaning: row.plainMeaning,
+      alsoWritten: row.alsoWritten ?? [],
+      match: "word",
+    });
+  }
+  return entries;
+}
+
 export type PackStudyViewMeta = {
   readonly packTitle: string;
   readonly packVersion: number;

@@ -1,0 +1,512 @@
+{
+  "_about": "New term definitions for iep-us-federal 0.6.3. Same shape as the existing term definitions in 0.6.2. Plain words, about an 8th-grade reading level, federal (IDEA Part B) meaning; state names are marked as such. None of these ids exist in 0.6.2. Where a new plain term overlaps an existing abbreviation (AT, PWN, SLD, consent), the existing definition gets match: \"expansion\" instead of a second entry.",
+  "terms": [
+    {
+      "id": "term:abbr-aac",
+      "kind": "term",
+      "label": "AAC",
+      "abbreviation": "AAC",
+      "expansion": "Augmentative and alternative communication",
+      "meaning": "Ways to talk besides speech, like a picture board or a device that speaks.",
+      "match": "expansion"
+    },
+    {
+      "id": "term:abbr-aba",
+      "kind": "term",
+      "label": "ABA",
+      "abbreviation": "ABA",
+      "expansion": "Applied behavior analysis",
+      "meaning": "A way of teaching skills and changing behavior in small, measured steps. It is often used with autism."
+    },
+    {
+      "id": "term:abbr-ada",
+      "kind": "term",
+      "label": "ADA",
+      "abbreviation": "ADA",
+      "expansion": "Americans with Disabilities Act",
+      "meaning": "A law that says people with disabilities must be treated fairly. It covers schools too."
+    },
+    {
+      "id": "term:abbr-ape",
+      "kind": "term",
+      "label": "APE",
+      "abbreviation": "APE",
+      "expansion": "Adapted physical education",
+      "meaning": "Gym class changed to fit a child's needs, often taught by a specialist."
+    },
+    {
+      "id": "term:abbr-bcba",
+      "kind": "term",
+      "label": "BCBA",
+      "abbreviation": "BCBA",
+      "expansion": "Board Certified Behavior Analyst",
+      "meaning": "A specialist in behavior. They often help write a behavior plan."
+    },
+    {
+      "id": "term:abbr-cbm",
+      "kind": "term",
+      "label": "CBM",
+      "abbreviation": "CBM",
+      "expansion": "Curriculum-based measurement",
+      "meaning": "Short, timed checks on schoolwork skills, like reading or math facts, repeated to track progress."
+    },
+    {
+      "id": "term:abbr-cst",
+      "kind": "term",
+      "label": "CST",
+      "abbreviation": "CST",
+      "expansion": "Child study team",
+      "meaning": "The name New Jersey and some other places use for the team that tests a child and writes the IEP."
+    },
+    {
+      "id": "term:abbr-db",
+      "kind": "term",
+      "label": "DB",
+      "abbreviation": "DB",
+      "expansion": "Deaf-blindness",
+      "meaning": "A special education group for a child who has trouble both hearing and seeing.",
+      "match": "expansion"
+    },
+    {
+      "id": "term:abbr-dhh",
+      "kind": "term",
+      "label": "DHH",
+      "abbreviation": "DHH",
+      "expansion": "Deaf or hard of hearing",
+      "meaning": "A child who can't hear well, or can't hear at all. Both are special education groups.",
+      "alsoWritten": [
+        "HI"
+      ]
+    },
+    {
+      "id": "term:abbr-ei",
+      "kind": "term",
+      "label": "EI",
+      "abbreviation": "EI",
+      "expansion": "Early intervention",
+      "meaning": "Services for babies and toddlers who are behind in development, before age 3.",
+      "match": "expansion"
+    },
+    {
+      "id": "term:abbr-ela",
+      "kind": "term",
+      "label": "ELA",
+      "abbreviation": "ELA",
+      "expansion": "English language arts",
+      "meaning": "Reading, writing, speaking and listening in school."
+    },
+    {
+      "id": "term:abbr-etr",
+      "kind": "term",
+      "label": "ETR",
+      "abbreviation": "ETR",
+      "expansion": "Evaluation team report",
+      "meaning": "The name Ohio and some other states use for the written report of a child's testing."
+    },
+    {
+      "id": "term:abbr-fie",
+      "kind": "term",
+      "label": "FIE",
+      "abbreviation": "FIE",
+      "expansion": "Full and individual evaluation",
+      "meaning": "The full set of tests a school must do before it decides if a child can get special education."
+    },
+    {
+      "id": "term:abbr-gen-ed",
+      "kind": "term",
+      "label": "Gen ed",
+      "abbreviation": "Gen ed",
+      "expansion": "General education",
+      "meaning": "The regular classroom and lessons most students get.",
+      "alsoWritten": [
+        "GE",
+        "general ed"
+      ]
+    },
+    {
+      "id": "term:abbr-iq",
+      "kind": "term",
+      "label": "IQ",
+      "abbreviation": "IQ",
+      "expansion": "Intelligence quotient",
+      "meaning": "A score from a thinking-skills test, where 100 is average. It is one test, not the whole picture of a child."
+    },
+    {
+      "id": "term:abbr-lep",
+      "kind": "term",
+      "label": "LEP",
+      "abbreviation": "LEP",
+      "expansion": "Limited English proficient",
+      "meaning": "An older term for a student who is still learning English."
+    },
+    {
+      "id": "term:abbr-md",
+      "kind": "term",
+      "label": "MD",
+      "abbreviation": "MD",
+      "expansion": "Multiple disabilities",
+      "meaning": "A special education group for a child with two or more needs at once. Together they need a lot of help.",
+      "match": "expansion"
+    },
+    {
+      "id": "term:abbr-mdt",
+      "kind": "term",
+      "label": "MDT",
+      "abbreviation": "MDT",
+      "expansion": "Multidisciplinary team",
+      "meaning": "A team of different school experts who test a child and talk about the results together.",
+      "alsoWritten": [
+        "MET"
+      ]
+    },
+    {
+      "id": "term:abbr-ocr",
+      "kind": "term",
+      "label": "OCR",
+      "abbreviation": "OCR",
+      "expansion": "Office for Civil Rights",
+      "meaning": "The U.S. office that takes complaints when a school treats a child unfairly due to a disability."
+    },
+    {
+      "id": "term:abbr-oi",
+      "kind": "term",
+      "label": "OI",
+      "abbreviation": "OI",
+      "expansion": "Orthopedic impairment",
+      "meaning": "A special education group for a body problem that makes it hard to move. It must also make school hard.",
+      "match": "expansion"
+    },
+    {
+      "id": "term:abbr-pbis",
+      "kind": "term",
+      "label": "PBIS",
+      "abbreviation": "PBIS",
+      "expansion": "Positive behavioral interventions and supports",
+      "meaning": "A school-wide way of teaching and rewarding good behavior."
+    },
+    {
+      "id": "term:abbr-rsp",
+      "kind": "term",
+      "label": "RSP",
+      "abbreviation": "RSP",
+      "expansion": "Resource specialist program",
+      "meaning": "California's name for help from a special ed teacher for part of the day. It is often in a small room."
+    },
+    {
+      "id": "term:abbr-sai",
+      "kind": "term",
+      "label": "SAI",
+      "abbreviation": "SAI",
+      "expansion": "Specialized academic instruction",
+      "meaning": "California's name for the special teaching a child gets in an IEP. It is the main part of the help."
+    },
+    {
+      "id": "term:abbr-sdc",
+      "kind": "term",
+      "label": "SDC",
+      "abbreviation": "SDC",
+      "expansion": "Special day class",
+      "meaning": "The name California uses for a special education class where a child spends most of the day."
+    },
+    {
+      "id": "term:abbr-sst",
+      "kind": "term",
+      "label": "SST",
+      "abbreviation": "SST",
+      "expansion": "Student study team",
+      "meaning": "A school team that meets about a child who is having a hard time. It often meets before any testing."
+    },
+    {
+      "id": "term:abbr-sto",
+      "kind": "term",
+      "label": "STO",
+      "abbreviation": "STO",
+      "expansion": "Short-term objectives",
+      "meaning": "Smaller steps toward a yearly goal. Some plans call them benchmarks."
+    },
+    {
+      "id": "term:abbr-tbi",
+      "kind": "term",
+      "label": "TBI",
+      "abbreviation": "TBI",
+      "expansion": "Traumatic brain injury",
+      "meaning": "A special education group for a child whose brain was hurt, like from a fall or a crash.",
+      "match": "expansion"
+    },
+    {
+      "id": "term:abbr-vi",
+      "kind": "term",
+      "label": "VI",
+      "abbreviation": "VI",
+      "expansion": "Visual impairment",
+      "meaning": "A special education group for a child who has trouble seeing, or can't see. It must make school hard.",
+      "match": "expansion"
+    },
+    {
+      "id": "term:adverse-effect",
+      "kind": "term",
+      "label": "Adverse effect on learning",
+      "meaning": "When a disability makes school harder for a child. A child needs this, not only a diagnosis, to get an IEP."
+    },
+    {
+      "id": "term:alternate-assessment",
+      "kind": "term",
+      "label": "Alternate assessment",
+      "meaning": "A different state test. It is for the few students with the biggest learning needs."
+    },
+    {
+      "id": "term:annual-review",
+      "kind": "term",
+      "label": "Annual review",
+      "meaning": "The meeting at least once a year to look at progress and write the next plan."
+    },
+    {
+      "id": "term:benchmarks",
+      "kind": "term",
+      "label": "Benchmarks",
+      "meaning": "Steps on the way to a goal. Each one says what your child should do by a set time."
+    },
+    {
+      "id": "term:case-manager",
+      "kind": "term",
+      "label": "Case manager",
+      "meaning": "The school person in charge of your child's IEP. They are often the best first contact."
+    },
+    {
+      "id": "term:child-find",
+      "kind": "term",
+      "label": "Child find",
+      "meaning": "The school's duty to look for and test children who may have a disability."
+    },
+    {
+      "id": "term:compensatory-services",
+      "kind": "term",
+      "label": "Compensatory services",
+      "meaning": "Extra services given to make up for services a child should have had but didn't get."
+    },
+    {
+      "id": "term:comprehension",
+      "kind": "term",
+      "label": "Comprehension",
+      "meaning": "Understanding what was read or heard."
+    },
+    {
+      "id": "term:continuum-of-placements",
+      "kind": "term",
+      "label": "Continuum of placements",
+      "meaning": "The range of places a child can learn, from the regular class to a separate school. Schools must offer this range."
+    },
+    {
+      "id": "term:criterion-referenced",
+      "kind": "term",
+      "label": "Criterion-referenced test",
+      "meaning": "A test that checks if a child can do a set skill, not how they compare with others."
+    },
+    {
+      "id": "term:due-process",
+      "kind": "term",
+      "label": "Due process hearing",
+      "meaning": "A formal hearing. A judge-like person hears both sides and decides a fight between you and the school."
+    },
+    {
+      "id": "term:dyscalculia",
+      "kind": "term",
+      "label": "Dyscalculia",
+      "meaning": "A learning difference that makes math and numbers hard."
+    },
+    {
+      "id": "term:dysgraphia",
+      "kind": "term",
+      "label": "Dysgraphia",
+      "meaning": "A learning difference that makes handwriting and putting thoughts in writing hard."
+    },
+    {
+      "id": "term:dyslexia",
+      "kind": "term",
+      "label": "Dyslexia",
+      "meaning": "A learning difference that makes reading, spelling and sounding out words hard. Schools may call it a learning disability."
+    },
+    {
+      "id": "term:educational-records",
+      "kind": "term",
+      "label": "Education records",
+      "meaning": "The papers the school keeps about your child. You have the right to see them."
+    },
+    {
+      "id": "term:evaluation",
+      "kind": "term",
+      "label": "Evaluation",
+      "meaning": "The tests and notes the school uses to learn if a child has a disability, and what help they need."
+    },
+    {
+      "id": "term:executive-function",
+      "kind": "term",
+      "label": "Executive function",
+      "meaning": "Skills for planning, getting started, staying on track and keeping things in order."
+    },
+    {
+      "id": "term:fluency",
+      "kind": "term",
+      "label": "Fluency",
+      "meaning": "Reading smoothly, at a good speed, with few mistakes."
+    },
+    {
+      "id": "term:iep-team",
+      "kind": "term",
+      "label": "IEP team",
+      "meaning": "The group that writes the plan. You are a member, along with teachers, a district person and others."
+    },
+    {
+      "id": "term:inclusion",
+      "kind": "term",
+      "label": "Inclusion",
+      "meaning": "A child with a disability learning in the regular class, with the help they need."
+    },
+    {
+      "id": "term:initial-evaluation",
+      "kind": "term",
+      "label": "Initial evaluation",
+      "meaning": "The first full testing to decide if a child can get special education."
+    },
+    {
+      "id": "term:mediation",
+      "kind": "term",
+      "label": "Mediation",
+      "meaning": "A meeting with a neutral helper to settle a disagreement with the school. It is free and voluntary."
+    },
+    {
+      "id": "term:measurable-goal",
+      "kind": "term",
+      "label": "Measurable goal",
+      "meaning": "A goal written so progress can be counted, with a number and a date."
+    },
+    {
+      "id": "term:norm-referenced",
+      "kind": "term",
+      "label": "Norm-referenced test",
+      "meaning": "A test that compares a child's score with other children the same age or grade."
+    },
+    {
+      "id": "term:paraprofessional",
+      "kind": "term",
+      "label": "Paraprofessional",
+      "meaning": "A classroom helper who works with students under a teacher's direction. Also called an aide.",
+      "alsoWritten": [
+        "para",
+        "aide"
+      ]
+    },
+    {
+      "id": "term:parent-participation",
+      "kind": "term",
+      "label": "Parent participation",
+      "meaning": "Your right to be part of meetings and decisions about your child's plan and placement."
+    },
+    {
+      "id": "term:phonemic-awareness",
+      "kind": "term",
+      "label": "Phonemic awareness",
+      "meaning": "Hearing and playing with the separate sounds in spoken words."
+    },
+    {
+      "id": "term:phonics",
+      "kind": "term",
+      "label": "Phonics",
+      "meaning": "Matching letters to their sounds to read and spell words."
+    },
+    {
+      "id": "term:placement",
+      "kind": "term",
+      "label": "Placement",
+      "meaning": "Where your child gets their help, like the regular class, a small room for part of the day, or a separate class."
+    },
+    {
+      "id": "term:progress-report",
+      "kind": "term",
+      "label": "Progress report",
+      "meaning": "A written update on how your child is doing on each IEP goal. The plan says how often you get one."
+    },
+    {
+      "id": "term:reevaluation",
+      "kind": "term",
+      "label": "Reevaluation",
+      "meaning": "New testing at least every three years, or sooner if you or the school ask. Some call it the triennial.",
+      "alsoWritten": [
+        "triennial",
+        "re-evaluation"
+      ]
+    },
+    {
+      "id": "term:resolution-meeting",
+      "kind": "term",
+      "label": "Resolution meeting",
+      "meaning": "A meeting the school holds after you ask for a hearing. It is a chance to fix things first."
+    },
+    {
+      "id": "term:resource-room",
+      "kind": "term",
+      "label": "Resource room",
+      "meaning": "A room where a special education teacher works with small groups for part of the day."
+    },
+    {
+      "id": "term:revoke-consent",
+      "kind": "term",
+      "label": "Revoke consent",
+      "meaning": "Taking back your OK in writing. If you revoke consent for all services, special education stops."
+    },
+    {
+      "id": "term:scaled-score",
+      "kind": "term",
+      "label": "Scaled score",
+      "meaning": "A test score where 10 is average. Most children score between 7 and 13."
+    },
+    {
+      "id": "term:self-contained",
+      "kind": "term",
+      "label": "Self-contained class",
+      "meaning": "A special education class where a child spends most or all of the school day."
+    },
+    {
+      "id": "term:state-complaint",
+      "kind": "term",
+      "label": "State complaint",
+      "meaning": "A letter to your state school office when you think the school did not follow the rules."
+    },
+    {
+      "id": "term:stay-put",
+      "kind": "term",
+      "label": "Stay put",
+      "meaning": "While a formal fight with the school is being decided, your child keeps the same class and help as now."
+    },
+    {
+      "id": "term:supplementary-aids",
+      "kind": "term",
+      "label": "Supplementary aids and services",
+      "meaning": "Supports that help a child learn in the regular class, like a helper, notes or a quieter seat."
+    },
+    {
+      "id": "term:t-score",
+      "kind": "term",
+      "label": "T-score",
+      "meaning": "A test score where 50 is average. On behavior checklists, high scores can mean more concern."
+    },
+    {
+      "id": "term:transfer-of-rights",
+      "kind": "term",
+      "label": "Transfer of rights",
+      "meaning": "When a student reaches the age set by the state, often 18, school rights pass from the parent to the student."
+    },
+    {
+      "id": "term:transition-plan",
+      "kind": "term",
+      "label": "Transition plan",
+      "meaning": "Goals and services for life after high school. It must be in the IEP by age 16, earlier in some states."
+    },
+    {
+      "id": "term:transportation",
+      "kind": "term",
+      "label": "Transportation",
+      "meaning": "Getting your child to and from school. It can be a related service in the IEP if your child needs it."
+    }
+  ]
+}

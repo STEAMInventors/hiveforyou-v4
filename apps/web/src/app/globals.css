@@ -642,10 +642,56 @@
 }
 
 @page {
-  margin: 18mm 14mm 16mm;
+  size: auto;
+  margin: 18mm 16mm 20mm;
 }
 
 @media print {
+  /*
+   * Chrome print resolves minmax(0, 1fr) against a shrink-to-fit width of 0.
+   * The hive shell is 232px + minmax(0, 1fr), and the report grid keeps a 200px
+   * contents track, so the reading column collapses to a word or two.
+   * Block layout with an automatic width gives the report the page.
+   */
+  html,
+  body,
+  main,
+  [data-print-root],
+  .hv,
+  .hive-work-panel,
+  [data-testid="hive-main-frame"],
+  [data-testid="hive-page-column"],
+  [data-print="report"],
+  [data-testid="study-view"],
+  [data-testid="study-view"] > div {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+    flex: none !important;
+    float: none !important;
+  }
+
+  html,
+  body,
+  [data-print="report"] {
+    background: white !important;
+    color: var(--ink) !important;
+  }
+
+  [data-testid="study-view"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  [data-print-chrome] {
+    display: none !important;
+  }
+
   body * {
     visibility: hidden;
   }
@@ -656,16 +702,16 @@
   }
 
   [data-print="report"] {
-    position: static;
-    width: 100%;
     box-shadow: none !important;
-    background: white !important;
   }
 
-  [data-print="report"] .report-prose {
+  [data-print="report"] .report-prose,
+  [data-print="report"] p,
+  [data-print="report"] li {
     font-size: 11.5pt;
     line-height: 1.5;
     max-width: none;
+    color: var(--ink);
   }
 
   .report-print-only {
@@ -674,28 +720,30 @@
 
   .report-print-header,
   .report-print-footer {
-    position: fixed;
-    left: 0;
-    right: 0;
+    position: static !important;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    color: #1f2328;
+    color: var(--ink);
     font-family: "DM Sans", "Helvetica Neue", Arial, sans-serif;
     font-size: 9pt;
     line-height: 1.3;
   }
 
   .report-print-header {
-    top: 0;
+    margin: 0 0 8mm;
+    padding-bottom: 3mm;
+    border-bottom: 0.4pt solid var(--line);
   }
 
   .report-print-footer {
-    bottom: 0;
-  }
-
-  .report-print-page::after {
-    content: "Page " counter(page);
+    margin: 8mm 0 0;
+    padding-top: 3mm;
+    border-top: 0.4pt solid var(--line);
   }
 
   .source-ref-screen {
@@ -708,16 +756,60 @@
     font-size: 9pt;
   }
 
+  [data-print="report"] a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  [data-print="report"] button[data-term] {
+    display: inline !important;
+    border: 0 !important;
+    background: none !important;
+    padding: 0 !important;
+    color: inherit !important;
+  }
+
   .no-print,
-  [data-print="report"] button,
+  .report-tiles,
+  [data-testid="report-index"],
+  [data-testid="report-index-disclosure"],
+  [data-testid="report-bar"],
+  [data-testid="report-tiles"],
+  [data-print="report"] button:not([data-term]),
   [data-print="report"] [role="menu"],
   [data-print="report"] [data-banner] {
     display: none !important;
   }
 
+  [data-print="report"] .words-all {
+    display: block !important;
+    columns: 2;
+    column-gap: 10mm;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  [data-print="report"] .words-all,
+  [data-print="report"] .words-all p,
+  [data-print="report"] .words-all li,
+  [data-print="report"] .words-all dt,
+  [data-print="report"] .words-all dd,
+  [data-print="report"] .words-all h4 {
+    font-size: 10pt;
+    line-height: 1.4;
+    max-width: none;
+  }
+
+  [data-print="report"] li,
+  [data-print="report"] .border-b,
+  [data-print="report"] .glossary-entry,
+  [data-print="report"] [data-testid="report-paragraph"] {
+    break-inside: avoid;
+  }
+
   [data-print="report"] tr,
   [data-print="report"] .report-card,
-  [data-print="report"] article {
+  [data-print="report"] article:not([data-print="report"]) {
     break-inside: avoid;
   }
 
@@ -725,6 +817,7 @@
   [data-print="report"] h3,
   [data-print="report"] .report-heading {
     break-after: avoid;
+    break-inside: avoid;
   }
 }
 
