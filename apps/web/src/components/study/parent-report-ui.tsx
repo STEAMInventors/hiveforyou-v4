@@ -45,7 +45,7 @@ export function ParentPackLead({
         })}
       </div>
       {tiles.length > 0 ? (
-        <div className="mt-4 grid grid-cols-3 gap-3 max-[759px]:grid-cols-1 max-[759px]:gap-2" data-testid="report-tiles">
+        <div className="report-tiles mt-4 grid grid-cols-3 gap-3 max-[759px]:grid-cols-1 max-[759px]:gap-2" data-testid="report-tiles">
           {tiles.map((tile) => (
             <a
               key={tile.id}
@@ -106,7 +106,7 @@ export function WordsToKnow({
           <p className="m-0 mb-2 text-[15px] font-semibold text-ink">Words in this report</p>
           <dl className="m-0 grid max-w-[760px] grid-cols-2 gap-x-7 max-[759px]:grid-cols-1">
             {inReport.map((entry) => (
-              <div key={entry.label} id={glossaryAnchor(entry.label)} className="border-b border-line py-2.5">
+              <div key={entry.label} id={glossaryAnchor(entry.label)} className="glossary-entry border-b border-line py-2.5">
                 <dt className="text-[15px] font-semibold text-ink">{entryTitle(entry)}</dt>
                 <dd className="m-0 mt-0.5 text-[14.5px] text-ink-2">{entry.meaning}</dd>
               </div>
@@ -119,7 +119,7 @@ export function WordsToKnow({
           <span className="text-[15px]">
             <span className="font-semibold">All {short ? `${short} ` : ""}words ({entries.length})</span>
           </span>
-          <span className="flex flex-wrap gap-2">
+          <span className="no-print flex flex-wrap gap-2">
             <input
               type="search"
               value={query}
@@ -136,13 +136,13 @@ export function WordsToKnow({
             </button>
           </span>
         </div>
-        <div className={open ? "mt-3" : "mt-3 hidden print:block"}>
+        <div className={open ? "words-all mt-3" : "words-all mt-3 hidden"}>
           {[...letters.entries()].map(([letter, rows]) => (
             <div key={letter}>
               <h4 className="mb-1 mt-3 text-[13px] font-semibold text-ink-3">{letter}</h4>
               <dl className="m-0">
                 {rows.map((entry) => (
-                  <div key={`all-${entry.label}`} id={inReport.some((item) => item.label === entry.label) ? undefined : glossaryAnchor(entry.label)} className="border-b border-line py-2">
+                  <div key={`all-${entry.label}`} id={inReport.some((item) => item.label === entry.label) ? undefined : glossaryAnchor(entry.label)} className="glossary-entry border-b border-line py-2">
                     <dt className="text-[15px] font-semibold">{entryTitle(entry)}</dt>
                     <dd className="m-0 text-[14.5px] text-ink-2">{entry.meaning}</dd>
                   </div>

@@ -1,7 +1,7 @@
 import type { StudyViewGlossaryEntry, StudyViewPackSection } from "@hiveforyou/contracts";
 import { describe, expect, it } from "vitest";
 
-import { glossaryMatches, linkTerms, selectReportTiles, showYouAsked, tickedPaperCount } from "./parent-report";
+import { glossaryMatches, linkTerms, sectionShowsInParentReport, selectReportTiles, showYouAsked, tickedPaperCount } from "./parent-report";
 
 const consent: StudyViewGlossaryEntry = {
   label: "Consent",
@@ -67,6 +67,27 @@ describe("parent report helpers", () => {
   it("finds a word by another spelling", () => {
     expect(glossaryMatches(consent, "permission")).toBe(true);
     expect(glossaryMatches(consent, "absent")).toBe(false);
+  });
+
+  it("hides a parent section that has no paragraphs, blocks, or items", () => {
+    const empty = section({
+      order: 1,
+      heading: "What the testing found",
+      paragraphs: [{ sentences: [{ text: "Unsourced.", factIds: [] }] }],
+    });
+    const notes = section({
+      order: 2,
+      heading: "Before the meeting",
+      blocks: [{ name: "general_notes", rows: [{ id: "n1", statement: "Bring a pen.", values: [] }] }],
+    });
+    const next = section({
+      order: 3,
+      heading: "What happens next",
+      paragraphs: [{ sentences: [{ text: "What happens next is written here.", factIds: [], generated: true }] }],
+    });
+    expect(sectionShowsInParentReport(empty)).toBe(false);
+    expect(sectionShowsInParentReport(notes)).toBe(true);
+    expect(sectionShowsInParentReport(next)).toBe(true);
   });
 
   it("hides You asked when the question is the title or the title is the pack title", () => {

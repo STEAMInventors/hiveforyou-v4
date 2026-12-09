@@ -127,6 +127,41 @@ describe("report paragraph styles", () => {
     expect(chip.querySelector(".source-ref-print")?.textContent).toContain("Oral reading fluency norms");
   });
 
+  it("hides an empty parent section and sets notes in the report prose", () => {
+    const view = render(
+      <PackReportSections
+        parentLayout
+        sections={[
+          {
+            order: 0,
+            heading: "The short version",
+            paragraphs: [{ sentences: [{ text: "Lead.", factIds: [], generated: true }] }],
+            blocks: [],
+          },
+          {
+            order: 1,
+            heading: "What the testing found",
+            paragraphs: [{ sentences: [{ text: "Unsourced.", factIds: [] }] }],
+            blocks: [],
+          },
+          {
+            order: 2,
+            heading: "Before the meeting",
+            paragraphs: [],
+            blocks: [{ name: "general_notes", rows: [{ id: "n1", statement: "Bring a pen.", values: [] }] }],
+          },
+        ]}
+        {...props}
+      />,
+    );
+    expect(view.queryByRole("heading", { name: "What the testing found" })).toBeNull();
+    expect(view.queryByRole("heading", { name: "The short version" })).toBeNull();
+    const note = view.getByText("Bring a pen.");
+    expect(note.className).toContain("text-[17px]");
+    expect(note.className).toContain("leading-[1.65]");
+    expect(note.className).toContain("max-w-[680px]");
+  });
+
   it("renders a professional report with one list item per sentence, units, and an unspaced en dash", () => {
     const view = render(
       <ShowSourcesProvider show={false}>

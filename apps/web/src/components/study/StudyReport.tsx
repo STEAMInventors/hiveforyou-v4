@@ -31,9 +31,9 @@ import { groupMissing, MissingList, missingCount } from "./MissingList";
 import { studyDocumentRequestCount } from "./study-summary";
 import { ReadProblemNotice, readProblemsFromCoverage } from "./ReadProblemNotice";
 import { ReportFooter } from "./ReportFooter";
-import { ReportPrintChrome } from "./ReportPrintChrome";
+import { ReportPrintFooter, ReportPrintHeader } from "./ReportPrintChrome";
 import { reportGridClass, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence, type ReportGridAlign } from "./report-layout";
-import { shortContentsLabel, showYouAsked } from "./parent-report";
+import { sectionShowsInParentReport, shortContentsLabel, showYouAsked } from "./parent-report";
 import { ParentPackLead, WordsToKnow } from "./parent-report-ui";
 import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { PARENT_OVERVIEW_ACTIONS } from "@/lib/parent-overview";
@@ -388,7 +388,9 @@ export function StudyReport({
   const toc: { id: string; label: string }[] = [
     ...(glanceRows.length > 0 && !packSections ? [{ id: SECTION_IDS.glance, label: "At a glance" }] : []),
     ...(packSections
-      ? packSections.map((section) => ({ id: `pack-section-${section.order}`, label: section.heading }))
+      ? packSections
+          .filter((section, index) => !customer || index === 0 || sectionShowsInParentReport(section))
+          .map((section) => ({ id: `pack-section-${section.order}`, label: section.heading }))
       : narrative.map((section, index) => ({ id: `narrative-${index + 1}`, label: section.heading }))),
     ...(model.conflicts.length > 0 ? [{ id: SECTION_IDS.disagree, label: "Where the documents disagree" }] : []),
     ...(!customer && hasEstablish ? [{ id: SECTION_IDS.establish, label: "What the documents show" }] : []),
@@ -588,7 +590,7 @@ export function StudyReport({
           </aside>
         ) : null}
         <div className={`flex min-w-0 flex-col lg:col-start-1 lg:row-start-1 ${pageGap}`}>
-          {isReport ? <ReportPrintChrome title={title} /> : null}
+          {isReport ? <ReportPrintHeader title={title} /> : null}
           {!workspaceSurface ? (
           <header className={flatInPaper ? "mb-2 flex flex-col gap-4" : `${CARD} gap-4`} data-testid="report-header">
             {controls || isReport ? (
@@ -630,7 +632,7 @@ export function StudyReport({
                     />
                     <span aria-hidden className="relative h-5 w-[34px] rounded-full bg-line-strong after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-paper peer-checked:bg-blue-deep peer-checked:after:left-4" />
                     <span className={customer ? "max-[1099px]:hidden" : ""}>{customer ? "Show where it says this" : "Show sources"}</span>
-                    {customer ? <span className="hidden min-[760px]:inline min-[1100px]:hidden">Sources</span> : null}
+                    {customer ? <span className="min-[1100px]:hidden">Sources</span> : null}
                   </label>
                 ) : null}
                 {customer ? (
@@ -930,6 +932,7 @@ export function StudyReport({
               <ReportFooter />
             )
           ) : null}
+          {isReport ? <ReportPrintFooter /> : null}
         </div>
       </div>
     </EvidenceViewerProvider>

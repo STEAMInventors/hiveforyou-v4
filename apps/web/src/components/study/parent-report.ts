@@ -243,3 +243,31 @@ export function glossaryOnlySection(section: StudyViewPackSection): boolean {
   if (section.paragraphs.some((paragraph) => paragraph.sentences.some((sentence) => sentence.text.trim() !== ""))) return false;
   return section.blocks.length > 0 && section.blocks.every((block) => block.name === "terms" || block.name === "abbreviations");
 }
+
+type ReportSentence = StudyViewPackSection["paragraphs"][number]["sentences"][number];
+
+/** A sentence the parent report actually paints. An unsourced sentence with no kind is dropped. */
+export function reportSentenceVisible(sentence: ReportSentence): boolean {
+  if (sentence.text.trim() === "") return false;
+  if (sentence.generated || sentence.kind === "framing" || sentence.kind === "general" || sentence.kind === "judgment") return true;
+  return sentence.factIds.length > 0;
+}
+
+/**
+ * Parent report: a section with no paragraphs, blocks, or items does not render.
+ * Dated steps and questions count any written sentence. Other prose counts only
+ * sentences the report will paint. Term lists count as items.
+ */
+export function sectionShowsInParentReport(section: StudyViewPackSection): boolean {
+  const written = section.paragraphs.some((paragraph) => paragraph.sentences.some((sentence) => sentence.text.trim() !== ""));
+  if ((isDatedStepSection(section) || section.asksQuestions === true) && written) return true;
+  if (section.paragraphs.some((paragraph) => paragraph.sentences.some(reportSentenceVisible))) return true;
+  for (const block of section.blocks) {
+    if (block.name === "gaps") {
+      const items = section.documentRequestList?.items ?? [];
+      if (items.some((item) => item.customerRequest?.mode !== "never")) return true;
+    }
+    if (block.rows.length > 0) return true;
+  }
+  return false;
+}

@@ -28,8 +28,10 @@ function packFile(): string {
   throw new Error("Pack edition 0.6.3 is not on disk.");
 }
 
-function sentence(text: string) {
-  return { sentences: [{ text, factIds: [] as string[] }] };
+function sentence(text: string, generated = false) {
+  return {
+    sentences: [{ text, factIds: [] as string[], ...(generated ? { generated: true as const } : {}) }],
+  };
 }
 
 function note(id: string, statement: string): StudyViewRow {
@@ -58,6 +60,7 @@ function parentView(): StudyView {
   const later = Array.from({ length: 8 }, (_, index) =>
     sentence(
       `What happens next, part ${index + 1}. Read this page with the team, write down what you still need, and bring it to the meeting. The last section of this report is What happens next.`,
+      true,
     ),
   );
   const sections: StudyViewPackSection[] = [
@@ -166,11 +169,19 @@ function parentView(): StudyView {
 export function GalleryParentReport() {
   const view = parentView();
   return (
-    <GalleryHiveChrome titleSlug="report-parent" section="reports">
+    <GalleryHiveChrome
+      titleSlug="report-parent"
+      section="reports"
+      firmless
+      hiveName="Maya's Hive 11/05"
+      hiveDescription=""
+      documentCount={8}
+      account={{ initials: "MC", displayName: "Maya Chen", email: "maya@example.test", startingView: "own" }}
+    >
       <article className="min-w-0" data-print="report">
         <StudyReport
           hiveId={GALLERY_HIVE_ID}
-          hiveName="Maya's hive"
+          hiveName="Maya's Hive 11/05"
           view={view}
           sources={{ documents: {}, facts: {} }}
           header={{

@@ -14,12 +14,13 @@ import { BasisChips, GeneralAdviceChip, JudgmentLabel, SourceChips, type ChipRef
 import { StatusBadge } from "./StatusBadge";
 import { Timeline } from "./Timeline";
 import { rowChips } from "./Timeline";
-import { glossaryOnlySection, isDatedStepSection, splitDatedStep } from "./parent-report";
+import { glossaryOnlySection, isDatedStepSection, sectionShowsInParentReport, splitDatedStep } from "./parent-report";
 import { LinkedSentence } from "./parent-report-terms";
 
 const CARD = "flex flex-col rounded-input border border-line bg-paper p-5 sm:p-7";
 const SECTION_HEADING = "m-0 font-brand text-section font-semibold text-ink";
 const LIST_HEADING = "m-0 text-small font-semibold text-ink";
+const PARENT_PROSE = "report-prose parent-prose m-0 max-w-[680px] text-[17px] leading-[1.65] text-ink max-[759px]:text-[16.5px]";
 
 type PackReportSectionsProps = {
   readonly sections: readonly StudyViewPackSection[];
@@ -224,7 +225,7 @@ function renderBlock(
         return (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {rows.map((row) => (
-              <li key={row.id} className="max-w-prose text-body text-ink">
+              <li key={row.id} className={props.parentLayout ? PARENT_PROSE : "max-w-prose text-body text-ink"}>
                 {row.statement ?? row.label}
               </li>
             ))}
@@ -414,7 +415,6 @@ function renderParagraphs(
   return items;
 }
 
-const PARENT_PROSE = "m-0 max-w-[680px] text-[17px] leading-[1.65] text-ink max-[759px]:text-[16.5px]";
 const PARENT_SECTION = "parent-section mt-11 scroll-mt-24 border-t border-line pt-7";
 
 function DatedSteps({ section, prose }: { section: StudyViewPackSection; prose: string }) {
@@ -463,7 +463,9 @@ function QuestionItems({
 
 export function PackReportSections({ sections, flat = false, parentLayout = false, ...props }: PackReportSectionsProps) {
   const prose = parentLayout ? PARENT_PROSE : flat ? REPORT_PROSE : "m-0 max-w-prose text-body text-ink";
-  const visible = parentLayout ? sections.filter((section, index) => index > 0 && !glossaryOnlySection(section)) : sections;
+  const visible = parentLayout
+    ? sections.filter((section, index) => index > 0 && !glossaryOnlySection(section) && sectionShowsInParentReport(section))
+    : sections;
   return (
     <>
       {visible.map((section) => {
@@ -485,7 +487,7 @@ export function PackReportSections({ sections, flat = false, parentLayout = fals
                 <QuestionItems section={section} glossary={props.glossary} used={used} />
                 <button
                   type="button"
-                  className="no-print inline-flex h-9 items-center rounded-[9px] border border-line-strong bg-paper px-3.5 text-[14px] font-semibold text-ink max-[759px]:hidden"
+                  className="no-print inline-flex h-9 w-fit self-start items-center rounded-[9px] border border-line-strong bg-paper px-3.5 text-[14px] font-semibold text-ink max-[759px]:hidden"
                   data-testid="copy-questions"
                   onClick={() => {
                     const lines = section.paragraphs
@@ -509,7 +511,7 @@ export function PackReportSections({ sections, flat = false, parentLayout = fals
                     block.name as StudyViewPackBlock["name"],
                     block.name === "gaps" ? [] : block.rows,
                     section.documentRequestList,
-                    props,
+                    { ...props, flat, parentLayout },
                   )}
                 </div>
               );
