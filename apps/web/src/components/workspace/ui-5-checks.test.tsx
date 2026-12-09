@@ -41,7 +41,7 @@ describe("UI-5 section states", () => {
   });
 
   it("loads every hive section with a skeleton and the shared error", () => {
-    const sections = ["board", "documents", "study", "findings", "timeline", "reports", "tables", "audit", "notes"];
+    const sections = ["board", "documents", "study", "findings", "timeline", "reports", "tables", "audit", "notes", "people"];
     for (const section of sections) {
       const loading = readFileSync(path.join(hiveRoot, section, "loading.tsx"), "utf8");
       const error = readFileSync(path.join(hiveRoot, section, "error.tsx"), "utf8");

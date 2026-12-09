@@ -40,7 +40,7 @@ type HiveBoardPeopleProps = {
   inviteOpen?: boolean;
   onInviteOpenChange?: (open: boolean) => void;
   /** Avatars and Invite replace the people list on the parent Overview. */
-  appearance?: "list" | "avatars";
+  appearance?: "list" | "avatars" | "dialog";
 };
 
 function personAvatarName(person: { displayName?: string | null; email?: string | null }): string {
@@ -303,9 +303,11 @@ export function HiveBoardPeople({
   const avatarShown = memberAvatars.slice(0, 4);
   const avatarExtra = memberAvatars.length > 4 ? memberAvatars.length - 4 : 0;
 
+  const showChrome = appearance !== "dialog";
+
   return (
-    <div className={appearance === "avatars" ? "flex flex-wrap items-center gap-2" : "border-t border-line pt-4"}>
-      {appearance === "avatars" && avatarShown.length > 0 ? (
+    <div className={appearance === "avatars" ? "flex flex-wrap items-center gap-2" : showChrome ? "border-t border-line pt-4" : ""}>
+      {showChrome && appearance === "avatars" && avatarShown.length > 0 ? (
         <div className="flex items-center" data-testid="hive-people-avatars">
           {avatarShown.map((person, index) => (
             <span
@@ -322,7 +324,7 @@ export function HiveBoardPeople({
             <span className="ml-1.5 text-[13px] tabular-nums text-ink-3">+{avatarExtra}</span>
           ) : null}
         </div>
-      ) : (
+      ) : showChrome ? (
         <>
       <p className="m-0 text-caption text-ink-2">People in this hive</p>
       <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
@@ -367,13 +369,13 @@ export function HiveBoardPeople({
         )}
         </ul>
         </>
-      )}
-      {err && !open && !removeTarget ? (
+      ) : null}
+      {showChrome && err && !open && !removeTarget ? (
         <p className="mt-2 text-small text-coral-deep" role="alert">
           {err}
         </p>
       ) : null}
-      {isOwner && showInviteButton ? (
+      {showChrome && isOwner && showInviteButton ? (
         appearance === "avatars" ? (
           <Button
             variant="secondary"
@@ -397,7 +399,7 @@ export function HiveBoardPeople({
           </button>
         )
       ) : null}
-      {removeTarget ? (
+      {showChrome && removeTarget ? (
         <div
           role="dialog"
           aria-modal="true"

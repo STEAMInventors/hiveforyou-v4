@@ -54,6 +54,7 @@ import {
 } from "@/dev/gallery/views/GalleryUI3Bundle";
 import { GalleryClientHomeOlderStudy } from "@/dev/gallery/views/GalleryClientHomeOlderStudy";
 import { GalleryParentOverview, GalleryParentOverviewWithPro } from "@/dev/gallery/views/GalleryParentOverview";
+import { GalleryPeople, GalleryPeopleProView } from "@/dev/gallery/views/GalleryPeople";
 import { GalleryPersonalBoard } from "@/dev/gallery/views/GalleryPersonalBoard";
 import { GalleryHivesFirmMenu } from "@/dev/gallery/views/GalleryHivesFirmMenu";
 import { GalleryHomeOlderStudy } from "@/dev/gallery/views/GalleryHomeOlderStudy";
@@ -117,6 +118,8 @@ const PAGES = {
   "personal-board": GalleryPersonalBoard,
   "overview-parent": GalleryParentOverview,
   "overview-parent-with-pro": GalleryParentOverviewWithPro,
+  people: GalleryPeople,
+  "people-pro-view": GalleryPeopleProView,
   "overview-pro": GalleryHomeStaff,
   timeline: GalleryTimeline,
   "ask-timeline": GalleryAskTimeline,

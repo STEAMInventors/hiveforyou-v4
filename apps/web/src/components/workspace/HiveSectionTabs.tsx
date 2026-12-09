@@ -28,6 +28,8 @@ function tabCount(section: HiveWorkspaceSection, counts: HiveSidebarCounts): num
       return counts.documents;
     case "findings":
       return counts.toReviewCount;
+    case "people":
+      return typeof counts.people === "number" ? counts.people : null;
     default:
       return null;
   }
@@ -36,6 +38,7 @@ function tabCount(section: HiveWorkspaceSection, counts: HiveSidebarCounts): num
 function countLabel(section: HiveWorkspaceSection): string | undefined {
   if (section === "documents") return "documents";
   if (section === "findings") return "to review";
+  if (section === "people") return "people";
   return undefined;
 }
 

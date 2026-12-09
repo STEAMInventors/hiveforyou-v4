@@ -49,6 +49,7 @@ describe("ui-words", () => {
       "Tables",
       "Activity",
       "Team notes",
+      "People",
     ]);
     expect(HIVE_MENU_NAV.map((item) => sectionLabel(item.section, "pro"))).toEqual([
       "Overview",
@@ -59,6 +60,7 @@ describe("ui-words", () => {
       "Tables",
       "Audit trail",
       "Team notes",
+      "People",
     ]);
     expect(sectionLabel("documents", "client")).toBe("Your papers");
     expect(sectionLabel("audit", "client")).toBe("Activity");

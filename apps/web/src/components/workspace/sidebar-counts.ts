@@ -12,6 +12,8 @@ export type HiveSidebarCounts = {
   teamNotes: number | null;
   /** Hive board: messages from others the viewer has not read. */
   unreadMessages: number | null;
+  /** Joined people plus open invites, excluding the viewer. Omitted until the list is loaded. */
+  people?: number | null;
 };
 
 /** Badge count for Findings. Hidden when nothing is waiting, so the rail does not show a zero. */

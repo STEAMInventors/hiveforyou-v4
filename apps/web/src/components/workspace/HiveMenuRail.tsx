@@ -19,6 +19,7 @@ import {
   NavIconFindings,
   NavIconHome,
   NavIconNote,
+  NavIconPeople,
   NavIconTable,
   NavIconTimeline,
 } from "./workspace-nav-icons";
@@ -33,6 +34,7 @@ const ICONS = {
   tables: NavIconTable,
   notes: NavIconNote,
   audit: NavIconAudit,
+  people: NavIconPeople,
 } as const;
 
 type HiveMenuRailProps = {

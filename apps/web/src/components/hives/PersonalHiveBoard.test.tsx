@@ -181,7 +181,24 @@ describe("PersonalHiveBoard", () => {
   });
 
   it("lists an open request and hides All only when nothing is missing", () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          people: [
+            { userId: OWNER, role: "owner", displayName: "Maya Chen", state: "active", joined: true },
+            {
+              userId: "33333333-3333-4333-8333-333333333333",
+              role: "professional",
+              displayName: "Pat Pro",
+              state: "active",
+              joined: true,
+            },
+          ],
+          pendingInvitations: [],
+        }),
+      ),
+    );
     render(
       <PersonalHiveBoard
         hive={hive}
@@ -216,12 +233,29 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByText(/Nothing needed from you/)).toBeNull();
     expect(document.getElementById("overview-missing")?.closest("section")?.textContent).toMatch(/See all 1/);
     expect(screen.getByText("A bank statement")).toBeTruthy();
-    expect(screen.getByTestId("overview-messages").textContent).toMatch(/Messages with Pat/);
+    expect(screen.getByTestId("overview-professionals").textContent).toMatch(/Pat Pro/);
     expect(screen.getByTestId("section-head").textContent).toMatch(/Your hive · 9 papers/);
   });
 
   it("keeps an open request and says who asked on the matching paper", () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          people: [
+            { userId: OWNER, role: "owner", displayName: "Maya Chen", state: "active", joined: true },
+            {
+              userId: "33333333-3333-4333-8333-333333333333",
+              role: "professional",
+              displayName: "Pat Pro",
+              state: "active",
+              joined: true,
+            },
+          ],
+          pendingInvitations: [],
+        }),
+      ),
+    );
     render(
       <PersonalHiveBoard
         hive={hive}
@@ -409,8 +443,7 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByRole("button", { name: "Add a request" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Client requests" })).toBeNull();
     expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
-    expect(screen.getByTestId("overview-messages").textContent).toMatch(/Messages with Aryya/);
-    expect(screen.getByTestId("overview-messages").textContent).toMatch(/No messages yet/);
+    expect(screen.getByTestId("overview-professionals").textContent).toMatch(/Aryya Pro/);
   });
 
   it("asks a pending professional to join instead of opening the shared composer", () => {
@@ -474,5 +507,29 @@ describe("PersonalHiveBoard", () => {
     );
     expect(screen.getByText("Is this record still current?")).toBeTruthy();
     expect(screen.queryByText(check)).toBeNull();
+  });
+
+  it("names a pending invite on the invite card", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          people: [{ userId: OWNER, role: "owner", displayName: "Maya", state: "active", joined: true }],
+          pendingInvitations: [
+            {
+              invitationId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              email: "dr.lee@clinic.org",
+              role: "professional",
+              invitedAt: "2026-12-01T16:00:00.000Z",
+            },
+          ],
+        }),
+      ),
+    );
+    renderBoard();
+    const line = await screen.findByTestId("overview-invite-sent");
+    expect(line.textContent).toMatch(/Invite sent to dr\.lee@clinic\.org/);
+    expect(line.textContent).toMatch(/See people/);
+    expect(screen.getByTestId("overview-invite")).toBeTruthy();
   });
 });

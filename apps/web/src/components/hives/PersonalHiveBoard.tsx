@@ -20,7 +20,6 @@ import { WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveBoardMessaging } from "@/components/hives/HiveBoardMessaging";
 import { HiveBoardPeople } from "@/components/hives/HiveBoardPeople";
-import { compareMessages } from "@/components/hives/hive-conversation-view";
 import { MyWorkPanel } from "@/components/hives/MyWorkPanel";
 import type { ConversationLoad } from "@/components/hives/useHiveConversation";
 import { BoardStateBar } from "@/components/home/BoardStateBar";
@@ -36,7 +35,6 @@ import { shortTypeLabel } from "@/components/study/document-labels";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { SourceRef } from "@/components/ui/SourceRef";
 import { personFirstName } from "@/lib/hives/firm-board";
-import { useHiveChat } from "@/lib/hive-chat-context";
 import { hiveDocumentsPath, hiveFindingsPath, hiveReportsPath, hiveRequestedItemsPath } from "@/lib/hive-routes";
 import {
   PARENT_OVERVIEW_ACTIONS,
@@ -58,15 +56,17 @@ import {
   type ParentOverviewSummary,
   type ParentPackDocument,
 } from "@/lib/parent-overview";
-import { checkedLine, messagesWithLabel, professionalName } from "@/lib/ui-words";
+import { checkedLine, professionalName } from "@/lib/ui-words";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
 
+import { InviteSentLine, ProfessionalOverview } from "./PeopleAccess";
 import {
   personalBoardRole,
   personalHiveRoster,
   proConversationClosedReason,
   type PersonalHiveRoster,
 } from "./personal-hive-roster";
+import { parsePeopleList, type PeopleList } from "@/lib/people-list";
 
 const STUDY_LINK =
   "inline-flex h-11 items-center justify-center rounded-button border border-line-strong bg-paper px-[13px] text-[13.5px] font-semibold text-ink no-underline hover:bg-hover min-[760px]:h-[34px]";
@@ -177,9 +177,11 @@ export function PersonalHiveBoard({
   customerReportSources = null,
 }: PersonalHiveBoardProps) {
   const [roster, setRoster] = useState(initialRoster);
+  const [peopleList, setPeopleList] = useState<PeopleList | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const onRoster = useCallback(
     (data: unknown) => {
+      setPeopleList(parsePeopleList(data));
       setRoster(personalHiveRoster(data, currentUserId));
     },
     [currentUserId],
@@ -210,12 +212,13 @@ export function PersonalHiveBoard({
         summary={summary}
         requests={requests}
         documentsLoadError={documentsLoadError}
-        initialPeople={initialPeople}
         currentUserId={currentUserId}
         inviteOpen={inviteOpen}
         setInviteOpen={setInviteOpen}
         onRoster={onRoster}
         otherFirst={otherFirst}
+        professionalName={proName}
+        peopleList={peopleList}
         hasProfessional={roster.professionalJoined}
         studyLoadError={studyLoadError}
         loadError={loadError}
@@ -536,12 +539,13 @@ function ParentOverview({
   summary,
   requests,
   documentsLoadError,
-  initialPeople,
   currentUserId,
   inviteOpen,
   setInviteOpen,
   onRoster,
   otherFirst,
+  professionalName,
+  peopleList,
   hasProfessional,
   studyLoadError,
   loadError,
@@ -558,12 +562,13 @@ function ParentOverview({
   summary: PersonalCaseSummary | null;
   requests: readonly RequestItem[];
   documentsLoadError: { message: string; correlationId: string; retryable: boolean } | null;
-  initialPeople: ConversationLoad;
   currentUserId: string;
   inviteOpen: boolean;
   setInviteOpen: (open: boolean) => void;
   onRoster: (data: unknown) => void;
   otherFirst: string | null;
+  professionalName: string | null;
+  peopleList: PeopleList | null;
   hasProfessional: boolean;
   studyLoadError: StudyLoadError | null;
   loadError: { message: string; correlationId: string; retryable: boolean } | null;
@@ -616,7 +621,6 @@ function ParentOverview({
       : primary === "review"
         ? hiveFindingsPath(hive.id, "review")
         : hiveReportsPath(hive.id);
-  const chat = useHiveChat();
   const openRequestItems = requests.filter(isProRequest);
   const openRequests = buildMyWorkModel(openRequestItems, "client", currentUserId).groups.find(
     (group) => group.key === "waiting_on_me",
@@ -624,9 +628,6 @@ function ParentOverview({
   const openRequestKeys = openRequestItems
     .filter((item) => openRequests.some((row) => row.id === item.id))
     .map((item) => ({ title: item.title, packRowKey: item.packRowKey }));
-  const latest = latestPersonMessage(initialPeople);
-  const messagesTitle = messagesWithLabel("parent", otherFirst);
-
   const documentsHref = hiveRequestedItemsPath(hive.id);
   const showColumns = !counts.reading && !empty;
   const homeCount = homeRows.length;
@@ -638,7 +639,6 @@ function ParentOverview({
         meta={overviewMeta(summary)}
         action={
           <>
-          <SectionAskButton />
           <HiveBoardPeople
             hive={hive}
             currentUserId={currentUserId}
@@ -650,6 +650,7 @@ function ParentOverview({
             inviteOpen={inviteOpen}
             onInviteOpenChange={setInviteOpen}
           />
+          <SectionAskButton />
           </>
         }
       />
@@ -810,23 +811,37 @@ function ParentOverview({
       ) : null}
       {showColumns ? (
         hasProfessional ? (
-          <button
-            type="button"
-            data-testid="overview-messages"
-            className="mt-[28px] flex w-full flex-col items-start gap-1 border-t border-line bg-transparent pt-[16px] text-left"
-            onClick={() => chat?.openMessages()}
-          >
-            <span className="text-[15px] font-semibold text-ink">{messagesTitle}</span>
-            <span className="text-[14px] text-ink-2">{latest.message?.body ?? "No messages yet."}</span>
-          </button>
+          <ProfessionalOverview
+            hiveId={hive.id}
+            list={
+              peopleList ?? {
+                people: professionalName
+                  ? [
+                      {
+                        userId: "00000000-0000-4000-8000-0000000000aa",
+                        role: "professional",
+                        state: "active",
+                        displayName: professionalName,
+                        email: null,
+                        joined: true,
+                        joinedAt: null,
+                        lastActiveAt: null,
+                      },
+                    ]
+                  : [],
+                pendingInvitations: [],
+              }
+            }
+          />
         ) : (
           <div className="mt-[28px] flex flex-col items-start gap-[16px] border-t border-line pt-[16px] min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="overview-invite">
             <div>
               <b className="block text-[15px] font-semibold text-ink">Get a second pair of eyes</b>
-              <span className="text-[14px] text-ink-2">
+              <span className="block text-[14px] text-ink-2">
                 Invite an advocate or lawyer.
                 <span className="max-[759px]:hidden"> You can message them here once they join.</span>
               </span>
+              {peopleList ? <InviteSentLine hiveId={hive.id} list={peopleList} /> : null}
             </div>
             <Button variant="secondary" onClick={() => setInviteOpen(true)}>
               Invite
@@ -838,12 +853,3 @@ function ParentOverview({
   );
 }
 
-function latestPersonMessage(load: ConversationLoad): { message: { body: string; createdAt: string } | null; unread: number } {
-  if (!load.ok) return { message: null, unread: 0 };
-  const people = load.page.messages.filter((message) => message.authorKind === "person");
-  const sorted = [...people].sort(compareMessages);
-  const message = sorted.length > 0 ? sorted[sorted.length - 1] : null;
-  const readAt = load.page.viewerLastReadAt;
-  const unread = people.filter((item) => !item.isMine && (readAt == null || item.createdAt > readAt)).length;
-  return { message: message ? { body: message.body, createdAt: message.createdAt } : null, unread };
-}
