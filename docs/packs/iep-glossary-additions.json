@@ -7,7 +7,7 @@
       "label": "AAC",
       "abbreviation": "AAC",
       "expansion": "Augmentative and alternative communication",
-      "meaning": "Ways to communicate besides speaking, like picture boards or a talking device.",
+      "meaning": "Ways to talk besides speech, like a picture board or a device that speaks.",
       "match": "expansion"
     },
     {
@@ -24,7 +24,7 @@
       "label": "ADA",
       "abbreviation": "ADA",
       "expansion": "Americans with Disabilities Act",
-      "meaning": "A civil rights law that protects people with disabilities from being treated unfairly, including at school."
+      "meaning": "A law that says people with disabilities must be treated fairly. It covers schools too."
     },
     {
       "id": "term:abbr-ape",
@@ -64,7 +64,7 @@
       "label": "DB",
       "abbreviation": "DB",
       "expansion": "Deaf-blindness",
-      "meaning": "A special education category for a child who has both hearing and vision loss.",
+      "meaning": "A special education group for a child who has trouble both hearing and seeing.",
       "match": "expansion"
     },
     {
@@ -73,7 +73,7 @@
       "label": "DHH",
       "abbreviation": "DHH",
       "expansion": "Deaf or hard of hearing",
-      "meaning": "A child with hearing loss. Deafness and hearing impairment are special education categories.",
+      "meaning": "A child who can't hear well, or can't hear at all. Both are special education groups.",
       "alsoWritten": [
         "HI"
       ]
@@ -109,7 +109,7 @@
       "label": "FIE",
       "abbreviation": "FIE",
       "expansion": "Full and individual evaluation",
-      "meaning": "The full testing a school must do before deciding if a child can get special education."
+      "meaning": "The full set of tests a school must do before it decides if a child can get special education."
     },
     {
       "id": "term:abbr-gen-ed",
@@ -145,7 +145,7 @@
       "label": "MD",
       "abbreviation": "MD",
       "expansion": "Multiple disabilities",
-      "meaning": "A special education category for a child with two or more disabilities together that need a lot of support.",
+      "meaning": "A special education group for a child with two or more needs at once. Together they need a lot of help.",
       "match": "expansion"
     },
     {
@@ -165,7 +165,7 @@
       "label": "OCR",
       "abbreviation": "OCR",
       "expansion": "Office for Civil Rights",
-      "meaning": "The federal office that handles complaints about disability unfairness at school."
+      "meaning": "The U.S. office that takes complaints when a school treats a child unfairly due to a disability."
     },
     {
       "id": "term:abbr-oi",
@@ -173,7 +173,7 @@
       "label": "OI",
       "abbreviation": "OI",
       "expansion": "Orthopedic impairment",
-      "meaning": "A special education category for a physical condition that affects movement and schoolwork.",
+      "meaning": "A special education group for a body problem that makes it hard to move. It must also make school hard.",
       "match": "expansion"
     },
     {
@@ -190,7 +190,7 @@
       "label": "RSP",
       "abbreviation": "RSP",
       "expansion": "Resource specialist program",
-      "meaning": "The name California uses for help from a special education teacher for part of the school day."
+      "meaning": "California's name for help from a special ed teacher for part of the day. It is often in a small room."
     },
     {
       "id": "term:abbr-sai",
@@ -198,7 +198,7 @@
       "label": "SAI",
       "abbreviation": "SAI",
       "expansion": "Specialized academic instruction",
-      "meaning": "The name California uses for special education teaching."
+      "meaning": "California's name for the special teaching a child gets in an IEP. It is the main part of the help."
     },
     {
       "id": "term:abbr-sdc",
@@ -214,7 +214,7 @@
       "label": "SST",
       "abbreviation": "SST",
       "expansion": "Student study team",
-      "meaning": "A school team that meets about a struggling student, often before any special education testing."
+      "meaning": "A school team that meets about a child who is having a hard time. It often meets before any testing."
     },
     {
       "id": "term:abbr-sto",
@@ -230,7 +230,7 @@
       "label": "TBI",
       "abbreviation": "TBI",
       "expansion": "Traumatic brain injury",
-      "meaning": "A special education category for a brain injury from an accident or a blow to the head.",
+      "meaning": "A special education group for a child whose brain was hurt, like from a fall or a crash.",
       "match": "expansion"
     },
     {
@@ -239,7 +239,7 @@
       "label": "VI",
       "abbreviation": "VI",
       "expansion": "Visual impairment",
-      "meaning": "A special education category for vision loss, including blindness, that affects learning.",
+      "meaning": "A special education group for a child who has trouble seeing, or can't see. It must make school hard.",
       "match": "expansion"
     },
     {
@@ -252,7 +252,7 @@
       "id": "term:alternate-assessment",
       "kind": "term",
       "label": "Alternate assessment",
-      "meaning": "A different state test for a small number of students with the most significant learning needs."
+      "meaning": "A different state test. It is for the few students with the biggest learning needs."
     },
     {
       "id": "term:annual-review",
@@ -264,7 +264,7 @@
       "id": "term:benchmarks",
       "kind": "term",
       "label": "Benchmarks",
-      "meaning": "Check points on the way to a yearly goal. They show what a child should do by a set time."
+      "meaning": "Steps on the way to a goal. Each one says what your child should do by a set time."
     },
     {
       "id": "term:case-manager",
@@ -306,7 +306,7 @@
       "id": "term:due-process",
       "kind": "term",
       "label": "Due process hearing",
-      "meaning": "A formal hearing where a hearing officer decides a disagreement between a family and the school."
+      "meaning": "A formal hearing. A judge-like person hears both sides and decides a fight between you and the school."
     },
     {
       "id": "term:dyscalculia",
@@ -324,7 +324,7 @@
       "id": "term:dyslexia",
       "kind": "term",
       "label": "Dyslexia",
-      "meaning": "A learning difference that makes reading, spelling and sounding out words hard. Schools often call it a specific learning disability."
+      "meaning": "A learning difference that makes reading, spelling and sounding out words hard. Schools may call it a learning disability."
     },
     {
       "id": "term:educational-records",
@@ -336,13 +336,13 @@
       "id": "term:evaluation",
       "kind": "term",
       "label": "Evaluation",
-      "meaning": "The testing and gathering of information to find out if a child has a disability and what help they need."
+      "meaning": "The tests and notes the school uses to learn if a child has a disability, and what help they need."
     },
     {
       "id": "term:executive-function",
       "kind": "term",
       "label": "Executive function",
-      "meaning": "Skills for planning, starting tasks, staying organized and remembering steps."
+      "meaning": "Skills for planning, getting started, staying on track and keeping things in order."
     },
     {
       "id": "term:fluency",
@@ -360,7 +360,7 @@
       "id": "term:inclusion",
       "kind": "term",
       "label": "Inclusion",
-      "meaning": "A child with a disability learning in the regular classroom with the help they need."
+      "meaning": "A child with a disability learning in the regular class, with the help they need."
     },
     {
       "id": "term:initial-evaluation",
@@ -418,7 +418,7 @@
       "id": "term:placement",
       "kind": "term",
       "label": "Placement",
-      "meaning": "Where your child gets their special education, like the regular class, a resource room or a separate class."
+      "meaning": "Where your child gets their help, like the regular class, a small room for part of the day, or a separate class."
     },
     {
       "id": "term:progress-report",
@@ -440,7 +440,7 @@
       "id": "term:resolution-meeting",
       "kind": "term",
       "label": "Resolution meeting",
-      "meaning": "A meeting the school holds after a family files for a due process hearing, to try to settle it first."
+      "meaning": "A meeting the school holds after you ask for a hearing. It is a chance to fix things first."
     },
     {
       "id": "term:resource-room",
@@ -470,13 +470,13 @@
       "id": "term:state-complaint",
       "kind": "term",
       "label": "State complaint",
-      "meaning": "A written complaint to the state education office when the school may not be following the rules."
+      "meaning": "A letter to your state school office when you think the school did not follow the rules."
     },
     {
       "id": "term:stay-put",
       "kind": "term",
       "label": "Stay put",
-      "meaning": "While a formal disagreement is being decided, your child usually stays in their current placement and services."
+      "meaning": "While a formal fight with the school is being decided, your child keeps the same class and help as now."
     },
     {
       "id": "term:supplementary-aids",
