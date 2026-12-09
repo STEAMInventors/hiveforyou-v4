@@ -46,6 +46,27 @@ export function activitySentence(item: Pick<PersonActivityItem, "text" | "emphas
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
+/**
+ * Activity as the viewer reads it. The actor is "You" when that person is the viewer.
+ * `emphasis` stays separate so a request title can keep its weight.
+ */
+export function activityLead(
+  item: Pick<PersonActivityItem, "actorUserId" | "kind" | "text" | "emphasis">,
+  viewerId: string | null | undefined,
+): { lead: string; emphasis?: string } {
+  const viewer = viewerId?.trim().toLowerCase() ?? "";
+  const you = viewer !== "" && item.actorUserId.toLowerCase() === viewer;
+  if (you && item.text === "sent you a message") return { lead: "You sent a message" };
+  if (you && item.text === "asked you for") return { lead: "You asked for", emphasis: item.emphasis };
+  if (you) {
+    const body = item.emphasis ? `${item.text} ${item.emphasis}` : item.text;
+    const sentence = body.charAt(0).toLowerCase() + body.slice(1);
+    return { lead: `You ${sentence}` };
+  }
+  if (item.text === "asked you for") return { lead: "Asked you for", emphasis: item.emphasis };
+  return { lead: activitySentence({ text: item.text, emphasis: item.emphasis }) };
+}
+
 export function monD(iso: string | null | undefined, now = new Date()): string | null {
   if (!iso) return null;
   const parsed = Date.parse(iso);

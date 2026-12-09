@@ -3,9 +3,10 @@
 import type { Hive } from "@hiveforyou/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
-import { HiveBoardPeople } from "@/components/hives/HiveBoardPeople";
+import { HiveBoardPeople, boardPersonInitials } from "@/components/hives/HiveBoardPeople";
 import { Button } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
@@ -13,7 +14,7 @@ import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { useHiveChat } from "@/lib/hive-chat-context";
 import { hiveAuditPath, hivePeoplePath } from "@/lib/hive-routes";
 import {
-  activitySentence,
+  activityLead,
   hiveSubjectPossessive,
   initialsFrom,
   monD,
@@ -43,9 +44,11 @@ const EMPTY_LIST: PeopleList = { people: [], pendingInvitations: [] };
 function ActivityList({
   items,
   loaded,
+  viewerId,
 }: {
   items: readonly PersonActivityItem[] | undefined;
   loaded: boolean;
+  viewerId: string | null;
 }) {
   if (!loaded) return null;
   if (!items || items.length === 0) {
@@ -53,27 +56,31 @@ function ActivityList({
   }
   return (
     <ul className="m-0 mt-3 list-none border-t border-line p-0 pl-0 min-[760px]:ml-[54px]">
-      {items.map((item) => (
-        <li key={`${item.at}-${item.kind}-${item.text}`} className="flex justify-between gap-3 border-b border-line py-[9px] text-[14px] text-ink last:border-b-0">
-          <span>
-            {item.emphasis ? (
-              <>
-                Asked you for <b className="font-medium">{item.emphasis}</b>
-              </>
-            ) : (
-              activitySentence(item)
-            )}
-          </span>
-          <time className="shrink-0 text-[13px] tabular-nums text-ink-3" dateTime={item.at}>
-            {monD(item.at)}
-          </time>
-        </li>
-      ))}
+      {items.map((item) => {
+        const line = activityLead(item, viewerId);
+        return (
+          <li key={`${item.at}-${item.kind}-${item.text}`} className="flex justify-between gap-3 border-b border-line py-[9px] text-[14px] text-ink last:border-b-0">
+            <span>
+              {line.emphasis ? (
+                <>
+                  {line.lead} <b className="font-medium">{line.emphasis}</b>
+                </>
+              ) : (
+                line.lead
+              )}
+            </span>
+            <time className="shrink-0 text-[13px] tabular-nums text-ink-3" dateTime={item.at}>
+              {monD(item.at)}
+            </time>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 function Initials({ name, muted = false }: { name: string; muted?: boolean }) {
+  const letters = name.includes("@") ? initialsFrom(name) : boardPersonInitials(name);
   return (
     <span
       className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold ${
@@ -81,7 +88,7 @@ function Initials({ name, muted = false }: { name: string; muted?: boolean }) {
       }`}
       aria-hidden
     >
-      {initialsFrom(name)}
+      {letters}
     </span>
   );
 }
@@ -104,9 +111,11 @@ export function InviteSentLine({ hiveId, list }: { hiveId: string; list: PeopleL
 export function ProfessionalOverview({
   hiveId,
   list,
+  viewerId = null,
 }: {
   hiveId: string;
   list: PeopleList;
+  viewerId?: string | null;
 }) {
   const chat = useHiveChat();
   const router = useRouter();
@@ -159,7 +168,7 @@ export function ProfessionalOverview({
               </Button>
             </div>
           </div>
-          <ActivityList items={activity[person.userId]} loaded={activityLoaded} />
+          <ActivityList items={activity[person.userId]} loaded={activityLoaded} viewerId={viewerId} />
         </article>
       ))}
       {cards.more > 0 ? (
@@ -173,6 +182,9 @@ export function ProfessionalOverview({
     </div>
   );
 }
+
+const CONFIRM_FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
 
 function ConfirmDialog({
   title,
@@ -192,9 +204,58 @@ function ConfirmDialog({
   onConfirm: () => void;
 }) {
   const titleId = useId();
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/35 px-6">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-[440px] rounded-[14px] bg-paper p-6 shadow-pop">
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onKeepRef = useRef(onKeep);
+  onKeepRef.current = onKeep;
+
+  useEffect(() => {
+    const root = dialogRef.current;
+    if (!root) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusables = () => [...root.querySelectorAll<HTMLElement>(CONFIRM_FOCUSABLE)];
+    focusables()[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (!busy) onKeepRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !root.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previous?.focus();
+    };
+  }, [busy]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/35 px-6"
+      data-testid="people-confirm-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !busy) onKeep();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full max-w-[440px] rounded-[14px] bg-paper p-6 shadow-pop"
+      >
         <h2 id={titleId} className="m-0 mb-2 font-brand text-[18px] font-semibold text-ink">
           {title}
         </h2>
@@ -204,7 +265,7 @@ function ConfirmDialog({
           </p>
         ))}
         <div className="mt-[18px] flex justify-end gap-2">
-          <Button variant="secondary" autoFocus disabled={busy} onClick={onKeep}>
+          <Button variant="secondary" disabled={busy} onClick={onKeep}>
             {keep}
           </Button>
           <button
@@ -217,7 +278,8 @@ function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -369,7 +431,7 @@ export function PeoplePageView({ hive, currentUserId }: { hive: Hive; currentUse
           return (
             <article key={person.userId} id={`person-${person.userId}`} className="scroll-mt-6 border-t border-line py-5">
               <div className="flex flex-wrap items-center gap-3.5">
-                <Initials name={name} />
+                <Initials name={self ? person.displayName?.trim() || person.email || name : name} />
                 <div className="min-w-0 flex-1">
                   <p className="m-0 text-[16px] font-semibold text-ink">
                     {self ? "You" : name}
@@ -396,12 +458,12 @@ export function PeoplePageView({ hive, currentUserId }: { hive: Hive; currentUse
                   </div>
                 )}
               </div>
-              <ActivityList items={activity[person.userId]} loaded={activityLoaded} />
+              <ActivityList items={activity[person.userId]} loaded={activityLoaded} viewerId={currentUserId} />
               <Link
                 href={`${hiveAuditPath(hive.id)}?actor=${person.userId}`}
                 className="mt-1.5 inline-flex min-h-11 items-center text-[14px] text-blue-deep no-underline hover:underline min-[760px]:ml-[54px]"
               >
-                {`See all of ${personFirst(self ? name : name)}'s activity`}
+                {self ? "See all your activity" : `See all of ${personFirst(name)}'s activity`}
               </Link>
             </article>
           );
@@ -450,7 +512,7 @@ export function PeoplePageView({ hive, currentUserId }: { hive: Hive; currentUse
         {owner ? (
           <article className="border-t border-line py-5">
             <div className="flex items-center gap-3.5">
-              <Initials name={canManage ? "You" : owner.displayName ?? "Owner"} />
+              <Initials name={owner.displayName?.trim() || owner.email || "Owner"} />
               <div className="min-w-0 flex-1">
                 <p className="m-0 text-[16px] font-semibold text-ink">
                   {canManage ? "You" : owner.displayName ?? "Owner"}

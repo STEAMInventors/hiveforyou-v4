@@ -71,11 +71,20 @@ export function parsePeopleList(data: unknown): PeopleList {
   };
 }
 
+const ROLE_PILL: Record<string, string> = {
+  owner: "Owner",
+  professional: "Professional",
+  client: "Client",
+  member: "Member",
+};
+
+/** Membership and invite roles. A stored title such as "advocate" is shown as written. */
 export function rolePill(role: string): string {
-  if (role === "owner") return "Owner";
-  if (role === "professional") return "Professional";
-  if (role === "client") return "Client";
-  return "Member";
+  const normalized = role.trim().toLowerCase();
+  const known = ROLE_PILL[normalized];
+  if (known) return known;
+  if (!normalized) return "Member";
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
 /** Joined people other than the viewer, newest first. The owner row is separate. */

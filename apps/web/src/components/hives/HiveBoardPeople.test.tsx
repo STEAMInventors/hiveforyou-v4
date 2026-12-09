@@ -92,6 +92,9 @@ describe("HiveBoardPeople", () => {
     await waitFor(() => expect(onRoster).toHaveBeenCalled());
     expect(screen.queryByTestId("hive-people-avatars")).toBeNull();
     expect(screen.queryByText("AR")).toBeNull();
+    expect(screen.queryByText("People in this hive")).toBeNull();
+    expect(screen.queryByText(/You · owner/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Invite" })).toBeNull();
   });
 
   it("shows Invited person when a professional cannot see the invite email", async () => {

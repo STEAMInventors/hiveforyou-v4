@@ -28,6 +28,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { Button } from "@/components/ui/Button";
 import { WorkspaceSurface } from "@/components/ui/WorkspaceSurface";
 import { HiveSectionTitle } from "@/components/workspace/HiveSectionTitle";
+import { useHiveHeaderSlots, useHiveHeadMeta } from "@/components/workspace/hive-header-actions";
 import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
@@ -534,6 +535,50 @@ function overviewMeta(summary: PersonalCaseSummary | null): ReactNode {
   );
 }
 
+function overviewMetaKey(summary: PersonalCaseSummary | null): string {
+  const papers = summary?.paperCount ?? summary?.documentsIn ?? 0;
+  return `${papers}|${summary?.study?.acceptedLabel ?? ""}`;
+}
+
+function InvitePeopleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+      <circle cx="17" cy="9" r="2.6" />
+      <path d="M15.8 14.2c2.3.2 4 1.8 4.6 4.6" />
+    </svg>
+  );
+}
+
+function InviteProfessionalCard({ onInvite, sent }: { onInvite: () => void; sent: ReactNode }) {
+  return (
+    <div
+      className="mt-4 flex flex-wrap items-center gap-4 rounded-[12px] bg-blue-wash px-4 py-[14px] min-[760px]:px-5 min-[760px]:py-4"
+      data-testid="overview-invite"
+    >
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper text-blue-deep">
+        <InvitePeopleIcon />
+      </span>
+      <div className="min-w-0 flex-1 basis-[220px]">
+        <b className="block text-[16px] font-semibold text-ink">Invite a professional</b>
+        <span className="mt-0.5 block text-[14px] text-ink-2">
+          <span className="min-[760px]:hidden">Add an advocate, lawyer or other professional to work on this with you.</span>
+          <span className="hidden min-[760px]:inline">Add an advocate, lawyer or other professional. You can message them here once they join.</span>
+        </span>
+        {sent}
+      </div>
+      <Button
+        variant="outline"
+        className="w-full min-[760px]:w-auto min-[760px]:!h-9 min-[760px]:!min-h-9"
+        onClick={onInvite}
+      >
+        Invite a professional
+      </Button>
+    </div>
+  );
+}
+
 function ParentOverview({
   hive,
   summary,
@@ -632,27 +677,57 @@ function ParentOverview({
   const showColumns = !counts.reading && !empty;
   const homeCount = homeRows.length;
   const homeNoun = homeCount === 1 ? "paper" : "papers";
+  const inHiveHead = useHiveHeaderSlots() != null;
+  useHiveHeadMeta(inHiveHead ? overviewMetaKey(summary) : "", inHiveHead ? overviewMeta(summary) : null);
+  const inviteCard = !counts.reading && !hasProfessional ? (
+    <InviteProfessionalCard
+      onInvite={() => setInviteOpen(true)}
+      sent={peopleList ? <InviteSentLine hiveId={hive.id} list={peopleList} /> : null}
+    />
+  ) : null;
+  const professionalSpot = !counts.reading && hasProfessional ? (
+    <ProfessionalOverview
+      hiveId={hive.id}
+      viewerId={currentUserId}
+      list={
+        peopleList ?? {
+          people: professionalName
+            ? [
+                {
+                  userId: "00000000-0000-4000-8000-0000000000aa",
+                  role: "professional",
+                  state: "active",
+                  displayName: professionalName,
+                  email: null,
+                  joined: true,
+                  joinedAt: null,
+                  lastActiveAt: null,
+                },
+              ]
+            : [],
+          pendingInvitations: [],
+        }
+      }
+    />
+  ) : null;
 
   return (
     <main className="flex w-full min-w-0 flex-col pb-4" data-testid="personal-hive-board">
-      <SectionHead
-        meta={overviewMeta(summary)}
-        action={
-          <>
-          <HiveBoardPeople
-            hive={hive}
-            currentUserId={currentUserId}
-            canInvite
-            viewerRole="owner"
-            onRoster={onRoster}
-            appearance="avatars"
-            showInviteButton={hasProfessional || !showColumns}
-            inviteOpen={inviteOpen}
-            onInviteOpenChange={setInviteOpen}
-          />
-          <SectionAskButton />
-          </>
-        }
+      {inHiveHead ? (
+        <SectionAskButton />
+      ) : (
+        <SectionHead meta={overviewMeta(summary)} action={<SectionAskButton />} />
+      )}
+      <HiveBoardPeople
+        hive={hive}
+        currentUserId={currentUserId}
+        canInvite
+        viewerRole="owner"
+        onRoster={onRoster}
+        appearance="dialog"
+        showInviteButton={false}
+        inviteOpen={inviteOpen}
+        onInviteOpenChange={setInviteOpen}
       />
       {loadError ? (
         <WorkspaceLoadError message={loadError.message} correlationId={loadError.correlationId} retryable={loadError.retryable} />
@@ -728,6 +803,8 @@ function ParentOverview({
       ) : empty ? (
         <TabEmptyState kind="overview" audience="parent" hiveId={hive.id} testId="overview-empty" />
       ) : null}
+      {inviteCard}
+      {professionalSpot}
       {showColumns && openRequests.length > 0 ? (
         <section className="mt-[28px]" aria-labelledby="overview-requests" data-testid="overview-requests">
           <ColumnHead id="overview-requests" title="What we need from you" count={openRequests.length} href={documentsHref} />
@@ -808,46 +885,6 @@ function ParentOverview({
             )}
           </section>
         </div>
-      ) : null}
-      {showColumns ? (
-        hasProfessional ? (
-          <ProfessionalOverview
-            hiveId={hive.id}
-            list={
-              peopleList ?? {
-                people: professionalName
-                  ? [
-                      {
-                        userId: "00000000-0000-4000-8000-0000000000aa",
-                        role: "professional",
-                        state: "active",
-                        displayName: professionalName,
-                        email: null,
-                        joined: true,
-                        joinedAt: null,
-                        lastActiveAt: null,
-                      },
-                    ]
-                  : [],
-                pendingInvitations: [],
-              }
-            }
-          />
-        ) : (
-          <div className="mt-[28px] flex flex-col items-start gap-[16px] border-t border-line pt-[16px] min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="overview-invite">
-            <div>
-              <b className="block text-[15px] font-semibold text-ink">Get a second pair of eyes</b>
-              <span className="block text-[14px] text-ink-2">
-                Invite an advocate or lawyer.
-                <span className="max-[759px]:hidden"> You can message them here once they join.</span>
-              </span>
-              {peopleList ? <InviteSentLine hiveId={hive.id} list={peopleList} /> : null}
-            </div>
-            <Button variant="secondary" onClick={() => setInviteOpen(true)}>
-              Invite
-            </Button>
-          </div>
-        )
       ) : null}
     </main>
   );

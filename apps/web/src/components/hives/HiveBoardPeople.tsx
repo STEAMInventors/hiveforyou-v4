@@ -51,7 +51,8 @@ function personAvatarName(person: { displayName?: string | null; email?: string 
   return "";
 }
 
-function personInitials(name: string): string {
+/** Header avatar initials. One word uses two letters; two words use the first and last. */
+export function boardPersonInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
   const first = parts[0] ?? "";
@@ -304,10 +305,18 @@ export function HiveBoardPeople({
   const avatarExtra = memberAvatars.length > 4 ? memberAvatars.length - 4 : 0;
 
   const showChrome = appearance !== "dialog";
+  const showAvatars = showChrome && appearance === "avatars" && avatarShown.length > 0;
+  const showList = showChrome && appearance === "list";
+  const showInvite = showChrome && isOwner && showInviteButton && appearance !== "avatars";
+  const showAvatarInvite = showAvatars && isOwner && showInviteButton;
+
+  if (!showAvatars && !showList && !showInvite && !showAvatarInvite && !dialogOpen && !removeTarget && !(showChrome && err)) {
+    return null;
+  }
 
   return (
-    <div className={appearance === "avatars" ? "flex flex-wrap items-center gap-2" : showChrome ? "border-t border-line pt-4" : ""}>
-      {showChrome && appearance === "avatars" && avatarShown.length > 0 ? (
+    <div className={appearance === "avatars" ? "flex flex-wrap items-center gap-2" : showList ? "border-t border-line pt-4" : ""}>
+      {showAvatars ? (
         <div className="flex items-center" data-testid="hive-people-avatars">
           {avatarShown.map((person, index) => (
             <span
@@ -317,14 +326,15 @@ export function HiveBoardPeople({
               className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-paper text-[11px] font-semibold text-ink"
               style={{ marginLeft: index === 0 ? 0 : -6 }}
             >
-              {personInitials(person.name)}
+              {boardPersonInitials(person.name)}
             </span>
           ))}
           {avatarExtra > 0 ? (
             <span className="ml-1.5 text-[13px] tabular-nums text-ink-3">+{avatarExtra}</span>
           ) : null}
         </div>
-      ) : showChrome ? (
+      ) : null}
+      {showList ? (
         <>
       <p className="m-0 text-caption text-ink-2">People in this hive</p>
       <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
@@ -375,29 +385,28 @@ export function HiveBoardPeople({
           {err}
         </p>
       ) : null}
-      {showChrome && isOwner && showInviteButton ? (
-        appearance === "avatars" ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setErr(null);
-              setOpen(true);
-            }}
-          >
-            Invite
-          </Button>
-        ) : (
-          <button
-            type="button"
-            className={`${QUIET_BUTTON_CLASS} mt-3 min-h-11`}
-            onClick={() => {
-              setErr(null);
-              setOpen(true);
-            }}
-          >
-            {hive.kind === "client" ? "Invite your client" : "Share with a professional"}
-          </button>
-        )
+      {showAvatarInvite ? (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setErr(null);
+            setOpen(true);
+          }}
+        >
+          Invite
+        </Button>
+      ) : null}
+      {showInvite ? (
+        <button
+          type="button"
+          className={`${QUIET_BUTTON_CLASS} mt-3 min-h-11`}
+          onClick={() => {
+            setErr(null);
+            setOpen(true);
+          }}
+        >
+          {hive.kind === "client" ? "Invite your client" : "Share with a professional"}
+        </button>
       ) : null}
       {showChrome && removeTarget ? (
         <div

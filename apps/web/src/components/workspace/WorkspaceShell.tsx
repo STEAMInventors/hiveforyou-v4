@@ -18,6 +18,7 @@ import { uiAudienceForHive } from "@/lib/ui-words";
 import { HiveMenuRail } from "./HiveMenuRail";
 import { HivePhoneTabs } from "./HivePhoneTabs";
 import { HiveSidebar, type StudyRailRevision } from "./HiveSidebar";
+import { HiveHeaderSlotsProvider } from "./hive-header-actions";
 import { HiveWorkspaceHead } from "./HiveWorkspaceHead";
 import { PhoneActionBar, PhonePrimaryProvider } from "./phone-primary";
 import { WorkspaceChromeProvider } from "./workspace-context";
@@ -169,6 +170,7 @@ export function WorkspaceShell({
   return wrapChat(
     <WorkspaceChromeProvider audience={audience}>
       <PhonePrimaryProvider>
+        <HiveHeaderSlotsProvider>
         <div className="hv flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-canvas min-[760px]:grid min-[760px]:grid-cols-[72px_minmax(0,1fr)] min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
           <HiveSidebar {...menuProps} />
           <HiveMenuRail {...menuProps} />
@@ -184,6 +186,7 @@ export function WorkspaceShell({
                     assigneeLabel={assigneeLabel}
                     assistantName={assistantName}
                     hideSubline={section === "board"}
+                    currentUserId={currentUserId}
                   />
                   {children}
                 </div>
@@ -193,6 +196,7 @@ export function WorkspaceShell({
           </div>
           <HivePhoneTabs hive={hive} startingView={startingView} active={section} />
         </div>
+        </HiveHeaderSlotsProvider>
       </PhonePrimaryProvider>
     </WorkspaceChromeProvider>,
   );

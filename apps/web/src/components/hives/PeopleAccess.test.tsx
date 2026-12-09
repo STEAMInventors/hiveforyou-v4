@@ -106,7 +106,9 @@ describe("People page", () => {
     expect(screen.getByText("Invited")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remove access" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel invite" })).toBeTruthy();
-    expect(screen.getByText("You")).toBeTruthy();
+    const you = screen.getByText("You").closest("article");
+    expect(you?.textContent).toContain("MC");
+    expect(you?.textContent).not.toContain("YO");
     expect(screen.getByText("Owner")).toBeTruthy();
     expect(screen.getByText(/Started this hive/)).toBeTruthy();
     expect(await screen.findByText("Sent you a message")).toBeTruthy();
@@ -132,6 +134,14 @@ describe("People page", () => {
     expect(screen.queryByRole("button", { name: "Invite a professional" })).toBeNull();
     expect(screen.queryByText("dr.lee@clinic.org")).toBeNull();
     expect(screen.getByRole("button", { name: "Message" })).toBeTruthy();
+    expect(await screen.findByText("You sent a message")).toBeTruthy();
+    expect(screen.queryByText("Sent you a message")).toBeNull();
+    expect(screen.getByRole("link", { name: "See all your activity" }).getAttribute("href")).toBe(
+      `/hives/${HIVE_ID}/audit?actor=${PAT}`,
+    );
+    const you = screen.getByText("You").closest("article");
+    expect(you?.textContent).toContain("PP");
+    expect(you?.textContent).not.toContain("YO");
   });
 
   it("removes access through the dialog and drops the row", async () => {
@@ -152,6 +162,12 @@ describe("People page", () => {
     );
     render(<PeoplePageView hive={ownerHive} currentUserId={OWNER} />);
     fireEvent.click(await screen.findByRole("button", { name: "Remove access" }));
+    const backdrop = screen.getByTestId("people-confirm-backdrop");
+    expect(backdrop.className).toContain("fixed");
+    expect(backdrop.className).toContain("bg-ink/35");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(backdrop.contains(dialog)).toBe(true);
     expect(screen.getByRole("heading", { name: "Remove Pat Price?" })).toBeTruthy();
     expect(screen.getByText(/Pat will no longer see Maya's papers/)).toBeTruthy();
     fireEvent.click(screen.getByRole("dialog").querySelector("button.bg-coral-deep") as HTMLButtonElement);
@@ -187,6 +203,23 @@ describe("People page", () => {
     fireEvent.click(screen.getByRole("dialog").querySelector("button.bg-coral-deep") as HTMLButtonElement);
     await waitFor(() => expect(calls.some((call) => call.includes(`/invitations/${INVITE}/revoke`))).toBe(true));
     await waitFor(() => expect(screen.queryByText("dr.lee@clinic.org")).toBeNull());
+  });
+
+  it("closes the remove dialog on Escape and keeps the person", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/people/activity")) return Response.json(activityBody);
+        return Response.json(peopleBody({ inviteEmail: "dr.lee@clinic.org" }));
+      }),
+    );
+    render(<PeoplePageView hive={ownerHive} currentUserId={OWNER} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove access" }));
+    expect(screen.getByRole("dialog").getAttribute("aria-modal")).toBe("true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Pat Price")).toBeTruthy();
   });
 });
 

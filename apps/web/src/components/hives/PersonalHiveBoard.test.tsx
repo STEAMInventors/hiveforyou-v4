@@ -134,9 +134,16 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByRole("tab", { name: "Ask about your papers" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Messages with your professional" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "What we need from you" })).toBeNull();
-    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Get a second pair of eyes/);
-    expect(screen.getAllByRole("button", { name: "Invite" })).toHaveLength(1);
-    expect(screen.getByTestId("overview-invite").querySelector("button")?.textContent).toBe("Invite");
+    const invite = screen.getByTestId("overview-invite");
+    expect(invite.textContent).toMatch(/Invite a professional/);
+    expect(invite.textContent).toMatch(/Add an advocate, lawyer or other professional/);
+    expect(screen.getAllByRole("button", { name: "Invite a professional" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Invite", exact: true })).toBeNull();
+    expect(screen.queryByText(/Get a second pair of eyes/)).toBeNull();
+    expect(screen.queryByText("People in this hive")).toBeNull();
+    const papers = document.getElementById("overview-missing");
+    expect(papers).toBeTruthy();
+    expect(invite.compareDocumentPosition(papers!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("links the might-help line to the documents checklist", () => {
@@ -302,8 +309,13 @@ describe("PersonalHiveBoard", () => {
     const asked = screen.getByText("Pat asked for this");
     expect(asked.className).toContain("text-ink-2");
     expect(screen.queryByText("The school")).toBeNull();
-    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Invite", exact: true })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Invite a professional" })).toBeNull();
     expect(screen.queryByTestId("overview-invite")).toBeNull();
+    const card = screen.getByTestId("overview-professionals");
+    const papers = document.getElementById("overview-missing");
+    expect(papers).toBeTruthy();
+    expect(card.compareDocumentPosition(papers!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("puts the invitation in the shared empty state and reports a document load failure", () => {
@@ -329,8 +341,8 @@ describe("PersonalHiveBoard", () => {
         coverageGaps={[]}
       />,
     );
-    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Get a second pair of eyes/);
-    expect(screen.getAllByRole("button", { name: "Invite" })).toHaveLength(1);
+    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Invite a professional/);
+    expect(screen.getAllByRole("button", { name: "Invite a professional" })).toHaveLength(1);
     expect(screen.queryByText(/Nothing needed from you/)).toBeNull();
     expect(screen.getByTestId("my-work-documents-error").textContent).toMatch(/Could not load your documents/);
     expect(screen.queryByText("No documents uploaded yet.")).toBeNull();
@@ -339,7 +351,7 @@ describe("PersonalHiveBoard", () => {
   it("keeps the shared composer closed until a professional joins", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
     renderBoard("view=conversation");
-    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Get a second pair of eyes/);
+    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Invite a professional/);
     expect(screen.queryByTestId("hive-pro-conversation-closed")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
   });
@@ -442,7 +454,7 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByRole("heading", { name: /What we need from you/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a request" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Client requests" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Invite a professional" })).toBeNull();
     expect(screen.getByTestId("overview-professionals").textContent).toMatch(/Aryya Pro/);
   });
 

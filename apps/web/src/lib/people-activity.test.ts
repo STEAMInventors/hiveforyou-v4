@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { activeWhen, hiveSubjectPossessive, personActivity, type PersonActivityItem } from "./people-activity";
-import { joinedProfessionals, parsePeopleList, pendingInviteLine, peopleMenuCount, professionalCards } from "./people-list";
+import { activeWhen, activityLead, hiveSubjectPossessive, personActivity, type PersonActivityItem } from "./people-activity";
+import { joinedProfessionals, parsePeopleList, pendingInviteLine, peopleMenuCount, professionalCards, rolePill } from "./people-list";
 
 const PAT = "33333333-3333-4333-8333-333333333333";
 const MAYA = "22222222-2222-4222-8222-222222222222";
@@ -9,6 +9,35 @@ const MAYA = "22222222-2222-4222-8222-222222222222";
 function event(partial: Partial<PersonActivityItem> & Pick<PersonActivityItem, "at" | "actorUserId" | "kind" | "text">): PersonActivityItem {
   return partial;
 }
+
+describe("activityLead", () => {
+  it("speaks in the second person when the actor is the viewer", () => {
+    expect(
+      activityLead(
+        { actorUserId: PAT, kind: "message", text: "sent you a message" },
+        PAT,
+      ),
+    ).toEqual({ lead: "You sent a message" });
+    expect(
+      activityLead(
+        { actorUserId: PAT, kind: "request", text: "asked you for", emphasis: "the written plan" },
+        PAT,
+      ),
+    ).toEqual({ lead: "You asked for", emphasis: "the written plan" });
+    expect(
+      activityLead(
+        { actorUserId: PAT, kind: "message", text: "sent you a message" },
+        MAYA,
+      ).lead,
+    ).toBe("Sent you a message");
+    expect(
+      activityLead(
+        { actorUserId: PAT, kind: "request", text: "asked you for", emphasis: "the written plan" },
+        MAYA,
+      ),
+    ).toEqual({ lead: "Asked you for", emphasis: "the written plan" });
+  });
+});
 
 describe("personActivity", () => {
   const events: PersonActivityItem[] = [
@@ -63,6 +92,9 @@ describe("people list shaping", () => {
   it("counts other joined people and open invites, and keeps the pending email line", () => {
     expect(peopleMenuCount(list, MAYA)).toBe(4);
     expect(pendingInviteLine(list)).toEqual({ email: "dr.lee@clinic.org", invitedAt: "2026-12-06T00:00:00.000Z" });
+    expect(rolePill("professional")).toBe("Professional");
+    expect(rolePill("advocate")).toBe("Advocate");
+    expect(rolePill("lawyer")).toBe("Lawyer");
     expect(hiveSubjectPossessive("Maya's Hive 11/05")).toBe("Maya's");
     expect(hiveSubjectPossessive("Records")).toBe("this hive's");
     expect(activeWhen("2026-12-08T15:00:00.000Z", new Date("2026-12-08T20:00:00.000Z"))).toBe("today");
