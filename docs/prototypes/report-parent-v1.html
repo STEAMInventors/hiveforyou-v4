@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype — Parent report (UI-13)</title>
+<meta name="claude:search" content="Design prototype for a parent-facing case report shown at desktop, tablet and phone sizes: a short answer card, shortcut tiles to the most useful sections, readable sections with tap-to-explain words, a numbered meeting question list, a request letter builder and a glossary. Numbered notes underneath give developer rules.">
+<style>
+  /* VOICE calm, plain, kind · IDEA a printed meeting handout · PICTURE the report itself
+     COLOUR app tokens, ink on paper, blue only for actions · TYPE DM Sans body, Outfit headings
+     LAYOUT one reading column + side contents on desktop, chips on tablet, Jump-to on phone */
+  :root{
+    --ink:#1f2328;--ink-2:#4a525c;--ink-3:#626a74;--line:#e3e6ea;--line-strong:#d3d8de;--mist:#f4f6f8;--paper:#fff;
+    --cite:#fff1bf;--cite-ring:#f3d97a;--honey-deep:#7a5200;--honey-wash:#fef3d6;
+    --blue-deep:#1a56c4;--blue-wash:#e8f0fe;--todo-bg:var(--honey-wash);--todo-fg:var(--honey-deep);
+    --ui:"DM Sans","Helvetica Neue",Arial,sans-serif;--brand:"Outfit","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:#e9ecef;font:14.5px/1.5 var(--ui);color:var(--ink)}
+  a{color:var(--blue-deep);text-decoration:none}a:hover{text-decoration:underline}
+  .doc{max-width:1560px;margin:0 auto;padding:32px 24px 80px}
+  .doc>h1{font:600 22px var(--brand);margin:0 0 4px}.lede{color:var(--ink-2);margin:0 0 24px;max-width:860px}
+  .cap{font:600 12px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:28px 0 8px}
+  .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1f2328;color:#fff;font:600 11px var(--ui);margin-right:6px;vertical-align:1px}
+  .tag{position:relative}.tag>.num{position:absolute;left:-30px;top:2px;z-index:2}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+  /* shared report parts */
+  .rbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);z-index:3}
+  .rbar .l{font-size:13px;color:var(--ink-3)}
+  .rbar .r{display:flex;gap:8px;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line-strong);background:var(--paper);font:600 14px var(--ui);color:var(--ink);cursor:pointer;white-space:nowrap}
+  .btn.primary{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff}
+  .btn svg{width:16px;height:16px}
+  .sw{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);cursor:pointer;height:36px}
+  .sw i{width:34px;height:20px;border-radius:999px;background:var(--line-strong);position:relative;flex:none}
+  .sw i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .sw.on i{background:var(--blue-deep)}.sw.on i::after{left:16px}
+  .rtitle{font:600 30px/1.15 var(--brand);margin:22px 0 6px;letter-spacing:-.01em;text-wrap:balance}
+  .rmeta{font-size:13.5px;color:var(--ink-3)}
+  .short{margin-top:22px;background:var(--mist);border-radius:14px;padding:22px 24px}
+  .eyebrow{font:600 12px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+  .short p{margin:0 0 10px;font:500 19px/1.5 var(--brand)}.short p:last-child{margin:0}
+  .short p.eyebrow{font:600 12px var(--ui);letter-spacing:.04em;margin:0 0 8px;color:var(--ink-3)}
+  .phone .short p.eyebrow{font-size:12px}
+  .chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:7px;background:var(--cite);border:1px solid var(--cite-ring);color:var(--ink-2);font:500 12px var(--ui);vertical-align:3px;white-space:nowrap}
+  .chip svg{width:8px;height:12px}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+  .tile{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line-strong);border-radius:12px;padding:14px 16px;color:var(--ink)}
+  .tile:hover{background:var(--mist);text-decoration:none}
+  .tile b{font:600 15px var(--ui)}.tile span{font-size:13px;color:var(--ink-2)}
+  .tile em{font-style:normal;font:600 22px var(--brand);color:var(--ink)}
+  .sec{margin-top:44px;padding-top:28px;border-top:1px solid var(--line)}
+  .sec h2{font:600 22px/1.25 var(--brand);margin:0 0 12px}
+  .prose p{margin:0 0 14px;font-size:17px;line-height:1.65;max-width:680px}
+  .term{border-bottom:1.5px dotted var(--ink-3);cursor:help;position:relative}
+  .pop{position:absolute;left:0;top:28px;width:280px;background:var(--ink);color:#fff;border-radius:10px;padding:10px 12px;font:400 13.5px/1.45 var(--ui);box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:5}
+  .pop b{display:block;font-weight:600;margin-bottom:2px}
+  .steps{list-style:none;margin:0;padding:0;max-width:680px}
+  .steps li{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+  .steps time{color:var(--ink-3);font-size:14px;font-variant-numeric:tabular-nums;padding-top:2px}
+  .qlist{list-style:none;margin:0;padding:0;counter-reset:q;max-width:680px}
+  .qlist li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:16.5px;line-height:1.5}
+  .qlist li::before{counter-increment:q;content:counter(q);flex:none;width:26px;height:26px;border-radius:50%;background:var(--blue-wash);color:var(--blue-deep);font:600 13px var(--ui);display:grid;place-items:center}
+  .secact{display:flex;gap:10px;margin-top:14px}
+  .req{max-width:680px}
+  .grp{font:600 14px var(--ui);margin:16px 0 6px;display:flex;align-items:center;gap:8px}
+  .dot{width:16px;height:16px;border-radius:50%;background:var(--todo-bg);display:grid;place-items:center;flex:none}.dot::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--todo-fg)}
+  .dot.later{background:var(--mist)}.dot.later::after{background:var(--ink-3)}
+  .ritem{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .ritem input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--blue-deep);flex:none}
+  .ritem b{display:block;font-weight:500;font-size:16px}.ritem span{display:block;font-size:14px;color:var(--ink-2)}
+  .ritem small{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+  .letter{margin-top:14px;border:1px solid var(--line-strong);border-radius:12px;padding:14px 16px;background:var(--paper);font:400 14px/1.55 var(--ui);color:var(--ink-2);max-width:680px}
+  .letter b{color:var(--ink)}
+  .gloss{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;max-width:760px}
+  .gloss div{padding:10px 0;border-bottom:1px solid var(--line)}
+  .gloss dt{font-weight:600;font-size:15px}.gloss dd{margin:2px 0 0;font-size:14.5px;color:var(--ink-2)}
+  .foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  /* desktop frame */
+  .desk{width:1180px;background:var(--mist);border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;display:flex}
+  .side{width:220px;padding:18px 12px;flex:none}
+  .logo{display:flex;align-items:center;gap:8px;font:600 17px var(--brand);margin:0 6px 22px}.logo svg{width:26px;height:26px}
+  .nav a{display:block;padding:8px 10px;border-radius:9px;color:var(--ink);font-size:14.5px}.nav a.on{background:var(--blue-wash);color:var(--blue-deep);font-weight:600}
+  .main{flex:1;padding:16px 20px 20px 0}
+  .panel{background:var(--paper);border:1px solid var(--line-strong);border-radius:14px;padding:8px 32px 36px}
+  .rgrid{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:40px}
+  .toc{position:sticky;top:64px;align-self:start;margin-top:22px}
+  .toc p{font:600 12px var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+  .toc a{display:block;padding:6px 10px;border-left:2px solid var(--line);color:var(--ink-2);font-size:14px}
+  .toc a.on{border-left-color:var(--blue-deep);color:var(--ink);font-weight:600}
+
+  /* tablet + phone frames */
+  .frames{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+  .tab{width:820px;background:var(--paper);border:1px solid var(--line-strong);border-radius:20px;overflow:hidden;height:1180px;position:relative}
+  .tab .in{padding:0 28px 40px;height:100%;overflow:hidden}
+  .chips{display:flex;gap:8px;overflow:hidden;padding:10px 0;border-bottom:1px solid var(--line);position:relative}
+  .chips::after{content:"";position:absolute;right:0;top:0;bottom:0;width:48px;background:linear-gradient(90deg,transparent,#fff)}
+  .chips a{flex:none;height:32px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);color:var(--ink);font-size:13.5px}
+  .chips a.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .phone{width:390px;height:844px;background:var(--paper);border:1px solid var(--line-strong);border-radius:28px;overflow:hidden;position:relative}
+  .phone .in{padding:0 16px 140px;height:100%;overflow:hidden}
+  .phone .rtitle{font-size:24px}
+  .phone .short{padding:16px}.phone .short p{font-size:17px}
+  .phone .tiles{grid-template-columns:1fr;gap:8px}
+  .phone .tile{flex-direction:row;align-items:center;justify-content:space-between;padding:12px 14px}
+  .phone .tile em{font-size:18px;order:2}
+  .phone .prose p{font-size:16.5px}
+  .jump{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;height:52px;border-bottom:1px solid var(--line);background:var(--paper);z-index:3}
+  .jump button{height:40px;border:1px solid var(--line-strong);border-radius:9px;background:var(--paper);font:500 14px var(--ui);padding:0 12px;display:inline-flex;gap:6px;align-items:center}
+  .pbar{position:absolute;left:0;right:0;bottom:64px;padding:10px 16px;display:flex;gap:8px;background:var(--paper);border-top:1px solid var(--line)}
+  .pbar .btn{height:44px;flex:1;justify-content:center}
+  .ptabs{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);background:var(--paper);font-size:11.5px;color:var(--ink-2)}
+  .ptabs span.on{color:var(--blue-deep);font-weight:600}
+
+  .notes{margin-top:40px;background:var(--paper);border:1px solid var(--line-strong);border-radius:12px;padding:24px 28px;max-width:1180px}
+  .notes h3{font:600 17px var(--brand);margin:20px 0 6px}.notes h3:first-child{margin-top:0}
+  .notes li{margin:4px 0}.notes code{font-family:monospace;font-size:12.5px;background:var(--mist);padding:1px 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="doc">
+<h1>Prototype — Parent report (UI-13)</h1>
+<p class="lede">Follow this page exactly. It's the customer report for an IEP hive, written to be read on a phone in the car park before a meeting and printed for the meeting itself. The text is sample text for Maya's Hive 11/05; on the real page every sentence comes from the study and the pack, never from code. Numbered circles match the notes at the bottom.</p>
+
+<!-- ================= DESKTOP ================= -->
+<p class="cap">Desktop · 1180px frame (same rules at 1440 and 1920, inside the 1080px column)</p>
+<div class="desk">
+ <aside class="side">
+  <div class="logo"><svg viewBox="16 1 68 98"><polygon points="50,2.4 65.24,11.2 65.24,28.8 50,37.6 34.76,28.8 34.76,11.2" fill="#3B7CF6"/><polygon points="67.32,32.4 82.56,41.2 82.56,58.8 67.32,67.6 52.08,58.8 52.08,41.2" fill="#EF5143"/><polygon points="50,62.4 65.24,71.2 65.24,88.8 50,97.6 34.76,88.8 34.76,71.2" fill="#F6B826"/><polygon points="32.68,32.4 47.92,41.2 47.92,58.8 32.68,67.6 17.44,58.8 17.44,41.2" fill="#2FA35A"/></svg>HiveForYou</div>
+  <nav class="nav"><a href="#">Overview</a><a href="#">Your papers</a><a href="#">What we found</a><a href="#">Timeline</a><a class="on" href="#">Report</a><a href="#">People</a><a href="#">Activity</a></nav>
+ </aside>
+ <div class="main"><div class="panel">
+  <div class="rbar tag"><span class="num">1</span>
+   <span class="l">Report · Maya's Hive 11/05</span>
+   <div class="r">
+    <span class="sw"><i></i>Show where it says this</span>
+    <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Print or save as PDF</button>
+   </div>
+  </div>
+  <div class="rgrid">
+   <div>
+    <h2 class="rtitle tag"><span class="num">2</span>Maya's first IEP: what it says and what to ask</h2>
+    <div class="rmeta">Based on 8 papers · checked Dec 6, 2026</div>
+
+    <div class="short tag"><span class="num">3</span>
+     <p class="eyebrow">The short version</p>
+     <p>The plan in your papers ended on Oct 30, 2026, and there isn't a newer one here <span class="chip"><svg viewBox="16 1 68 98"><polygon points="50,2.4 65.24,11.2 65.24,28.8 50,37.6 34.76,28.8 34.76,11.2" fill="#3B7CF6"/><polygon points="67.32,32.4 82.56,41.2 82.56,58.8 67.32,67.6 52.08,58.8 52.08,41.2" fill="#EF5143"/><polygon points="50,62.4 65.24,71.2 65.24,88.8 50,97.6 34.76,88.8 34.76,71.2" fill="#F6B826"/><polygon points="32.68,32.4 47.92,41.2 47.92,58.8 32.68,67.6 17.44,58.8 17.44,41.2" fill="#2FA35A"/></svg>IEP · p.1</span>.</p>
+     <p>The testing found Maya reads 38 words a minute, well below her grade. The plan gives her 30 minutes of reading help a day, but your papers don't show how her goals are going.</p>
+    </div>
+
+    <div class="tiles tag"><span class="num">4</span>
+     <a class="tile" href="#"><em>6</em><b>Questions to ask at the meeting</b><span>Ready to read out loud</span></a>
+     <a class="tile" href="#"><em>14</em><b>Papers to ask the school for</b><span>We'll write the request</span></a>
+     <a class="tile" href="#"><em>3</em><b>Before you sign</b><span>Things to check first</span></a>
+    </div>
+
+    <section class="sec tag"><span class="num">5</span>
+     <h2>What happened, step by step</h2>
+     <ol class="steps">
+      <li><time>Mar 4, 2026</time><span>You asked the school in writing to test Maya.</span></li>
+      <li><time>Mar 18, 2026</time><span>You signed <span class="term">consent<span class="pop"><b>Consent</b>Your written OK for the school to do something, like test your child or start services.</span></span> for the testing.</span></li>
+      <li><time>May 12, 2026</time><span>The school finished the testing, 55 days after your consent.</span></li>
+      <li><time>May 30, 2026</time><span>The team met and wrote Maya's first plan.</span></li>
+     </ol>
+    </section>
+
+    <section class="sec">
+     <h2>What the testing found</h2>
+     <div class="prose">
+      <p>The reading test counted how many words Maya reads correctly in one minute. She read 38 <span class="term">words correct per minute</span>. Most children in her grade read about 90 at that time of year.</p>
+      <p>The evaluator also wrote that Maya knows her letter sounds well and tries hard when she's stuck.</p>
+     </div>
+    </section>
+
+    <section class="sec tag"><span class="num">6</span>
+     <h2>Questions to ask at the meeting</h2>
+     <ol class="qlist">
+      <li>This plan's dates ended on Oct 30. Is there a newer plan, or a review meeting I haven't seen?</li>
+      <li>How will I know if Maya's reading goal is working before the next meeting?</li>
+      <li>Who gives Maya the 30 minutes of reading help, and in what kind of group?</li>
+     </ol>
+     <div class="secact"><button class="btn">Copy the questions</button></div>
+    </section>
+
+    <section class="sec tag"><span class="num">7</span>
+     <h2>Papers to ask the school for</h2>
+     <div class="req">
+      <p class="grp"><span class="dot"></span>Ask for these now</p>
+      <label class="ritem"><input type="checkbox" checked><div><b>The written plan for your child's help</b><span>This is the plan itself.</span><small>The school has it</small></div></label>
+      <label class="ritem"><input type="checkbox" checked><div><b>Updates on how the goals are going</b><span>They show whether Maya is moving toward each goal.</span><small>The school has it</small></div></label>
+      <p class="grp"><span class="dot later"></span>Later</p>
+      <label class="ritem"><input type="checkbox"><div><b>Notes from the next review meeting</b><span>Due after the annual review.</span><small>The school will have it</small></div></label>
+      <div class="secact"><button class="btn primary">Copy a request letter (2 papers)</button><button class="btn">Preview</button></div>
+      <div class="letter">Dear <b>[school]</b>, I'm asking for copies of these records for my child, <b>Maya</b>: the written plan, and the updates on how her goals are going. Please send them by email or let me know when I can pick them up. Thank you, <b>[your name]</b></div>
+     </div>
+    </section>
+
+    <section class="sec tag"><span class="num">8</span>
+     <h2>Words to know</h2>
+     <dl class="gloss">
+      <div><dt>Words correct per minute</dt><dd>How many words a child reads correctly in one minute.</dd></div>
+      <div><dt>Consent</dt><dd>Your written OK for the school to do something, like test your child.</dd></div>
+      <div><dt>Present levels</dt><dd>Where your child is now, written at the start of the plan.</dd></div>
+      <div><dt>Accommodation</dt><dd>A change in how your child learns or is tested, like extra time.</dd></div>
+     </dl>
+    </section>
+
+    <div style="margin-top:16px;max-width:760px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line-strong);border-radius:12px;padding:12px 16px"><span style="font-size:15px"><b style="font-weight:600">All IEP words (128)</b> <span style="color:var(--ink-3)">· from 504 to WCPM</span></span><span style="display:flex;gap:8px"><span class="btn" style="font-weight:400;color:var(--ink-3);width:200px">Find a word…</span><button class="btn">Show all 128 words</button></span></div></div>
+    <div class="foot tag"><span class="num">9</span><span>Prepared with HiveForYou · Dec 6, 2026 · Based on 8 papers</span><span>This explains your papers. It isn't legal advice.</span></div>
+   </div>
+   <nav class="toc tag"><span class="num" style="left:-26px">10</span>
+    <p>In this report</p>
+    <a class="on" href="#">The short version</a><a href="#">What happened</a><a href="#">What the testing found</a><a href="#">What the plan gives Maya</a><a href="#">What's missing</a><a href="#">Before the meeting</a><a href="#">Questions to ask</a><a href="#">Before you sign</a><a href="#">Papers to ask for</a><a href="#">What happens next</a><a href="#">Words to know</a>
+   </nav>
+  </div>
+ </div></div>
+</div>
+
+<!-- ================= TABLET + PHONE ================= -->
+<div class="frames" style="margin-top:36px">
+ <div><p class="cap">Tablet · 820 × 1180</p>
+  <div class="tab"><div class="in">
+   <div class="rbar"><span class="l">Report</span><div class="r"><span class="sw"><i></i>Sources</span><button class="btn">Print</button></div></div>
+   <div class="chips tag"><span class="num" style="left:-2px;top:-24px">11</span><a class="on" href="#">Short version</a><a href="#">What happened</a><a href="#">Testing</a><a href="#">The plan</a><a href="#">What's missing</a><a href="#">Questions</a><a href="#">Before you sign</a></div>
+   <h2 class="rtitle">Maya's first IEP: what it says and what to ask</h2>
+   <div class="rmeta">Based on 8 papers · checked Dec 6, 2026</div>
+   <div class="short"><p class="eyebrow">The short version</p><p>The plan in your papers ended on Oct 30, 2026, and there isn't a newer one here <span class="chip">IEP · p.1</span>.</p><p>The testing found Maya reads 38 words a minute, well below her grade.</p></div>
+   <div class="tiles"><a class="tile" href="#"><em>6</em><b>Questions to ask</b><span>Ready to read out loud</span></a><a class="tile" href="#"><em>14</em><b>Papers to ask for</b><span>We'll write the request</span></a><a class="tile" href="#"><em>3</em><b>Before you sign</b><span>Things to check first</span></a></div>
+   <section class="sec"><h2>What happened, step by step</h2><ol class="steps"><li><time>Mar 4, 2026</time><span>You asked the school in writing to test Maya.</span></li><li><time>Mar 18, 2026</time><span>You signed consent for the testing.</span></li><li><time>May 12, 2026</time><span>The school finished the testing, 55 days after your consent.</span></li></ol></section>
+  </div></div>
+ </div>
+
+ <div><p class="cap">Phone · 390 × 844</p>
+  <div class="phone"><div class="in">
+   <div class="jump tag"><span class="num" style="left:-2px;top:-24px">12</span><button>Jump to <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><span class="sw"><i></i>Sources</span></div>
+   <h2 class="rtitle">Maya's first IEP: what it says and what to ask</h2>
+   <div class="rmeta">Based on 8 papers · checked Dec 6</div>
+   <div class="short"><p class="eyebrow">The short version</p><p>The plan in your papers ended on Oct 30, 2026, and there isn't a newer one here <span class="chip">IEP · p.1</span>.</p><p>The testing found Maya reads 38 words a minute, well below her grade.</p></div>
+   <div class="tiles"><a class="tile" href="#"><b>Questions to ask</b><em>6</em></a><a class="tile" href="#"><b>Papers to ask for</b><em>14</em></a><a class="tile" href="#"><b>Before you sign</b><em>3</em></a></div>
+   <section class="sec"><h2>What happened, step by step</h2></section>
+  </div>
+  <div class="pbar"><button class="btn primary">Copy the questions</button><button class="btn">Ask</button></div>
+  <div class="ptabs"><span>Overview</span><span>Papers</span><span>Found</span><span class="on">Report</span><span>More</span></div>
+  </div>
+ </div>
+</div>
+
+<div class="notes">
+<h3><span class="num">1</span> Report bar</h3>
+<ul>
+ <li>One sticky bar at the top of the report: left "Report · <i>hive name</i>" (13px ink-3); right a switch "Show where it says this" (the existing Show sources preference, now a switch, same storage) and a button "Print or save as PDF" (window.print; the existing ReportPrintChrome handles print). Tablet: labels shorten to "Sources" and "Print". Phone: see 12.</li>
+ <li>No "You asked:" line when the report title already is the question or a pack title. Show it only for a report made from a free-text question whose text differs from the title.</li>
+ <li>The report is not a card inside the panel any more: drop the warm sheet, its shadow and inner padding on screen. It keeps the paper look only in print.</li>
+</ul>
+<h3><span class="num">2</span> Title</h3>
+<ul><li>The pack report <code>label</code> with the first name filled in (Outfit 30px desktop, 24px phone). Meta: "Based on <i>n</i> papers · checked <i>Mon D, YYYY</i>" (UI-5 rule; never "0 papers").</li></ul>
+<h3><span class="num">3</span> The short version</h3>
+<ul><li>The first section (<code>section:the-short-answer</code>, or the first section of any customer report) renders as this mist card: eyebrow with the section heading, paragraphs Outfit 19px/1.5 weight 500 (17px phone), chips as usual. It's removed from the normal flow below so it isn't repeated.</li></ul>
+<h3><span class="num">4</span> Shortcut tiles</h3>
+<ul>
+ <li>Up to three tiles to the sections a parent acts on, chosen by block type and position, not by words in code: (1) the first section whose items are questions to ask (the section the pack marks with a <code>question:customer</code> reference, or the first numbered-question section), (2) the section with the <code>gaps</code> block, (3) the next section after (1) with <code>general_notes</code> that is not "before the meeting". If the pack can't identify one, leave that tile out; show none if fewer than two qualify.</li>
+ <li>Each tile: count (Outfit 22px) = the number of items in that section, the section heading (15px 600), and a one-line helper from a fixed set: questions → "Ready to read out loud", gaps → "We'll write the request", notes → "Things to check first". Click scrolls to the section. Bordered 1px line-strong, 12px radius; phone: one row each, count on the right.</li>
+</ul>
+<h3><span class="num">5</span> Sections</h3>
+<ul>
+ <li>Every section: 44px gap above, hairline, heading Outfit 22px. Body 17px/1.65 (16.5px phone), max 680px. Fix today's missing gap between a section's last paragraph and the next heading.</li>
+ <li>Dated step lists ("What happened") render as a two-column list: date (ink-3, tabular) and the sentence, when every paragraph starts with a written date. Otherwise normal paragraphs.</li>
+ <li>Words from the pack's <code>term</code> definitions that appear in the text get a dotted underline; tapping or hovering shows the term's meaning in a small dark popover (first use per section only). No popover for words not in the pack.</li>
+</ul>
+<h3><span class="num">6</span> Questions to ask</h3>
+<ul><li>Numbered list with blue-wash number circles, 16.5px. Button "Copy the questions" copies them as a plain numbered list. On phone this button lives in the action bar while that section is on screen.</li></ul>
+<h3><span class="num">7</span> Papers to ask for (gaps block)</h3>
+<ul>
+ <li>Groups "Ask for these now" (to-do dot) and "Later" (grey dot). No red dots. Each paper: checkbox (20px, ticked for "now", unticked for "later"), plainLabel, why, holder.</li>
+ <li>Primary button "Copy a request letter (<i>n</i> papers)" with the count of ticked papers; "Preview" shows the letter text below (the existing request text, with the ticked papers). Replaces "Copy a request you can send" and "See the details".</li>
+</ul>
+<h3><span class="num">8</span> Words to know</h3>
+<ul>
+ <li>Two parts. First "Words in this report": the pack terms that appear anywhere in this report, as the two-column list drawn (one column on phone).</li>
+ <li>Then "All <i>&lt;pack short name&gt;</i> words (<i>n</i>)": every term in the pack, A–Z, with a search box ("Find a word") and letter headings; collapsed on screen behind a "Show all <i>n</i> words" button, always fully expanded in print. Abbreviations show as "<b>FAPE</b> · Free appropriate public education" then the meaning. A word's alsoWritten forms are searchable.</li>
+ <li>The short-forms block merges into this list (no separate "Short forms" section).</li>
+</ul>
+<h3><span class="num">9</span> Footer</h3>
+<ul><li>"Prepared with HiveForYou · <i>date</i> · Based on <i>n</i> papers" and, for customer reports, "This explains your papers. It isn't legal advice." Same in print.</li></ul>
+<h3><span class="num">10</span> Contents (desktop)</h3>
+<ul><li>Right column 200px, sticky, left rule with the current section highlighted (scroll-spy). Short names allowed: drop "step by step", "and why it matters", replace the first name with "Maya" as written.</li></ul>
+<h3><span class="num">11</span> Tablet (760–1099px)</h3>
+<ul><li>No side contents. A sticky row of section chips under the report bar, scrolling sideways with a fade; the current one is ink-filled. Tiles stay three across.</li></ul>
+<h3><span class="num">12</span> Phone (under 760px)</h3>
+<ul><li>Sticky bar with "Jump to" (opens a sheet listing the sections) and the Sources switch. Print is in the More menu. The action bar shows the context action: "Copy the questions" while that section is on screen, "Copy a request letter" in the papers section, otherwise "See papers to find" — always beside Ask.</li></ul>
+</div>
+</div>
+</body>
+</html>
