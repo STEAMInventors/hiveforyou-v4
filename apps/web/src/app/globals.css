@@ -741,9 +741,58 @@
   }
 
   .report-print-footer {
-    margin: 8mm 0 0;
-    padding-top: 3mm;
-    border-top: 0.4pt solid var(--line);
+    display: block !important;
+    margin: 2mm 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    min-height: 0 !important;
+    break-before: avoid;
+    break-after: avoid;
+    page-break-before: avoid;
+    page-break-after: avoid;
+  }
+
+  [data-testid="report-footer"] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    page-break-after: avoid;
+    break-after: avoid;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+    min-height: 0 !important;
+  }
+
+  [data-testid="establish-table"],
+  [data-testid="establish-table"] thead,
+  [data-testid="establish-table"] tbody,
+  [data-testid="establish-table"] tr,
+  [data-testid="establish-table"] th,
+  [data-testid="establish-table"] td {
+    display: revert !important;
+  }
+
+  [data-testid="establish-table"] {
+    display: table !important;
+    width: 100% !important;
+  }
+
+  [data-testid="establish-table"] thead {
+    display: table-header-group !important;
+  }
+
+  [data-testid="establish-table"] tbody {
+    display: table-row-group !important;
+  }
+
+  [data-testid="establish-table"] tr {
+    display: table-row !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  [data-testid="establish-table"] th,
+  [data-testid="establish-table"] td {
+    display: table-cell !important;
   }
 
   .source-ref-screen {
@@ -823,6 +872,33 @@
 
 .report-print-only {
   display: none;
+}
+
+@media (max-width: 759px) {
+  [data-testid="establish-table"] thead {
+    display: none;
+  }
+
+  [data-testid="establish-table"],
+  [data-testid="establish-table"] tbody,
+  [data-testid="establish-table"] tr,
+  [data-testid="establish-table"] th,
+  [data-testid="establish-table"] td {
+    display: block;
+    width: 100%;
+  }
+
+  [data-testid="establish-table"] tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  [data-testid="establish-table"] th,
+  [data-testid="establish-table"] td {
+    border: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
 
 /* Copied from docs/prototypes/hive-loader-v1.html */

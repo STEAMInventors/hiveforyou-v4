@@ -18,14 +18,17 @@ const DocumentOutlineIcon = SourceRefIcon;
 
 export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
   const viewer = useEvidenceViewer();
-  const chipLabel = formatTableDates(chip.shortLabel?.trim() || viewer.chipLabelFor(chip.sourceDocumentId));
-  const fullLabel = formatTableDates(chip.shortLabel?.trim() || viewer.labelFor(chip.sourceDocumentId));
-  const display = chipLabel;
+  const fromChip = chip.shortLabel?.trim() ?? "";
+  const tableName = viewer.labelFor(chip.sourceDocumentId);
+  const longName = fromChip || viewer.chipLabelFor(chip.sourceDocumentId);
+  const shortName = tableName !== "Document" ? tableName : "";
+  const display = formatTableDates(fromChip || shortName || longName);
+  const fullLabel = formatTableDates(longName || shortName);
   const fullTitle = title ?? `${fullLabel} · p.${chip.pageNumber}`;
   const body = (
     <>
       <DocumentOutlineIcon />
-      <span className="min-w-0 max-w-[9rem] truncate">
+      <span className="min-w-0 max-w-[160px] truncate min-[760px]:max-w-[220px]">
         {display} · <span className="text-ink-3">p.{chip.pageNumber}</span>
       </span>
     </>

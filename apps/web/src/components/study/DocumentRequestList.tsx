@@ -213,7 +213,7 @@ export function DocumentRequestList({ component, customer, sentenceChips }: Docu
           onToggle={toggle}
           later
           customer={customer}
-          dot={customer ? "later" : undefined}
+          dot="later"
         />
       ) : null}
       {component.intakePrompts && component.intakePrompts.length > 0 ? (
@@ -347,7 +347,7 @@ function ProfessionalAskList({
   const rest = items.slice(PROFESSIONAL_ASK_CAP);
   return (
     <>
-      <RequestGroup title="Ask now" items={first} listId={listId} interactive={interactive} selected={selected} onToggle={onToggle} />
+      <RequestGroup title="Ask now" items={first} listId={listId} interactive={interactive} selected={selected} onToggle={onToggle} dot="now" />
       {rest.length > 0 ? (
         <details className="text-body text-ink" data-testid="more-records">
           <summary className="cursor-pointer text-small font-medium text-ink">More records ({rest.length})</summary>
@@ -422,12 +422,10 @@ function RequestGroup({
     <section className="flex flex-col gap-2" aria-labelledby={hideHeading ? undefined : listId}>
       {hideHeading ? null : (
         <h4 id={listId} className="m-0 flex items-center gap-2 text-[14px] font-semibold text-ink">
-          {dot === "now" ? (
-            <span aria-hidden className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-todo-bg"><span className="h-1.5 w-1.5 rounded-full bg-todo-fg" /></span>
-          ) : dot === "later" ? (
+          {dot === "later" ? (
             <span aria-hidden className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-mist"><span className="h-1.5 w-1.5 rounded-full bg-ink-3" /></span>
           ) : (
-            <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-pill bg-coral" />
+            <span aria-hidden className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-todo-bg"><span className="h-1.5 w-1.5 rounded-full bg-todo-fg" /></span>
           )}
           {title}
         </h4>

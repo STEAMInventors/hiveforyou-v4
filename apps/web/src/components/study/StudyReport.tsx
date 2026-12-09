@@ -32,8 +32,9 @@ import { studyDocumentRequestCount } from "./study-summary";
 import { ReadProblemNotice, readProblemsFromCoverage } from "./ReadProblemNotice";
 import { ReportFooter } from "./ReportFooter";
 import { ReportPrintFooter, ReportPrintHeader } from "./ReportPrintChrome";
+import { printReport } from "./print-report";
 import { reportGridClass, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence, type ReportGridAlign } from "./report-layout";
-import { sectionShowsInParentReport, shortContentsLabel, showYouAsked } from "./parent-report";
+import { abbreviationRows, glossaryOnlySection, sectionShowsInParentReport, shortContentsLabel, showYouAsked } from "./parent-report";
 import { ParentPackLead, WordsToKnow } from "./parent-report-ui";
 import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { PARENT_OVERVIEW_ACTIONS } from "@/lib/parent-overview";
@@ -167,7 +168,6 @@ export function StudyReport({
   flatInPaper = false,
   align = "center",
   hiveDocumentCount = null,
-  hiveName = null,
   glossary,
 }: StudyReportProps) {
   const customer = header.kind === "report" && header.audience === "CUSTOMER";
@@ -294,7 +294,8 @@ export function StudyReport({
       ? storedTitle
       : titleFromIntent(view.intent) ?? (header.kind === "report" ? header.fallbackTitle : "What the documents show");
   const reportGlossary = glossary ?? view.glossary ?? [];
-  const askedVisible = !customer || showYouAsked(title, view.intent, view.packMeta?.packTitle);
+  const shortForms = customer ? abbreviationRows(view.packSections ?? []) : [];
+  const askedVisible = isReport ? showYouAsked(title, view.intent, view.packMeta?.packTitle) : Boolean(view.intent);
   const documentCount = reportDocumentCount({
     canonicalDocuments: Array.isArray(canonicalStudy?.documents) ? canonicalStudy.documents.length : null,
     studyDocuments: model.documents.length,
@@ -389,9 +390,14 @@ export function StudyReport({
     ...(glanceRows.length > 0 && !packSections ? [{ id: SECTION_IDS.glance, label: "At a glance" }] : []),
     ...(packSections
       ? packSections
-          .filter((section, index) => !customer || index === 0 || sectionShowsInParentReport(section))
+          .filter((section, index) => {
+            if (!customer) return true;
+            if (glossaryOnlySection(section)) return false;
+            return index === 0 || sectionShowsInParentReport(section);
+          })
           .map((section) => ({ id: `pack-section-${section.order}`, label: section.heading }))
       : narrative.map((section, index) => ({ id: `narrative-${index + 1}`, label: section.heading }))),
+    ...(customer && (reportGlossary.length > 0 || shortForms.length > 0) ? [{ id: "words-to-know", label: "Words to know" }] : []),
     ...(model.conflicts.length > 0 ? [{ id: SECTION_IDS.disagree, label: "Where the documents disagree" }] : []),
     ...(!customer && hasEstablish ? [{ id: SECTION_IDS.establish, label: "What the documents show" }] : []),
     ...(hasAskSection ? [{ id: SECTION_IDS.missing, label: "Documents we don't have" }] : []),
@@ -495,12 +501,12 @@ export function StudyReport({
       citationContexts={model.citationContexts}
     >
       <div
-        className={customer ? "mx-auto grid w-full min-w-0 max-w-[1080px] grid-cols-1 gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_200px] min-[1100px]:gap-10" : reportGridClass(align)}
+        className={isReport ? "mx-auto grid w-full min-w-0 max-w-[1080px] grid-cols-1 gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_200px] min-[1100px]:gap-10" : reportGridClass(align)}
         data-testid="study-view"
         data-audience={isReport ? header.audience : "STUDY"}
       >
         {!workspaceSurface && toc.length > 1 ? (
-          <label className={`no-print mb-4 flex flex-col gap-1 text-[13px] text-ink-3 ${customer ? "hidden" : "min-[760px]:hidden"}`}>
+          <label className={`no-print mb-4 flex flex-col gap-1 text-[13px] text-ink-3 ${isReport ? "hidden" : "min-[760px]:hidden"}`}>
             Jump to
             <select
               data-testid="report-jump"
@@ -522,7 +528,7 @@ export function StudyReport({
           </label>
         ) : null}
         {!workspaceSurface && toc.length > 1 ? (
-          customer ? (
+          isReport ? (
             <nav aria-label="In this report" data-testid="report-index-disclosure" className="no-print mb-4 hidden gap-2 overflow-x-auto min-[760px]:flex min-[1100px]:hidden">
               {toc.map((item) => (
                 <a
@@ -564,7 +570,7 @@ export function StudyReport({
         ) : null}
         {!workspaceSurface && toc.length > 1 ? (
           <aside
-            className={`no-print hidden self-start ${customer ? "min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:block min-[1100px]:sticky min-[1100px]:top-16" : "min-[1024px]:col-start-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:sticky min-[1024px]:top-[88px]"}`}
+            className={`no-print hidden self-start ${isReport ? "min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:block min-[1100px]:sticky min-[1100px]:top-16" : "min-[1024px]:col-start-2 min-[1024px]:row-start-1 min-[1024px]:block min-[1024px]:sticky min-[1024px]:top-[88px]"}`}
             aria-label="In this report"
             data-testid="report-index"
           >
@@ -594,32 +600,30 @@ export function StudyReport({
           {!workspaceSurface ? (
           <header className={flatInPaper ? "mb-2 flex flex-col gap-4" : `${CARD} gap-4`} data-testid="report-header">
             {controls || isReport ? (
-              <div className={`no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-paper py-2 ${customer ? "border-b border-line" : ""}`} data-testid="report-bar">
-                {customer ? (
-                  <>
-                    <details className="min-[760px]:hidden">
-                      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[9px] border border-line-strong px-3 text-[14px]">Jump to</summary>
-                      <nav aria-label="Jump to" className="absolute left-0 right-0 z-20 mt-2 max-h-80 overflow-auto border border-line bg-paper p-2 shadow-pop">
-                        {toc.map((item) => (
-                          <a
-                            key={item.id}
-                            href={`#${item.id}`}
-                            className="flex min-h-11 items-center px-2 text-[15px] text-ink no-underline"
-                            onClick={(event) => {
-                              event.preventDefault();
-                              navigate(item.id);
-                            }}
-                          >
-                            {shortContentsLabel(item.label)}
-                          </a>
-                        ))}
-                      </nav>
-                    </details>
-                    <span className="text-[13px] text-ink-3 max-[759px]:hidden">Report{hiveName ? ` · ${hiveName}` : ""}</span>
-                  </>
+              <div className="no-print sticky top-0 z-10 flex flex-col gap-2 border-b border-line bg-paper py-2" data-testid="report-bar">
+                {isReport && toc.length > 0 ? (
+                  <details className="min-[760px]:hidden">
+                    <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[9px] border border-line-strong px-3 text-[14px]">Jump to</summary>
+                    <nav aria-label="Jump to" className="absolute left-0 right-0 z-20 mt-2 max-h-80 overflow-auto border border-line bg-paper p-2 shadow-pop">
+                      {toc.map((item) => (
+                        <a
+                          key={item.id}
+                          href={`#${item.id}`}
+                          className="flex min-h-11 items-center px-2 text-[15px] text-ink no-underline"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            navigate(item.id);
+                          }}
+                        >
+                          {shortContentsLabel(item.label)}
+                        </a>
+                      ))}
+                    </nav>
+                  </details>
                 ) : null}
-                <div className="flex flex-wrap items-center gap-2">
-                {controls}
+                <div className="flex flex-wrap items-center justify-between gap-3 max-[759px]:flex-col max-[759px]:items-stretch">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 max-[759px]:w-full">{controls}</div>
+                  <div className="flex flex-wrap items-center gap-2">
                 {isReport ? (
                   <label className="inline-flex min-h-11 items-center gap-2 text-[14px] text-ink">
                     <input
@@ -631,20 +635,23 @@ export function StudyReport({
                       data-testid="show-sources"
                     />
                     <span aria-hidden className="relative h-5 w-[34px] rounded-full bg-line-strong after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-paper peer-checked:bg-blue-deep peer-checked:after:left-4" />
-                    <span className={customer ? "max-[1099px]:hidden" : ""}>{customer ? "Show where it says this" : "Show sources"}</span>
-                    {customer ? <span className="min-[1100px]:hidden">Sources</span> : null}
+                    <span className="max-[1099px]:hidden">{customer ? "Show where it says this" : "Show sources"}</span>
+                    <span className="min-[1100px]:hidden">Sources</span>
                   </label>
                 ) : null}
-                {customer ? (
+                {isReport ? (
                   <button
                     type="button"
                     className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-line-strong bg-paper px-3.5 text-[14px] font-semibold text-ink max-[759px]:hidden"
-                    onClick={() => window.print()}
+                    aria-label="Print or save as PDF"
+                    data-testid="print-report"
+                    onClick={printReport}
                   >
                     <span className="max-[1099px]:hidden">Print or save as PDF</span>
-                    <span className="hidden min-[760px]:inline min-[1100px]:hidden">Print</span>
+                    <span className="hidden min-[760px]:inline min-[1100px]:hidden" aria-hidden="true">Print</span>
                   </button>
                 ) : null}
+                  </div>
                 </div>
               </div>
             ) : null}
@@ -754,8 +761,8 @@ export function StudyReport({
             />
           ) : null}
 
-          {showFacts && customer && reportGlossary.length > 0 ? (
-            <WordsToKnow entries={reportGlossary} packTitle={view.packMeta?.packTitle} sections={packSections ?? []} />
+          {showFacts && customer && (reportGlossary.length > 0 || shortForms.length > 0) ? (
+            <WordsToKnow entries={reportGlossary} packTitle={view.packMeta?.packTitle} sections={packSections ?? []} abbreviations={shortForms} />
           ) : null}
 
           {showFacts && !packSections
@@ -806,7 +813,7 @@ export function StudyReport({
             : null}
 
           {showMissing && !packSections && model.conflicts.length > 0 && workspaceSurface !== "missing" ? (
-            <section id={SECTION_IDS.disagree} tabIndex={-1} aria-labelledby={`${SECTION_IDS.disagree}-h`} className={`flex flex-col ${cardGap}`}>
+            <section id={SECTION_IDS.disagree} tabIndex={-1} aria-labelledby={`${SECTION_IDS.disagree}-h`} className={`flex flex-col pt-10 ${cardGap}`}>
               <h3 id={`${SECTION_IDS.disagree}-h`} className={headingClass}>
                 Where the documents disagree
               </h3>
@@ -919,20 +926,22 @@ export function StudyReport({
             </div>
           ) : null}
           {!workspaceSurface ? (
-            customer ? (
-              <footer className="mt-10 flex flex-wrap items-start justify-between gap-4 border-t border-line pt-4 text-[13px] text-ink-3" data-testid="report-footer">
-                <span>
-                  Prepared with HiveForYou
-                  {checkedOn ? ` · ${checkedOn}` : ""}
-                  {documentCount != null ? ` · Based on ${documentCount} ${documentCount === 1 ? "paper" : "papers"}` : ""}
-                </span>
-                <span>{"This explains your papers. It isn't legal advice."}</span>
+            isReport ? (
+              <footer className="mt-10 flex flex-col gap-2 border-t border-line pt-4 text-[13px] text-ink-3" data-testid="report-footer">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <span>
+                    Prepared with HiveForYou
+                    {checkedOn ? ` · ${checkedOn}` : ""}
+                    {documentCount != null ? ` · Based on ${documentCount} ${documentCount === 1 ? "paper" : "papers"}` : ""}
+                  </span>
+                  <span>{"This explains your papers. It isn't legal advice."}</span>
+                </div>
+                <ReportPrintFooter />
               </footer>
             ) : (
               <ReportFooter />
             )
           ) : null}
-          {isReport ? <ReportPrintFooter /> : null}
         </div>
       </div>
     </EvidenceViewerProvider>

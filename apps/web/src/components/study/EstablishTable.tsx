@@ -45,8 +45,8 @@ export function EstablishTable({
   const showStateColumn = statusMode === "spine" || statusMode === "checklist";
   const stateColumnLabel = statusMode === "checklist" ? "Status" : "State";
   return (
-    <div className="max-w-full min-w-0 overflow-x-auto" role="region" aria-label="What the documents show" tabIndex={0}>
-      <table className="w-full border-collapse text-[15px] leading-[1.45]" data-testid="establish-table">
+    <div className="max-w-full min-w-0 overflow-x-visible min-[760px]:overflow-x-auto" role="region" aria-label="What the documents show" tabIndex={0}>
+      <table className="establish-table w-full border-collapse text-[15px] leading-[1.45]" data-testid="establish-table">
         <thead>
           <tr>
             {showStateColumn ? (
@@ -82,7 +82,12 @@ export function EstablishTable({
                 <th scope="row" className={`${cell} text-left font-normal text-ink`}>
                   {row.label}
                   {row.missing && row.missing.length > 0 ? (
-                    <span className="mt-1 block text-small text-coral-deep">Missing: {row.missing.join("; ")}</span>
+                    <span className="mt-1 flex items-start gap-2 text-small text-todo-fg">
+                      <span aria-hidden className="mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-todo-bg">
+                        <span className="h-1.5 w-1.5 rounded-full bg-todo-fg" />
+                      </span>
+                      <span>Missing: {row.missing.join("; ")}</span>
+                    </span>
                   ) : null}
                   {issueLines.map((text) => (
                     <span key={text} className="mt-1 block text-small text-ink-2" data-spine-issue="true">

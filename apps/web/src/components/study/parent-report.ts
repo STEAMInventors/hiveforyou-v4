@@ -1,4 +1,4 @@
-import type { StudyViewGlossaryEntry, StudyViewPackSection } from "@hiveforyou/contracts";
+import type { StudyViewGlossaryEntry, StudyViewPackSection, StudyViewRow } from "@hiveforyou/contracts";
 
 export type ReportTileKind = "questions" | "gaps" | "notes";
 
@@ -237,6 +237,31 @@ export function glossaryAnchor(label: string): string {
 export function packShortName(title: string | undefined): string | null {
   const word = title?.trim().split(/\s+/)[0] ?? "";
   return /^[A-Za-z]{2,12}$/.test(word) ? word : null;
+}
+
+/** Short-form rows from every abbreviations block, including a section that is not shown on its own. */
+export function abbreviationRows(sections: readonly StudyViewPackSection[]): StudyViewRow[] {
+  const rows: StudyViewRow[] = [];
+  const seen = new Set<string>();
+  for (const section of sections) {
+    for (const block of section.blocks) {
+      if (block.name !== "abbreviations") continue;
+      for (const row of block.rows) {
+        const key = (row.label ?? "").trim().toLowerCase();
+        if (key === "" || seen.has(key)) continue;
+        seen.add(key);
+        rows.push(row);
+      }
+    }
+  }
+  return rows;
+}
+
+export function coveredByShortForm(entry: StudyViewGlossaryEntry, labels: ReadonlySet<string>): boolean {
+  const keys = [entry.label, entry.abbreviation ?? "", ...entry.alsoWritten]
+    .map((value) => value.trim().toLowerCase())
+    .filter((value) => value !== "");
+  return keys.some((key) => labels.has(key));
 }
 
 export function glossaryOnlySection(section: StudyViewPackSection): boolean {

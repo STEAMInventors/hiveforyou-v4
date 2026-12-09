@@ -218,6 +218,8 @@ describe("ReportsPanel", () => {
     const header = screen.getByTestId("report-header");
     expect(within(header).getByRole("link", { name: "Pro" }).getAttribute("aria-current")).toBe("page");
     expect(within(header).getByTestId("generate-again")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Print or save as PDF" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Save as PDF" })).toBeNull();
     expect(header.textContent).toContain("Based on");
     expect(screen.getAllByTestId("comparison-card")).toHaveLength(2);
     expect(screen.queryByTestId("see-details")).toBeNull();
