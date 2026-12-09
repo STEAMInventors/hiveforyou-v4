@@ -284,15 +284,19 @@ export function HiveBoardPeople({
         avatarName: personAvatarName(p),
       };
     }),
-    ...pending.map((p) => ({
-      key: p.invitationId ?? p.email ?? "pending",
-      line: `${p.email?.trim() || "Invited"} · invited, not joined yet`,
-      invitationId: p.invitationId,
-      email: p.email?.trim().toLowerCase(),
-      role: p.role,
-      removeLabel: p.email?.trim() || "Invited",
-      avatarName: personAvatarName(p),
-    })),
+    ...pending.map((p) => {
+      const inviteEmail = p.email?.trim() || "";
+      const inviteLabel = inviteEmail || "Invited person";
+      return {
+        key: p.invitationId ?? (inviteEmail || "pending"),
+        line: `${inviteLabel} · invited, not joined yet`,
+        invitationId: p.invitationId,
+        email: inviteEmail ? inviteEmail.toLowerCase() : undefined,
+        role: p.role,
+        removeLabel: inviteLabel,
+        avatarName: inviteEmail ? personAvatarName(p) : inviteLabel,
+      };
+    }),
   ];
 
   const memberAvatars = avatarMembers(people, currentUserId);

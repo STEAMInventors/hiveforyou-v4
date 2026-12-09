@@ -171,7 +171,7 @@
   <div class="acts2"><button class="btn">Message</button><button class="btn">Manage</button></div></div>
   <ul class="recent">
  <li><span>Asked you for <b style="font-weight:500">the written plan</b></span><time>Dec 5</time></li>
- <li><span>Added a note on the evaluation</span><time>Dec 4</time></li>
+ <li><span>Sent you a message</span><time>Dec 4</time></li>
  <li><span>Added outside-testing-2025.pdf</span><time>Dec 3</time></li>
 </ul>
  </div>
@@ -192,7 +192,7 @@
   <div class="acts2"><button class="btn">Message</button><button class="linkbtn danger">Remove access</button></div></div>
   <ul class="recent">
  <li><span>Asked you for <b style="font-weight:500">the written plan</b></span><time>Dec 5</time></li>
- <li><span>Added a note on the evaluation</span><time>Dec 4</time></li>
+ <li><span>Sent you a message</span><time>Dec 4</time></li>
  <li><span>Added outside-testing-2025.pdf</span><time>Dec 3</time></li>
 </ul>
   <a class="more" href="#" style="margin-left:54px">See all of Pat's activity</a>
@@ -217,7 +217,7 @@
    <div class="acts2" style="margin-left:0"><button class="btn" style="height:44px;flex:1">Message</button><button class="linkbtn danger" style="height:44px">Remove access</button></div></div>
    <ul class="recent">
  <li><span>Asked you for <b style="font-weight:500">the written plan</b></span><time>Dec 5</time></li>
- <li><span>Added a note on the evaluation</span><time>Dec 4</time></li>
+ <li><span>Sent you a message</span><time>Dec 4</time></li>
  <li><span>Added outside-testing-2025.pdf</span><time>Dec 3</time></li>
 </ul></div>
   <div class="person"><div class="prow"><div class="bigav" style="background:var(--mist);color:var(--ink-2)">DL</div><div class="who2"><b>dr.lee@clinic.org</b><span><span class="pill todo" style="margin-left:0">Invited</span> hasn't joined yet</span></div>
@@ -241,7 +241,7 @@
 <ul>
  <li>Replaces the Invite a professional card in the same spot once at least one professional has joined. One card per joined professional, newest first, max 2; a third shows as "and 1 more · See people".</li>
  <li>Bordered (1px line-strong), 12px radius, 18 × 20px padding. 40px initials circle (blue-wash, blue-deep). Name · role 16px 600; "Joined <i>Mon D</i> · Active <i>today / yesterday / Mon D</i>" 13px ink-3.</li>
- <li>Up to 3 recent actions by that person (text ink 14px, date ink-3 13px right), from the hive activity log filtered to their user id, newest first. Only what the log already records (papers added, messages, requests, notes, answers). Do not add tracking of page views. None yet: "No activity yet."</li>
+ <li>Up to 3 recent actions by that person (text ink 14px, date ink-3 13px right), from the hive activity log filtered to their user id, newest first. Include messages and requests. Exclude team notes unless the viewer is on the professional team. Do not add tracking of page views. None yet: "No activity yet."</li>
  <li>Buttons: Message (opens Ask drawer on the Messages tab with that person) and Manage (goes to People, scrolled to that person). The header shows the avatar group (others first, you last) left of Ask.</li>
  <li>A pending invite with nobody joined yet keeps the Invite a professional card, with one line under its text: "Invite sent to dr.lee@clinic.org · Dec 6" and a "See people" link.</li>
 </ul>
@@ -257,7 +257,7 @@
  <li>Below: their last 3 actions, then "See all of <i>first name</i>'s activity" → Audit trail filtered to that person (<code>?actor=&lt;userId&gt;</code>).</li>
 </ul>
 <h3><span class="num">4</span> A pending invite</h3>
-<ul><li>Grey initials from the email. Email with a todo pill "Invited". "Invited <i>Mon D</i> · hasn't joined yet · invite ends <i>Mon D</i>". Actions: Send again and Cancel invite (existing endpoints). Expired invites are not listed.</li></ul>
+<ul><li>Grey initials from the email. Email with a todo pill "Invited". "Invited <i>Mon D</i> · hasn't joined yet · invite ends <i>Mon D</i>". Actions: Send again and Cancel invite (existing endpoints). Expired invites are not listed. A professional's read-only view has no email: show "Invited person", not the address.</li></ul>
 <h3><span class="num">5</span> You</h3>
 <ul><li>Your own row last, "You" with the Owner pill, "Started this hive <i>Mon D</i>". No actions.</li></ul>
 <h3><span class="num">6</span> Remove access</h3>

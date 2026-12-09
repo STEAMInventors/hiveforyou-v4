@@ -1,12 +1,17 @@
--- UI-12: when each person joined, when they were last active, and the owner's view of their email.
+-- UI-12: when each person joined, when they were last active, and the owner's view of emails.
 -- No new tables. Replaces public.list_hive_people(uuid) only.
 --
--- The Audit trail Activity list is assembled in the app (buildStoredEvents), not in SQL.
--- lastActiveAt is only the latest time that member did something that list attributes to a person:
---   hive.source_documents.created_at  — a paper they added (uploaded_by_user_id), still listed
---   hive.intent_requests.created_at   — a question they saved (owner_user_id on that row)
--- Document reads, study revisions, and report runs are labeled HiveForYou there, so they are not
--- this person's lastActiveAt. Messages, notes, and requests are not in that list.
+-- lastActiveAt is the latest of these five, each limited to this hive. greatest() skips nulls.
+--   hive.source_documents.created_at — a paper they added (uploaded_by_user_id), still listed
+--   hive.intent_requests.created_at  — a question they saved (owner_user_id)
+--   hive.hive_messages.created_at    — a message they sent (author_kind = 'person', author_user_id)
+--   hive.requests.created_at         — a request they created (created_by, hive_id)
+--   hive.request_events.created_at   — a request change they made (actor_user_id; hive via requests)
+-- hive.team_notes is left out. Notes are visible only to the professional team, and this one
+-- timestamp is returned to every member, so a note time would tell a parent that a private note
+-- was written. Document reads, study revisions, and report runs stay out: the Activity list
+-- attributes those to HiveForYou.
+-- A pending invitation's email is returned only when the caller is the hive owner.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION public.list_hive_people(p_hive_id uuid)
@@ -51,6 +56,26 @@ BEGIN
           FROM hive.intent_requests ir
          WHERE ir.hive_id = m.hive_id
            AND ir.owner_user_id = m.user_id
+      ),
+      (
+        SELECT max(msg.created_at)
+          FROM hive.hive_messages msg
+         WHERE msg.hive_id = m.hive_id
+           AND msg.author_kind = 'person'
+           AND msg.author_user_id = m.user_id
+      ),
+      (
+        SELECT max(rq.created_at)
+          FROM hive.requests rq
+         WHERE rq.hive_id = m.hive_id
+           AND rq.created_by = m.user_id
+      ),
+      (
+        SELECT max(ev.created_at)
+          FROM hive.request_events ev
+          JOIN hive.requests rq ON rq.id = ev.request_id
+         WHERE rq.hive_id = m.hive_id
+           AND ev.actor_user_id = m.user_id
       )
     ),
     'email', CASE WHEN auth.uid() = v_owner THEN u.email ELSE NULL END
@@ -64,7 +89,7 @@ BEGIN
 
   SELECT coalesce(json_agg(json_build_object(
     'invitationId', i.id,
-    'email', i.email,
+    'email', CASE WHEN auth.uid() = v_owner THEN i.email ELSE NULL END,
     'role', i.role,
     'invitedName', NULL,
     'joined', false,

@@ -54,13 +54,15 @@ Commit the migration alone, push, and report the SQL file path and the event sou
     - Grey initials from the email · the email + "Invited" to-do pill · "Invited <Mon D> · hasn't joined yet · invite ends <Mon D>".
     - Actions: Send again and Cancel invite (existing endpoints). Expired invites aren't listed.
   - **You:** the "Owner" pill and "Started this hive <Mon D>". No actions.
-- **Professionals viewing People:** read-only. No Remove or Cancel; only the Message buttons. Emails are hidden, because the RPC returns null.
+- **Professionals viewing People:** read-only. No Remove or Cancel; only the Message buttons. Emails are hidden, because the RPC returns null. A pending invite with a null email shows "Invited person".
 - **Gallery:** add `people` (one joined, one pending, you) and `people-pro-view`, and add both to ui:shots.
 
 ## §4. Activity per person
 
 - A small server helper `loadPersonActivity(hiveId, userId, limit)` reads the same events as the Audit trail's Activity list (the same loader), filtered by actor user id, newest first.
 - It returns only what the log already records. **Don't add page-view or read tracking.**
+- Overview and People include that person's messages and requests.
+- Team notes are excluded unless the viewer is on the professional team. The sample action is "Sent you a message".
 - Activity text uses the same wording the Audit trail shows. "You" is never shown for another person.
 - The Audit trail accepts `?actor=<userId>`:
   - Activity is filtered to that person.
