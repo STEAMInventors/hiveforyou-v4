@@ -244,26 +244,25 @@ describe("StudyReport", () => {
       </ShowSourcesProvider>,
     );
     const list = screen.getByTestId("document-request-list");
-    expect(list.textContent).toMatch(/5 to ask for first/);
+    expect(list.textContent).not.toMatch(/5 to ask for first/);
     expect(list.textContent).not.toMatch(/documents to ask for|Rule text|Usually part of a case|Enrollment form/);
-    expect(screen.getByRole("heading", { name: "Ask for these first" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Ask for these now" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "If you have these" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "If you have these, add them to your hive" })).toBeTruthy();
     expect(screen.getByText("If you had testing done outside school, add it.")).toBeTruthy();
     expect(screen.getByTestId("if-you-have-these").textContent).not.toMatch(/Who has it/);
-    const first = screen.getByRole("heading", { name: "Ask for these first" }).parentElement;
+    const first = screen.getByRole("heading", { name: "Ask for these now" }).parentElement;
     const titles = [...(first?.querySelectorAll("li") ?? [])].map((item) => item.querySelector(".font-medium")?.textContent);
     expect(titles[0]).toBe("Paper 2");
     expect(titles[1]).toBe("Paper 1");
-    const more = screen.getByTestId("more-you-can-ask-for");
-    expect(more.textContent).toMatch(/More you can ask for \(1\)/);
-    expect(more.querySelector('[data-row-id="D1"]')).toBeNull();
-    expect(list.querySelector('[data-row-id="D1"]')?.textContent).toContain("Who has it: The office");
+    expect(screen.queryByTestId("more-you-can-ask-for")).toBeNull();
+    expect(list.querySelector('[data-row-id="D1"]')?.textContent).toContain("The office has it");
     expect(list.querySelector('[data-row-id="D1"]')?.textContent).toContain("The school has to explain each decision in writing.");
     const checks = screen.getAllByRole("checkbox");
-    expect(checks.filter((box) => (box as HTMLInputElement).checked)).toHaveLength(5);
-    fireEvent.click(screen.getByText("More you can ask for (1)"));
-    expect((more.querySelector("input") as HTMLInputElement).checked).toBe(false);
+    expect(checks.filter((box) => (box as HTMLInputElement).checked)).toHaveLength(6);
+    expect(screen.getByTestId("copy-request-letter").textContent).toContain("6 papers");
+    fireEvent.click(checks[0]!);
+    expect(screen.getByTestId("copy-request-letter").textContent).toContain("5 papers");
   });
 
   it("shows ten professional records, then More records, and leaves out records marked never", () => {

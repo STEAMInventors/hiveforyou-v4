@@ -69,7 +69,7 @@ export function AppShell({
     <HiveHeaderContext.Provider value={contextValue}>
       <OmniCatalogProvider>
         <HiveChatProvider config={chatConfig}>
-          <div className={`flex min-h-dvh flex-col text-ink ${hiveWorkspace ? "h-dvh overflow-hidden bg-canvas" : "bg-paper"}`}>
+          <div data-print-root="" className={`flex min-h-dvh flex-col text-ink ${hiveWorkspace ? "h-dvh overflow-hidden bg-canvas" : "bg-paper"}`}>
             <AppHeader
               workspace={workspace}
               account={{
@@ -124,6 +124,7 @@ export function AppHeader({
           : "sticky top-0 z-40 grid h-[60px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-line bg-paper/90 px-3 backdrop-blur-[10px] min-[760px]:h-top min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(0,1fr)] min-[760px]:gap-4 min-[760px]:px-5"
       }
       data-testid="app-header"
+      data-print-chrome=""
     >
       <div className="flex min-w-0 items-center gap-3.5" data-testid="header-logo-column">
         <Link

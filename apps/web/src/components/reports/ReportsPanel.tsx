@@ -37,6 +37,7 @@ type ReportsPanelProps = {
   canonicalStudy?: CanonicalStudy | null;
   referencedDocuments?: readonly StudyViewReferencedDocument[];
   hiveDocumentCount?: number | null;
+  hiveName?: string | null;
 };
 
 const AUDIENCES: { key: ReportAudience; label: string; param: string; description: string }[] = [
@@ -75,6 +76,7 @@ export function ReportsPanel({
   canonicalStudy = null,
   referencedDocuments = [],
   hiveDocumentCount = null,
+  hiveName = null,
 }: ReportsPanelProps) {
   const [state, setState] = useState(initial);
   const [audience, setAudience] = useState<ReportAudience>(initialAudience);
@@ -258,7 +260,7 @@ export function ReportsPanel({
       ) : null}
 
       {shown && isStudyViewReport(shown) ? (
-        <article aria-label={shown.title} data-testid="report-view" data-print="report" className={REPORT_PAPER}>
+        <article aria-label={shown.title} data-testid="report-view" data-print="report" className={audience === "CUSTOMER" ? "min-w-0" : REPORT_PAPER}>
           <StudyReport
             key={`${shown.id}:${audience}`}
             hiveId={hiveId}
@@ -276,6 +278,7 @@ export function ReportsPanel({
             documentPages={documentPages}
             canonicalStudy={canonicalStudy}
             hiveDocumentCount={hiveDocumentCount}
+            hiveName={hiveName}
             controls={controls}
             status={status}
             flatInPaper

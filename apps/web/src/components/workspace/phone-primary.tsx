@@ -55,6 +55,7 @@ export function PhoneActionBar() {
   return (
     <div
       data-testid="hive-phone-action"
+      data-print-chrome=""
       className="flex shrink-0 items-center gap-2 border-t border-line bg-paper px-4 py-2 min-[760px]:hidden"
     >
       <div ref={setSlot} className="flex min-w-0 flex-1 items-center" />

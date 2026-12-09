@@ -646,6 +646,25 @@
 }
 
 @media print {
+  html,
+  body,
+  main,
+  [data-print-root],
+  .hv,
+  .hive-work-panel,
+  [data-testid="hive-main-frame"],
+  [data-testid="hive-page-column"] {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  [data-print-chrome] {
+    display: none !important;
+  }
+
   body * {
     visibility: hidden;
   }
@@ -708,16 +727,35 @@
     font-size: 9pt;
   }
 
+  [data-print="report"] a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  [data-print="report"] button[data-term] {
+    display: inline !important;
+    border: 0 !important;
+    background: none !important;
+    padding: 0 !important;
+    color: inherit !important;
+  }
+
   .no-print,
-  [data-print="report"] button,
+  [data-print="report"] button:not([data-term]),
   [data-print="report"] [role="menu"],
   [data-print="report"] [data-banner] {
     display: none !important;
   }
 
+  [data-print="report"] .parent-section,
+  [data-print="report"] li,
+  [data-print="report"] .border-b {
+    break-inside: avoid;
+  }
+
   [data-print="report"] tr,
   [data-print="report"] .report-card,
-  [data-print="report"] article {
+  [data-print="report"] article:not([data-print="report"]) {
     break-inside: avoid;
   }
 

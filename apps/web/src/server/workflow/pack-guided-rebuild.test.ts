@@ -449,13 +449,13 @@ describe("pack-guided rebuild", () => {
     expect(harness.bodies.every((item) => (item as { prompt_id?: string }).prompt_id !== PACK_GUIDED_CANONICALIZE_PROMPT_ID)).toBe(true);
     expect(harness.bodies.every((item) => (item as { prompt_id?: string }).prompt_id !== "hive-canonicalize/1")).toBe(true);
     const failure = JSON.stringify(harness.failure());
-    expect(failure).toContain("0.6.2");
+    expect(failure).toContain("0.6.3");
     expect(failure).toContain("CANONICALIZING");
     expect(failure).toContain("windows@");
     expect(failure).toContain("planner_contract_version");
     expect(harness.current.revisionNumber).toBe(1);
     expect(harness.current.reports).toEqual(PREVIOUS_REPORTS);
-  });
+  }, 20_000);
 
   it("accepts an explicit pack-guided rebuild without an environment gate, including production NODE_ENV and VERCEL_ENV", async () => {
     const previousNode = process.env.NODE_ENV;

@@ -698,7 +698,7 @@ describe("Read-Study", () => {
 
   it("rebuilds on the newest published edition while an older note still resolves 0.5.1", async () => {
     const newest = loadNewestApprovedEdition(PUBLISHED.packId);
-    expect(newest?.source.identity.version).toBe("0.6.2");
+    expect(newest?.source.identity.version).toBe("0.6.3");
     const current = resolveStudyWritePack({
       questionOrder: [`pack-id:${PUBLISHED.packId}`, "pack-version:0.5.2"],
     });
@@ -718,7 +718,7 @@ describe("Read-Study", () => {
     });
     expect(resolved.ok).toBe(true);
     if (!resolved.ok || !resolved.pin) return;
-    expect(resolved.pin.packSource.identity.version).toBe("0.6.2");
+    expect(resolved.pin.packSource.identity.version).toBe("0.6.3");
   });
 
   it("runs pack calculations on tagged Maya facts and gives them to the writer and the guard", async () => {

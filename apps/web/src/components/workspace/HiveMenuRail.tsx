@@ -64,7 +64,7 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
   }, [open]);
 
   return (
-    <div data-testid="hive-menu-rail" className="hidden h-full w-[72px] shrink-0 min-[760px]:flex min-[1100px]:hidden">
+    <div data-testid="hive-menu-rail" data-print-chrome="" className="hidden h-full w-[72px] shrink-0 min-[760px]:flex min-[1100px]:hidden">
       <nav
         aria-label="Hive pages"
         className="flex h-full w-full flex-col gap-0.5 overflow-y-auto bg-canvas px-1.5 py-3"

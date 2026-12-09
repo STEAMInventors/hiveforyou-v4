@@ -32,7 +32,7 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
   );
   const printLabel = (
     <span className="source-ref-print hidden">
-      ({display} · p.{chip.pageNumber})
+      ({display} p.{chip.pageNumber})
     </span>
   );
   if (inert) {

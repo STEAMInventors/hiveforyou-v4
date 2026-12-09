@@ -221,7 +221,7 @@ describe("older pack editions", () => {
     expect(catalog.studyEdition).toBe("0.5.4");
     expect(catalog.rows.length).toBeGreaterThan(0);
     expect(catalog.rows.every((item) => item.mode == null)).toBe(false);
-    expect(catalog.suppliedEdition).toBe("0.6.2");
+    expect(catalog.suppliedEdition).toBe("0.6.3");
     const plan = catalog.rows.find((item) => item.id === "document:iep");
     expect(plan?.mode).toBe("ask");
     expect(plan?.priority).toBe(1);

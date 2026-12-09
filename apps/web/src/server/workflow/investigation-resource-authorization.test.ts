@@ -607,7 +607,7 @@ describe("investigation resource authorization workflow", () => {
     expect(resumed).toBe("SUCCEEDED");
     expect(revisionId).toBe("next-revision");
     expect(calls.filter((call) => call === "accept_study_revision")).toHaveLength(1);
-    expect(accepted?.investigation?.questionOrder).toEqual(expect.arrayContaining(["pack-version:0.6.2"]));
+    expect(accepted?.investigation?.questionOrder).toEqual(expect.arrayContaining(["pack-version:0.6.3"]));
     expect(accepted?.investigation?.questionOrder?.some((item) => item === "pack-version:0.5.0")).toBe(false);
     expect(stageOutputs.domainPack?.engine).toBe(PACK_GUIDED_STUDY_ENGINE_ID);
     const replay = (stageOutputs.domainPack?.investigationWindows?.windows ?? []).flatMap((window) => window.replay.map((call) => call.id));

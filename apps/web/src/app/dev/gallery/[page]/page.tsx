@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { GalleryParentReport } from "@/dev/gallery/fixtures/GalleryParentReport";
 import { isDevGalleryEnabled } from "@/dev/gallery/gallery-gate";
 import {
   GalleryAudit,
@@ -83,6 +84,7 @@ const PAGES = {
   "client-home": GalleryClientHome,
   "client-home-done": GalleryClientHomeDone,
   report: GalleryReport,
+  "report-parent": GalleryParentReport,
   "report-pro": GalleryReportPro,
   audit: GalleryAudit,
   notes: GalleryNotes,

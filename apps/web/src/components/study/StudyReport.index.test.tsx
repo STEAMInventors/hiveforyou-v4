@@ -39,13 +39,12 @@ describe("StudyReport index and header", () => {
       />,
     );
     const root = container.querySelector("[data-testid='study-view']");
-    expect(root?.className).toContain("min-[1024px]:grid-cols-[minmax(0,860px)_220px]");
-    expect(root?.className).toContain("min-[1440px]:grid-cols-[minmax(0,920px)_220px]");
+    expect(root?.className).toContain("min-[1100px]:grid-cols-[minmax(0,1fr)_200px]");
     const disclosure = screen.getByTestId("report-index-disclosure");
     const index = screen.getByTestId("report-index");
-    expect(disclosure.className).toContain("min-[1024px]:hidden");
+    expect(disclosure.className).toContain("min-[1100px]:hidden");
     expect(disclosure.className).toContain("no-print");
-    expect(index.className).toContain("min-[1024px]:sticky");
+    expect(index.className).toContain("min-[1100px]:sticky");
     expect(index.className).toContain("no-print");
     const body = root?.lastElementChild;
     expect(disclosure.compareDocumentPosition(body!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -116,7 +115,7 @@ describe("StudyReport index and header", () => {
       />,
     );
     const header = screen.getByTestId("report-header").textContent ?? "";
-    expect(header).toContain("Based on 4 documents");
+    expect(header).toContain("Based on 4 papers");
     expect(header).not.toContain("0 documents");
     expect(header).toContain("checked Nov 6");
   });

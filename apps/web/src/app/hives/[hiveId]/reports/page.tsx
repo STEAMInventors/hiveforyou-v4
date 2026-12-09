@@ -79,6 +79,7 @@ export default async function ReportsPage({ params, searchParams }: ReportsPageP
           canonicalStudy={load.canonicalStudy}
           referencedDocuments={load.referencedDocuments}
           hiveDocumentCount={load.summary?.documentCount ?? null}
+          hiveName={hive.name}
         />
       ) : (
         <WorkspaceError message={load.message} correlationId={correlationId} />

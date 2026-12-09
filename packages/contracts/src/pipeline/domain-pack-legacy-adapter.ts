@@ -496,7 +496,14 @@ export function domainPackToLegacyPack(source: DomainPackSource): Pack {
           });
           break;
         }
-        terms.push({ term: text(definition.label), plainMeaning: text(definition.meaning) });
+        const plainAlsoWritten = (definition.alsoWritten ?? [])
+          .map((item) => text(item).trim())
+          .filter((item) => item !== "");
+        terms.push({
+          term: text(definition.label),
+          plainMeaning: text(definition.meaning),
+          ...(plainAlsoWritten.length > 0 ? { alsoWritten: plainAlsoWritten } : {}),
+        });
         break;
       }
       case "note":
