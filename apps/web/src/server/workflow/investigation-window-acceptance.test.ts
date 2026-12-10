@@ -187,9 +187,10 @@ function acceptedIds(text: string, kind: string, field: string): Set<string> {
 describe("synthetic Maya accepted study", () => {
   it("resumes across invocations and accepts one Canonical Study", async () => {
     const catalog = JSON.parse(readFileSync(join(ROOT, "packs/published/domain-pack-catalog.json"), "utf8")) as {
-      editions: { version: string; publication: string }[];
+      editions: { packId: string; version: string; publication: string }[];
     };
-    expect(catalog.editions.map((edition) => `${edition.publication}:${edition.version}`)).toEqual([
+    const packEditions = catalog.editions.filter((edition) => edition.packId === catalog.editions[0]?.packId);
+    expect(packEditions.map((edition) => `${edition.publication}:${edition.version}`)).toEqual([
       "PUBLISHED:0.5.0",
       "PUBLISHED:0.5.1",
       "PUBLISHED:0.5.2",
@@ -369,7 +370,7 @@ describe("synthetic Maya accepted study", () => {
     const coverage = accepted.study.personaCoverage ?? [];
     expect(coverage.some((item) => item.audience === "customer")).toBe(true);
     expect(coverage.some((item) => item.audience === "professional")).toBe(true);
-    expect(catalog.editions.map((edition) => edition.version)).toEqual(["0.5.0", "0.5.1", "0.5.2", "0.5.3", "0.5.4", "0.5.5", "0.5.6", "0.5.7", "0.5.8", "0.5.9", "0.6.0", "0.6.1", "0.6.2", "0.6.3"]);
+    expect(packEditions.map((edition) => edition.version)).toEqual(["0.5.0", "0.5.1", "0.5.2", "0.5.3", "0.5.4", "0.5.5", "0.5.6", "0.5.7", "0.5.8", "0.5.9", "0.6.0", "0.6.1", "0.6.2", "0.6.3"]);
 
     const prepared = prepareInvestigationStudy({
       packSource: profile!.source,

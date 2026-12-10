@@ -69,8 +69,9 @@ describe("IEP profile draft v0.5.1", () => {
   it("leaves the published 0.5.0 edition and its digest unchanged", () => {
     expect(compiledPrevious.value.identity.version).toBe("0.5.0");
     expect(compiledPrevious.value.identity.digest).toBe(PUBLISHED_DIGEST);
-    const catalog = load(join(ROOT, "packs/published"), "domain-pack-catalog.json") as { editions: { version: string; directory: string }[] };
-    expect(catalog.editions.map((edition) => edition.version + " " + edition.directory)).toEqual([
+    const catalog = load(join(ROOT, "packs/published"), "domain-pack-catalog.json") as { editions: { packId: string; version: string; directory: string }[] };
+    const packEditions = catalog.editions.filter((edition) => edition.packId === catalog.editions[0]?.packId);
+    expect(packEditions.map((edition) => edition.version + " " + edition.directory)).toEqual([
       "0.5.0 drafts/iep-us-federal/v0.5.0",
       "0.5.1 drafts/iep-us-federal/v0.5.1",
       "0.5.2 drafts/iep-us-federal/v0.5.2",
