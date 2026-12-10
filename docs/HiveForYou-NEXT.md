@@ -1,8 +1,18 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-09): UI-15 on `ui-15-white-frame`.** White paper frame, ink pill for the current page, hexagon hive mark, and paper names on source chips. Not merged. No migration, no prompt change, no pack change.
+> **Active ticket (2026-12-09): UI-16 on `ui-16-chip-names`.** A chip always shows a paper name. "What each reader needs" is professional-only and uses reader words. The iPad top bar shows the mark only. The pro Overview lead is a white card. Not merged. No migration, no prompt change, no pack change.
 
-## Active — UI-15 white frame
+## Active — UI-16 chip names
+
+**What changed:** An empty chip label no longer wins. `SourceRef` skips a blank or whitespace name, then a generic "Document", in the UI-15 order: the chip's short name, the table name, the longer chip name (pack type or file title, already resolved on the viewer), then "Document". Every chip builder that was checked passes a document id, so the viewer can resolve the name. None were missing an id: `refChip` and `sentenceChips` in the report, timeline `rowChips`, findings open items, topic statements, metrics, and chain links, comparison sides, document-request mentions, the parent Overview lead, Hive home comparisons, table cells, Ask answers, hive conversation chips, and the audit trail.
+
+"What each reader needs" renders only when the viewer is a professional. A parent or client does not see it. On the pro study, the audience is "Client" or "Professional" from `readerName` in `ui-words.ts`. The question is 15px ink. The next line is a status pill, then at most four chips, then "+n more". Duplicates of the same document and page are one chip. Stored marks and canonical statuses map as: `covered`, `answered`, and `ANSWERABLE` → "Answered" (checked); `partly` and `PARTLY` → "Partly answered" (changed); `not shown`, `unanswered`, `missing`, `NOT_ANSWERABLE`, and `NOT_ASSESSED` → "Not answered yet" (to-do). Any other value uses that last line, so a raw id is not shown.
+
+From 760px to 1099px the top bar shows the four-hexagon mark at 28px and hides the "HiveForYou" word. The wordmark returns at 1100px. The phone bar is unchanged. The pro Overview lead is a white card with a 1px line border and a 14px radius. The sentence and the state counts are unchanged.
+
+**Verification (2026-12-09):** No live model. No migration. No prompt change. No pack change. The full suite was not run. `npx vitest run` on the changed web files: 7 files, 65 passed. `npm run build` passed. Lint listed 0 errors and 41 warnings, the same warnings as before this ticket. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.3`. Ports 3000, 3118, and 3124 were already in use, so `UI_SHOTS_PORT=3120 npm run ui:shots` wrote 100 shots (27 pages × 390, 820, 1440, plus 19 hive pages at 1920). Failures: 0. That run fails if any `[data-testid="source-ref"]` text starts with "·" or " ·", and at 820 if the header logo overlaps the search box. The Letter PDFs: `report-parent` 10 pages, last page 397 characters; `report-pro` 6 pages, last page 527 characters.
+
+## Parked — UI-15 white frame
 
 **What changed:** `--canvas` is Paper (`#FFFFFF`). `--field` is `#F6F7F9` for the search box. `--mist` stays `#F4F6F8` and is only for wells inside the content, including the hover on an inactive menu item. The top bar, sidebar, tablet rail, and phone bars are Paper with a 1px Line divider. The work panel no longer has its own border, radius, or outer margin, on a hive and on Your hives. The client home shell is Paper. Signed-out home and sign-in are unchanged. The centred 1080px column and the page padding stay.
 

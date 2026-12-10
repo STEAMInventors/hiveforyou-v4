@@ -390,7 +390,7 @@ function HiveHomeBody({
         ) : null}
         {content && content.hasStudy && staffBrief ? (
           <>
-            <div className="rounded-[12px] bg-mist p-4" data-testid="home-sentence-card">
+            <div className="rounded-[14px] border border-line bg-paper p-4" data-testid="home-sentence-card">
               <StateSentence
                 documentsIn={content.documentsIn}
                 checklistSize={content.checklistSize}

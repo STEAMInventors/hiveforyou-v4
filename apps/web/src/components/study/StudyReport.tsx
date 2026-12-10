@@ -36,11 +36,14 @@ import { printReport } from "./print-report";
 import { reportGridClass, REPORT_HEADING, REPORT_PROSE, REPORT_SECTION, REPORT_STACK, ReportSentence, type ReportGridAlign } from "./report-layout";
 import { abbreviationRows, glossaryOnlySection, sectionShowsInParentReport, shortContentsLabel, showYouAsked } from "./parent-report";
 import { ParentPackLead, WordsToKnow } from "./parent-report-ui";
+import { StatusDot, type StatusDotState } from "@/components/ui/StatusDot";
 import { SectionPrimary } from "@/components/workspace/phone-primary";
+import { useUiAudience } from "@/components/workspace/workspace-context";
 import { PARENT_OVERVIEW_ACTIONS } from "@/lib/parent-overview";
+import { readerName } from "@/lib/ui-words";
 import { PackReportSections } from "./PackReportSections";
 import { isGenericPaperName, paperChipNames } from "./document-labels";
-import { BasisChips, type ChipRef, GeneralAdviceChip, JudgmentLabel, SourceChips } from "./SourceChip";
+import { BasisChips, type ChipRef, GeneralAdviceChip, JudgmentLabel, SourceChips, SourceChipsCapped } from "./SourceChip";
 import { ShowSourcesProvider, useShowSourcesPreference } from "./show-sources";
 import { missingItemStateForConflict } from "./missing-item-state";
 import type { StudyWorkspaceSurface } from "./study-surface";
@@ -136,6 +139,19 @@ const refChip = (factId: string, ref: StudyViewSourceRef): ChipRef => ({
   factIds: [factId],
 });
 
+const READER_NEEDS_CHIP_CAP = 4;
+
+const ANSWERED_COVERAGE = new Set(["answered", "answerable", "covered"]);
+const PARTLY_COVERAGE = new Set(["partly", "partial", "partly answered"]);
+
+/** Stored coverage marks and the canonical statuses, in plain words. Anything else is not answered yet. */
+export function readerCoverageStatus(status: string): { label: string; state: StatusDotState } {
+  const key = status.trim().toLowerCase().replace(/[_-]+/g, " ");
+  if (ANSWERED_COVERAGE.has(key)) return { label: "Answered", state: "checked" };
+  if (PARTLY_COVERAGE.has(key)) return { label: "Partly answered", state: "changed" };
+  return { label: "Not answered yet", state: "missing" };
+}
+
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
@@ -172,6 +188,7 @@ export function StudyReport({
   glossary,
 }: StudyReportProps) {
   const customer = header.kind === "report" && header.audience === "CUSTOMER";
+  const viewerAudience = useUiAudience();
   const isReport = header.kind === "report";
   const sourcesPreference = useShowSourcesPreference(isReport ? header.audience : "PRO");
   const [detailsOpen, setDetailsOpen] = useState(!customer);
@@ -708,18 +725,32 @@ export function StudyReport({
 
           {showFacts ? <ReadProblemNotice problems={model.readProblems} documentsHref={hiveDocumentsPath(hiveId)} /> : null}
 
-          {!isReport && !showReview && model.personaCoverageCard.length > 0 ? (
+          {!isReport && !showReview && viewerAudience === "pro" && model.personaCoverageCard.length > 0 ? (
             <section className={`${sectionShell(cardGap)} ${sectionGap}`} data-testid="persona-coverage-card">
               <h3 className={SECTION_HEADING}>What each reader needs</h3>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {model.personaCoverageCard.map((row) => (
-                  <li key={`${row.audience}-${row.questionId}`} className="flex flex-col gap-1 border-b border-line pb-2 last:border-0">
-                    <span className="text-caption uppercase tracking-wide text-ink-3">{row.audience}</span>
-                    <span className="text-body text-ink">{row.questionText}</span>
-                    <span className="text-small text-ink-3">{row.status}</span>
-                    {row.values.length > 0 ? <SourceChips refs={row.values.map((v) => refChip(v.factId, v.sourceRef))} /> : null}
-                  </li>
-                ))}
+                {model.personaCoverageCard.map((row) => {
+                  const status = readerCoverageStatus(row.status);
+                  return (
+                    <li key={`${row.audience}-${row.questionId}`} className="flex flex-col gap-1 border-b border-line pb-2 last:border-0">
+                      <span className="text-caption text-ink-3">{readerName(row.audience)}</span>
+                      <span className="text-[15px] leading-[1.45] text-ink">{row.questionText}</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusDot
+                          state={status.state}
+                          label={status.label}
+                          audience={status.state === "missing" ? "parent" : "pro"}
+                        />
+                        {row.values.length > 0 ? (
+                          <SourceChipsCapped
+                            refs={row.values.map((v) => refChip(v.factId, v.sourceRef))}
+                            maxVisible={READER_NEEDS_CHIP_CAP}
+                          />
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ) : null}

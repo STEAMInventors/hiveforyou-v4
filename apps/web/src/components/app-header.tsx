@@ -134,8 +134,16 @@ export function AppHeader({
           aria-label="HiveForYou, my hives"
           className={`inline-flex min-h-10 items-center gap-2 text-ink no-underline max-[759px]:min-h-11 ${inHive ? "max-[759px]:hidden" : ""}`}
         >
-          <HiveBrandMark />
-          <span className="font-brand text-[18px] tracking-[-0.035em] max-[759px]:hidden">
+          <span className="inline-flex min-[760px]:hidden">
+            <HiveBrandMark />
+          </span>
+          <span className="hidden min-[760px]:inline-flex min-[1100px]:hidden">
+            <HiveBrandMark variant="header" />
+          </span>
+          <span className="hidden min-[1100px]:inline-flex">
+            <HiveBrandMark />
+          </span>
+          <span className="hidden font-brand text-[18px] tracking-[-0.035em] min-[1100px]:inline">
             <b className="font-semibold">Hive</b>
             <span className="font-normal">ForYou</span>
           </span>
