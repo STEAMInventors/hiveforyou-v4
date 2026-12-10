@@ -81,7 +81,7 @@ export function HiveBrandMark({
   variant = "standalone",
   className = "",
 }: {
-  variant?: "standalone" | "hero" | "signIn";
+  variant?: "standalone" | "hero" | "signIn" | "header";
   className?: string;
 }) {
   const size =
@@ -89,7 +89,9 @@ export function HiveBrandMark({
       ? BRAND_LOGO_SIZE.markHeroPx
       : variant === "signIn"
         ? BRAND_LOGO_SIZE.markSignInPx
-        : BRAND_LOGO_SIZE.markStandalonePx;
+        : variant === "header"
+          ? BRAND_LOGO_SIZE.headerHeightPx
+          : BRAND_LOGO_SIZE.markStandalonePx;
   return (
     <img
       src={BRAND_ASSETS.mark}

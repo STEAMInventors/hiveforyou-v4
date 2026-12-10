@@ -100,6 +100,16 @@ export function phoneTabLabel(section: HiveWorkspaceSection | "more", audience: 
   return sectionShortLabel(section, audience);
 }
 
+/** Who a study question is written for. Never the raw id "customer". */
+export function readerName(audience: string): string {
+  const key = audience.trim().toLowerCase();
+  if (key === "customer" || key === "client" || key === "parent") return "Client";
+  if (key === "professional" || key === "pro") return "Professional";
+  const words = audience.trim().replace(/[_-]+/g, " ");
+  if (words === "") return "Reader";
+  return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
+}
+
 /** First name when we know it, otherwise the plain fallback a parent or client can read. */
 export function professionalName(firstName: string | null | undefined): string {
   const name = firstName?.trim();

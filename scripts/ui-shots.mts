@@ -507,6 +507,33 @@ async function main() {
           if (bodyText.includes("Nothing needed from you")) {
             failures.push(`${name} @ ${width}: shows Nothing needed from you`);
           }
+          const namelessChips = await page.evaluate(() =>
+            [...document.querySelectorAll("[data-testid='source-ref']")].filter((el) => {
+              const text = el.textContent ?? "";
+              return text.startsWith("·") || text.startsWith(" ·") || text.trimStart().startsWith("·");
+            }).length,
+          );
+          if (namelessChips > 0) failures.push(`${name} @ ${width}: ${namelessChips} chips start with ·`);
+          if (width === 820) {
+            const overlap = await page.evaluate(() => {
+              const boxOf = (el: Element | null) => {
+                if (!el) return null;
+                const box = el.getBoundingClientRect();
+                const style = getComputedStyle(el);
+                if (box.width < 1 || box.height < 1 || style.display === "none" || style.visibility === "hidden") return null;
+                return box;
+              };
+              const logo = boxOf(document.querySelector("[data-testid='header-logo-column'] a"));
+              const search = boxOf(
+                document.querySelector("[data-testid='omni']") ??
+                  document.querySelector("[data-testid='hives-find']") ??
+                  document.querySelector("[data-testid='header-find-client']"),
+              );
+              if (!logo || !search) return false;
+              return logo.right > search.left + 1 && logo.left < search.right - 1 && logo.bottom > search.top + 1 && logo.top < search.bottom - 1;
+            });
+            if (overlap) failures.push(`${name} @ 820: header logo overlaps the search box`);
+          }
           if (hivePhonePages.has(name)) {
             const headerText = await page.evaluate(() => {
               const parts = ["hive-workspace-head", "hive-header-actions", "section-head"].map(

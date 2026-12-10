@@ -20,10 +20,11 @@ const DocumentOutlineIcon = SourceRefIcon;
 
 export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
   const viewer = useEvidenceViewer();
-  const fromChip = chip.shortLabel?.trim() ?? "";
+  const fromChip = chip.shortLabel ?? "";
   const tableName = viewer.labelFor(chip.sourceDocumentId);
   const longName = viewer.chipLabelFor(chip.sourceDocumentId);
-  const displayName = [fromChip, tableName, longName].find((name) => !isGenericPaperName(name)) ?? "Document";
+  const displayName =
+    [fromChip, tableName, longName].find((name) => name.trim() !== "" && !isGenericPaperName(name))?.trim() ?? "Document";
   const display = formatTableDates(displayName);
   const fullLabel = formatTableDates(displayName);
   const fullTitle = title ?? `${fullLabel} · p.${chip.pageNumber}`;
