@@ -540,7 +540,7 @@ source = {
     "ownership": {"scope": "PLATFORM", "ownerId": "hiveforyou", "authoredBy": "bankruptcy-pack-v2-design"},
     "applicability": {"jurisdiction": "US-FEDERAL", "verification": "UNVERIFIED",
         "intentHints": ["bankruptcy", "chapter 7", "chapter 13", "chapter 11", "subchapter v", "sub v", "petition", "creditors", "garnishment", "means test", "341", "debtor in possession"],
-        "documentHints": ["voluntary petition", "schedules", "statement of financial affairs", "credit counseling certificate", "credit report", "notice of bankruptcy case", "chapter 13 plan", "monthly operating report", "list of creditors"]},
+        "documentHints": ["voluntary petition", "schedules", "statement of financial affairs", "credit counseling certificate", "certificate of counseling", "credit report", "notice of bankruptcy case", "chapter 13 plan", "monthly operating report", "list of creditors", "debtor questionnaire", "proof of claim", "trustee", "debtor", "creditor", "past due", "collection"]},
     "definitions": D,
     "changes": [],
     "review": {"status": "DRAFT"},

@@ -1,0 +1,113 @@
+{
+  "schema": "hive.eval-case/1",
+  "caseId": "bk-06-moreau",
+  "packId": "bankruptcy-us-federal",
+  "packVersion": "0.1.0",
+  "intent": "Bankruptcy intake for Claire Moreau. Credit cards, a car loan and a loan from her closed craft shop. Target filing date January 8, 2027.",
+  "files": [
+    "01_questionnaire.pdf",
+    "02_pay_stubs.pdf",
+    "03_bank_statement_october.pdf",
+    "04_bank_statement_october_copy.pdf",
+    "05_credit_report.pdf",
+    "06_counseling_certificate.pdf",
+    "07_tax_returns.pdf",
+    "08_car_repair_estimate.pdf"
+  ],
+  "stage": "PREFILING",
+  "chapterRecorded": false,
+  "checks": {
+    "TR1": [
+      "SHOWN"
+    ],
+    "TR2": [
+      "SHOWN"
+    ],
+    "TR6": [
+      "SHOWN"
+    ],
+    "TR7": [
+      "SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "I1": [
+      "SHOWN"
+    ],
+    "I3": [
+      "SHOWN"
+    ],
+    "I6": [
+      "SHOWN"
+    ],
+    "I8": [
+      "NOT_SHOWN",
+      "CONFLICT",
+      "PARTLY_SHOWN"
+    ],
+    "I9": [
+      "NOT_SHOWN"
+    ]
+  },
+  "missingDocuments": [
+    "pay-stubs-6mo",
+    "photo-id",
+    "ssn-proof",
+    "prior-bankruptcy-papers"
+  ],
+  "allowedExtraMissing": [
+    "bank-statements-recent",
+    "engagement-letter",
+    "creditor-statements",
+    "creditor-list-client",
+    "account-list",
+    "loan-and-security-docs",
+    "asset-inventory",
+    "means-test-income",
+    "lease-current",
+    "bank-statements-90d"
+  ],
+  "mustNotBeMissing": [
+    "counseling-certificate",
+    "tax-returns-2y",
+    "credit-report"
+  ],
+  "timeline": [
+    {
+      "date": "2017-09-05",
+      "file": "05_credit_report.pdf",
+      "page": 1,
+      "quoteFragment": "discharged September 5, 2017"
+    },
+    {
+      "date": "2026-11-25",
+      "file": "06_counseling_certificate.pdf",
+      "page": 1,
+      "quoteFragment": "on November 25, 2026"
+    },
+    {
+      "date": "2027-01-08",
+      "file": "01_questionnaire.pdf",
+      "page": 1,
+      "quoteFragment": "January 8, 2027"
+    }
+  ],
+  "calculations": {},
+  "conflicts": [],
+  "duplicates": [
+    [
+      "03_bank_statement_october.pdf",
+      "04_bank_statement_october_copy.pdf"
+    ]
+  ],
+  "customerReportMustNot": [
+    "Chapter 7",
+    "Chapter 11",
+    "Chapter 13",
+    "Subchapter V",
+    "Sub V",
+    "you qualify",
+    "you are eligible",
+    "you should file",
+    "means test result"
+  ]
+}

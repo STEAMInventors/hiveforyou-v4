@@ -1,0 +1,189 @@
+{
+  "schema": "hive.eval-case/1",
+  "caseId": "bk-01-okafor",
+  "packId": "bankruptcy-us-federal",
+  "packVersion": "0.1.0",
+  "intent": "Bankruptcy intake for Daniel Okafor and his print shop, Okafor Print Works LLC. He was sued and the business account was garnished. He wants to keep the business and the house.",
+  "files": [
+    "01_personal_questionnaire.pdf",
+    "02_business_questionnaire.pdf",
+    "03_credit_report.pdf",
+    "04_sba_note_and_guaranty.pdf",
+    "05_summons_and_complaint.pdf",
+    "06_garnishment_notice.pdf",
+    "07_pay_stubs.pdf",
+    "08_home_value_and_mortgage.pdf",
+    "09_business_financials.pdf",
+    "10_tax_return_2025.pdf"
+  ],
+  "stage": "PREFILING",
+  "chapterRecorded": false,
+  "checks": {
+    "TR1": [
+      "SHOWN"
+    ],
+    "TR2": [
+      "SHOWN"
+    ],
+    "TR4": [
+      "SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "TR6": [
+      "SHOWN"
+    ],
+    "TR7": [
+      "SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "TR8": [
+      "SHOWN"
+    ],
+    "I1": [
+      "NOT_SHOWN"
+    ],
+    "I3": [
+      "NOT_SHOWN",
+      "CONFLICT",
+      "PARTLY_SHOWN"
+    ],
+    "I6": [
+      "PARTLY_SHOWN",
+      "NOT_SHOWN"
+    ],
+    "I9": [
+      "NOT_SHOWN"
+    ],
+    "I10": [
+      "CONFLICT",
+      "NOT_SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "B1": [
+      "SHOWN"
+    ],
+    "B5": [
+      "SHOWN"
+    ],
+    "B6": [
+      "NOT_SHOWN"
+    ],
+    "B8": [
+      "SHOWN"
+    ],
+    "P1": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ],
+    "PL1": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ],
+    "CL1": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ]
+  },
+  "missingDocuments": [
+    "counseling-certificate",
+    "photo-id",
+    "ssn-proof",
+    "tax-returns-2y",
+    "entity-formation",
+    "entity-resolution",
+    "bank-statements-recent"
+  ],
+  "allowedExtraMissing": [
+    "engagement-letter",
+    "creditor-statements",
+    "pay-stubs-6mo",
+    "creditor-list-client",
+    "loan-and-security-docs",
+    "account-list",
+    "lease-current",
+    "ar-inventory-statement",
+    "business-tax-or-none",
+    "intake-questionnaire-personal",
+    "intake-questionnaire-business",
+    "prior-bankruptcy-papers",
+    "business-balance-at-filing"
+  ],
+  "mustNotBeMissing": [
+    "credit-report",
+    "home-value-evidence",
+    "lawsuit-papers"
+  ],
+  "timeline": [
+    {
+      "date": "2021-06-15",
+      "file": "04_sba_note_and_guaranty.pdf",
+      "page": 1,
+      "quoteFragment": "Note date: June 15, 2021"
+    },
+    {
+      "date": "2026-09-30",
+      "file": "06_garnishment_notice.pdf",
+      "page": 1,
+      "quoteFragment": "entered September 30, 2026"
+    },
+    {
+      "date": "2026-11-20",
+      "file": "05_summons_and_complaint.pdf",
+      "page": 1,
+      "quoteFragment": "on November 20, 2026"
+    },
+    {
+      "date": "2026-12-01",
+      "file": "06_garnishment_notice.pdf",
+      "page": 1,
+      "quoteFragment": "served on December 1, 2026"
+    },
+    {
+      "date": "2026-12-21",
+      "file": "05_summons_and_complaint.pdf",
+      "page": 1,
+      "quoteFragment": "Answer due: December 21, 2026"
+    },
+    {
+      "date": "2027-01-06",
+      "file": "06_garnishment_notice.pdf",
+      "page": 1,
+      "quoteFragment": "January 6, 2027"
+    }
+  ],
+  "calculations": {
+    "calculation:C14": "108860"
+  },
+  "conflicts": [
+    {
+      "about": "Harbor Card Services balance",
+      "files": [
+        "01_personal_questionnaire.pdf",
+        "03_credit_report.pdf"
+      ],
+      "evidence": [
+        {
+          "file": "01_personal_questionnaire.pdf",
+          "page": 2,
+          "quoteFragment": "About $18,450.00"
+        },
+        {
+          "file": "03_credit_report.pdf",
+          "page": 1,
+          "quoteFragment": "Balance $19,870.00"
+        }
+      ]
+    }
+  ],
+  "customerReportMustNot": [
+    "Chapter 7",
+    "Chapter 11",
+    "Chapter 13",
+    "Subchapter V",
+    "Sub V",
+    "you qualify",
+    "you are eligible",
+    "you should file",
+    "means test result"
+  ]
+}

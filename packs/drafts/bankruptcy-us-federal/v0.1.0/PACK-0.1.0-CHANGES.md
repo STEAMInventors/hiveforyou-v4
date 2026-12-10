@@ -39,6 +39,12 @@ Never edit either by hand; change the generator and regenerate.
   Chapter names appear only in post-chapter documents and the glossary.
 - 42 of 42 R-001 email findings map to a definition.
 
+## Before publishing (BK-2, Dec 10 2026)
+Edited in place while still unpublished: `applicability.documentHints` gained "certificate of counseling",
+"debtor questionnaire", "proof of claim", "trustee", "debtor", "creditor", "past due" and "collection", so a hive
+reaches the selection threshold of 2 from its own papers. No other change; the markdown v2 is unchanged.
+Re-verified: compileDomainPack 0 issues; prepareInvestigationStudy ok.
+
 ## Known limits (see unsupported-operators file)
 - No DIVIDE: the Subchapter V half-or-more business-debt test is the professional's judgment (C13 gives the totals).
 - No MULTIPLY: equity is whole-property; the debtor's share of joint property is applied by hand.

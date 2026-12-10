@@ -135,8 +135,8 @@
       "domain": "bankruptcy",
       "packId": "bankruptcy-us-federal",
       "version": "0.1.0",
-      "publication": "UNPUBLISHED",
-      "approval": "NOT_APPROVED",
+      "publication": "PUBLISHED",
+      "approval": "APPROVED",
       "investigationPromptId": "hive.domain-investigation/2",
       "directory": "drafts/bankruptcy-us-federal/v0.1.0"
     }

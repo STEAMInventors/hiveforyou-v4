@@ -139,6 +139,8 @@ type GoldenEvidence = { file: string; page: number; quoteFragment: string };
 
 function checkGolden(corpusDir: string, pagesByFile: Map<string, string[]>): string[] {
   const goldenPath = join(corpusDir, "golden.json");
+  const casePath = join(corpusDir, "case.json");
+  if (!existsSync(goldenPath) && existsSync(casePath)) return checkCaseKey(casePath, pagesByFile);
   if (!existsSync(goldenPath)) {
     if (existsSync(join(corpusDir, "tables"))) return [];
     return ["golden.json missing"];
@@ -163,6 +165,28 @@ function checkGolden(corpusDir: string, pagesByFile: Map<string, string[]>): str
   }
   if (golden.anchorDocument !== null && !pagesByFile.has(golden.anchorDocument)) {
     problems.push(`anchorDocument ${golden.anchorDocument} is not in the corpus`);
+  }
+  return problems;
+}
+
+/** A hive.eval-case/1 answer key: every timeline and conflict quote must be on its stated page. */
+function checkCaseKey(casePath: string, pagesByFile: Map<string, string[]>): string[] {
+  const key = JSON.parse(readFileSync(casePath, "utf8"));
+  const problems: string[] = [];
+  for (const file of key.files ?? []) if (!pagesByFile.has(file)) problems.push(`files: ${file} is not in the corpus`);
+  const evidence: [string, GoldenEvidence][] = [
+    ...(key.timeline ?? []).map((ev: GoldenEvidence & { date: string }) => [`timeline ${ev.date}`, ev] as [string, GoldenEvidence]),
+    ...(key.conflicts ?? []).flatMap((item: { about: string; evidence: GoldenEvidence[] }) => {
+      if (item.evidence.length < 2) problems.push(`${item.about}: a conflict needs two or more evidence locations`);
+      return item.evidence.map((ev) => [item.about, ev] as [string, GoldenEvidence]);
+    }),
+  ];
+  for (const [id, ev] of evidence) {
+    const page = pagesByFile.get(ev.file)?.[ev.page - 1];
+    if (page === undefined) problems.push(`${id}: ${ev.file} page ${ev.page} does not exist`);
+    else if (!squash(page).includes(squash(ev.quoteFragment))) {
+      problems.push(`${id}: "${ev.quoteFragment}" not found on ${ev.file} page ${ev.page}`);
+    }
   }
   return problems;
 }
@@ -195,7 +219,7 @@ async function buildCorpus(id: string): Promise<boolean> {
   }
   const problems = checkGolden(corpusDir, pagesByFile);
   for (const problem of problems) console.error(`${id}: golden: ${problem}`);
-  if (problems.length === 0) console.log(`${id}: golden.json evidence found on the stated pages`);
+  if (problems.length === 0) console.log(`${id}: answer-key evidence found on the stated pages`);
   return problems.length === 0;
 }
 

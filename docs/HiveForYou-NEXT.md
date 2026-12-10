@@ -1,8 +1,14 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-09): BK-1 on `bk-1-bankruptcy-pack`.** Bankruptcy is one pack for every chapter and stage. Markdown `bankruptcy-intake` v2 is the live checklist. JSON edition `bankruptcy-us-federal` 0.1.0 is catalogued unpublished. Not merged. No migration, no prompt change, no Hive Core change.
+> **Active ticket (2026-12-10): BK-2 on `bk-2-bankruptcy-cases`.** `bankruptcy-us-federal` 0.1.0 is published and approved. Six synthetic cases in `eval/corpora/bk-*` have answer keys (`hive.eval-case/1`). `npm run score-case` scores a hive's newest study against a case. Not merged. No migration, no prompt change, no Hive Core change.
 
-## Active — BK-1 bankruptcy pack
+## Active — BK-2 bankruptcy cases
+
+**What changed:** The catalog entry for `bankruptcy-us-federal` 0.1.0 is `PUBLISHED` and `APPROVED`. Nothing else in that entry changed. The pack files and the six case files were already on the branch and were not edited. `eval/README.md` describes `hive.eval-case/1`. `eval/tools/score-case.mts` scores a study against a case key with no I/O. `npm run score-case -- <hiveId> <caseId>` reads the newest `hive.study_revisions` row, extraction fact ids, file names, and the newest customer row in `hive.reports`, then writes `eval/runs/cases/<caseId>/<timestamp>/`. `npm run score-case -- --summary` writes `SUMMARY.md`. D-073 records the publication. Gap matching does not reuse `findPackRowForModelGap`: that matcher needs a title-token overlap, and this scorer maps a requestable gap by check-id overlap first, then by a title that equals or contains a document label, plain label, or alias.
+
+**Verification (2026-12-10):** No live model. No migration. No prompt change. No Hive Core change. The pack files and the six case files were not edited. The full suite was not run. `npx vitest run` from `packages/contracts` on `pack-bk-010.test.ts` (7), `domain-pack-iep-profile-v051.test.ts` (6), `eval/score-case.test.ts` (12), `eval/pack-version-loading-bankruptcy.test.ts` (4), and `eval/pack-selection-bankruptcy.test.ts` (3): 5 files, 32 passed. `npx vitest run` on `investigation-window-acceptance.test.ts`: 1 passed. `node --test scripts/assert-packs-traced.test.mjs`: 4 passed. The six-case builder printed `answer-key evidence found on the stated pages` for bk-01 through bk-06, and no `pages/*.txt` file in those cases changed. The builder with no arguments exited 0 and printed the same line for every older corpus that has a source folder; `special-ed-l001` was skipped because it has no `source/` folder. `npm run score-case -- --summary` printed `No scored cases.` `npm run build` passed. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.3` and `v0.1.0`.
+
+## Merged — BK-1 bankruptcy pack (c6a1529)
 
 **What changed:** `bankruptcy-intake` version 2 replaces the active markdown pack. Version 1 stays byte-for-byte in `packs/archive/HiveForYou-Pack-bankruptcy-intake.v1.md`. The JSON edition and its seven companions sit in `packs/drafts/bankruptcy-us-federal/v0.1.0` and are catalogued `UNPUBLISHED` / `NOT_APPROVED`, so study and reports do not select it. The starting checklist is the 23 rows whose When does not say "(later)". `chapter13-confirmation` is unchanged. Pack files were not edited after they were added.
 

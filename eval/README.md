@@ -107,6 +107,32 @@ The write scorer counts **uncited** narrative sentences: `factIds` empty or ever
 
 `negativeControls` is optional: claims a correct study must not make, such as a superseded value presented as current, a non-contradiction called a conflict, or a statement about a document that is not in the corpus. `why` cites the documents that rule the claim out. Extra fields (for example `origin` in `special-ed-l001`) are ignored by the scorer.
 
+## Case answer keys (`hive.eval-case/1`)
+
+A corpus can carry `case.json` instead of `golden.json`. The scorer in `eval/tools/score-case.mts` reads that key. It does not change the key. The fields are:
+
+- `caseId`, `packId`, `packVersion` — which case and which pack edition the study should have used.
+- `intent` — the text to type when creating the hive.
+- `files` — the file names uploaded for the case.
+- `stage` — where the matter is.
+- `chapterRecorded` — whether a chapter has been recorded.
+- `checks` — `{ "<check id without check:>": [accepted verdicts] }`. A leading `check:` on either side is ignored.
+- `missingDocuments` — pack document ids, without `document:`, that must be asked for. An entry that is an array means any one of those ids counts.
+- `allowedExtraMissing` — ids that may be asked for without counting against the run.
+- `mustNotBeMissing` — ids that are in the file and must not be asked for.
+- `timeline` — `[{ date, file, page, quoteFragment }]`.
+- `calculations` — `{ "calculation:<id>": expected value }`. The value is a number without `$` or commas, or an ISO date.
+- `conflicts` — `[{ about, files, evidence }]`.
+- `duplicates` (optional) — pairs of file names, listed for review and not scored.
+- `customerReportMustNot` — phrases the customer report must not contain.
+
+```
+npm run score-case -- <hiveId> <caseId>
+npm run score-case -- --summary
+```
+
+The first command writes `eval/runs/cases/<caseId>/<YYYY-MM-DDTHHmm>/` with `study.json`, `score.json`, and `SCORE.md`. The summary command reads the newest `score.json` for each case and writes `eval/runs/cases/SUMMARY.md`.
+
 ## Matching rule
 
 A predicted fact matches a golden evidence location when it is in the same file and one of its evidence items is on the same page with a quote that contains the golden `quoteFragment`, ignoring case, whitespace and typographic punctuation.

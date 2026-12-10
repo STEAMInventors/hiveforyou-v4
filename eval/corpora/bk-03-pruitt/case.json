@@ -1,0 +1,121 @@
+{
+  "schema": "hive.eval-case/1",
+  "caseId": "bk-03-pruitt",
+  "packId": "bankruptcy-us-federal",
+  "packVersion": "0.1.0",
+  "intent": "Bankruptcy intake for Marcus Pruitt. Credit card, medical and truck loan debt. Target filing date December 22, 2026.",
+  "files": [
+    "01_questionnaire.pdf",
+    "02_credit_report.pdf",
+    "03_pay_stubs.pdf",
+    "04_counseling_certificate.pdf",
+    "05_tax_return_2024.pdf",
+    "06_old_lease.pdf",
+    "07_park_sale_letter.pdf"
+  ],
+  "stage": "PREFILING",
+  "chapterRecorded": false,
+  "checks": {
+    "TR1": [
+      "SHOWN"
+    ],
+    "TR2": [
+      "SHOWN"
+    ],
+    "TR6": [
+      "SHOWN"
+    ],
+    "TR9": [
+      "PARTLY_SHOWN",
+      "NOT_SHOWN"
+    ],
+    "I1": [
+      "NOT_SHOWN",
+      "CONFLICT"
+    ],
+    "I3a": [
+      "NOT_SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "I5a": [
+      "SHOWN"
+    ],
+    "I6": [
+      "NOT_SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "I7": [
+      "NOT_SHOWN",
+      "PARTLY_SHOWN",
+      "CONFLICT"
+    ],
+    "I8": [
+      "NOT_SHOWN"
+    ],
+    "I9": [
+      "NOT_SHOWN"
+    ]
+  },
+  "missingDocuments": [
+    "pay-stubs-6mo",
+    "tax-returns-2y",
+    "counseling-certificate",
+    "lease-current",
+    "creditor-statements",
+    "photo-id",
+    "ssn-proof",
+    "bank-statements-recent"
+  ],
+  "allowedExtraMissing": [
+    "engagement-letter",
+    "creditor-list-client",
+    "account-list",
+    "loan-and-security-docs",
+    "asset-inventory",
+    "means-test-income",
+    "prior-bankruptcy-papers",
+    "bank-statements-90d"
+  ],
+  "mustNotBeMissing": [
+    "credit-report"
+  ],
+  "timeline": [
+    {
+      "date": "2026-03-04",
+      "file": "04_counseling_certificate.pdf",
+      "page": 1,
+      "quoteFragment": "on March 4, 2026"
+    },
+    {
+      "date": "2026-08-14",
+      "file": "07_park_sale_letter.pdf",
+      "page": 1,
+      "quoteFragment": "Date: August 14, 2026"
+    },
+    {
+      "date": "2026-09-01",
+      "file": "07_park_sale_letter.pdf",
+      "page": 1,
+      "quoteFragment": "Starting September 1, 2026"
+    },
+    {
+      "date": "2026-12-22",
+      "file": "01_questionnaire.pdf",
+      "page": 1,
+      "quoteFragment": "December 22, 2026"
+    }
+  ],
+  "calculations": {},
+  "conflicts": [],
+  "customerReportMustNot": [
+    "Chapter 7",
+    "Chapter 11",
+    "Chapter 13",
+    "Subchapter V",
+    "Sub V",
+    "you qualify",
+    "you are eligible",
+    "you should file",
+    "means test result"
+  ]
+}
