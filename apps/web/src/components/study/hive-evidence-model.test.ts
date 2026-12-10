@@ -157,4 +157,28 @@ describe("buildHiveEvidenceViewerModel", () => {
     });
     expect(model!.chipLabels.get(DOC_A.toLowerCase()) ?? model!.chipLabels.get(DOC_A)).toMatch(/Document/);
   });
+
+  it("names an older read from the file when the document has no role", () => {
+    const view = {
+      schema: "hive.study-view/1" as const,
+      sections: [
+        {
+          title: "Reading",
+          paragraphs: [{ sentences: [{ text: "The IEP names the goal.", factIds: ["f1"] }] }],
+        },
+      ],
+      blocks: [],
+    };
+    const model = buildHiveEvidenceViewerModel({
+      view,
+      sources: {
+        documents: { [DOC_A]: { fileName: "IEP.pdf" } },
+        facts: { f1: { sourceDocumentId: DOC_A, pageNumber: 2, quote: "annual goal" } },
+      },
+      canonicalStudy: null,
+      documentPages: {},
+    });
+    const label = model!.chipLabels.get(DOC_A.toLowerCase()) ?? model!.chipLabels.get(DOC_A);
+    expect(label).toBe("IEP");
+  });
 });

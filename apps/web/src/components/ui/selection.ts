@@ -1,9 +1,9 @@
-/** Left-menu row. The current page is a Cell Blue wash with accessible deep-blue type. */
+/** Left-menu row. The current page is a solid Ink pill. Inactive rows are graphite, with Mist on hover. */
 export const MENU_ITEM_CLASS =
-  "flex h-[38px] w-full items-center gap-2.5 rounded-[9px] border-0 bg-transparent px-2.5 text-left text-small font-medium text-ink-2 no-underline hover:bg-hover hover:text-ink aria-[current=page]:bg-blue-wash aria-[current=page]:font-semibold aria-[current=page]:text-blue-deep";
+  "group flex h-[38px] w-full items-center gap-2.5 rounded-[9px] border-0 bg-transparent px-2.5 text-left text-small font-medium text-ink-2 no-underline hover:bg-mist aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-paper aria-[current=page]:hover:bg-ink";
 
 export function menuIconClass(active: boolean): string {
-  return active ? "shrink-0 text-blue-deep" : "shrink-0 text-ink-3";
+  return active ? "shrink-0 text-paper" : "shrink-0 text-ink-3";
 }
 
 /** Active tab indicator is Cell Blue. The label stays ink. */

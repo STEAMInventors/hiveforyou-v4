@@ -140,6 +140,85 @@ export function findingsChipLabels(documents: readonly LabelledDocument[]): Map<
   return out;
 }
 
+const GENERIC_PAPER_NAMES = new Set(["document", "not read yet"]);
+
+/** "Document" and "Not read yet" are placeholders, not a paper's name. */
+export function isGenericPaperName(value: string | null | undefined): boolean {
+  return GENERIC_PAPER_NAMES.has((value ?? "").trim().toLowerCase());
+}
+
+/** A stored title that is really a file name, such as "IEP.pdf". */
+export function isFileTitle(value: string | null | undefined): boolean {
+  return /\.[A-Za-z0-9]{1,8}$/.test((value ?? "").trim());
+}
+
+/** "IEP.pdf" → "IEP". A bare title is returned unchanged. */
+export function fileTitleWithoutExtension(fileName: string | null | undefined): string {
+  const base = (fileName ?? "").trim().split(/[/\\]/).pop()?.trim() ?? "";
+  if (base === "" || base === "." || base === "..") return "";
+  if (!isFileTitle(base)) return base;
+  const stripped = base.replace(/\.[^.]+$/, "").trim();
+  return stripped === "" ? base : stripped;
+}
+
+export type PaperChipNameInput = {
+  /** Short display name, the same one the Documents table uses when it has one. */
+  shortDisplayName?: string | null;
+  /** Role or type in plain words. Used when no short display name was passed. */
+  typeInPlainWords?: string | null;
+  /** Pack document type label, such as "IEP". */
+  packTypeLabel?: string | null;
+  fileName?: string | null;
+};
+
+function usableShortName(value: string | null | undefined): string {
+  const text = (value ?? "").trim();
+  if (text === "" || isGenericPaperName(text) || isFileTitle(text)) return "";
+  return text;
+}
+
+/**
+ * Chip and table name.
+ * Short display name, then the pack's document type label, then the file title
+ * without its extension. "Document" is only the last resort.
+ * A generic placeholder, or a file name stored where the role should be, does not win early.
+ */
+export function paperChipName(input: PaperChipNameInput): string {
+  const fromType = shortTypeLabel(input.typeInPlainWords);
+  const short = usableShortName(input.shortDisplayName) || usableShortName(fromType);
+  if (short !== "") return short;
+  const pack = usableShortName(input.packTypeLabel);
+  if (pack !== "") return pack;
+  const file =
+    fileTitleWithoutExtension(input.fileName) ||
+    fileTitleWithoutExtension(isFileTitle(input.shortDisplayName) ? input.shortDisplayName : "") ||
+    fileTitleWithoutExtension(isFileTitle(input.typeInPlainWords) ? input.typeInPlainWords : "") ||
+    fileTitleWithoutExtension(isFileTitle(fromType) ? fromType : "");
+  if (!isGenericPaperName(file) && file !== "") return file;
+  return FALLBACK_LABEL;
+}
+
+export type PaperNameSource = LabelledDocument & {
+  readonly fileName?: string | null;
+  readonly packTypeLabel?: string | null;
+};
+
+/** One resolved name per document id, also stored under the lower-case id. */
+export function paperChipNames(documents: readonly PaperNameSource[]): Map<string, string> {
+  const short = shortDocumentLabels(documents);
+  const out = new Map<string, string>();
+  for (const document of documents) {
+    const name = paperChipName({
+      shortDisplayName: short.get(document.sourceDocumentId),
+      packTypeLabel: document.packTypeLabel,
+      fileName: document.fileName ?? (isFileTitle(document.typeInPlainWords) ? document.typeInPlainWords : null),
+    });
+    out.set(document.sourceDocumentId, name);
+    out.set(document.sourceDocumentId.toLowerCase(), name);
+  }
+  return out;
+}
+
 export function shortTypeChipLabels(documents: readonly LabelledDocument[]): Map<string, string> {
   const base = new Map<string, string>();
   for (const document of documents) {

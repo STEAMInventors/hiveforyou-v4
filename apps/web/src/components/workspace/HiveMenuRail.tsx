@@ -10,32 +10,12 @@ import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { sectionLabel, sectionRailLabel, uiAudienceForHive } from "@/lib/ui-words";
 
+import { hiveBadgeInitials } from "@/lib/hives/hive-badge-initials";
+
+import { HiveCell, MenuHex } from "@/components/ui/frame-marks";
+
 import { HiveSidebar } from "./HiveSidebar";
 import type { HiveSidebarCounts } from "./sidebar-counts";
-import {
-  NavIconAudit,
-  NavIconBarChart,
-  NavIconFile,
-  NavIconFindings,
-  NavIconHome,
-  NavIconNote,
-  NavIconPeople,
-  NavIconTable,
-  NavIconTimeline,
-} from "./workspace-nav-icons";
-
-const ICONS = {
-  board: NavIconHome,
-  documents: NavIconFile,
-  study: NavIconFindings,
-  findings: NavIconFindings,
-  timeline: NavIconTimeline,
-  reports: NavIconBarChart,
-  tables: NavIconTable,
-  notes: NavIconNote,
-  audit: NavIconAudit,
-  people: NavIconPeople,
-} as const;
 
 type HiveMenuRailProps = {
   hive: Hive;
@@ -64,14 +44,16 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
   }, [open]);
 
   return (
-    <div data-testid="hive-menu-rail" data-print-chrome="" className="hidden h-full w-[72px] shrink-0 min-[760px]:flex min-[1100px]:hidden">
+    <div data-testid="hive-menu-rail" data-print-chrome="" className="hidden h-full w-[72px] shrink-0 border-r border-line bg-paper min-[760px]:flex min-[1100px]:hidden">
       <nav
         aria-label="Hive pages"
-        className="flex h-full w-full flex-col gap-0.5 overflow-y-auto bg-canvas px-1.5 py-3"
+        className="flex h-full w-full flex-col gap-0.5 overflow-y-auto bg-paper px-1.5 py-3"
       >
+        <div className="mb-2 flex justify-center pb-1">
+          <HiveCell initials={hiveBadgeInitials(hive.name)} />
+        </div>
         {items.map((item) => {
           const current = item.section === active || (item.section === "study" && active === "findings");
-          const Icon = ICONS[item.section];
           const full = sectionLabel(item.section, audience);
           return (
             <Link
@@ -81,11 +63,11 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
               aria-label={full}
               title={full}
               aria-current={current ? "page" : undefined}
-              className={`flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-[9px] px-0.5 py-1 text-center text-[11px] font-medium leading-[1.15] no-underline ${
-                current ? "bg-blue-wash text-blue-deep" : "text-ink-2 hover:bg-hover"
+              className={`group flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-[9px] px-0.5 py-1 text-center text-[11px] font-medium leading-[1.15] no-underline ${
+                current ? "bg-ink font-semibold text-paper" : "text-ink-2 hover:bg-mist"
               }`}
             >
-              {Icon ? <Icon /> : null}
+              <MenuHex />
               <span className="max-w-full whitespace-normal">{sectionRailLabel(item.section, audience)}</span>
             </Link>
           );
@@ -95,7 +77,7 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
           data-testid="hive-rail-toggle"
           aria-expanded={open}
           aria-label={open ? "Close menu" : "Open menu"}
-          className="mt-auto flex h-11 w-full items-center justify-center rounded-[9px] border-0 bg-transparent text-ink-2 hover:bg-hover"
+          className="mt-auto flex h-11 w-full items-center justify-center rounded-[9px] border-0 bg-transparent text-ink-2 hover:bg-mist"
           onClick={() => setOpen(true)}
         >
           <span aria-hidden className="text-[18px] leading-none">
@@ -106,7 +88,7 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
       {open ? (
         <div className="fixed inset-0 z-[55]" data-testid="hive-menu-overlay">
           <button type="button" className="absolute inset-0 border-0 bg-ink/35" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[232px] bg-canvas shadow-pop [&_aside]:!flex">
+          <div className="absolute inset-y-0 left-0 flex w-[232px] bg-paper shadow-pop [&_aside]:!flex">
             <HiveSidebar {...props} />
           </div>
         </div>

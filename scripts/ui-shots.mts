@@ -517,6 +517,34 @@ async function main() {
             if (headerText.includes("People in this hive")) {
               failures.push(`${name} @ ${width}: People in this hive in the hive header`);
             }
+            const frame = await page.evaluate(() => {
+              const shown = (el: Element | null) => {
+                if (!el) return false;
+                const box = el.getBoundingClientRect();
+                const style = getComputedStyle(el);
+                return box.width > 1 && box.height > 1 && style.display !== "none" && style.visibility !== "hidden";
+              };
+              const header = document.querySelector("[data-testid='app-header']");
+              const side = document.querySelector("[data-testid='hive-left-menu']");
+              const rail = document.querySelector("[data-testid='hive-menu-rail']");
+              const current = [...document.querySelectorAll("[aria-current='page']")].find((el) => shown(el)) ?? null;
+              return {
+                header: header ? getComputedStyle(header).backgroundColor : "",
+                side: shown(side) ? getComputedStyle(side!).backgroundColor : "",
+                rail: shown(rail) ? getComputedStyle(rail!).backgroundColor : "",
+                currentBg: current ? getComputedStyle(current).backgroundColor : "",
+                currentColor: current ? getComputedStyle(current).color : "",
+              };
+            });
+            const white = "rgb(255, 255, 255)";
+            const ink = "rgb(31, 35, 40)";
+            if (frame.header !== white) failures.push(`${name} @ ${width}: top bar ${frame.header || "missing"}`);
+            if (frame.side && frame.side !== white) failures.push(`${name} @ ${width}: sidebar ${frame.side}`);
+            if (frame.rail && frame.rail !== white) failures.push(`${name} @ ${width}: menu rail ${frame.rail}`);
+            const currentPaint = width === 390 ? frame.currentColor : frame.currentBg;
+            if (currentPaint !== ink) {
+              failures.push(`${name} @ ${width}: current menu item ${currentPaint || "missing"}`);
+            }
           }
           if (width === 1440 && hivePhonePages.has(name)) {
             const askAlign = await page.evaluate(() => {

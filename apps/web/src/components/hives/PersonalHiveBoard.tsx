@@ -32,7 +32,8 @@ import { useHiveHeaderSlots, useHiveHeadMeta } from "@/components/workspace/hive
 import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { SectionHead } from "@/components/workspace/SectionHead";
 import { WorkspaceLoadError } from "@/components/workspace/WorkspaceLoadError";
-import { shortTypeLabel } from "@/components/study/document-labels";
+import { fileTitleWithoutExtension, isGenericPaperName, paperChipName } from "@/components/study/document-labels";
+import { LEAD_NUMBERS_WELL } from "@/components/ui/frame-marks";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { SourceRef } from "@/components/ui/SourceRef";
 import { personFirstName } from "@/lib/hives/firm-board";
@@ -48,7 +49,6 @@ import {
   parentOverviewLead,
   parentOverviewPrimary,
   parentOverviewSentence,
-  parentOverviewTally,
   parentQuestionLines,
   presentParentPapers,
   type ParentGapChecklistItem,
@@ -475,7 +475,40 @@ function TodoDot() {
   );
 }
 
-function leadChipRefs(factIds: readonly string[], sources: StudyViewSources | null): ChipRef[] {
+function sourceDocument(
+  sources: StudyViewSources,
+  id: string,
+): { fileName?: string; typeInPlainWords?: string | null } | undefined {
+  return (
+    sources.documents[id] ??
+    sources.documents[id.toLowerCase()] ??
+    Object.entries(sources.documents).find(([key]) => key.toLowerCase() === id.toLowerCase())?.[1]
+  );
+}
+
+function packTypeLabel(
+  typeInPlainWords: string | null | undefined,
+  fileName: string | null | undefined,
+  catalog: readonly ParentPackDocument[],
+): string | null {
+  const candidates = [typeInPlainWords ?? "", fileTitleWithoutExtension(fileName)];
+  for (const candidate of candidates) {
+    const key = candidate.trim().toLowerCase();
+    if (key === "" || isGenericPaperName(key)) continue;
+    const hit = catalog.find((row) =>
+      [row.document, row.plainLabel ?? "", ...row.aliases].some((name) => name.trim().toLowerCase() === key),
+    );
+    const label = hit?.document.trim() ?? "";
+    if (label !== "" && !isGenericPaperName(label)) return label;
+  }
+  return null;
+}
+
+function leadChipRefs(
+  factIds: readonly string[],
+  sources: StudyViewSources | null,
+  catalog: readonly ParentPackDocument[],
+): ChipRef[] {
   if (!sources) return [];
   const seen = new Set<string>();
   const chips: ChipRef[] = [];
@@ -485,13 +518,18 @@ function leadChipRefs(factIds: readonly string[], sources: StudyViewSources | nu
     const key = `${ref.sourceDocumentId.toLowerCase()}:${ref.pageNumber}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const shortLabel = shortTypeLabel(sources.documents[ref.sourceDocumentId]?.typeInPlainWords);
+    const entry = sourceDocument(sources, ref.sourceDocumentId);
+    const shortLabel = paperChipName({
+      typeInPlainWords: entry?.typeInPlainWords,
+      packTypeLabel: packTypeLabel(entry?.typeInPlainWords, entry?.fileName, catalog),
+      fileName: entry?.fileName,
+    });
     chips.push({
       sourceDocumentId: ref.sourceDocumentId,
       pageNumber: ref.pageNumber,
       quote: ref.quote,
       factIds: [id],
-      ...(shortLabel ? { shortLabel } : {}),
+      shortLabel,
     });
   }
   return chips;
@@ -579,6 +617,62 @@ function InviteProfessionalCard({ onInvite, sent }: { onInvite: () => void; sent
   );
 }
 
+function CountCell({
+  name,
+  value,
+  label,
+  short,
+  coral = false,
+}: {
+  name: "read" | "ask" | "home";
+  value: number;
+  label: string;
+  short: string;
+  coral?: boolean;
+}) {
+  return (
+    <div
+      data-count={name}
+      className="min-w-0 flex-1 border-line min-[1100px]:border-b min-[1100px]:px-[18px] min-[1100px]:py-[11px] min-[1100px]:last:border-b-0"
+    >
+      <span
+        className={`block font-brand text-[20px] font-semibold leading-none min-[1100px]:text-[22px] ${coral ? "text-coral-deep" : "text-ink"}`}
+      >
+        {value}
+      </span>
+      <span className="mt-0.5 block text-[12px] text-ink">
+        <span className="min-[1100px]:hidden">{short}</span>
+        <span className="hidden min-[1100px]:inline">{label}</span>
+      </span>
+    </div>
+  );
+}
+
+function OverviewCounts({
+  papersRead,
+  ask,
+  home,
+  holder,
+}: {
+  papersRead: number;
+  ask: number;
+  home: number;
+  holder: string | null;
+}) {
+  const askLabel = holder ? `to ask ${holder} for` : ask === 1 ? "paper to ask for" : "papers to ask for";
+  const readLabel = papersRead === 1 ? "paper read" : "papers read";
+  return (
+    <div
+      data-testid="overview-counts"
+      className={LEAD_NUMBERS_WELL}
+    >
+      <CountCell name="read" value={papersRead} label={readLabel} short="read" />
+      <CountCell name="ask" value={ask} label={askLabel} short="to ask for" coral />
+      {home > 0 ? <CountCell name="home" value={home} label="you may have at home" short="at home" /> : null}
+    </div>
+  );
+}
+
 function ParentOverview({
   hive,
   summary,
@@ -652,9 +746,6 @@ function ParentOverview({
   const moreAsk = askRows.length - shownAsk.length;
   const holder = askHolderPhrase(askRows);
   const lead = parentOverviewLead(customerReport);
-  const tallyInput = { papersRead: counts.paperCount, ask: askRows, home: homeRows.length };
-  const tally = parentOverviewTally(tallyInput);
-  const phoneTally = parentOverviewTally({ ...tallyInput, compactAsk: true });
   const like = homeLikeLabel(homeRows);
   const showLead = !counts.reading && counts.paperCount > 0;
   const empty = !counts.reading && counts.paperCount <= 0 && !documentsLoadError && !loadError;
@@ -768,26 +859,31 @@ function ParentOverview({
           </div>
         </section>
       ) : showLead ? (
-        <section className="mt-[22px] rounded-[12px] bg-mist p-[16px] min-[760px]:px-[22px] min-[760px]:py-[20px]" data-testid="personal-case-summary">
-          <p className="m-0 mb-[8px] text-[12px] font-semibold uppercase tracking-[0.04em] text-ink-3">What we found</p>
-          <p className="m-0 max-w-[860px] font-brand text-[18px] font-medium leading-[1.4] text-ink min-[760px]:text-evidence">
-            {lead.fallback
-              ? PARENT_OVERVIEW_LEAD_FALLBACK
-              : lead.sentences.map((sentence) => (
-                  <LeadSentence key={sentence.text} text={sentence.text} chips={leadChipRefs(sentence.factIds, customerReportSources)} />
-                ))}
-          </p>
-          {tally ? (
-            <p className="mb-[16px] mt-[12px] text-[14px] text-ink-2" data-testid="overview-tally">
-              <span className="min-[760px]:hidden" data-tally="phone">
-                {phoneTally}
-              </span>
-              <span className="hidden min-[760px]:inline" data-tally="desk">
-                {tally}
-              </span>
+        <section
+          className="mt-[22px] grid grid-cols-1 overflow-hidden rounded-[14px] border border-line bg-paper min-[1100px]:grid-cols-[minmax(0,1fr)_210px]"
+          data-testid="personal-case-summary"
+        >
+          <div className="order-1 px-4 py-4 min-[1100px]:px-[22px] min-[1100px]:pb-0 min-[1100px]:pt-[18px]">
+            <p className="m-0 text-[12.5px] font-semibold text-ink-3">What we found</p>
+            <p className="m-0 mt-1.5 font-brand text-[16.5px] font-medium leading-[1.5] text-ink min-[1100px]:text-[17px]">
+              {lead.fallback
+                ? PARENT_OVERVIEW_LEAD_FALLBACK
+                : lead.sentences.map((sentence) => (
+                    <LeadSentence
+                      key={sentence.text}
+                      text={sentence.text}
+                      chips={leadChipRefs(sentence.factIds, customerReportSources, paperCatalog)}
+                    />
+                  ))}
             </p>
-          ) : null}
-          <div className="flex items-center gap-[16px]">
+          </div>
+          <OverviewCounts
+            papersRead={counts.paperCount}
+            ask={askRows.length}
+            home={homeRows.length}
+            holder={holder}
+          />
+          <div className="order-3 flex items-center gap-4 px-4 pb-4 min-[1100px]:col-start-1 min-[1100px]:px-[22px] min-[1100px]:pb-[18px] min-[1100px]:pt-3.5">
             <SectionPrimary label={PARENT_OVERVIEW_ACTIONS[primary]}>
               <Link href={primaryHref} className={PRIMARY_LINK}>
                 {PARENT_OVERVIEW_ACTIONS[primary]}

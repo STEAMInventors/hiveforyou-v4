@@ -289,7 +289,7 @@ export function MyHivesPanel({
   const showYourOwn = showBothKinds;
 
   return (
-    <div className="hv flex h-full min-h-0 flex-1 flex-col bg-canvas min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="hv flex h-full min-h-0 flex-1 flex-col bg-paper min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
       {startingView === "clients" ? (
         <HivesLeftMenu
           firmName={firmName}
@@ -304,8 +304,8 @@ export function MyHivesPanel({
           onSelectQueue={setQueue}
         />
       ) : null}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col min-[760px]:p-2">
-        <div data-testid="hive-work-panel" className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-paper [scrollbar-gutter:stable] max-[759px]:border-0 min-[760px]:rounded-[14px] min-[760px]:border min-[760px]:border-line-strong">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div data-testid="hive-work-panel" className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-paper [scrollbar-gutter:stable]">
           <div className="px-4 py-8 min-[760px]:px-8 min-[760px]:py-10">
           <div className={`hv-main ${HIVE_PAGE_COLUMN}`}>
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">

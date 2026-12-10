@@ -117,8 +117,8 @@ export function AccountMenu({ initials, displayName, email, startingView, firmLi
       >
         <span
           aria-hidden
-          className={`flex h-8 items-center justify-center rounded-pill border border-line bg-mist text-[13px] font-semibold text-ink ${
-            initials ? "w-8" : "px-3"
+          className={`flex h-[30px] items-center justify-center rounded-full border border-line bg-paper text-[11px] font-semibold text-ink ${
+            initials ? "w-[30px]" : "px-3"
           }`}
         >
           {initials ?? "Account"}

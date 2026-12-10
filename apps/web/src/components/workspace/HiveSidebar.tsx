@@ -12,34 +12,12 @@ import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import type { StartingView } from "@/lib/auth/profile";
 
 import { TEXT_LINK_CLASS } from "@/components/button-classes";
-import { MENU_ITEM_CLASS, menuIconClass } from "@/components/ui/selection";
+import { HiveCell, MenuHex } from "@/components/ui/frame-marks";
+import { MENU_ITEM_CLASS } from "@/components/ui/selection";
 
 import { HivePeopleLine } from "./HivePeopleLine";
 import { countAccessibleLabel, type HiveSidebarCounts } from "./sidebar-counts";
-import {
-  NavIconAudit,
-  NavIconBarChart,
-  NavIconFile,
-  NavIconFindings,
-  NavIconHome,
-  NavIconLock,
-  NavIconNote,
-  NavIconPeople,
-  NavIconTable,
-  NavIconTimeline,
-} from "./workspace-nav-icons";
-
-const MENU_ICONS = {
-  home: NavIconHome,
-  documents: NavIconFile,
-  study: NavIconFindings,
-  timeline: NavIconTimeline,
-  report: NavIconBarChart,
-  tables: NavIconTable,
-  audit: NavIconAudit,
-  notes: NavIconNote,
-  people: NavIconPeople,
-} as const;
+import { NavIconLock } from "./workspace-nav-icons";
 
 export type StudyRailRevision = {
   revisionNumber: number;
@@ -86,9 +64,7 @@ function identityLines(hive: Hive, ownHive: boolean): { primary: string; seconda
 function MenuCount({ count, ariaLabel, active }: { count: number; ariaLabel: string; active: boolean }) {
   return (
     <span
-      className={`ms-auto rounded-[9px] px-[7px] py-px text-[11.5px] font-semibold tabular-nums text-ink-3 ${
-        active ? "bg-paper" : "bg-mist"
-      }`}
+      className={`ms-auto px-1 text-[12px] font-medium tabular-nums ${active ? "text-[#C9CED4]" : "text-ink-3"}`}
       aria-label={ariaLabel}
     >
       {count}
@@ -116,7 +92,6 @@ function SideNavItem({
   showLock?: boolean;
 }) {
   const href = hiveSectionPath(hiveId, section);
-  const Icon = MENU_ICONS[tab as keyof typeof MENU_ICONS];
   const ariaCount = count !== null && countLabelText ? countAccessibleLabel(count, countLabelText) : undefined;
 
   return (
@@ -126,7 +101,7 @@ function SideNavItem({
       aria-current={active ? "page" : undefined}
       className={`hive-side-link ${MENU_ITEM_CLASS}`}
     >
-      <span className={menuIconClass(active)}>{Icon ? <Icon /> : null}</span>
+      <MenuHex />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {showLock ? <NavIconLock className="h-3.5 w-3.5 shrink-0 text-ink-3" /> : null}
       {count !== null ? <MenuCount active={active} count={count} ariaLabel={ariaCount ?? label} /> : null}
@@ -154,7 +129,7 @@ export function HiveSidebar({
   return (
     <aside
       data-print-chrome=""
-      className="side hidden h-full w-[232px] shrink-0 flex-col overflow-y-auto bg-canvas px-3 pb-[18px] pt-4 min-[1100px]:flex"
+      className="side hidden h-full w-[232px] shrink-0 flex-col overflow-y-auto border-r border-line bg-paper px-3 pb-[18px] pt-4 min-[1100px]:flex"
       aria-label="Hive menu"
       data-testid="hive-left-menu"
     >
@@ -170,12 +145,7 @@ export function HiveSidebar({
       ) : null}
 
       <div className="mb-2 flex items-center gap-2.5 border-b border-line px-2 pb-3.5 pt-1.5">
-        <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-mist text-caption font-bold text-ink"
-          aria-hidden
-        >
-          {hiveBadgeInitials(primary)}
-        </span>
+        <HiveCell initials={hiveBadgeInitials(primary)} />
         <div className="min-w-0">
           <p className="m-0 truncate text-small font-semibold text-ink">{primary}</p>
           <p className="m-0 truncate text-caption text-ink-3">{secondary}</p>

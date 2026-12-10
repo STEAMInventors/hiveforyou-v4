@@ -11,7 +11,7 @@ import {
   buildCitationContextMap,
   buildProjectedTimelineCitationContextMap,
 } from "@/components/study/citation-context";
-import { findingsChipLabels, shortDocumentLabels } from "@/components/study/SourceChip";
+import { isGenericPaperName, paperChipNames } from "@/components/study/document-labels";
 
 export type HiveWorkspaceDocument = {
   readonly sourceDocumentId: string;
@@ -26,6 +26,12 @@ export type HiveEvidenceViewerModel = {
   readonly citationContexts: ReturnType<typeof buildCitationContextMap>;
 };
 
+function usableType(value: string | null | undefined): string | null {
+  const text = value?.trim() ?? "";
+  if (text === "" || isGenericPaperName(text)) return null;
+  return text;
+}
+
 function documentTypeMap(input: {
   readonly view: StudyView | null;
   readonly sources: StudyViewSources | null;
@@ -39,25 +45,25 @@ function documentTypeMap(input: {
   if (input.view) {
     const documents = input.view.blocks.find((block) => block.name === "documents")?.rows ?? [];
     for (const row of documents) {
-      typeByDoc.set(row.id.toLowerCase(), row.typeInPlainWords?.trim() || null);
+      typeByDoc.set(row.id.toLowerCase(), usableType(row.typeInPlainWords));
     }
   }
 
   for (const document of input.workspaceDocuments ?? []) {
     const key = document.sourceDocumentId.toLowerCase();
-    const label = document.typeInPlainWords?.trim() || document.fileName?.trim() || null;
+    const label = usableType(document.typeInPlainWords) || document.fileName?.trim() || null;
     if (!typeByDoc.get(key) && label) typeByDoc.set(key, label);
   }
 
   if (input.canonicalStudy) {
     for (const document of input.canonicalStudy.documents) {
       const key = document.sourceDocumentId.toLowerCase();
-      if (!typeByDoc.get(key)) typeByDoc.set(key, document.typeInPlainWords.trim() || null);
+      if (!typeByDoc.get(key)) typeByDoc.set(key, usableType(document.typeInPlainWords));
     }
   }
   if (input.sources?.documents) {
     for (const [id, entry] of Object.entries(input.sources.documents)) {
-      const fromSource = entry.typeInPlainWords?.trim() || entry.fileName?.trim() || null;
+      const fromSource = usableType(entry.typeInPlainWords) || entry.fileName?.trim() || null;
       const key = id.toLowerCase();
       if (!typeByDoc.get(key) && fromSource) typeByDoc.set(key, fromSource);
     }
@@ -117,22 +123,15 @@ function evidenceFromTypeMap(
     typeInPlainWords,
     date: documents.find((row) => row.id.toLowerCase() === sourceDocumentId)?.date ?? null,
   }));
-  const shortLabels = shortDocumentLabels(labelled);
-  const chipLabels = findingsChipLabels(labelled);
-  const fullLabels = new Map<string, string>();
-  for (const document of labelled) {
-    const full =
-      (document.typeInPlainWords ?? "").trim() || shortLabels.get(document.sourceDocumentId) || "Document";
-    fullLabels.set(document.sourceDocumentId, full);
-  }
+  const names = paperChipNames(labelled);
   const pageCountFor = (id: string) => input.documentPages?.[id] ?? input.documentPages?.[id.toLowerCase()];
   const citationContexts = input.view
     ? buildCitationContextMap(input.view, input.sources)
     : buildProjectedTimelineCitationContextMap(input.projectedTimeline ?? [], input.legacyHome);
 
   return {
-    labels: fullLabels,
-    chipLabels,
+    labels: names,
+    chipLabels: names,
     pageCountFor,
     citationContexts,
   };

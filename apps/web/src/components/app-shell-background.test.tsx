@@ -19,12 +19,13 @@ describe("white page background", () => {
     expect(appShell).not.toMatch(/bg-mist/);
   });
 
-  it("uses a mist page behind the inset work panel in the hive workspace", () => {
+  it("keeps the hive frame on paper and the new-client column on mist", () => {
     const workspace = readFileSync(path.join(__dirname, "workspace/WorkspaceShell.tsx"), "utf8");
     const landing = readFileSync(path.join(__dirname, "home/SignedOutHome.tsx"), "utf8");
     const newClient = readFileSync(path.join(__dirname, "hives/NewClientHiveForm.tsx"), "utf8");
-    expect(workspace).toContain("bg-canvas");
-    expect(workspace).toContain("border-line-strong");
+    expect(workspace).toContain("bg-paper");
+    expect(workspace).not.toContain("border-line-strong");
+    expect(workspace).not.toContain("min-[760px]:p-2");
     expect(workspace).toContain('data-testid="hive-work-panel"');
     expect(landing).toContain("bg-paper");
     expect(newClient).toContain("bg-mist");

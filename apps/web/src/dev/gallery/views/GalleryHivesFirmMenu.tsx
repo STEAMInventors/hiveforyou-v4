@@ -28,7 +28,7 @@ export function GalleryHivesFirmMenu() {
             startingView: "clients",
           }}
         >
-          <div className="hv flex min-h-full flex-1 flex-col bg-canvas min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
+          <div className="hv flex min-h-full flex-1 flex-col bg-paper min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
             <HivesLeftMenu
               firmName="Example Law Group"
               personLine="Priya Shah"

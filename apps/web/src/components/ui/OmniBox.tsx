@@ -187,10 +187,8 @@ export function OmniBox({
   return (
     <div className={`relative min-w-0 ${open ? "open" : ""}`} data-testid="omni">
       <label
-        className={`flex h-11 min-h-11 items-center gap-2.5 rounded-input border bg-paper px-3.5 transition-[background,border-color,box-shadow] min-[760px]:h-10 min-[760px]:min-h-10 ${
-          open
-            ? "border-line-strong shadow-lift"
-            : "border-line-strong hover:border-ink-3 focus-within:border-blue focus-within:shadow-focus"
+        className={`flex h-11 min-h-11 items-center gap-2.5 rounded-input border border-line bg-field px-3.5 transition-[background,border-color,box-shadow] min-[760px]:h-10 min-[760px]:min-h-10 ${
+          open ? "shadow-lift" : "focus-within:border-blue focus-within:shadow-focus"
         }`}
       >
         <SearchIcon />

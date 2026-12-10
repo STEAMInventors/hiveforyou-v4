@@ -11,7 +11,8 @@
   --line: #e3e6ea;
   --line-strong: #d3d8de;
   --mist: #f4f6f8;
-  --canvas: var(--mist);
+  --field: #f6f7f9;
+  --canvas: var(--paper);
   --hover: #eef1f4;
   --paper: #ffffff;
   --page-warm: #fffefb;
@@ -103,6 +104,7 @@
   --color-leaf-deep: var(--leaf-deep);
   --color-leaf-wash: var(--leaf-wash);
   --color-mist: var(--mist);
+  --color-field: var(--field);
   --color-canvas: var(--canvas);
   --color-honey-chip: var(--cite);
   --color-honey-chip-border: var(--cite-ring);
@@ -750,6 +752,17 @@
     break-after: avoid;
     page-break-before: avoid;
     page-break-after: avoid;
+  }
+
+  /*
+   * The screen frame has no inset panel. Print keeps the old 8px inset and
+   * 1px border so the report still shares its last page with the footer
+   * instead of leaving a blank page.
+   */
+  .hive-work-panel {
+    box-sizing: border-box !important;
+    padding: 8px !important;
+    border: 1px solid transparent !important;
   }
 
   [data-testid="report-footer"] {

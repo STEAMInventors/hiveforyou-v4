@@ -3,6 +3,7 @@
 import type { ClientsHomeQueue, ClientsHomeQueueCounts } from "@/lib/hives/clients-home-queue";
 import { hiveBadgeInitials } from "@/lib/hives/hive-badge-initials";
 
+import { HiveCell } from "@/components/ui/frame-marks";
 import { MENU_ITEM_CLASS, menuIconClass } from "@/components/ui/selection";
 
 import { ClientsHomeQueueIcon } from "./clients-home-icons";
@@ -35,9 +36,7 @@ function QueueNavButton({
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       <span
-        className={`rounded-[9px] px-[7px] py-px text-[11.5px] font-semibold tabular-nums text-ink-3 ${
-          active ? "bg-paper" : "bg-mist"
-        }`}
+        className={`ms-auto px-1 text-[12px] font-medium tabular-nums ${active ? "text-[#C9CED4]" : "text-ink-3"}`}
       >
         {item.count}
       </span>
@@ -78,19 +77,14 @@ export function HivesLeftMenu({
 
   return (
     <aside
-      className="side hidden h-full w-[232px] shrink-0 flex-col overflow-y-auto bg-canvas px-3 pb-[18px] pt-4 min-[1100px]:flex"
+      className="side hidden h-full w-[232px] shrink-0 flex-col overflow-y-auto border-r border-line bg-paper px-3 pb-[18px] pt-4 min-[1100px]:flex"
       aria-label="Hives menu"
       data-testid="hives-left-menu"
     >
       <div className="mb-2 flex items-center gap-2.5 border-b border-line px-2 pb-3.5 pt-1.5">
         {firmName ? (
           <>
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-mist text-caption font-bold text-ink"
-              aria-hidden
-            >
-              {hiveBadgeInitials(firmName)}
-            </span>
+            <HiveCell initials={hiveBadgeInitials(firmName)} />
             <div className="min-w-0">
               <p className="m-0 truncate text-small font-semibold text-ink">{firmName}</p>
               {personLine ? <p className="m-0 truncate text-caption text-ink-3">{personLine}</p> : null}
