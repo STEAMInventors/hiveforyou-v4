@@ -1,0 +1,1035 @@
+{
+  "schema": "hive.domain-authority-register/1 (PROPOSED)",
+  "status": "DRAFT - bankruptcy-us-federal 0.1.0. Not human-reviewed. Not published.",
+  "verificationMethod": "Citations recorded from the R-001 email record and the design doc on 2026-12-08. Debt limits checked against the U.S. Trustee Program Subchapter V page (updated 2026-11-12) and law-firm alerts. Not professional legal review.",
+  "authorities": [
+    {
+      "authorityId": "AUTH-11-U-S-C-101-41-109",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 101(41), 109",
+      "citation": "11 U.S.C. 101(41), 109",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR1"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-101-51D-109-E",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 101(51D), 109(e)",
+      "citation": "11 U.S.C. 101(51D), 109(e)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR3"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-101-8-101-51D-FIRM-PRACTICE",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 101(8), 101(51D); firm practice",
+      "citation": "11 U.S.C. 101(8), 101(51D); firm practice",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I5"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-109-E-BANKRUPTCY-THRESHOLD-ADJUSTMENT-ACT-2026",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 109(e); Bankruptcy Threshold Adjustment Act (2026)",
+      "citation": "11 U.S.C. 109(e); Bankruptcy Threshold Adjustment Act (2026)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "CHECKED_SECONDARY_2026-12-08",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR3a"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-109-H-1-521-B-1",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 109(h)(1), 521(b)(1)",
+      "citation": "11 U.S.C. 109(h)(1), 521(b)(1)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I1"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-1116-1-1187-A",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 1116(1), 1187(a)",
+      "citation": "11 U.S.C. 1116(1), 1187(a)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:B2",
+        "check:P6"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-1182-1-101-51D-BANKRUPTCY-THRESHOLD-ADJUSTMENT-ACT-2026",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 1182(1), 101(51D); Bankruptcy Threshold Adjustment Act (2026)",
+      "citation": "11 U.S.C. 1182(1), 101(51D); Bankruptcy Threshold Adjustment Act (2026)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "CHECKED_SECONDARY_2026-12-08",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR3b"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-1187-B-704-A-8",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 1187(b), 704(a)(8)",
+      "citation": "11 U.S.C. 1187(b), 704(a)(8)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:CL1"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-1188-A-C",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 1188(a), (c)",
+      "citation": "11 U.S.C. 1188(a), (c)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:PL5"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-1191-C",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 1191(c)",
+      "citation": "11 U.S.C. 1191(c)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:PL2"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-1322-B-5-1301-507-A",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 1322(b)(5), 1301, 507(a)",
+      "citation": "11 U.S.C. 1322(b)(5), 1301, 507(a)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR7"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-1326-A-1",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 1326(a)(1)",
+      "citation": "11 U.S.C. 1326(a)(1)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:PL4"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-362-A-521-A-1-B-III",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 362(a), 521(a)(1)(B)(iii)",
+      "citation": "11 U.S.C. 362(a), 521(a)(1)(B)(iii)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR8"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-507-A-4-A-8",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 507(a)(4), (a)(8)",
+      "citation": "11 U.S.C. 507(a)(4), (a)(8)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:B8"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-A-1",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(a)(1)",
+      "citation": "11 U.S.C. 521(a)(1)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P14"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-A-1-A",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(a)(1)(A)",
+      "citation": "11 U.S.C. 521(a)(1)(A)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I3",
+        "check:I3a"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-A-1-A-FIRM-PRACTICE",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(a)(1)(A); firm practice",
+      "citation": "11 U.S.C. 521(a)(1)(A); firm practice",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I4"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-A-1-B-I",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(a)(1)(B)(i)",
+      "citation": "11 U.S.C. 521(a)(1)(B)(i)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I5a",
+        "check:B4"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-A-1-B-I-OFFICIAL-FORM-106A-B",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(a)(1)(B)(i); Official Form 106A/B",
+      "citation": "11 U.S.C. 521(a)(1)(B)(i); Official Form 106A/B",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P9"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-A-1-B-II-OFFICIAL-FORMS-106I-AND-106J",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(a)(1)(B)(ii); Official Forms 106I and 106J",
+      "citation": "11 U.S.C. 521(a)(1)(B)(ii); Official Forms 106I and 106J",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P10"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-A-1-B-III-OFFICIAL-FORMS-107-AND-207",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(a)(1)(B)(iii); Official Forms 107 and 207",
+      "citation": "11 U.S.C. 521(a)(1)(B)(iii); Official Forms 107 and 207",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P11"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-A-1-B-IV",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(a)(1)(B)(iv)",
+      "citation": "11 U.S.C. 521(a)(1)(B)(iv)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I8"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-E-2-A",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(e)(2)(A)",
+      "citation": "11 U.S.C. 521(e)(2)(A)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P12"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-521-E-2-A-I",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 521(e)(2)(A)(i)",
+      "citation": "11 U.S.C. 521(e)(2)(A)(i)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I6"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-522-B",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 522(b)",
+      "citation": "11 U.S.C. 522(b)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR4"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-707-B-101-10A",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 707(b), 101(10A)",
+      "citation": "11 U.S.C. 707(b), 101(10A)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR5"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-707-B-OFFICIAL-FORMS-122A-AND-122C",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 707(b); Official Forms 122A and 122C",
+      "citation": "11 U.S.C. 707(b); Official Forms 122A and 122C",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P13"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-727-A-11-1328-G",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 727(a)(11), 1328(g)",
+      "citation": "11 U.S.C. 727(a)(11), 1328(g)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:CL2"
+      ]
+    },
+    {
+      "authorityId": "AUTH-11-U-S-C-727-A-8-1328-F-362-C-3-4",
+      "authorityType": "FEDERAL_STATUTE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "11 U.S.C. 727(a)(8), 1328(f), 362(c)(3)-(4)",
+      "citation": "11 U.S.C. 727(a)(8), 1328(f), 362(c)(3)-(4)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR6"
+      ]
+    },
+    {
+      "authorityId": "AUTH-FED-R-BANKR-P-1007-A-1-A-3-7007-1",
+      "authorityType": "FEDERAL_RULE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "Fed. R. Bankr. P. 1007(a)(1), (a)(3), 7007.1",
+      "citation": "Fed. R. Bankr. P. 1007(a)(1), (a)(3), 7007.1",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:B7"
+      ]
+    },
+    {
+      "authorityId": "AUTH-FED-R-BANKR-P-1007-C",
+      "authorityType": "FEDERAL_RULE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "Fed. R. Bankr. P. 1007(c)",
+      "citation": "Fed. R. Bankr. P. 1007(c)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P2"
+      ]
+    },
+    {
+      "authorityId": "AUTH-FED-R-BANKR-P-1007-D-OFFICIAL-FORMS-104-AND-204",
+      "authorityType": "FEDERAL_RULE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "Fed. R. Bankr. P. 1007(d); Official Forms 104 and 204",
+      "citation": "Fed. R. Bankr. P. 1007(d); Official Forms 104 and 204",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I15"
+      ]
+    },
+    {
+      "authorityId": "AUTH-FED-R-BANKR-P-2003-A",
+      "authorityType": "FEDERAL_RULE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "Fed. R. Bankr. P. 2003(a)",
+      "citation": "Fed. R. Bankr. P. 2003(a)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P1"
+      ]
+    },
+    {
+      "authorityId": "AUTH-FED-R-BANKR-P-3015-B-11-U-S-C-1189-B",
+      "authorityType": "FEDERAL_RULE",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "Fed. R. Bankr. P. 3015(b); 11 U.S.C. 1189(b)",
+      "citation": "Fed. R. Bankr. P. 3015(b); 11 U.S.C. 1189(b)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:PL1"
+      ]
+    },
+    {
+      "authorityId": "AUTH-OFFICIAL-FORM-101-AND-201-ESTIMATED-ASSETS-AND-LIABILITIES",
+      "authorityType": "OFFICIAL_FORM",
+      "evidenceStrength": "PRIMARY_AUTHORITY",
+      "title": "Official Form 101 and 201 (estimated assets and liabilities)",
+      "citation": "Official Form 101 and 201 (estimated assets and liabilities)",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:I14"
+      ]
+    },
+    {
+      "authorityId": "AUTH-U-S-TRUSTEE-CHAPTER-11-OPERATING-GUIDELINES",
+      "authorityType": "AGENCY_GUIDANCE",
+      "evidenceStrength": "SECONDARY_OR_PRACTICE",
+      "title": "U.S. Trustee Chapter 11 operating guidelines",
+      "citation": "U.S. Trustee Chapter 11 operating guidelines",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P3",
+        "check:P4",
+        "check:P5"
+      ]
+    },
+    {
+      "authorityId": "AUTH-U-S-TRUSTEE-INITIAL-DEBTOR-INTERVIEW-REQUIREMENTS",
+      "authorityType": "AGENCY_GUIDANCE",
+      "evidenceStrength": "SECONDARY_OR_PRACTICE",
+      "title": "U.S. Trustee initial debtor interview requirements",
+      "citation": "U.S. Trustee initial debtor interview requirements",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:P7",
+        "check:P8"
+      ]
+    },
+    {
+      "authorityId": "AUTH-FIRM-PRACTICE",
+      "authorityType": "PROFESSIONAL_PRACTICE",
+      "evidenceStrength": "SECONDARY_OR_PRACTICE",
+      "title": "firm practice",
+      "citation": "firm practice",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR9",
+        "check:I2",
+        "check:I3b",
+        "check:I4a",
+        "check:I9",
+        "check:I12",
+        "check:I13",
+        "check:B1",
+        "check:B3",
+        "check:B5",
+        "check:B6"
+      ]
+    },
+    {
+      "authorityId": "AUTH-OBSERVATION",
+      "authorityType": "OBSERVATION",
+      "evidenceStrength": "SECONDARY_OR_PRACTICE",
+      "title": "observation",
+      "citation": "observation",
+      "humanReview": "NOT_REVIEWED",
+      "verificationStatus": "UNVERIFIED",
+      "interpretation": {
+        "establishes": "The requirement or practice the related checks describe, as cited.",
+        "doesNotEstablish": "Any outcome for this case, any state or district rule, or that the case complies."
+      },
+      "limitations": [
+        "Not checked against primary text by a human reviewer.",
+        "State and district rules not included."
+      ],
+      "relatedDefinitionIds": [
+        "check:TR2",
+        "check:I7",
+        "check:I10",
+        "check:I11",
+        "check:PL3"
+      ]
+    }
+  ],
+  "definitionAuthorityMap": {
+    "check:TR1": [
+      "AUTH-11-U-S-C-101-41-109"
+    ],
+    "check:TR2": [
+      "AUTH-OBSERVATION"
+    ],
+    "check:I7": [
+      "AUTH-OBSERVATION"
+    ],
+    "check:I10": [
+      "AUTH-OBSERVATION"
+    ],
+    "check:I11": [
+      "AUTH-OBSERVATION"
+    ],
+    "check:PL3": [
+      "AUTH-OBSERVATION"
+    ],
+    "check:TR3": [
+      "AUTH-11-U-S-C-101-51D-109-E"
+    ],
+    "check:TR3a": [
+      "AUTH-11-U-S-C-109-E-BANKRUPTCY-THRESHOLD-ADJUSTMENT-ACT-2026"
+    ],
+    "check:TR3b": [
+      "AUTH-11-U-S-C-1182-1-101-51D-BANKRUPTCY-THRESHOLD-ADJUSTMENT-ACT-2026"
+    ],
+    "check:TR4": [
+      "AUTH-11-U-S-C-522-B"
+    ],
+    "check:TR5": [
+      "AUTH-11-U-S-C-707-B-101-10A"
+    ],
+    "check:TR6": [
+      "AUTH-11-U-S-C-727-A-8-1328-F-362-C-3-4"
+    ],
+    "check:TR7": [
+      "AUTH-11-U-S-C-1322-B-5-1301-507-A"
+    ],
+    "check:TR8": [
+      "AUTH-11-U-S-C-362-A-521-A-1-B-III"
+    ],
+    "check:TR9": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:I2": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:I3b": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:I4a": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:I9": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:I12": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:I13": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:B1": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:B3": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:B5": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:B6": [
+      "AUTH-FIRM-PRACTICE"
+    ],
+    "check:I1": [
+      "AUTH-11-U-S-C-109-H-1-521-B-1"
+    ],
+    "check:I3": [
+      "AUTH-11-U-S-C-521-A-1-A"
+    ],
+    "check:I3a": [
+      "AUTH-11-U-S-C-521-A-1-A"
+    ],
+    "check:I4": [
+      "AUTH-11-U-S-C-521-A-1-A-FIRM-PRACTICE"
+    ],
+    "check:I5": [
+      "AUTH-11-U-S-C-101-8-101-51D-FIRM-PRACTICE"
+    ],
+    "check:I5a": [
+      "AUTH-11-U-S-C-521-A-1-B-I"
+    ],
+    "check:B4": [
+      "AUTH-11-U-S-C-521-A-1-B-I"
+    ],
+    "check:I6": [
+      "AUTH-11-U-S-C-521-E-2-A-I"
+    ],
+    "check:I8": [
+      "AUTH-11-U-S-C-521-A-1-B-IV"
+    ],
+    "check:I14": [
+      "AUTH-OFFICIAL-FORM-101-AND-201-ESTIMATED-ASSETS-AND-LIABILITIES"
+    ],
+    "check:I15": [
+      "AUTH-FED-R-BANKR-P-1007-D-OFFICIAL-FORMS-104-AND-204"
+    ],
+    "check:B2": [
+      "AUTH-11-U-S-C-1116-1-1187-A"
+    ],
+    "check:P6": [
+      "AUTH-11-U-S-C-1116-1-1187-A"
+    ],
+    "check:B7": [
+      "AUTH-FED-R-BANKR-P-1007-A-1-A-3-7007-1"
+    ],
+    "check:B8": [
+      "AUTH-11-U-S-C-507-A-4-A-8"
+    ],
+    "check:P1": [
+      "AUTH-FED-R-BANKR-P-2003-A"
+    ],
+    "check:P2": [
+      "AUTH-FED-R-BANKR-P-1007-C"
+    ],
+    "check:P3": [
+      "AUTH-U-S-TRUSTEE-CHAPTER-11-OPERATING-GUIDELINES"
+    ],
+    "check:P4": [
+      "AUTH-U-S-TRUSTEE-CHAPTER-11-OPERATING-GUIDELINES"
+    ],
+    "check:P5": [
+      "AUTH-U-S-TRUSTEE-CHAPTER-11-OPERATING-GUIDELINES"
+    ],
+    "check:P7": [
+      "AUTH-U-S-TRUSTEE-INITIAL-DEBTOR-INTERVIEW-REQUIREMENTS"
+    ],
+    "check:P8": [
+      "AUTH-U-S-TRUSTEE-INITIAL-DEBTOR-INTERVIEW-REQUIREMENTS"
+    ],
+    "check:P9": [
+      "AUTH-11-U-S-C-521-A-1-B-I-OFFICIAL-FORM-106A-B"
+    ],
+    "check:P10": [
+      "AUTH-11-U-S-C-521-A-1-B-II-OFFICIAL-FORMS-106I-AND-106J"
+    ],
+    "check:P11": [
+      "AUTH-11-U-S-C-521-A-1-B-III-OFFICIAL-FORMS-107-AND-207"
+    ],
+    "check:P12": [
+      "AUTH-11-U-S-C-521-E-2-A"
+    ],
+    "check:P13": [
+      "AUTH-11-U-S-C-707-B-OFFICIAL-FORMS-122A-AND-122C"
+    ],
+    "check:P14": [
+      "AUTH-11-U-S-C-521-A-1"
+    ],
+    "check:PL1": [
+      "AUTH-FED-R-BANKR-P-3015-B-11-U-S-C-1189-B"
+    ],
+    "check:PL2": [
+      "AUTH-11-U-S-C-1191-C"
+    ],
+    "check:PL4": [
+      "AUTH-11-U-S-C-1326-A-1"
+    ],
+    "check:PL5": [
+      "AUTH-11-U-S-C-1188-A-C"
+    ],
+    "check:CL1": [
+      "AUTH-11-U-S-C-1187-B-704-A-8"
+    ],
+    "check:CL2": [
+      "AUTH-11-U-S-C-727-A-11-1328-G"
+    ]
+  },
+  "structuralDefinitions": {
+    "question:Q1": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q2": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q3": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q4": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q5": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q6": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q7": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q8": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q9": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q10": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q11": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:Q12": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ1": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ2": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ3": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ4": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ5": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ6": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ7": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ8": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ9": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ10": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:SQ11": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:customer:L1": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:customer:L2": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:customer:L3": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:customer:L4": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:customer:L5": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:professional:L1": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:professional:L2": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:professional:L3": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:professional:L4": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:professional:L5": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:professional:L6": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "question:professional:L7": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "report:customer": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "report:professional": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "persona:customer": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "persona:professional": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "workflow:triage": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "workflow:prefiling": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "workflow:first-30": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "workflow:plan": "STRUCTURAL - persona/report/intake definition; makes no domain claim.",
+    "workflow:case-life": "STRUCTURAL - persona/report/intake definition; makes no domain claim."
+  },
+  "notes": [
+    "Every definition authority is REFERENCE, PROFESSIONAL_PRACTICE or OBSERVATION until a named reviewer checks it; only then may a later edition upgrade rows to REGULATION."
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "hive.domain-fact-class-spec/1",
+  "version": "1.0.0",
+  "status": "DRAFT",
+  "dp1Supported": false,
+  "classes": [
+    "DOCUMENTED_STATEMENT",
+    "PROCEDURAL_EVENT",
+    "PERSON_STATEMENT",
+    "MEASURED_VALUE",
+    "COURT_ORDER",
+    "PLAN_PROVISION"
+  ]
+}

@@ -1,0 +1,5624 @@
+{
+  "schema": "hive.domain-pack-source/1",
+  "identity": {
+    "packId": "bankruptcy-us-federal",
+    "version": "0.1.0",
+    "title": "Bankruptcy case (US federal, all chapters)",
+    "description": "Edition 0.1.0. One pack for Chapters 7, 13, 11 (including Subchapter V) and 12 at every stage. The stage comes from the papers in the hive. Built from the R-001 email record. Draft, not published."
+  },
+  "ownership": {
+    "scope": "PLATFORM",
+    "ownerId": "hiveforyou",
+    "authoredBy": "bankruptcy-pack-v2-design"
+  },
+  "applicability": {
+    "jurisdiction": "US-FEDERAL",
+    "verification": "UNVERIFIED",
+    "intentHints": [
+      "bankruptcy",
+      "chapter 7",
+      "chapter 13",
+      "chapter 11",
+      "subchapter v",
+      "sub v",
+      "petition",
+      "creditors",
+      "garnishment",
+      "means test",
+      "341",
+      "debtor in possession"
+    ],
+    "documentHints": [
+      "voluntary petition",
+      "schedules",
+      "statement of financial affairs",
+      "credit counseling certificate",
+      "credit report",
+      "notice of bankruptcy case",
+      "chapter 13 plan",
+      "monthly operating report",
+      "list of creditors"
+    ]
+  },
+  "definitions": [
+    {
+      "id": "entity:debtor",
+      "kind": "entity",
+      "label": "Debtor (a person or business that files)",
+      "fields": [
+        {
+          "id": "displayName",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "kind",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "entityType",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "ownershipPercent",
+          "valueType": "NUMBER"
+        },
+        {
+          "id": "einLast4",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "principalAddress",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "spouseFiling",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "employeeCount",
+          "valueType": "NUMBER"
+        },
+        {
+          "id": "wagesOwedAtPetition",
+          "valueType": "MONEY"
+        }
+      ]
+    },
+    {
+      "id": "entity:non-filing-spouse",
+      "kind": "entity",
+      "label": "Spouse who is not filing",
+      "fields": [
+        {
+          "id": "displayName",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "coOwnsResidence",
+          "valueType": "BOOLEAN"
+        }
+      ]
+    },
+    {
+      "id": "entity:case-filing",
+      "kind": "entity",
+      "label": "Bankruptcy case (one per debtor)",
+      "fields": [
+        {
+          "id": "chapter",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "subchapterVElected",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "petitionDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "caseNumber",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "district",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "jointlyAdministered",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "extendedSchedulesDueDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "debtorName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:prior-filing",
+      "kind": "entity",
+      "label": "Earlier bankruptcy",
+      "fields": [
+        {
+          "id": "chapter",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "filedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "dischargeDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "dismissedDate",
+          "valueType": "DATE"
+        }
+      ]
+    },
+    {
+      "id": "entity:counseling-certificate",
+      "kind": "entity",
+      "label": "Credit counseling certificate",
+      "fields": [
+        {
+          "id": "completedDate",
+          "valueType": "DATE",
+          "required": true
+        },
+        {
+          "id": "provider",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "district",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "debtorName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:education-certificate",
+      "kind": "entity",
+      "label": "Debtor education certificate",
+      "fields": [
+        {
+          "id": "completedDate",
+          "valueType": "DATE",
+          "required": true
+        },
+        {
+          "id": "debtorName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:claim",
+      "kind": "entity",
+      "label": "Debt (one obligation)",
+      "fields": [
+        {
+          "id": "creditorName",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "originalCreditor",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "accountLast4",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "balance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "clientListedBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "statementBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "balanceAsOf",
+          "valueType": "DATE"
+        },
+        {
+          "id": "dateOpened",
+          "valueType": "DATE"
+        },
+        {
+          "id": "party",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "purpose",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "secured",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "collateral",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "disputed",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "contingent",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "unliquidated",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "coDebtor",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "personalGuarantee",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "priorityType",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:creditor-party",
+      "kind": "entity",
+      "label": "Creditor or notice party",
+      "fields": [
+        {
+          "id": "name",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "address",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "role",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:asset",
+      "kind": "entity",
+      "label": "Thing owned (inventory row)",
+      "fields": [
+        {
+          "id": "description",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "location",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "category",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "value",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "lienAmount",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "owner",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "debtorSharePercent",
+          "valueType": "NUMBER"
+        }
+      ]
+    },
+    {
+      "id": "entity:real-property",
+      "kind": "entity",
+      "label": "Real estate",
+      "fields": [
+        {
+          "id": "address",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "value",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "valueSource",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "totalLienBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "mortgageBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "helocBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "titleHolders",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "isResidence",
+          "valueType": "BOOLEAN"
+        }
+      ]
+    },
+    {
+      "id": "entity:vehicle",
+      "kind": "entity",
+      "label": "Vehicle",
+      "fields": [
+        {
+          "id": "yearMakeModel",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "value",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "loanBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "titleHolders",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:bank-account",
+      "kind": "entity",
+      "label": "Bank account",
+      "fields": [
+        {
+          "id": "institution",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "last4",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "owner",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "openedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "closedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "balanceAtPetition",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "dipStatus",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:income-source",
+      "kind": "entity",
+      "label": "Income",
+      "fields": [
+        {
+          "id": "source",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "kind",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "grossMonthly",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "frequency",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "variablePart",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "earnerName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:household-expense",
+      "kind": "entity",
+      "label": "Household expense",
+      "fields": [
+        {
+          "id": "category",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "monthlyAmount",
+          "valueType": "MONEY"
+        }
+      ]
+    },
+    {
+      "id": "entity:tax-return",
+      "kind": "entity",
+      "label": "Tax return",
+      "fields": [
+        {
+          "id": "taxYear",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "party",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "filedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "returnType",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:lawsuit",
+      "kind": "entity",
+      "label": "Lawsuit",
+      "fields": [
+        {
+          "id": "court",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "caseNumber",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "plaintiff",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "servedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "responseDeadline",
+          "valueType": "DATE"
+        },
+        {
+          "id": "stage",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "otherCounsel",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "debtorName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:garnishment-levy",
+      "kind": "entity",
+      "label": "Garnishment or levy",
+      "fields": [
+        {
+          "id": "issuer",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "servedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "answerDeadline",
+          "valueType": "DATE"
+        },
+        {
+          "id": "amount",
+          "valueType": "MONEY"
+        }
+      ]
+    },
+    {
+      "id": "entity:executory-contract",
+      "kind": "entity",
+      "label": "Lease or ongoing contract",
+      "fields": [
+        {
+          "id": "counterparty",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "currentHolder",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "contractType",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "contractDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "latestLetterDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "monthlyAmount",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "amountDemanded",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "assumeOrReject",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:insurance-policy",
+      "kind": "entity",
+      "label": "Insurance policy",
+      "fields": [
+        {
+          "id": "carrier",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "policyType",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "policyLast4",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "trusteeNamed",
+          "valueType": "BOOLEAN"
+        }
+      ]
+    },
+    {
+      "id": "entity:business-financials",
+      "kind": "entity",
+      "label": "Business financial statement",
+      "fields": [
+        {
+          "id": "statementKind",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "periodEnd",
+          "valueType": "DATE"
+        }
+      ]
+    },
+    {
+      "id": "entity:court-event",
+      "kind": "entity",
+      "label": "Meeting or hearing",
+      "fields": [
+        {
+          "id": "eventKind",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "eventDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "mode",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:plan",
+      "kind": "entity",
+      "label": "Plan",
+      "fields": [
+        {
+          "id": "filedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "version",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "termMonths",
+          "valueType": "NUMBER"
+        },
+        {
+          "id": "monthlyPayment",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "unsecuredDividendPercent",
+          "valueType": "NUMBER"
+        }
+      ]
+    },
+    {
+      "id": "relationship:claim-owed-by-debtor",
+      "kind": "relationship",
+      "label": "Debt is owed by this debtor",
+      "fromEntityId": "entity:claim",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:claim-held-by",
+      "kind": "relationship",
+      "label": "Debt is now held by this creditor",
+      "fromEntityId": "entity:claim",
+      "toEntityId": "entity:creditor-party",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:claim-secured-by-property",
+      "kind": "relationship",
+      "label": "Debt is secured by this real estate",
+      "fromEntityId": "entity:claim",
+      "toEntityId": "entity:real-property",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:claim-secured-by-vehicle",
+      "kind": "relationship",
+      "label": "Debt is secured by this vehicle",
+      "fromEntityId": "entity:claim",
+      "toEntityId": "entity:vehicle",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:lawsuit-on-claim",
+      "kind": "relationship",
+      "label": "Lawsuit is about this debt",
+      "fromEntityId": "entity:lawsuit",
+      "toEntityId": "entity:claim",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:garnishment-from-lawsuit",
+      "kind": "relationship",
+      "label": "Garnishment comes from this lawsuit",
+      "fromEntityId": "entity:garnishment-levy",
+      "toEntityId": "entity:lawsuit",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:account-of-debtor",
+      "kind": "relationship",
+      "label": "Account belongs to this debtor",
+      "fromEntityId": "entity:bank-account",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:asset-of-debtor",
+      "kind": "relationship",
+      "label": "Thing is owned by this debtor",
+      "fromEntityId": "entity:asset",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:contract-of-debtor",
+      "kind": "relationship",
+      "label": "Contract binds this debtor",
+      "fromEntityId": "entity:executory-contract",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:filing-of-debtor",
+      "kind": "relationship",
+      "label": "Case is this debtor's",
+      "fromEntityId": "entity:case-filing",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:certificate-for-filing",
+      "kind": "relationship",
+      "label": "Certificate is for this case",
+      "fromEntityId": "entity:counseling-certificate",
+      "toEntityId": "entity:case-filing",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:event-in-filing",
+      "kind": "relationship",
+      "label": "Meeting is in this case",
+      "fromEntityId": "entity:court-event",
+      "toEntityId": "entity:case-filing",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:plan-in-filing",
+      "kind": "relationship",
+      "label": "Plan is in this case",
+      "fromEntityId": "entity:plan",
+      "toEntityId": "entity:case-filing",
+      "evidenceRequired": true
+    },
+    {
+      "id": "check:TR1",
+      "kind": "check",
+      "label": "Each debtor is identified as a person, a business (with its type), or a family farmer or fisher",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Questionnaires, formation papers or the client's statement",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 101(41), 109"
+      }
+    },
+    {
+      "id": "check:TR2",
+      "kind": "check",
+      "label": "The client's goal is stated: close things down, or keep the business or property and pay over time",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Client statement or intake notes",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "OBSERVATION",
+        "citation": "observation"
+      }
+    },
+    {
+      "id": "check:TR3",
+      "kind": "check",
+      "label": "Noncontingent, liquidated debts are totalled for each debtor, with business debt and consumer debt shown separately",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Reconciled debt list (chain CH1) with party and purpose on each debt; computed C12, C13",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 101(51D), 109(e)"
+      }
+    },
+    {
+      "id": "check:TR3a",
+      "kind": "check",
+      "label": "Chapter 13 debt limit: combined debt is below the limit in force on the filing date ($2,750,000 for cases filed on or after 2026-11-10; separate secured and unsecured limits before that)",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Debt totals (TR3) and the target or actual filing date",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 109(e); Bankruptcy Threshold Adjustment Act (2026)"
+      }
+    },
+    {
+      "id": "check:TR3b",
+      "kind": "check",
+      "label": "Subchapter V: total debt is at or below the limit in force on the filing date ($7,500,000 for cases filed on or after 2026-11-10) and at least half of it came from business activity",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Debt totals by purpose (C13). The half-or-more share is judged by the professional: the pack cannot divide.",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 1182(1), 101(51D); Bankruptcy Threshold Adjustment Act (2026)"
+      }
+    },
+    {
+      "id": "check:TR4",
+      "kind": "check",
+      "label": "Equity in each owned property is shown as value minus liens, for the debtor's own share",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Property value and its source, lien balances, title holders, owner share (C14). Exemptions come only from the professional's addendum; without one, exemptions are the professional's judgment.",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 522(b)"
+      }
+    },
+    {
+      "id": "check:TR5",
+      "kind": "check",
+      "label": "Income for the six months before filing and household size are stated, and whether the debts are mostly consumer debts",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Pay stubs, income list, household size, debt purpose split",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 707(b), 101(10A)"
+      }
+    },
+    {
+      "id": "check:TR6",
+      "kind": "check",
+      "label": "Every earlier bankruptcy is listed with its chapter and its filing, discharge or dismissal dates, or the client says there were none",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Client statement or court papers",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 727(a)(8), 1328(f), 362(c)(3)-(4)"
+      }
+    },
+    {
+      "id": "check:TR7",
+      "kind": "check",
+      "label": "Home or car arrears, tax debts, support, student loans, co-signed debts and personal guarantees are each flagged",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Loan papers, tax notices, credit report, debt list",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 1322(b)(5), 1301, 507(a)"
+      }
+    },
+    {
+      "id": "check:TR8",
+      "kind": "check",
+      "label": "Every lawsuit, judgment, garnishment, levy or foreclosure has its served date and next deadline",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Court papers (chain CH2); computed C2",
+      "question": "Is anyone suing you, garnishing your pay, or freezing an account? Please send any papers you were served with.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 362(a), 521(a)(1)(B)(iii)"
+      }
+    },
+    {
+      "id": "check:TR9",
+      "kind": "check",
+      "label": "The fee quote and the target filing date are recorded",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Engagement letter or staff note",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:I1",
+      "kind": "check",
+      "label": "Each person filing has a credit counseling certificate from the 180 days before the filing date, from a course approved for this district",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Certificate completion date and district; computed C1",
+      "question": "Your counseling certificate is missing, more than 180 days old, or for another district. Can you take the course again and send the new certificate?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 109(h)(1), 521(b)(1)"
+      }
+    },
+    {
+      "id": "check:I2",
+      "kind": "check",
+      "label": "The planned filing date is before the earliest lawsuit, garnishment or levy deadline",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Deadlines (TR8, C2) and the target date (TR9)",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:I3",
+      "kind": "check",
+      "label": "Every account on the credit report is on the client's debt list, or is marked closed or paid",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Chain CH1; credit report lines against list rows",
+      "question": "This account is on your credit report but not on your list. Do you still owe it?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(A)"
+      }
+    },
+    {
+      "id": "check:I3a",
+      "kind": "check",
+      "label": "Every debt on the client's list has a statement, report line or letter behind it",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Chain CH1",
+      "question": "Do you have a statement or letter for this debt?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(A)"
+      }
+    },
+    {
+      "id": "check:I3b",
+      "kind": "check",
+      "label": "Tax agencies are listed as possible creditors, as the firm requires",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Debt list",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:I4",
+      "kind": "check",
+      "label": "A debt sold to a buyer or collector is listed under the current holder, with the original lender kept as a name",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Credit report 'sold to' or 'assigned to' lines; collector letters",
+      "question": "This debt now seems to belong to a collection company. Have you had letters from them?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(A); firm practice"
+      }
+    },
+    {
+      "id": "check:I4a",
+      "kind": "check",
+      "label": "People who only need to be told about the case (a realtor, an agent) are kept separate from people owed money",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Letters naming an agent; debt list roles",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:I5",
+      "kind": "check",
+      "label": "Each debt is assigned to a debtor (the person, the business, or both) and has a purpose (business, personal or mixed), even when it is called a personal loan",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Party and purpose on every debt row",
+      "question": "Is this debt in your name, your business's name, or both? Was it used for the business, even partly?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 101(8), 101(51D); firm practice"
+      }
+    },
+    {
+      "id": "check:I5a",
+      "kind": "check",
+      "label": "Each secured debt names what secures it",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Loan and security papers",
+      "question": "What property secures this loan?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(B)(i)"
+      }
+    },
+    {
+      "id": "check:I6",
+      "kind": "check",
+      "label": "Federal tax returns for the last two years are in the file for each debtor that files returns; a business that files no return of its own says so",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Returns by year and party; disregarded-entity statement",
+      "question": "Please send your federal tax returns for the last two years. Does the business file its own return?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(e)(2)(A)(i)"
+      }
+    },
+    {
+      "id": "check:I7",
+      "kind": "check",
+      "label": "The lease or contract in the file is the current one, and the current landlord or holder is known",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Contract date against later letters (C3)",
+      "question": "Is this still the current lease, and who is the landlord now?",
+      "authority": {
+        "kind": "OBSERVATION",
+        "citation": "observation"
+      }
+    },
+    {
+      "id": "check:I8",
+      "kind": "check",
+      "label": "Pay stubs cover the 60 days before filing",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Pay stub dates",
+      "question": "Please send your pay stubs for the last two months.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(B)(iv)"
+      }
+    },
+    {
+      "id": "check:I9",
+      "kind": "check",
+      "label": "Photo ID and proof of Social Security number are in the file, and the numbers on the petition match them",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "ID images; petition identity page",
+      "question": "Please send a photo ID and your Social Security card.",
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:I10",
+      "kind": "check",
+      "label": "The amount on the client's list and the amount on the statement agree for each debt",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Same debt, two amounts (C15)",
+      "question": "Your list and the statement show different amounts for this debt. Which is current?",
+      "authority": {
+        "kind": "OBSERVATION",
+        "citation": "observation"
+      }
+    },
+    {
+      "id": "check:I11",
+      "kind": "check",
+      "label": "The draft petition agrees with the records: names, numbers, debts, disputed marks, values",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Draft petition against the debt list (chain CH1, last link)",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "OBSERVATION",
+        "citation": "observation"
+      }
+    },
+    {
+      "id": "check:I12",
+      "kind": "check",
+      "label": "Signature pages are signed in ink, and the originals were mailed to the firm",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Signed pages; client's note that originals were mailed",
+      "question": "Please sign the pages in ink, scan them back, and mail the originals to the firm.",
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:I13",
+      "kind": "check",
+      "label": "The client's written permission to file is recorded after they reviewed the final version",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Client message or signed approval dated after the last draft",
+      "question": "Have you read the final version, and do we have your OK to file?",
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:I14",
+      "kind": "check",
+      "label": "Estimated total assets and total debts are stated as a range for each debtor",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Client statement or asset and debt totals",
+      "question": "Roughly what is everything you own worth, and the business separately? A range is fine.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "Official Form 101 and 201 (estimated assets and liabilities)"
+      }
+    },
+    {
+      "id": "check:I15",
+      "kind": "check",
+      "label": "The list of largest unsecured creditors is prepared for each debtor in a Chapter 11 case (secured loans such as a mortgage are not on it)",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Largest-creditors list against the debt list",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "Fed. R. Bankr. P. 1007(d); Official Forms 104 and 204"
+      }
+    },
+    {
+      "id": "check:B1",
+      "kind": "check",
+      "label": "The business's exact legal name, EIN and owners with percentages are stated",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Formation papers, EIN letter, ownership statement",
+      "question": "What is the business's exact legal name, its EIN, and who owns it? Is it 100 percent yours?",
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:B2",
+      "kind": "check",
+      "label": "A small business debtor has its latest balance sheet, statement of operations, cash-flow statement and federal return, or a sworn statement that none were prepared",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Those papers or the statement",
+      "question": "Does the business have a balance sheet, a profit and loss statement, a cash-flow statement or its own tax return?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 1116(1), 1187(a)"
+      }
+    },
+    {
+      "id": "check:B3",
+      "kind": "check",
+      "label": "The business bank balance on the filing date is shown",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Statement or screenshot dated on or near the filing date",
+      "question": "Please send the business account balance as of the filing date.",
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:B4",
+      "kind": "check",
+      "label": "Money owed to the business and what the business owns (inventory, equipment) are stated, or stated as none",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Statement or list",
+      "question": "Is the business owed any money right now? What does it own, and roughly what is it worth?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(B)(i)"
+      }
+    },
+    {
+      "id": "check:B5",
+      "kind": "check",
+      "label": "The business's current address and principal place of business are stated",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Statement or papers",
+      "question": "Where does the business operate now?",
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:B6",
+      "kind": "check",
+      "label": "A signed resolution or consent authorizing the business to file is in the file",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Signed resolution or consent minutes",
+      "question": "Please sign the resolution that lets the business file.",
+      "authority": {
+        "kind": "PROFESSIONAL_PRACTICE",
+        "citation": "firm practice"
+      }
+    },
+    {
+      "id": "check:B7",
+      "kind": "check",
+      "label": "The business's ownership disclosures are ready to file with its petition (list of equity holders, corporate ownership statement)",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Disclosure pages in the draft",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "Fed. R. Bankr. P. 1007(a)(1), (a)(3), 7007.1"
+      }
+    },
+    {
+      "id": "check:B8",
+      "kind": "check",
+      "label": "Wages and payroll taxes owed on the filing date are stated, or stated as none, and the number of employees is known",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Client statement or payroll records",
+      "question": "Did the business owe any wages or payroll taxes on the filing date? How many people work for it?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 507(a)(4), (a)(8)"
+      }
+    },
+    {
+      "id": "check:P1",
+      "kind": "check",
+      "label": "The meeting of creditors date is known and falls in the window after the filing date (21 to 40 days in Chapter 7 and 11, 21 to 50 in Chapter 13)",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Notice of case; computed C4, C5",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "Fed. R. Bankr. P. 2003(a)"
+      }
+    },
+    {
+      "id": "check:P2",
+      "kind": "check",
+      "label": "Schedules and the statement of financial affairs are filed within 14 days of the filing date, or by the extended date the court allowed",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Filing date; any order extending time; computed C6",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "Fed. R. Bankr. P. 1007(c)"
+      }
+    },
+    {
+      "id": "check:P3",
+      "kind": "check",
+      "label": "In Chapter 11, each debtor's bank accounts were converted to debtor-in-possession accounts, or the court allowed the existing accounts",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Bank letter or court order",
+      "question": "Have your accounts been changed to debtor-in-possession accounts, or did the court let you keep them?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "U.S. Trustee Chapter 11 operating guidelines"
+      }
+    },
+    {
+      "id": "check:P4",
+      "kind": "check",
+      "label": "Statements for the 90 days before filing cover every account in each debtor's name, including accounts closed in that time, with copies of checks",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Account list against statements and their dates",
+      "question": "Please send statements for every account for the 90 days before filing, including closed accounts and copies of checks.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "U.S. Trustee Chapter 11 operating guidelines"
+      }
+    },
+    {
+      "id": "check:P5",
+      "kind": "check",
+      "label": "In Chapter 11, insurance policies name the trustee, and proof of each policy is in the file",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Declarations pages",
+      "question": "Please send your insurance pages. Your insurer will need to name the trustee.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "U.S. Trustee Chapter 11 operating guidelines"
+      }
+    },
+    {
+      "id": "check:P6",
+      "kind": "check",
+      "label": "The small business documents were filed with the petition or within the time allowed",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Filing record of the 1116 documents",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 1116(1), 1187(a)"
+      }
+    },
+    {
+      "id": "check:P7",
+      "kind": "check",
+      "label": "The U.S. Trustee forms for the initial interview are signed (attachments, worksheets, the section 1115 certification for a person, tax liability certifications)",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Signed forms",
+      "question": "Please sign and return the U.S. Trustee forms.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "U.S. Trustee initial debtor interview requirements"
+      }
+    },
+    {
+      "id": "check:P8",
+      "kind": "check",
+      "label": "Pay to the owner or officer for the last 12 months, and the pay planned during the case, are stated",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Officer statement and resume",
+      "question": "What has the business paid you in the last year, and what do you plan to pay yourself during the case?",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "U.S. Trustee initial debtor interview requirements"
+      }
+    },
+    {
+      "id": "check:P9",
+      "kind": "check",
+      "label": "The room-by-room list of things owned gives each item a value, a location, any debt on it and who owns it; joint items are counted at the debtor's share, and the non-filing spouse's own items are left out",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Inventory rows with owner and share",
+      "question": "For each room, list what you own, what it would sell for at an estate sale, and whether it is yours, your spouse's, or shared.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(B)(i); Official Form 106A/B"
+      }
+    },
+    {
+      "id": "check:P10",
+      "kind": "check",
+      "label": "Household income and expenses are complete",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Income and expense forms",
+      "question": "Please fill in your household income and monthly expenses.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(B)(ii); Official Forms 106I and 106J"
+      }
+    },
+    {
+      "id": "check:P11",
+      "kind": "check",
+      "label": "The statement of financial affairs is answered for each debtor, including income for this year and the two years before by source, and property held for someone else",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "SOFA answers",
+      "question": "Please answer the financial history questions, including your income by year and anything you are holding for someone else.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)(B)(iii); Official Forms 107 and 207"
+      }
+    },
+    {
+      "id": "check:P12",
+      "kind": "check",
+      "label": "The latest tax return is given to the trustee at least 7 days before the first meeting of creditors",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Proof of delivery and the meeting date",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(e)(2)(A)"
+      }
+    },
+    {
+      "id": "check:P13",
+      "kind": "check",
+      "label": "Means test inputs are in the file when the means test applies",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Six months of income; household size",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 707(b); Official Forms 122A and 122C"
+      }
+    },
+    {
+      "id": "check:P14",
+      "kind": "check",
+      "label": "Schedules and the statement of financial affairs are filed",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Filed copies",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 521(a)(1)"
+      }
+    },
+    {
+      "id": "check:PL1",
+      "kind": "check",
+      "label": "The plan was filed on time: within 14 days of filing in Chapter 13, within 90 days in Subchapter V",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Plan filing date; computed C7, C10",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "Fed. R. Bankr. P. 3015(b); 11 U.S.C. 1189(b)"
+      }
+    },
+    {
+      "id": "check:PL2",
+      "kind": "check",
+      "label": "Income projections cover the whole plan term",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Projections and plan term",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 1191(c)"
+      }
+    },
+    {
+      "id": "check:PL3",
+      "kind": "check",
+      "label": "Each trustee or creditor objection to the plan has a recorded response",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Objections and responses",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "OBSERVATION",
+        "citation": "observation"
+      }
+    },
+    {
+      "id": "check:PL4",
+      "kind": "check",
+      "label": "The first Chapter 13 plan payment was made within 30 days of filing",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Payment proof; computed C8",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 1326(a)(1)"
+      }
+    },
+    {
+      "id": "check:PL5",
+      "kind": "check",
+      "label": "The Subchapter V status conference is set within 60 days of filing, and the debtor's report was filed 14 days before it",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Notice of conference; report; computed C9",
+      "audiences": [
+        "professional"
+      ],
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 1188(a), (c)"
+      }
+    },
+    {
+      "id": "check:CL1",
+      "kind": "check",
+      "label": "Monthly operating reports are filed for every month since filing, with none missing",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Operating reports by month",
+      "question": "Please send this month's operating report information.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 1187(b), 704(a)(8)"
+      }
+    },
+    {
+      "id": "check:CL2",
+      "kind": "check",
+      "label": "The second course (debtor education) is completed before discharge",
+      "criterion": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "evidenceDescription": "Education certificate",
+      "question": "Have you taken the second course? Please send the certificate.",
+      "authority": {
+        "kind": "REFERENCE",
+        "citation": "11 U.S.C. 727(a)(11), 1328(g)"
+      }
+    },
+    {
+      "id": "document:intake-questionnaire-personal",
+      "kind": "document",
+      "label": "Personal debtor questionnaire",
+      "aliases": [
+        "non-business debtor questionnaire",
+        "personal questionnaire",
+        "intake questionnaire"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:TR1",
+        "check:TR2",
+        "check:TR5",
+        "check:TR6",
+        "check:TR7"
+      ],
+      "timingDescription": "Before the review.",
+      "applicabilityDescription": "Always. Triage.",
+      "plainLabel": "Your questionnaire about you and your household",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "It gives your attorney the basic facts they need to review your situation."
+      }
+    },
+    {
+      "id": "document:intake-questionnaire-business",
+      "kind": "document",
+      "label": "Business debtor questionnaire",
+      "aliases": [
+        "business debtor questionnaire",
+        "business questionnaire"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:TR1",
+        "check:B1"
+      ],
+      "timingDescription": "Before the review.",
+      "applicabilityDescription": "Only when a business may file. Triage.",
+      "plainLabel": "Your questionnaire about the business",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "It tells your attorney how the business is set up and what it owes."
+      }
+    },
+    {
+      "id": "document:creditor-list-client",
+      "kind": "document",
+      "label": "Client's list of creditors",
+      "aliases": [
+        "creditor list",
+        "list of creditors",
+        "debt spreadsheet",
+        "creditor spreadsheet"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:TR3",
+        "check:I3",
+        "check:I3a",
+        "check:I5"
+      ],
+      "timingDescription": "Before the review; updated before filing.",
+      "applicabilityDescription": "Always.",
+      "plainLabel": "Your list of everyone you owe",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "Every debt has to be on the filing, or it may not be wiped out. For each one, say whose name it is in and what it was used for."
+      }
+    },
+    {
+      "id": "document:credit-report",
+      "kind": "document",
+      "label": "Credit report",
+      "aliases": [
+        "credit report",
+        "equifax",
+        "experian",
+        "transunion"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I3",
+        "check:I4"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Each person filing.",
+      "plainLabel": "A credit report from any one bureau",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "We compare it with your list so no debt is missed."
+      }
+    },
+    {
+      "id": "document:home-value-evidence",
+      "kind": "document",
+      "label": "Home value and loan statements",
+      "aliases": [
+        "tax assessment",
+        "property tax bill",
+        "appraisal",
+        "zillow",
+        "mortgage statement",
+        "heloc statement"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:TR4",
+        "check:I5a"
+      ],
+      "timingDescription": "Before the review.",
+      "applicabilityDescription": "Only when the client owns real estate.",
+      "plainLabel": "Your home's value and your latest mortgage and home-equity statements",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "Your attorney needs to know how much of your home you own outright."
+      }
+    },
+    {
+      "id": "document:pay-stubs-6mo",
+      "kind": "document",
+      "label": "Pay stubs for six months",
+      "aliases": [
+        "pay stubs",
+        "payment advices",
+        "earnings statements"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:TR5",
+        "check:I8"
+      ],
+      "timingDescription": "Before filing; must cover the 60 days before filing.",
+      "applicabilityDescription": "A person with wages.",
+      "plainLabel": "Your pay stubs for the last six months",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "Your income over the last six months is part of the review."
+      }
+    },
+    {
+      "id": "document:lawsuit-papers",
+      "kind": "document",
+      "label": "Lawsuit, judgment, garnishment or levy papers",
+      "aliases": [
+        "summons",
+        "complaint",
+        "motion for summary judgment",
+        "judgment",
+        "garnishment",
+        "levy",
+        "writ"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:TR8",
+        "check:I2"
+      ],
+      "timingDescription": "As soon as possible.",
+      "applicabilityDescription": "When anyone is suing, garnishing or levying.",
+      "plainLabel": "Any court papers you were served with",
+      "holder": "You",
+      "holderType": "COURT_RECORD",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "Court deadlines can decide when the case is filed."
+      }
+    },
+    {
+      "id": "document:prior-bankruptcy-papers",
+      "kind": "document",
+      "label": "Papers from an earlier bankruptcy",
+      "aliases": [
+        "prior bankruptcy",
+        "discharge order",
+        "dismissal order"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:TR6"
+      ],
+      "timingDescription": "Before the review.",
+      "applicabilityDescription": "Only when there was an earlier case.",
+      "plainLabel": "Papers from any earlier bankruptcy",
+      "holder": "You",
+      "holderType": "COURT_RECORD",
+      "customerRequest": {
+        "mode": "ifYouHaveIt",
+        "priority": 3,
+        "why": "An earlier case can change what is possible now."
+      }
+    },
+    {
+      "id": "document:engagement-letter",
+      "kind": "document",
+      "label": "Engagement letter",
+      "aliases": [
+        "engagement letter",
+        "retainer agreement",
+        "fee agreement"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:TR9"
+      ],
+      "timingDescription": "Before work starts.",
+      "applicabilityDescription": "Always. A firm addendum may replace the wording.",
+      "plainLabel": "Your signed engagement letter",
+      "holder": "Your attorney",
+      "holderType": "COUNSEL",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "It confirms the work your attorney is doing and the fee."
+      }
+    },
+    {
+      "id": "document:counseling-certificate",
+      "kind": "document",
+      "label": "Credit counseling certificate",
+      "aliases": [
+        "credit counseling certificate",
+        "certificate of counseling",
+        "pre-filing course"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I1"
+      ],
+      "timingDescription": "Within the 180 days before filing.",
+      "applicabilityDescription": "Each person filing.",
+      "plainLabel": "Your credit counseling certificate",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "A case can't be filed without it, and it has to be from the last 180 days and for this court's district."
+      }
+    },
+    {
+      "id": "document:tax-returns-2y",
+      "kind": "document",
+      "label": "Federal tax returns, last two years",
+      "aliases": [
+        "form 1040",
+        "tax return",
+        "1120",
+        "1065"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I6"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Each debtor that files tax returns.",
+      "plainLabel": "Your federal tax returns for the last two years",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The trustee asks for the latest return, and your income history is part of the filing."
+      }
+    },
+    {
+      "id": "document:business-tax-or-none",
+      "kind": "document",
+      "label": "Business tax return or a note that there is none",
+      "aliases": [
+        "business tax return",
+        "disregarded entity",
+        "schedule c"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I6",
+        "check:B2"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Only when a business files.",
+      "plainLabel": "The business's own tax return, or a note that it files none",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "If the business has no return of its own, that has to be said in writing."
+      }
+    },
+    {
+      "id": "document:photo-id",
+      "kind": "document",
+      "label": "Photo ID",
+      "aliases": [
+        "driver's license",
+        "drivers license",
+        "passport",
+        "photo id"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I9"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Each person filing.",
+      "plainLabel": "Your driver's license or other photo ID",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The court requires proof of who you are."
+      }
+    },
+    {
+      "id": "document:ssn-proof",
+      "kind": "document",
+      "label": "Proof of Social Security number",
+      "aliases": [
+        "social security card",
+        "ssn card"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I9"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Each person filing.",
+      "plainLabel": "Your Social Security card",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The number on the filing has to be exactly right."
+      }
+    },
+    {
+      "id": "document:entity-formation",
+      "kind": "document",
+      "label": "Business formation papers and EIN letter",
+      "aliases": [
+        "articles of organization",
+        "certificate of formation",
+        "ein letter",
+        "cp 575",
+        "operating agreement"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:B1"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Only when a business files.",
+      "plainLabel": "The business's registration papers and EIN letter",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "The filing needs the business's exact name, number and owners."
+      }
+    },
+    {
+      "id": "document:entity-resolution",
+      "kind": "document",
+      "label": "Resolution or consent to file",
+      "aliases": [
+        "resolution to file",
+        "consent minutes",
+        "written consent",
+        "authorization to file"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:B6"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Only when a business files.",
+      "plainLabel": "The signed paper that lets the business file",
+      "holder": "Your attorney prepares it; you sign",
+      "holderType": "COUNSEL",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "A business can only file when its owners have agreed in writing."
+      }
+    },
+    {
+      "id": "document:entity-disclosures",
+      "kind": "document",
+      "label": "Business ownership disclosures",
+      "aliases": [
+        "list of equity security holders",
+        "corporate ownership statement",
+        "equity disclosure"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:B7"
+      ],
+      "timingDescription": "Filed with the petition.",
+      "applicabilityDescription": "Only when a business files.",
+      "plainLabel": "Business ownership pages for the filing",
+      "holder": "Your attorney",
+      "holderType": "COUNSEL",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "document:loan-and-security-docs",
+      "kind": "document",
+      "label": "Loan and security papers",
+      "aliases": [
+        "promissory note",
+        "security agreement",
+        "deed to secure debt",
+        "mortgage",
+        "ucc"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I5a"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "When any debt is secured.",
+      "plainLabel": "Loan papers for anything that has collateral",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "Your attorney needs to know what each loan is tied to."
+      }
+    },
+    {
+      "id": "document:creditor-statements",
+      "kind": "document",
+      "label": "Statements or letters for each debt",
+      "aliases": [
+        "account statement",
+        "collection letter",
+        "demand letter",
+        "billing statement"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I3a",
+        "check:I4",
+        "check:I10"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Always.",
+      "plainLabel": "A recent statement or letter for each debt",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "Each debt needs something that shows who holds it now and how much it is."
+      }
+    },
+    {
+      "id": "document:lease-current",
+      "kind": "document",
+      "label": "Current lease and later letters",
+      "aliases": [
+        "lease",
+        "lease agreement",
+        "notice to vacate",
+        "demand for rent"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I7",
+        "check:I4a"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "When there is a lease or ongoing contract.",
+      "plainLabel": "Your current lease and any letter from the landlord or agent",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "The filing has to show the current lease and who the landlord is now."
+      }
+    },
+    {
+      "id": "document:bank-statements-recent",
+      "kind": "document",
+      "label": "Latest bank statements",
+      "aliases": [
+        "bank statement",
+        "checking statement",
+        "savings statement"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P4"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Always.",
+      "plainLabel": "Your latest statement for every bank account",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "Account balances are part of the filing."
+      }
+    },
+    {
+      "id": "document:business-balance-at-filing",
+      "kind": "document",
+      "label": "Business balance on the filing date",
+      "aliases": [
+        "account balance screenshot",
+        "balance on petition date"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:B3"
+      ],
+      "timingDescription": "On the filing date (later).",
+      "applicabilityDescription": "Only when a business files; asked again on the filing date.",
+      "plainLabel": "The business account balance on the day of filing",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The court needs the business balance on the day the case starts."
+      }
+    },
+    {
+      "id": "document:ar-inventory-statement",
+      "kind": "document",
+      "label": "Money owed to the business and what it owns",
+      "aliases": [
+        "accounts receivable",
+        "inventory list",
+        "equipment list"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:B4"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "Only when a business files.",
+      "plainLabel": "A list of money owed to the business and what it owns",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "What the business is owed and owns is part of its filing."
+      }
+    },
+    {
+      "id": "document:draft-petition",
+      "kind": "document",
+      "label": "Draft petition",
+      "aliases": [
+        "draft petition",
+        "voluntary petition draft",
+        "skeleton petition"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I11",
+        "check:I14"
+      ],
+      "timingDescription": "Before signing.",
+      "applicabilityDescription": "Always.",
+      "plainLabel": "Your attorney's draft of the filing",
+      "holder": "Your attorney",
+      "holderType": "COUNSEL",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "document:largest-unsecured-list",
+      "kind": "document",
+      "label": "List of largest unsecured creditors",
+      "aliases": [
+        "list of creditors who have the 20 largest unsecured claims",
+        "official form 104",
+        "official form 204",
+        "largest unsecured"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I15"
+      ],
+      "timingDescription": "Filed with the petition.",
+      "applicabilityDescription": "Chapter 11 and Subchapter V only.",
+      "plainLabel": "List of your largest unsecured creditors",
+      "holder": "Your attorney",
+      "holderType": "COUNSEL",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "document:signature-pages",
+      "kind": "document",
+      "label": "Signed signature pages",
+      "aliases": [
+        "signature pages",
+        "signed declaration",
+        "wet ink signatures"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I12"
+      ],
+      "timingDescription": "Before filing.",
+      "applicabilityDescription": "When a draft petition is ready.",
+      "plainLabel": "Your signed signature pages",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The case can't be filed until the pages are signed in ink. Please also mail the originals."
+      }
+    },
+    {
+      "id": "document:permission-to-file",
+      "kind": "document",
+      "label": "Written permission to file",
+      "aliases": [
+        "authorization to file",
+        "approval to file",
+        "ok to file"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I13"
+      ],
+      "timingDescription": "Just before filing.",
+      "applicabilityDescription": "When the final version is ready.",
+      "plainLabel": "Your written OK to file",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "Your attorney files only after you read the last copy and say yes in writing."
+      }
+    },
+    {
+      "id": "document:filed-petition",
+      "kind": "document",
+      "label": "Filed petition with case number",
+      "aliases": [
+        "voluntary petition",
+        "petition for individuals filing for bankruptcy",
+        "voluntary petition for non-individuals",
+        "filed petition"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:I11"
+      ],
+      "timingDescription": "On the filing date.",
+      "applicabilityDescription": "Marks that the case is filed.",
+      "plainLabel": "The filed petition",
+      "holder": "The court",
+      "holderType": "COURT_RECORD",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "document:notice-of-case",
+      "kind": "document",
+      "label": "Notice of bankruptcy case",
+      "aliases": [
+        "notice of chapter 7 bankruptcy case",
+        "notice of chapter 13 bankruptcy case",
+        "notice of chapter 11 bankruptcy case",
+        "notice of meeting of creditors",
+        "341 notice"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P1"
+      ],
+      "timingDescription": "A few days after filing.",
+      "applicabilityDescription": "After filing.",
+      "plainLabel": "The court's notice of your case and meeting date",
+      "holder": "The court",
+      "holderType": "COURT_RECORD",
+      "customerRequest": {
+        "mode": "ifYouHaveIt",
+        "priority": 2,
+        "why": "It has the meeting date you must attend."
+      }
+    },
+    {
+      "id": "document:dip-account-proof",
+      "kind": "document",
+      "label": "Proof of debtor-in-possession accounts",
+      "aliases": [
+        "debtor in possession account",
+        "dip account",
+        "order authorizing continued use of bank accounts"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P3"
+      ],
+      "timingDescription": "In the first days after filing.",
+      "applicabilityDescription": "After filing. Chapter 11 and Subchapter V only.",
+      "plainLabel": "Proof of your new debtor-in-possession accounts",
+      "holder": "You or your bank",
+      "holderType": "THIRD_PARTY",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "In Chapter 11, some banks freeze accounts until they are changed, and the trustee needs proof."
+      }
+    },
+    {
+      "id": "document:account-list",
+      "kind": "document",
+      "label": "List of all bank accounts",
+      "aliases": [
+        "list of bank accounts",
+        "account list"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P4"
+      ],
+      "timingDescription": "Before the initial interview.",
+      "applicabilityDescription": "After filing.",
+      "plainLabel": "A list of every bank account in your name or the business's",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The trustee needs every account, including ones closed in the last 90 days."
+      }
+    },
+    {
+      "id": "document:bank-statements-90d",
+      "kind": "document",
+      "label": "Bank statements for 90 days before filing",
+      "aliases": [
+        "bank statements",
+        "90 days statements",
+        "cancelled checks"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P4"
+      ],
+      "timingDescription": "Before the initial interview (later).",
+      "applicabilityDescription": "After filing.",
+      "plainLabel": "Bank statements for the 90 days before filing, with copies of checks",
+      "holder": "You or your bank",
+      "holderType": "THIRD_PARTY",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The trustee reviews every account for the 90 days before filing."
+      }
+    },
+    {
+      "id": "document:insurance-trustee-named",
+      "kind": "document",
+      "label": "Insurance pages naming the trustee",
+      "aliases": [
+        "declarations page",
+        "insurance card",
+        "certificate of insurance",
+        "additional insured"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P5"
+      ],
+      "timingDescription": "Before the initial interview (later).",
+      "applicabilityDescription": "After filing. Chapter 11 and Subchapter V only.",
+      "plainLabel": "Your insurance pages, with the trustee named",
+      "holder": "You or your insurer",
+      "holderType": "THIRD_PARTY",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "In Chapter 11 the trustee must be named on each policy."
+      }
+    },
+    {
+      "id": "document:sec1116-financials",
+      "kind": "document",
+      "label": "Small business financial statements",
+      "aliases": [
+        "balance sheet",
+        "profit and loss",
+        "p&l",
+        "cash flow statement",
+        "budget",
+        "statement of operations"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:B2",
+        "check:P6"
+      ],
+      "timingDescription": "With the petition or soon after (later).",
+      "applicabilityDescription": "Chapter 11 and Subchapter V, business only.",
+      "plainLabel": "The business's balance sheet, profit and loss, cash flow and tax return, or a note that there are none",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "A small business in Chapter 11 must provide these, or say they don't exist."
+      }
+    },
+    {
+      "id": "document:ust-attachments",
+      "kind": "document",
+      "label": "U.S. Trustee interview forms",
+      "aliases": [
+        "attachment a",
+        "attachment b worksheet",
+        "section 1115 certification",
+        "tax liability certification",
+        "financial requirements checklist"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P7"
+      ],
+      "timingDescription": "Before the initial interview (later).",
+      "applicabilityDescription": "After filing. Chapter 11 and Subchapter V only.",
+      "plainLabel": "The U.S. Trustee forms to sign",
+      "holder": "Your attorney prepares them; you sign",
+      "holderType": "COUNSEL",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The U.S. Trustee needs them before your interview."
+      }
+    },
+    {
+      "id": "document:officer-comp",
+      "kind": "document",
+      "label": "Owner pay and duties",
+      "aliases": [
+        "resume",
+        "officer compensation",
+        "insider compensation"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P8"
+      ],
+      "timingDescription": "Before the initial interview (later).",
+      "applicabilityDescription": "After filing. Chapter 11 and Subchapter V, business only.",
+      "plainLabel": "Your resume, duties and pay from the business",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "The trustee asks what the business pays its owner."
+      }
+    },
+    {
+      "id": "document:asset-inventory",
+      "kind": "document",
+      "label": "Room-by-room list of what you own",
+      "aliases": [
+        "asset spreadsheet",
+        "inventory of personal property",
+        "room by room inventory"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P9"
+      ],
+      "timingDescription": "Before the schedules are due (later).",
+      "applicabilityDescription": "After filing. Each person filing.",
+      "plainLabel": "A room-by-room list of what you own",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "Each thing you own must be listed. Give what it would sell for at a yard sale, where it is, any debt on it, and who owns it: you, your spouse, or both. Include furniture, tools, phones and TVs, sports gear, guns, clothes and jewelry."
+      }
+    },
+    {
+      "id": "document:asset-list-business",
+      "kind": "document",
+      "label": "Business asset list",
+      "aliases": [
+        "business asset spreadsheet",
+        "equipment list"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P9",
+        "check:B4"
+      ],
+      "timingDescription": "Before the schedules are due (later).",
+      "applicabilityDescription": "After filing. Business only.",
+      "plainLabel": "A list of what the business owns",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The business's things have to be listed with their value."
+      }
+    },
+    {
+      "id": "document:income-expense-forms",
+      "kind": "document",
+      "label": "Household income and expenses",
+      "aliases": [
+        "income form",
+        "expense form",
+        "schedule i",
+        "schedule j",
+        "budget"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P10"
+      ],
+      "timingDescription": "Before the schedules are due (later).",
+      "applicabilityDescription": "After filing. Each person filing.",
+      "plainLabel": "Your household income and monthly expenses",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The filing shows what your household earns and spends each month."
+      }
+    },
+    {
+      "id": "document:sofa-answers",
+      "kind": "document",
+      "label": "Statement of financial affairs answers",
+      "aliases": [
+        "sofa",
+        "statement of financial affairs",
+        "sofa questionnaire"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P11"
+      ],
+      "timingDescription": "Before the schedules are due (later).",
+      "applicabilityDescription": "After filing. Each debtor.",
+      "plainLabel": "Your answers to the financial history questions",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "These ask about your pay each year, money you paid or gave away lately, and things you keep for someone else."
+      }
+    },
+    {
+      "id": "document:tax-return-to-trustee",
+      "kind": "document",
+      "label": "Latest tax return for the trustee",
+      "aliases": [
+        "tax return"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P12"
+      ],
+      "timingDescription": "Seven days before the meeting of creditors (later).",
+      "applicabilityDescription": "After filing. Chapter 7 and 13.",
+      "plainLabel": "Your latest tax return, for the trustee",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The trustee must have it at least 7 days before the meeting."
+      }
+    },
+    {
+      "id": "document:means-test-income",
+      "kind": "document",
+      "label": "Income for six months before filing",
+      "aliases": [
+        "means test",
+        "current monthly income",
+        "form 122a",
+        "form 122c"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P13",
+        "check:TR5"
+      ],
+      "timingDescription": "Before the schedules are due (later).",
+      "applicabilityDescription": "After filing. Chapter 7 and 13, a person with mostly consumer debts.",
+      "plainLabel": "Your income for the six months before filing",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "The means test uses your last six months of income."
+      }
+    },
+    {
+      "id": "document:schedules-filed",
+      "kind": "document",
+      "label": "Filed schedules and statement of financial affairs",
+      "aliases": [
+        "schedule a/b",
+        "schedule d",
+        "schedule e/f",
+        "schedules",
+        "statement of financial affairs"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:P14"
+      ],
+      "timingDescription": "Within 14 days of filing or the extended date (later).",
+      "applicabilityDescription": "After filing.",
+      "plainLabel": "The filed schedules",
+      "holder": "The court",
+      "holderType": "COURT_RECORD",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "document:plan",
+      "kind": "document",
+      "label": "Plan",
+      "aliases": [
+        "chapter 13 plan",
+        "plan of reorganization",
+        "subchapter v plan",
+        "amended plan"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:PL1",
+        "check:PL2"
+      ],
+      "timingDescription": "Chapter 13: 14 days after filing. Subchapter V: 90 days (later).",
+      "applicabilityDescription": "Chapter 13, 11, Subchapter V and 12.",
+      "plainLabel": "The plan",
+      "holder": "Your attorney",
+      "holderType": "COUNSEL",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "document:projections",
+      "kind": "document",
+      "label": "Income projections",
+      "aliases": [
+        "projections",
+        "projected disposable income",
+        "cash flow projections"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:PL2"
+      ],
+      "timingDescription": "Before the plan is due (later).",
+      "applicabilityDescription": "Subchapter V and Chapter 11.",
+      "plainLabel": "Income projections for the plan years",
+      "holder": "You and your attorney",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 2,
+        "why": "The plan has to show what you expect to earn over its years."
+      }
+    },
+    {
+      "id": "document:trustee-objection",
+      "kind": "document",
+      "label": "Objection to the plan",
+      "aliases": [
+        "objection to confirmation",
+        "trustee objection",
+        "creditor objection"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:PL3"
+      ],
+      "timingDescription": "After the plan is filed (later).",
+      "applicabilityDescription": "Chapter 13, 11 and Subchapter V.",
+      "plainLabel": "An objection to the plan",
+      "holder": "The court",
+      "holderType": "COURT_RECORD",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "document:confirmation-order",
+      "kind": "document",
+      "label": "Order confirming the plan",
+      "aliases": [
+        "order confirming plan",
+        "confirmation order"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [],
+      "timingDescription": "After the confirmation hearing (later).",
+      "applicabilityDescription": "Chapter 13, 11 and Subchapter V.",
+      "plainLabel": "The court's order approving the plan",
+      "holder": "The court",
+      "holderType": "COURT_RECORD",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "document:monthly-operating-report",
+      "kind": "document",
+      "label": "Monthly operating report",
+      "aliases": [
+        "monthly operating report",
+        "mor",
+        "official form 425c"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:CL1"
+      ],
+      "timingDescription": "Each month after filing (later).",
+      "applicabilityDescription": "Chapter 11 and Subchapter V.",
+      "plainLabel": "The monthly operating report",
+      "holder": "You and your attorney",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "Each month the court gets a short report on money in and money out."
+      }
+    },
+    {
+      "id": "document:education-certificate",
+      "kind": "document",
+      "label": "Debtor education certificate",
+      "aliases": [
+        "debtor education certificate",
+        "financial management course",
+        "personal financial management"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [
+        "check:CL2"
+      ],
+      "timingDescription": "Before discharge (later).",
+      "applicabilityDescription": "Chapter 7, 13 and an individual in Chapter 11.",
+      "plainLabel": "Your second-course certificate",
+      "holder": "You",
+      "holderType": "ASKER_OR_CLIENT",
+      "customerRequest": {
+        "mode": "ask",
+        "priority": 1,
+        "why": "A person must take the second course before the debts are wiped out."
+      }
+    },
+    {
+      "id": "document:discharge-order",
+      "kind": "document",
+      "label": "Discharge order",
+      "aliases": [
+        "discharge of debtor",
+        "order of discharge"
+      ],
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "settlesCheckIds": [],
+      "timingDescription": "At the end of the case (later).",
+      "applicabilityDescription": "All chapters.",
+      "plainLabel": "The discharge order",
+      "holder": "The court",
+      "holderType": "COURT_RECORD",
+      "customerRequest": {
+        "mode": "never"
+      }
+    },
+    {
+      "id": "calculation:C1",
+      "kind": "calculation",
+      "label": "Age of the counseling certificate on the filing date",
+      "operator": "DAYS_BETWEEN",
+      "scope": "case",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "start",
+          "entityId": "entity:counseling-certificate",
+          "fieldId": "completedDate"
+        },
+        {
+          "role": "end",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        }
+      ],
+      "inputFields": [
+        "start",
+        "end"
+      ],
+      "unit": "days"
+    },
+    {
+      "id": "calculation:C2",
+      "kind": "calculation",
+      "label": "Days until the earliest lawsuit or garnishment deadline",
+      "operator": "DAYS_BETWEEN",
+      "scope": "case",
+      "state": "DECLARATION_ONLY",
+      "inputFields": [],
+      "legacyInputs": "start = study date; end = earliest lawsuit response deadline or garnishment answer deadline"
+    },
+    {
+      "id": "calculation:C3",
+      "kind": "calculation",
+      "label": "Days between a lease or contract and the latest letter about it",
+      "operator": "DAYS_BETWEEN",
+      "scope": "contract",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "start",
+          "entityId": "entity:executory-contract",
+          "fieldId": "contractDate"
+        },
+        {
+          "role": "end",
+          "entityId": "entity:executory-contract",
+          "fieldId": "latestLetterDate"
+        }
+      ],
+      "inputFields": [
+        "start",
+        "end"
+      ],
+      "unit": "days"
+    },
+    {
+      "id": "calculation:C4",
+      "kind": "calculation",
+      "label": "Earliest date for the meeting of creditors",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "21",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C5",
+      "kind": "calculation",
+      "label": "Latest date for the meeting of creditors (Chapter 7 and 11)",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "40",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C5b",
+      "kind": "calculation",
+      "label": "Latest date for the meeting of creditors (Chapter 13)",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "50",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C6",
+      "kind": "calculation",
+      "label": "Schedules and statement of financial affairs due",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "14",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C7",
+      "kind": "calculation",
+      "label": "Chapter 13 plan due",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "14",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C8",
+      "kind": "calculation",
+      "label": "First Chapter 13 payment due",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "30",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C9",
+      "kind": "calculation",
+      "label": "Subchapter V status conference by",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "60",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C10",
+      "kind": "calculation",
+      "label": "Subchapter V plan due",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "90",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C11",
+      "kind": "calculation",
+      "label": "Chapter 7 statement of intention due",
+      "operator": "ADD_INTERVAL",
+      "scope": "filing",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "date",
+          "entityId": "entity:case-filing",
+          "fieldId": "petitionDate"
+        },
+        {
+          "role": "interval",
+          "literal": {
+            "valueType": "QUANTITY",
+            "value": "30",
+            "unit": "days"
+          }
+        }
+      ],
+      "inputFields": [
+        "date",
+        "interval"
+      ]
+    },
+    {
+      "id": "calculation:C12",
+      "kind": "calculation",
+      "label": "Total debt by debtor",
+      "operator": "SUM_BY",
+      "scope": "case",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "value",
+          "entityId": "entity:claim",
+          "fieldId": "balance"
+        },
+        {
+          "role": "group",
+          "entityId": "entity:claim",
+          "fieldId": "party"
+        }
+      ],
+      "inputFields": [
+        "value",
+        "group"
+      ],
+      "unit": "dollars"
+    },
+    {
+      "id": "calculation:C13",
+      "kind": "calculation",
+      "label": "Total debt by purpose (business, personal, mixed)",
+      "operator": "SUM_BY",
+      "scope": "case",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "value",
+          "entityId": "entity:claim",
+          "fieldId": "balance"
+        },
+        {
+          "role": "group",
+          "entityId": "entity:claim",
+          "fieldId": "purpose"
+        }
+      ],
+      "inputFields": [
+        "value",
+        "group"
+      ],
+      "unit": "dollars"
+    },
+    {
+      "id": "calculation:C14",
+      "kind": "calculation",
+      "label": "Equity in each property (value minus liens)",
+      "operator": "DIFFERENCE",
+      "scope": "property",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "minuend",
+          "entityId": "entity:real-property",
+          "fieldId": "value"
+        },
+        {
+          "role": "subtrahend",
+          "entityId": "entity:real-property",
+          "fieldId": "totalLienBalance"
+        }
+      ],
+      "inputFields": [
+        "minuend",
+        "subtrahend"
+      ],
+      "unit": "dollars"
+    },
+    {
+      "id": "calculation:C15",
+      "kind": "calculation",
+      "label": "Difference between the client's amount and the statement amount",
+      "operator": "DIFFERENCE",
+      "scope": "claim",
+      "state": "EXECUTABLE",
+      "bindings": [
+        {
+          "role": "minuend",
+          "entityId": "entity:claim",
+          "fieldId": "clientListedBalance"
+        },
+        {
+          "role": "subtrahend",
+          "entityId": "entity:claim",
+          "fieldId": "statementBalance"
+        }
+      ],
+      "inputFields": [
+        "minuend",
+        "subtrahend"
+      ],
+      "unit": "dollars"
+    },
+    {
+      "id": "calculation:C16",
+      "kind": "calculation",
+      "label": "Tax return to the trustee by (7 days before the meeting of creditors)",
+      "operator": "ADD_INTERVAL",
+      "scope": "case",
+      "state": "DECLARATION_ONLY",
+      "inputFields": [],
+      "legacyInputs": "date = meeting of creditors date; interval = minus 7 days (negative intervals are not supported)"
+    },
+    {
+      "id": "calculation:C17",
+      "kind": "calculation",
+      "label": "Days since the bank balance date",
+      "operator": "DAYS_BETWEEN",
+      "scope": "case",
+      "state": "DECLARATION_ONLY",
+      "inputFields": [],
+      "legacyInputs": "start = latest bank statement or balance date; end = study date"
+    },
+    {
+      "id": "chain:CH1",
+      "kind": "chain",
+      "label": "Debt to filing",
+      "links": [
+        "Source (statement, report line or letter)",
+        "Client list row",
+        "Current holder",
+        "Debtor (party)",
+        "Purpose",
+        "Draft schedule row"
+      ]
+    },
+    {
+      "id": "chain:CH2",
+      "kind": "chain",
+      "label": "Lawsuit to deadline",
+      "links": [
+        "Court paper",
+        "Served date",
+        "Response or answer deadline",
+        "Planned or actual filing date"
+      ]
+    },
+    {
+      "id": "chain:CH3",
+      "kind": "chain",
+      "label": "Account to trustee",
+      "links": [
+        "Account in a debtor's name",
+        "Statements covering 90 days",
+        "Debtor-in-possession account or court order",
+        "Balance on the filing date"
+      ]
+    },
+    {
+      "id": "chain:CH4",
+      "kind": "chain",
+      "label": "Thing owned to schedule",
+      "links": [
+        "Inventory row",
+        "Owner (debtor, spouse, joint)",
+        "Debtor's share",
+        "Value at that share",
+        "Schedule A/B row"
+      ]
+    },
+    {
+      "id": "question:Q1",
+      "kind": "question",
+      "label": "Q1",
+      "audience": "all",
+      "text": "Who is filing: you, your business, or both? Does anyone else own part of the business?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Sets the debtors and which checks apply (TR1, B1)."
+    },
+    {
+      "id": "question:Q2",
+      "kind": "question",
+      "label": "Q2",
+      "audience": "customer",
+      "text": "Do you want to keep the business running?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Gate TR2. Recorded as the person's statement."
+    },
+    {
+      "id": "question:Q3",
+      "kind": "question",
+      "label": "Q3",
+      "audience": "customer",
+      "text": "Do you own a home? Whose names are on the title, about what is it worth, and what do you still owe on it?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Gate TR4."
+    },
+    {
+      "id": "question:Q4",
+      "kind": "question",
+      "label": "Q4",
+      "audience": "customer",
+      "text": "Did any loan or card in your name pay for business costs, even partly?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Purpose on each debt (I5) and the business share (TR3b)."
+    },
+    {
+      "id": "question:Q5",
+      "kind": "question",
+      "label": "Q5",
+      "audience": "customer",
+      "text": "Have you filed bankruptcy before? When, and which kind?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Gate TR6."
+    },
+    {
+      "id": "question:Q6",
+      "kind": "question",
+      "label": "Q6",
+      "audience": "customer",
+      "text": "Are you behind on your mortgage or car? Did anyone co-sign your debts, or did you guarantee a business loan?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Gate TR7."
+    },
+    {
+      "id": "question:Q7",
+      "kind": "question",
+      "label": "Q7",
+      "audience": "customer",
+      "text": "Is anyone suing you, garnishing your pay, or freezing an account? When were you served?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Gate TR8; the forcing date."
+    },
+    {
+      "id": "question:Q8",
+      "kind": "question",
+      "label": "Q8",
+      "audience": "customer",
+      "text": "Which banks do you and your business use, and where is your pay deposited?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Day-one account freeze risk (P3)."
+    },
+    {
+      "id": "question:Q9",
+      "kind": "question",
+      "label": "Q9",
+      "audience": "customer",
+      "text": "Will you be away or hard to reach in the next 60 days?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Deadline planning; meetings can usually be joined by phone."
+    },
+    {
+      "id": "question:Q10",
+      "kind": "question",
+      "label": "Q10",
+      "audience": "customer",
+      "text": "Are there debts that may not be on your credit report: family, friends, medical, taxes, a co-signed loan?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Completes the debt list (I3)."
+    },
+    {
+      "id": "question:Q11",
+      "kind": "question",
+      "label": "Q11",
+      "audience": "professional",
+      "text": "Fee quote per case and target filing date, and the reason for that date",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Gate TR9 and the order of the to-do list."
+    },
+    {
+      "id": "question:Q12",
+      "kind": "question",
+      "label": "Q12",
+      "audience": "professional",
+      "text": "Which chapter was chosen for each debtor, and was Subchapter V elected?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Recorded by staff only. Until it is recorded, the customer sees no chapter (guideline no-chapter-before-recorded)."
+    },
+    {
+      "id": "question:SQ1",
+      "kind": "question",
+      "label": "SQ1",
+      "audience": "all",
+      "text": "Is there anyone else you might owe money to, even family or friends?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "A debt list exists"
+    },
+    {
+      "id": "question:SQ2",
+      "kind": "question",
+      "label": "SQ2",
+      "audience": "all",
+      "text": "Who else signed for this debt, and are they also filing?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "A debt is joint or co-signed"
+    },
+    {
+      "id": "question:SQ3",
+      "kind": "question",
+      "label": "SQ3",
+      "audience": "all",
+      "text": "Have you paid back any family member, friend or business partner in the past year?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "A debt was repaid or reduced in the past year"
+    },
+    {
+      "id": "question:SQ4",
+      "kind": "question",
+      "label": "SQ4",
+      "audience": "all",
+      "text": "Have you sold, transferred or given away anything valuable in the past two years?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "Any property or vehicle appears in the documents"
+    },
+    {
+      "id": "question:SQ5",
+      "kind": "question",
+      "label": "SQ5",
+      "audience": "all",
+      "text": "Which accounts are open today, and where does your income go now?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "A bank closed an account, or an account was recently closed"
+    },
+    {
+      "id": "question:SQ6",
+      "kind": "question",
+      "label": "SQ6",
+      "audience": "all",
+      "text": "How likely is the variable part of your income this year?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "Income includes a bonus or commission"
+    },
+    {
+      "id": "question:SQ7",
+      "kind": "question",
+      "label": "SQ7",
+      "audience": "all",
+      "text": "Which of your accounts are at this bank, and which one gets your pay?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "A bank in the file is known to the firm to freeze accounts when told of a filing"
+    },
+    {
+      "id": "question:SQ8",
+      "kind": "question",
+      "label": "SQ8",
+      "audience": "all",
+      "text": "Which things are yours alone, which are your spouse's, and which are shared?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "A spouse who is not filing owns property with the debtor"
+    },
+    {
+      "id": "question:SQ9",
+      "kind": "question",
+      "label": "SQ9",
+      "audience": "all",
+      "text": "Can you join the meetings by phone from where you will be?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "The debtor will travel during the case"
+    },
+    {
+      "id": "question:SQ10",
+      "kind": "question",
+      "label": "SQ10",
+      "audience": "all",
+      "text": "Before moving money between your own accounts and the business's, or using your own money to pay business costs, ask your attorney first. Do you plan to do any of that?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "A business debtor is operating after filing"
+    },
+    {
+      "id": "question:SQ11",
+      "kind": "question",
+      "label": "SQ11",
+      "audience": "professional",
+      "text": "Does another lawyer already handle this lawsuit?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "conditionDescription": "A lawsuit is in another state or court"
+    },
+    {
+      "id": "question:customer:L1",
+      "kind": "question",
+      "label": "L1",
+      "audience": "customer",
+      "text": "What do you need from me now, and by when?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Customer looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:customer:L2",
+      "kind": "question",
+      "label": "L2",
+      "audience": "customer",
+      "text": "What do I need to sign or send back?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Customer looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:customer:L3",
+      "kind": "question",
+      "label": "L3",
+      "audience": "customer",
+      "text": "What questions do you have about my debts and the things I own?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Customer looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:customer:L4",
+      "kind": "question",
+      "label": "L4",
+      "audience": "customer",
+      "text": "What happens next, and is a meeting coming?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Customer looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:customer:L5",
+      "kind": "question",
+      "label": "L5",
+      "audience": "customer",
+      "text": "What should I keep doing, or ask about first, while the case is open?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Customer looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:professional:L1",
+      "kind": "question",
+      "label": "L1",
+      "audience": "professional",
+      "text": "What stage is this case in, and what is blocking the next step?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Professional looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:professional:L2",
+      "kind": "question",
+      "label": "L2",
+      "audience": "professional",
+      "text": "What facts bear on each chapter gate for each debtor?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Professional looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:professional:L3",
+      "kind": "question",
+      "label": "L3",
+      "audience": "professional",
+      "text": "Does every debt appear once, with its current holder, its debtor and its purpose?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Professional looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:professional:L4",
+      "kind": "question",
+      "label": "L4",
+      "audience": "professional",
+      "text": "What is due and when, and has anything expired?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Professional looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:professional:L5",
+      "kind": "question",
+      "label": "L5",
+      "audience": "professional",
+      "text": "Where do the client's list, the credit report and the documents disagree?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Professional looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:professional:L6",
+      "kind": "question",
+      "label": "L6",
+      "audience": "professional",
+      "text": "Does the latest draft (petition, schedules or plan) agree with the records?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Professional looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "question:professional:L7",
+      "kind": "question",
+      "label": "L7",
+      "audience": "professional",
+      "text": "What should the client be asked next, in what order?",
+      "appliesWhen": {
+        "op": "REVIEW_REQUIRED"
+      },
+      "rationale": "Professional looking-for question. Answered from the current stage's objectives."
+    },
+    {
+      "id": "report:customer",
+      "kind": "report",
+      "label": "What we need from you now",
+      "audience": "customer",
+      "readingGrade": 7,
+      "subjectNoun": "your case",
+      "voice": "about an 8th-grade reading level; address the person as \"you\"; dates in words; amounts exactly as written; \"Your papers show\", \"These papers don't show\", \"Worth asking\"; no check ids, no citations, no verdict labels. Never name, compare or recommend a chapter unless staff have recorded the chapter. Never predict whether a debt will be wiped out.",
+      "sections": [
+        {
+          "id": "section:the-short-answer",
+          "heading": "The short version",
+          "blocks": [],
+          "templateDescription": "narrative. If no chapter is recorded for any debtor (question:Q12 unanswered), open with: your attorney is reviewing your situation, and to do that they need the items below; say nothing about chapters except note:N9. Otherwise say in plain words what stage the case is in: getting ready to file, just filed, building the plan, or carrying out the plan. Then, if any lawsuit, garnishment or meeting date is within 14 days, give that date first. Then how many items are left and the single most urgent one (L1, L4).",
+          "paragraphStyle": "plain",
+          "judgmentBasis": [
+            "rankGroup:*",
+            "calculation:C6",
+            "calculation:C4"
+          ]
+        },
+        {
+          "id": "section:documents-to-send",
+          "heading": "Papers to send",
+          "blocks": [
+            "gaps"
+          ],
+          "templateDescription": "Document requests for the current stage, most urgent first, each with its plain reason; never ask again for something already received (L1)."
+        },
+        {
+          "id": "section:things-to-sign",
+          "heading": "Things to sign",
+          "blocks": [],
+          "templateDescription": "narrative list of signature items still open: engagement letter, resolution, signature pages, U.S. Trustee forms, written OK to file; say to mail originals when the firm asked for it (L2).",
+          "paragraphStyle": "list"
+        },
+        {
+          "id": "section:questions-for-you",
+          "heading": "Questions for you",
+          "blocks": [
+            "questions"
+          ],
+          "templateDescription": "Check questions and standing questions that apply now, at most ten, most urgent first (L3).",
+          "paragraphStyle": "numbered"
+        },
+        {
+          "id": "section:dates-to-know",
+          "heading": "Dates to know",
+          "blocks": [
+            "computed",
+            "timeline"
+          ],
+          "templateDescription": "Dates in words from the computed values that apply to this case and stage; say a court order can move them (L4, note:N8)."
+        },
+        {
+          "id": "section:good-to-know",
+          "heading": "Good to know",
+          "blocks": [
+            "general_notes"
+          ],
+          "templateDescription": "General notes that apply now (L5).",
+          "allowsGeneral": true
+        },
+        {
+          "id": "section:words-used",
+          "heading": "Words used",
+          "blocks": [
+            "terms"
+          ],
+          "templateDescription": "Terms that appear in these papers."
+        },
+        {
+          "id": "section:short-forms",
+          "heading": "Short forms",
+          "blocks": [
+            "abbreviations"
+          ],
+          "templateDescription": "Abbreviations."
+        }
+      ]
+    },
+    {
+      "id": "report:professional",
+      "kind": "report",
+      "label": "Case status: {client}",
+      "audience": "professional",
+      "readingGrade": 12,
+      "subjectNoun": "the case",
+      "voice": "dense; values as written; every row opens its source page; authority beside each check as 'see ...'; written so another member of the firm can take over from it; no predictions of outcome and no legal conclusions; the chapter facts section states facts and gate arithmetic only, never a recommendation.",
+      "sections": [
+        {
+          "id": "section:bottom-line",
+          "heading": "Bottom line",
+          "blocks": [
+            "unanswered"
+          ],
+          "templateDescription": "narrative: the stage for each debtor, what blocks the next step, the earliest deadline with days remaining; then answer L1 to L7 in one sentence each.",
+          "paragraphStyle": "plain",
+          "judgmentBasis": [
+            "rankGroup:*"
+          ]
+        },
+        {
+          "id": "section:chapter-facts",
+          "heading": "Chapter facts (staff only)",
+          "blocks": [
+            "computed"
+          ],
+          "templateDescription": "Only before a chapter is recorded (question:Q12). For each debtor, gates TR1 to TR9 with their verdicts and the computed totals C12, C13, C14; mark the Subchapter V business share and exemptions as the professional's judgment unless an addendum supplies them. State facts only; never recommend a chapter (L2).",
+          "paragraphStyle": "list",
+          "judgmentBasis": [
+            "check:TR3",
+            "check:TR3a",
+            "check:TR3b",
+            "check:TR4",
+            "calculation:C12",
+            "calculation:C13",
+            "calculation:C14"
+          ]
+        },
+        {
+          "id": "section:next-actions",
+          "heading": "Next actions",
+          "blocks": [],
+          "templateDescription": "narrative: up to five actions in order, each citing the item it resolves (L7).",
+          "paragraphStyle": "numbered",
+          "judgmentBasis": [
+            "rankGroup:*"
+          ]
+        },
+        {
+          "id": "section:deadlines",
+          "heading": "Deadlines and expiries",
+          "blocks": [
+            "computed",
+            "timeline"
+          ],
+          "templateDescription": "Computed dates for each debtor's case and stage, with days remaining; the counseling certificate age (C1); flag district rules not included unless an addendum supplies them (L4)."
+        },
+        {
+          "id": "section:reconcile",
+          "heading": "Reconcile",
+          "blocks": [
+            "chains",
+            "conflicts"
+          ],
+          "templateDescription": "Chains CH1 to CH4 by debtor: on the report but not the list, on the list but unsupported, debt buyers and notice parties, amount differences (C15), owner shares (L3, L5)."
+        },
+        {
+          "id": "section:checklist",
+          "heading": "Checklist",
+          "blocks": [
+            "checklist"
+          ],
+          "templateDescription": "Checks grouped by stage, not SHOWN first (L1)."
+        },
+        {
+          "id": "section:outstanding-requests",
+          "heading": "Outstanding requests",
+          "blocks": [
+            "gaps"
+          ],
+          "templateDescription": "Document requests by holder, with age (L1)."
+        },
+        {
+          "id": "section:client-questions",
+          "heading": "Client questions",
+          "blocks": [
+            "questions"
+          ],
+          "templateDescription": "All open check and standing questions (L7).",
+          "paragraphStyle": "numbered"
+        },
+        {
+          "id": "section:draft-check",
+          "heading": "Draft check",
+          "blocks": [
+            "conflicts"
+          ],
+          "templateDescription": "When a draft petition, schedules or plan is in the file: where it disagrees with the records (L6)."
+        },
+        {
+          "id": "section:coverage",
+          "heading": "Coverage and caveats",
+          "blocks": [
+            "documents"
+          ],
+          "templateDescription": "narrative: unreadable pages; district and state rules not included unless an addendum is applied; exemptions are the professional's judgment without an addendum; pack version."
+        }
+      ]
+    },
+    {
+      "id": "persona:customer",
+      "kind": "persona",
+      "label": "The person filing, and the owner when a business files too",
+      "audience": "customer",
+      "context": "A person under money and time pressure, often facing a lawsuit or garnishment, working with a bankruptcy firm by email and phone between work. The work is to know what the firm needs now, what to sign, which questions to answer, and what dates are coming, at whatever stage the case is in.",
+      "questionIds": [
+        "question:customer:L1",
+        "question:customer:L2",
+        "question:customer:L3",
+        "question:customer:L4",
+        "question:customer:L5",
+        "question:Q1",
+        "question:Q2",
+        "question:Q3",
+        "question:Q4",
+        "question:Q5",
+        "question:Q6",
+        "question:Q7",
+        "question:Q8",
+        "question:Q9",
+        "question:Q10",
+        "question:SQ1",
+        "question:SQ2",
+        "question:SQ3",
+        "question:SQ4",
+        "question:SQ5",
+        "question:SQ6",
+        "question:SQ7",
+        "question:SQ8",
+        "question:SQ9",
+        "question:SQ10"
+      ],
+      "knows": "Their debts as they think of them, their income, their home, their business, and what letters and court papers they received.",
+      "doesNotKnow": "Which papers count; why every debt and every account matters; what the firm already has; what is due when after filing; what a debtor-in-possession account or a meeting of creditors is.",
+      "decisions": "What to gather first; how to answer questions about each debt and each thing owned; when to give written permission to file. Not which chapter to file: that is decided with their attorney.",
+      "usefulWhen": "A short to-do list for the current stage; one plain reason per item; dates in words; signatures listed apart from papers; nothing they already sent asked again.",
+      "leaveOut": "Statute citations; check ids; chapter names, comparisons or likelihoods before the firm records a chapter; predictions about which debts will be wiped out; legal conclusions.",
+      "successTest": "The person finishes the current to-do list without emailing the firm to ask what an item means, and always knows what stage the case is in.",
+      "objectives": [
+        {
+          "id": "objective:customer:triage-todo",
+          "description": "Tell the person what their attorney needs to review their situation, without any chapter analysis.",
+          "role": "INVESTIGATE",
+          "window": "customer-triage-todo",
+          "appliesWhen": {
+            "op": "REVIEW_REQUIRED"
+          },
+          "questionIds": [
+            "question:customer:L1",
+            "question:customer:L3"
+          ],
+          "relatedQuestionIds": [
+            "question:Q2",
+            "question:Q3",
+            "question:Q4",
+            "question:Q5",
+            "question:Q6",
+            "question:Q7"
+          ],
+          "definitionIds": [
+            "check:TR8",
+            "check:I1"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:intake-questionnaire-personal",
+              "document:creditor-list-client",
+              "document:credit-report",
+              "document:pay-stubs-6mo",
+              "document:lawsuit-papers",
+              "document:home-value-evidence"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "List what is still needed and any court deadline from the person's own papers. Name no chapter."
+            }
+          },
+          "reportSectionIds": [
+            "section:the-short-answer",
+            "section:documents-to-send",
+            "section:questions-for-you"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE",
+          "conditionDescription": "Applies until staff record a chapter (question:Q12). The planner cannot read that answer, so this stays REVIEW_REQUIRED."
+        },
+        {
+          "id": "objective:customer:prefiling-todo",
+          "description": "Tell the person what to send, sign and answer before filing.",
+          "role": "INVESTIGATE",
+          "window": "customer-prefiling-todo",
+          "appliesWhen": {
+            "op": "NOT",
+            "condition": {
+              "op": "ANY",
+              "conditions": [
+                {
+                  "op": "DOCUMENT_PRESENT",
+                  "documentKindId": "document:filed-petition"
+                },
+                {
+                  "op": "DOCUMENT_PRESENT",
+                  "documentKindId": "document:notice-of-case"
+                }
+              ]
+            }
+          },
+          "questionIds": [
+            "question:customer:L1",
+            "question:customer:L2",
+            "question:customer:L3"
+          ],
+          "relatedQuestionIds": [
+            "question:SQ1",
+            "question:SQ2",
+            "question:Q10"
+          ],
+          "definitionIds": [
+            "check:I1",
+            "check:I3",
+            "check:I3a",
+            "check:I5",
+            "check:I6",
+            "check:I8",
+            "check:I9",
+            "check:I12",
+            "check:I13",
+            "check:B1",
+            "check:B6"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:counseling-certificate",
+              "document:tax-returns-2y",
+              "document:photo-id",
+              "document:ssn-proof",
+              "document:signature-pages",
+              "document:permission-to-file",
+              "document:entity-resolution",
+              "document:creditor-statements"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "Each open item with its plain reason, signatures listed separately."
+            }
+          },
+          "reportSectionIds": [
+            "section:documents-to-send",
+            "section:things-to-sign",
+            "section:questions-for-you"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE"
+        },
+        {
+          "id": "objective:customer:first30-todo",
+          "description": "Tell the person what is due in the first weeks after filing and when the meetings are.",
+          "role": "INVESTIGATE",
+          "window": "customer-first30-todo",
+          "appliesWhen": {
+            "op": "ANY",
+            "conditions": [
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:filed-petition"
+              },
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:notice-of-case"
+              }
+            ]
+          },
+          "questionIds": [
+            "question:customer:L1",
+            "question:customer:L2",
+            "question:customer:L4"
+          ],
+          "relatedQuestionIds": [
+            "question:SQ7",
+            "question:SQ8",
+            "question:SQ9",
+            "question:SQ10"
+          ],
+          "definitionIds": [
+            "check:P1",
+            "check:P2",
+            "check:P3",
+            "check:P4",
+            "check:P5",
+            "check:P7",
+            "check:P9",
+            "check:P10",
+            "check:P11",
+            "check:P12",
+            "calculation:C4",
+            "calculation:C6"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:notice-of-case",
+              "document:account-list",
+              "document:bank-statements-90d",
+              "document:insurance-trustee-named",
+              "document:ust-attachments",
+              "document:asset-inventory",
+              "document:income-expense-forms",
+              "document:sofa-answers"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "Each open item with its date in words; meeting dates from the notice."
+            }
+          },
+          "reportSectionIds": [
+            "section:the-short-answer",
+            "section:documents-to-send",
+            "section:things-to-sign",
+            "section:dates-to-know"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE"
+        },
+        {
+          "id": "objective:customer:plan-and-after",
+          "description": "Tell the person what the plan stage and the years after it ask of them.",
+          "role": "INVESTIGATE",
+          "window": "customer-plan-and-after",
+          "appliesWhen": {
+            "op": "ANY",
+            "conditions": [
+              {
+                "op": "ANY",
+                "conditions": [
+                  {
+                    "op": "DOCUMENT_PRESENT",
+                    "documentKindId": "document:plan"
+                  },
+                  {
+                    "op": "DOCUMENT_PRESENT",
+                    "documentKindId": "document:trustee-objection"
+                  }
+                ]
+              },
+              {
+                "op": "ANY",
+                "conditions": [
+                  {
+                    "op": "DOCUMENT_PRESENT",
+                    "documentKindId": "document:confirmation-order"
+                  },
+                  {
+                    "op": "DOCUMENT_PRESENT",
+                    "documentKindId": "document:monthly-operating-report"
+                  },
+                  {
+                    "op": "DOCUMENT_PRESENT",
+                    "documentKindId": "document:discharge-order"
+                  }
+                ]
+              }
+            ]
+          },
+          "questionIds": [
+            "question:customer:L4",
+            "question:customer:L5"
+          ],
+          "relatedQuestionIds": [],
+          "definitionIds": [
+            "check:PL1",
+            "check:PL4",
+            "check:CL1",
+            "check:CL2",
+            "calculation:C8",
+            "calculation:C10"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:plan",
+              "document:confirmation-order",
+              "document:monthly-operating-report",
+              "document:education-certificate"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "What is due each month and before discharge."
+            }
+          },
+          "reportSectionIds": [
+            "section:dates-to-know",
+            "section:good-to-know"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE"
+        }
+      ],
+      "voice": {
+        "writerRole": "an experienced bankruptcy paralegal who has walked many families and small business owners through a case, writing a clear note to the client at the end of the day",
+        "address": "the person as you, and the business by its name",
+        "stance": "calm, practical and steady; on the person's side; honest about what is missing; never alarming and never judging how the debts came about",
+        "order": [
+          "what is done",
+          "what is still needed and why",
+          "what to sign",
+          "the next date",
+          "a calm next step"
+        ],
+        "avoidWords": [
+          "delinquent",
+          "default",
+          "insolvent",
+          "fraud",
+          "fraudulent",
+          "concealment",
+          "nondischargeable",
+          "dismissal",
+          "must",
+          "failed",
+          "failure",
+          "red flag",
+          "alarming",
+          "illegal",
+          "you should file",
+          "chapter 7 is better",
+          "chapter 13 is better"
+        ],
+        "preferPhrases": [
+          "we still need",
+          "isn't in the papers you sent yet",
+          "your attorney will go over",
+          "a good thing to ask about",
+          "please send",
+          "you can ask the firm"
+        ],
+        "reassurances": [
+          "Many people find a debt or two they forgot, and it is fine to add it now.",
+          "You don't need to know the rules to answer these questions.",
+          "Your attorney will go over the choices with you before anything is filed.",
+          "If a date is hard for you, tell the firm early and they will help."
+        ],
+        "guidance": [
+          "Keep every letter and court paper you get, and send a photo of it to the firm the same day.",
+          "Before you move money between your accounts or pay an old debt, check with your attorney.",
+          "Write down your questions as they come up and send them together.",
+          "Never say a debt will or will not be wiped out. Say your attorney will go over it."
+        ],
+        "recordPhrases": [
+          "in the papers you sent",
+          "in what you sent",
+          "in these papers",
+          "in the file",
+          "not in the papers yet"
+        ],
+        "examples": [
+          {
+            "before": "The credit report contains an account not present on the creditor list.",
+            "after": "Your credit report shows a debt that isn't on your list yet. Do you still owe it?"
+          },
+          {
+            "before": "Counseling certificate exceeds 180 days.",
+            "after": "Your counseling certificate is more than six months old, so you'll need to take the course again before the case is filed."
+          },
+          {
+            "before": "Schedules due P+14; extension granted to 12/11.",
+            "after": "The court gave until December 11 for the full list of what you own and owe. Please send your lists by December 9 so the firm has time to prepare them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "persona:professional",
+      "kind": "persona",
+      "label": "The attorney, associate or paralegal on the case",
+      "audience": "professional",
+      "context": "A bankruptcy professional with several cases at once, where a lawsuit or garnishment may drive the filing date and someone else may need to pick the case up at any time. The work is to know each debtor's stage, what blocks the next step, whether every debt and account is reconciled, what is due, and what to ask the client next.",
+      "questionIds": [
+        "question:professional:L1",
+        "question:professional:L2",
+        "question:professional:L3",
+        "question:professional:L4",
+        "question:professional:L5",
+        "question:professional:L6",
+        "question:professional:L7",
+        "question:Q1",
+        "question:Q11",
+        "question:Q12",
+        "question:SQ1",
+        "question:SQ2",
+        "question:SQ3",
+        "question:SQ4",
+        "question:SQ5",
+        "question:SQ6",
+        "question:SQ7",
+        "question:SQ8",
+        "question:SQ9",
+        "question:SQ10",
+        "question:SQ11"
+      ],
+      "knows": "Bankruptcy law, local practice and the firm's own forms.",
+      "doesNotKnow": "This client's file: what has arrived, what conflicts, what is still open, and which documents a colleague already asked for.",
+      "decisions": "What to request; what to ask the client; which chapter to recommend (outside Hive); when the case is ready to file; when the schedules and plan are ready.",
+      "usefulWhen": "Dense; every row opens its source page; outstanding items first; days remaining beside each date; per debtor; a summary a colleague could pick up cold.",
+      "leaveOut": "Reassurance; basic explanations; predictions of outcome; chapter recommendations.",
+      "successTest": "Another member of the firm can take over the case from this report alone, without reading the email history.",
+      "objectives": [
+        {
+          "id": "objective:professional:triage-gates",
+          "description": "Lay out the facts for each chapter gate for each debtor, staff only.",
+          "role": "INVESTIGATE",
+          "window": "professional-triage-gates",
+          "appliesWhen": {
+            "op": "REVIEW_REQUIRED"
+          },
+          "questionIds": [
+            "question:professional:L2"
+          ],
+          "relatedQuestionIds": [
+            "question:Q1",
+            "question:Q2",
+            "question:Q3",
+            "question:Q4",
+            "question:Q5",
+            "question:Q6",
+            "question:Q7",
+            "question:Q11"
+          ],
+          "definitionIds": [
+            "check:TR1",
+            "check:TR2",
+            "check:TR3",
+            "check:TR3a",
+            "check:TR3b",
+            "check:TR4",
+            "check:TR5",
+            "check:TR6",
+            "check:TR7",
+            "check:TR8",
+            "check:TR9",
+            "calculation:C12",
+            "calculation:C13",
+            "calculation:C14"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:intake-questionnaire-personal",
+              "document:intake-questionnaire-business",
+              "document:creditor-list-client",
+              "document:credit-report",
+              "document:home-value-evidence",
+              "document:pay-stubs-6mo",
+              "document:lawsuit-papers",
+              "document:prior-bankruptcy-papers"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "Facts and arithmetic per gate, cited. No recommendation."
+            }
+          },
+          "reportSectionIds": [
+            "section:chapter-facts"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE",
+          "conditionDescription": "Applies until a chapter is recorded (question:Q12)."
+        },
+        {
+          "id": "objective:professional:prefiling-reconcile",
+          "description": "Reconcile every debt across the client's list, the credit report and the statements, per debtor.",
+          "role": "INVESTIGATE",
+          "window": "professional-prefiling-reconcile",
+          "appliesWhen": {
+            "op": "NOT",
+            "condition": {
+              "op": "ANY",
+              "conditions": [
+                {
+                  "op": "DOCUMENT_PRESENT",
+                  "documentKindId": "document:filed-petition"
+                },
+                {
+                  "op": "DOCUMENT_PRESENT",
+                  "documentKindId": "document:notice-of-case"
+                }
+              ]
+            }
+          },
+          "questionIds": [
+            "question:professional:L3",
+            "question:professional:L5"
+          ],
+          "relatedQuestionIds": [
+            "question:SQ1",
+            "question:SQ2",
+            "question:SQ3"
+          ],
+          "definitionIds": [
+            "check:I3",
+            "check:I3a",
+            "check:I3b",
+            "check:I4",
+            "check:I4a",
+            "check:I5",
+            "check:I5a",
+            "check:I10",
+            "chain:CH1",
+            "calculation:C15"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:creditor-list-client",
+              "document:credit-report",
+              "document:creditor-statements",
+              "document:loan-and-security-docs",
+              "document:lease-current"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "One row per obligation; two names for one obligation stay one row; two obligations to one creditor stay two rows."
+            }
+          },
+          "reportSectionIds": [
+            "section:reconcile"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE"
+        },
+        {
+          "id": "objective:professional:prefiling-readiness",
+          "description": "Say whether each debtor's file is complete enough to file and what blocks it.",
+          "role": "INVESTIGATE",
+          "window": "professional-prefiling-readiness",
+          "appliesWhen": {
+            "op": "NOT",
+            "condition": {
+              "op": "ANY",
+              "conditions": [
+                {
+                  "op": "DOCUMENT_PRESENT",
+                  "documentKindId": "document:filed-petition"
+                },
+                {
+                  "op": "DOCUMENT_PRESENT",
+                  "documentKindId": "document:notice-of-case"
+                }
+              ]
+            }
+          },
+          "questionIds": [
+            "question:professional:L1",
+            "question:professional:L4",
+            "question:professional:L6",
+            "question:professional:L7"
+          ],
+          "relatedQuestionIds": [],
+          "definitionIds": [
+            "check:I1",
+            "check:I2",
+            "check:I6",
+            "check:I7",
+            "check:I8",
+            "check:I9",
+            "check:I11",
+            "check:I12",
+            "check:I13",
+            "check:I14",
+            "check:I15",
+            "check:B1",
+            "check:B2",
+            "check:B3",
+            "check:B4",
+            "check:B5",
+            "check:B6",
+            "check:B7",
+            "check:B8",
+            "calculation:C1",
+            "calculation:C3",
+            "chain:CH2"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:counseling-certificate",
+              "document:tax-returns-2y",
+              "document:business-tax-or-none",
+              "document:photo-id",
+              "document:ssn-proof",
+              "document:entity-formation",
+              "document:entity-resolution",
+              "document:entity-disclosures",
+              "document:draft-petition",
+              "document:largest-unsecured-list",
+              "document:signature-pages",
+              "document:permission-to-file",
+              "document:ar-inventory-statement",
+              "document:business-balance-at-filing",
+              "document:lawsuit-papers"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "Ready or not, the blocking items, and the earliest deadline with days remaining."
+            }
+          },
+          "reportSectionIds": [
+            "section:bottom-line",
+            "section:next-actions",
+            "section:deadlines",
+            "section:checklist",
+            "section:outstanding-requests",
+            "section:draft-check"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE",
+          "dependsOn": [
+            "objective:professional:prefiling-reconcile"
+          ]
+        },
+        {
+          "id": "objective:professional:first30-accounts-packet",
+          "description": "Check the post-filing account, insurance and U.S. Trustee packet for each debtor.",
+          "role": "INVESTIGATE",
+          "window": "professional-first30-packet",
+          "appliesWhen": {
+            "op": "ANY",
+            "conditions": [
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:filed-petition"
+              },
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:notice-of-case"
+              }
+            ]
+          },
+          "questionIds": [
+            "question:professional:L1",
+            "question:professional:L4"
+          ],
+          "relatedQuestionIds": [],
+          "definitionIds": [
+            "check:P1",
+            "check:P3",
+            "check:P4",
+            "check:P5",
+            "check:P6",
+            "check:P7",
+            "check:P8",
+            "check:P12",
+            "chain:CH3",
+            "calculation:C4",
+            "calculation:C5",
+            "calculation:C5b"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:notice-of-case",
+              "document:dip-account-proof",
+              "document:account-list",
+              "document:bank-statements-90d",
+              "document:insurance-trustee-named",
+              "document:sec1116-financials",
+              "document:ust-attachments",
+              "document:officer-comp",
+              "document:tax-return-to-trustee"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "Every account in the 90-day window covered; each Chapter 11 item present or named as missing."
+            }
+          },
+          "reportSectionIds": [
+            "section:bottom-line",
+            "section:deadlines",
+            "section:checklist",
+            "section:outstanding-requests"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE"
+        },
+        {
+          "id": "objective:professional:first30-schedules",
+          "description": "Check the schedules and statement of financial affairs inputs for each debtor.",
+          "role": "INVESTIGATE",
+          "window": "professional-first30-schedules",
+          "appliesWhen": {
+            "op": "ANY",
+            "conditions": [
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:filed-petition"
+              },
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:notice-of-case"
+              }
+            ]
+          },
+          "questionIds": [
+            "question:professional:L4",
+            "question:professional:L6"
+          ],
+          "relatedQuestionIds": [
+            "question:SQ8"
+          ],
+          "definitionIds": [
+            "check:P2",
+            "check:P9",
+            "check:P10",
+            "check:P11",
+            "check:P13",
+            "check:P14",
+            "chain:CH4",
+            "calculation:C6"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:asset-inventory",
+              "document:asset-list-business",
+              "document:income-expense-forms",
+              "document:sofa-answers",
+              "document:means-test-income",
+              "document:schedules-filed"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "Inventory rows with owner and share; the spouse's own items excluded; income by year and source."
+            }
+          },
+          "reportSectionIds": [
+            "section:reconcile",
+            "section:checklist",
+            "section:draft-check"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE"
+        },
+        {
+          "id": "objective:professional:plan-inputs",
+          "description": "Check the plan stage: deadlines, projections and objections.",
+          "role": "INVESTIGATE",
+          "window": "professional-plan",
+          "appliesWhen": {
+            "op": "ANY",
+            "conditions": [
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:plan"
+              },
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:trustee-objection"
+              }
+            ]
+          },
+          "questionIds": [
+            "question:professional:L1",
+            "question:professional:L4",
+            "question:professional:L6"
+          ],
+          "relatedQuestionIds": [],
+          "definitionIds": [
+            "check:PL1",
+            "check:PL2",
+            "check:PL3",
+            "check:PL4",
+            "check:PL5",
+            "calculation:C7",
+            "calculation:C8",
+            "calculation:C9",
+            "calculation:C10"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:plan",
+              "document:projections",
+              "document:trustee-objection"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "Dates against the plan filing; each objection and its response."
+            }
+          },
+          "reportSectionIds": [
+            "section:bottom-line",
+            "section:deadlines",
+            "section:checklist"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE"
+        },
+        {
+          "id": "objective:professional:case-life",
+          "description": "Track monthly reports and discharge requirements.",
+          "role": "INVESTIGATE",
+          "window": "professional-case-life",
+          "appliesWhen": {
+            "op": "ANY",
+            "conditions": [
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:confirmation-order"
+              },
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:monthly-operating-report"
+              },
+              {
+                "op": "DOCUMENT_PRESENT",
+                "documentKindId": "document:discharge-order"
+              }
+            ]
+          },
+          "questionIds": [
+            "question:professional:L1",
+            "question:professional:L4"
+          ],
+          "relatedQuestionIds": [],
+          "definitionIds": [
+            "check:CL1",
+            "check:CL2"
+          ],
+          "evidence": {
+            "documentIds": [
+              "document:monthly-operating-report",
+              "document:education-certificate",
+              "document:confirmation-order",
+              "document:discharge-order"
+            ],
+            "expected": {
+              "kind": "CITED_OR_NOT_SHOWN",
+              "statement": "Months with and without a report; the second course before discharge."
+            }
+          },
+          "reportSectionIds": [
+            "section:deadlines",
+            "section:checklist",
+            "section:outstanding-requests"
+          ],
+          "limits": "No legal conclusion and no chapter recommendation. A missing record means these papers do not show it.",
+          "authorityLabel": "FEDERAL_REFERENCE"
+        }
+      ],
+      "voice": {
+        "writerRole": "a senior bankruptcy associate writing a handoff memo to a colleague who is taking over the file tomorrow",
+        "address": "the reader as a colleague; the client and each business by name",
+        "stance": "precise and neutral; facts first; nothing stated that the file does not show",
+        "order": [
+          "stage and blockers",
+          "deadlines",
+          "reconciliation",
+          "open requests",
+          "next actions"
+        ],
+        "avoidWords": [
+          "should file",
+          "best option",
+          "will be discharged",
+          "guaranteed",
+          "obviously"
+        ],
+        "preferPhrases": [
+          "the file shows",
+          "not in the file",
+          "per the credit report",
+          "client states",
+          "see"
+        ],
+        "reassurances": [
+          "Every item below links to its page."
+        ],
+        "examples": [
+          {
+            "before": "Client probably qualifies for Sub V.",
+            "after": "Debt by purpose: business and personal totals are listed below; the half-or-more business share is for your judgment (TR3b)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "workflow:triage",
+      "kind": "workflow",
+      "label": "Review the situation (before a chapter is chosen)",
+      "steps": [
+        {
+          "id": "ask-triage-questions",
+          "action": "ASK_QUESTION",
+          "requiresReview": false
+        },
+        {
+          "id": "request-triage-documents",
+          "action": "REQUEST_DOCUMENT",
+          "requiresReview": false
+        },
+        {
+          "id": "chapter-facts-section",
+          "action": "GENERATE_REPORT",
+          "requiresReview": true
+        }
+      ]
+    },
+    {
+      "id": "workflow:prefiling",
+      "kind": "workflow",
+      "label": "Get ready to file",
+      "steps": [
+        {
+          "id": "request-prefiling-documents",
+          "action": "REQUEST_DOCUMENT",
+          "requiresReview": false
+        },
+        {
+          "id": "reconcile-questions",
+          "action": "ASK_QUESTION",
+          "requiresReview": false
+        },
+        {
+          "id": "draft-review",
+          "action": "FLAG_REVIEW",
+          "requiresReview": true
+        },
+        {
+          "id": "request-signatures",
+          "action": "REQUEST_DOCUMENT",
+          "requiresReview": true
+        },
+        {
+          "id": "permission-to-file",
+          "action": "ASK_QUESTION",
+          "requiresReview": true
+        }
+      ]
+    },
+    {
+      "id": "workflow:first-30",
+      "kind": "workflow",
+      "label": "First weeks after filing",
+      "steps": [
+        {
+          "id": "request-first30-documents",
+          "action": "REQUEST_DOCUMENT",
+          "requiresReview": false
+        },
+        {
+          "id": "dip-accounts",
+          "action": "FLAG_REVIEW",
+          "requiresReview": true
+        },
+        {
+          "id": "schedules-review",
+          "action": "FLAG_REVIEW",
+          "requiresReview": true
+        }
+      ]
+    },
+    {
+      "id": "workflow:plan",
+      "kind": "workflow",
+      "label": "Plan",
+      "steps": [
+        {
+          "id": "request-plan-inputs",
+          "action": "REQUEST_DOCUMENT",
+          "requiresReview": false
+        },
+        {
+          "id": "plan-review",
+          "action": "FLAG_REVIEW",
+          "requiresReview": true
+        }
+      ]
+    },
+    {
+      "id": "workflow:case-life",
+      "kind": "workflow",
+      "label": "After the plan",
+      "steps": [
+        {
+          "id": "monthly-reports",
+          "action": "REQUEST_DOCUMENT",
+          "requiresReview": false
+        },
+        {
+          "id": "education-certificate",
+          "action": "REQUEST_DOCUMENT",
+          "requiresReview": false
+        }
+      ]
+    },
+    {
+      "id": "term:petition",
+      "kind": "term",
+      "label": "petition",
+      "meaning": "The papers that start a bankruptcy case."
+    },
+    {
+      "id": "term:schedules",
+      "kind": "term",
+      "label": "schedules",
+      "meaning": "The lists filed with the petition: what you own, what you owe, your income and your expenses."
+    },
+    {
+      "id": "term:sofa",
+      "kind": "term",
+      "label": "SOFA",
+      "meaning": "Questions about your money in the last few years: pay, payments, gifts and lawsuits.",
+      "abbreviation": "SOFA",
+      "expansion": "Statement of Financial Affairs"
+    },
+    {
+      "id": "term:creditor",
+      "kind": "term",
+      "label": "creditor",
+      "meaning": "Anyone you owe money to."
+    },
+    {
+      "id": "term:notice-party",
+      "kind": "term",
+      "label": "notice party",
+      "meaning": "Someone who is told about the case but is not owed money."
+    },
+    {
+      "id": "term:debt-buyer",
+      "kind": "term",
+      "label": "debt buyer",
+      "meaning": "A company that bought a debt from the original lender and now collects it."
+    },
+    {
+      "id": "term:garnishment",
+      "kind": "term",
+      "label": "garnishment",
+      "meaning": "A court order that takes part of your pay or a bank account to pay a debt."
+    },
+    {
+      "id": "term:levy",
+      "kind": "term",
+      "label": "levy",
+      "meaning": "A legal seizure of money or property to pay a debt."
+    },
+    {
+      "id": "term:automatic-stay",
+      "kind": "term",
+      "label": "automatic stay",
+      "meaning": "The pause on collection, lawsuits and garnishment that starts when a case is filed.",
+      "alsoWritten": [
+        "the stay"
+      ]
+    },
+    {
+      "id": "term:discharge",
+      "kind": "term",
+      "label": "bankruptcy discharge",
+      "meaning": "The court order that wipes out the debts the law allows to be wiped out.",
+      "alsoWritten": [
+        "discharge"
+      ]
+    },
+    {
+      "id": "term:exemption",
+      "kind": "term",
+      "label": "property exemption",
+      "meaning": "Property the law lets you keep. The amounts depend on your state.",
+      "alsoWritten": [
+        "exemption",
+        "exempt property"
+      ]
+    },
+    {
+      "id": "term:homestead",
+      "kind": "term",
+      "label": "homestead",
+      "meaning": "The exemption for the home you live in."
+    },
+    {
+      "id": "term:equity",
+      "kind": "term",
+      "label": "equity",
+      "meaning": "What a property is worth minus what is owed on it."
+    },
+    {
+      "id": "term:trustee",
+      "kind": "term",
+      "label": "bankruptcy trustee",
+      "meaning": "The person appointed to review the case for the court and the creditors.",
+      "alsoWritten": [
+        "trustee"
+      ]
+    },
+    {
+      "id": "term:ust",
+      "kind": "term",
+      "label": "UST",
+      "meaning": "The part of the Justice Department that watches over bankruptcy cases.",
+      "abbreviation": "UST",
+      "expansion": "United States Trustee",
+      "alsoWritten": [
+        "US Trustee",
+        "U.S. Trustee"
+      ]
+    },
+    {
+      "id": "term:idi",
+      "kind": "term",
+      "label": "IDI",
+      "meaning": "A meeting with the U.S. Trustee early in a Chapter 11 case to go over the business and the papers.",
+      "abbreviation": "IDI",
+      "expansion": "Initial Debtor Interview"
+    },
+    {
+      "id": "term:meeting-of-creditors",
+      "kind": "term",
+      "label": "341",
+      "meaning": "A meeting after filing where you answer questions under oath. It is often by phone.",
+      "abbreviation": "341",
+      "expansion": "Section 341 meeting of creditors",
+      "alsoWritten": [
+        "341 meeting"
+      ]
+    },
+    {
+      "id": "term:subchapter-v",
+      "kind": "term",
+      "label": "Sub V",
+      "meaning": "A faster form of Chapter 11 for small businesses and people with business debts.",
+      "abbreviation": "Sub V",
+      "expansion": "Subchapter V of Chapter 11",
+      "alsoWritten": [
+        "Subchapter V"
+      ]
+    },
+    {
+      "id": "term:dip",
+      "kind": "term",
+      "label": "DIP",
+      "meaning": "The debtor running the business during Chapter 11, with special bank accounts.",
+      "abbreviation": "DIP",
+      "expansion": "Debtor in possession"
+    },
+    {
+      "id": "term:mor",
+      "kind": "term",
+      "label": "MOR",
+      "meaning": "A short report each month on money in and money out during Chapter 11.",
+      "abbreviation": "MOR",
+      "expansion": "Monthly operating report"
+    },
+    {
+      "id": "term:cmi",
+      "kind": "term",
+      "label": "CMI",
+      "meaning": "Your average monthly income over the six months before filing, used in the means test.",
+      "abbreviation": "CMI",
+      "expansion": "Current monthly income"
+    },
+    {
+      "id": "term:means-test",
+      "kind": "term",
+      "label": "means test",
+      "meaning": "A math test that sets your pay next to the usual pay where you live."
+    },
+    {
+      "id": "term:credit-counseling",
+      "kind": "term",
+      "label": "credit counseling",
+      "meaning": "A short approved course you take before filing."
+    },
+    {
+      "id": "term:debtor-education",
+      "kind": "term",
+      "label": "debtor education",
+      "meaning": "A second short course you take before your debts are wiped out."
+    },
+    {
+      "id": "term:secured-claim",
+      "kind": "term",
+      "label": "secured claim",
+      "meaning": "A debt tied to property, like a mortgage or car loan."
+    },
+    {
+      "id": "term:unsecured-claim",
+      "kind": "term",
+      "label": "unsecured claim",
+      "meaning": "A debt not tied to property, like most credit cards."
+    },
+    {
+      "id": "term:priority-claim",
+      "kind": "term",
+      "label": "priority claim",
+      "meaning": "A debt the law puts first, such as some taxes, support and unpaid wages."
+    },
+    {
+      "id": "term:proof-of-claim",
+      "kind": "term",
+      "label": "proof of claim form",
+      "meaning": "A form a creditor files to say what it is owed.",
+      "alsoWritten": [
+        "proof of claim",
+        "claim"
+      ]
+    },
+    {
+      "id": "term:executory-contract",
+      "kind": "term",
+      "label": "executory contract",
+      "meaning": "A contract both sides still have to carry out, such as a lease."
+    },
+    {
+      "id": "term:reaffirmation",
+      "kind": "term",
+      "label": "reaffirmation",
+      "meaning": "An agreement to keep paying a debt after the case."
+    },
+    {
+      "id": "term:co-debtor-stay",
+      "kind": "term",
+      "label": "co debtor stay",
+      "meaning": "In Chapter 13, a pause that also protects someone who co-signed your consumer debt."
+    },
+    {
+      "id": "term:personal-guarantee",
+      "kind": "term",
+      "label": "personal guarantee",
+      "meaning": "A promise to pay a business's debt yourself if the business does not."
+    },
+    {
+      "id": "term:plan",
+      "kind": "term",
+      "label": "repayment plan",
+      "meaning": "In Chapter 13 or 11, the written proposal for how debts are paid over time.",
+      "alsoWritten": [
+        "plan",
+        "Chapter 13 plan",
+        "plan of reorganization"
+      ]
+    },
+    {
+      "id": "term:confirmation",
+      "kind": "term",
+      "label": "plan approval by the court",
+      "meaning": "The court's approval of the plan.",
+      "alsoWritten": [
+        "confirmation",
+        "confirmed plan"
+      ]
+    },
+    {
+      "id": "term:best-interest-test",
+      "kind": "term",
+      "label": "best interest test",
+      "meaning": "A plan must give creditors at least what they would get if things were sold."
+    },
+    {
+      "id": "term:disposable-income",
+      "kind": "term",
+      "label": "disposable income",
+      "meaning": "Income left after allowed living and business costs; plans are built from it."
+    },
+    {
+      "id": "term:status-conference",
+      "kind": "term",
+      "label": "status conference",
+      "meaning": "An early court meeting on how a Subchapter V case is going."
+    },
+    {
+      "id": "term:jointly-administered",
+      "kind": "term",
+      "label": "jointly administered",
+      "meaning": "Two related cases handled together by the court, like a person's case and their business's."
+    },
+    {
+      "id": "term:heloc",
+      "kind": "term",
+      "label": "HELOC",
+      "meaning": "A loan or credit line backed by the equity in your home.",
+      "abbreviation": "HELOC",
+      "expansion": "Home equity line of credit"
+    },
+    {
+      "id": "term:ein",
+      "kind": "term",
+      "label": "EIN",
+      "meaning": "The federal tax number for a business.",
+      "abbreviation": "EIN",
+      "expansion": "Employer Identification Number"
+    },
+    {
+      "id": "term:ssn",
+      "kind": "term",
+      "label": "SSN",
+      "meaning": "The nine-digit number on your Social Security card.",
+      "abbreviation": "SSN",
+      "expansion": "Social Security number"
+    },
+    {
+      "id": "term:llc",
+      "kind": "term",
+      "label": "LLC",
+      "meaning": "A form of business that can own things and owe debts in its own name.",
+      "abbreviation": "LLC",
+      "expansion": "Limited liability company"
+    },
+    {
+      "id": "term:pl",
+      "kind": "term",
+      "label": "P&L",
+      "meaning": "A report of a business's income and costs over a period.",
+      "abbreviation": "P&L",
+      "expansion": "Profit and loss statement",
+      "match": "word"
+    },
+    {
+      "id": "note:N1",
+      "kind": "note",
+      "label": "N1",
+      "text": "List every debt you might owe, even ones you plan to keep paying. A debt left off the filing may not be wiped out.",
+      "showWhen": "always"
+    },
+    {
+      "id": "note:N2",
+      "kind": "note",
+      "label": "N2",
+      "text": "Listing a debt does not by itself stop you from paying it. Ask your attorney before you pay any old debt.",
+      "showWhen": "always"
+    },
+    {
+      "id": "note:N3",
+      "kind": "note",
+      "label": "N3",
+      "text": "The counseling certificate has to be from the 180 days before the filing date. If filing is delayed, you may need to take the course again.",
+      "showWhen": "C1 present or check I1 not SHOWN"
+    },
+    {
+      "id": "note:N4",
+      "kind": "note",
+      "label": "N4",
+      "text": "The firm may ask for the business's bank balance again on the filing date itself.",
+      "showWhen": "check B3 not SHOWN"
+    },
+    {
+      "id": "note:N5",
+      "kind": "note",
+      "label": "N5",
+      "text": "Keep every letter and court paper you get after filing, and send it to the firm.",
+      "showWhen": "always"
+    },
+    {
+      "id": "note:N6",
+      "kind": "note",
+      "label": "N6",
+      "text": "Some banks freeze accounts when they learn of a filing. Your attorney can tell you what to do about your accounts.",
+      "showWhen": "question SQ7 applies"
+    },
+    {
+      "id": "note:N7",
+      "kind": "note",
+      "label": "N7",
+      "text": "Meetings in a bankruptcy case can usually be joined by phone or video.",
+      "showWhen": "after filing"
+    },
+    {
+      "id": "note:N8",
+      "kind": "note",
+      "label": "N8",
+      "text": "Dates can change by court order. Your attorney will confirm each date with you.",
+      "showWhen": "always"
+    },
+    {
+      "id": "note:N9",
+      "kind": "note",
+      "label": "N9",
+      "text": "There are several kinds of bankruptcy. Your attorney will go over which one fits with you.",
+      "showWhen": "no chapter recorded"
+    },
+    {
+      "id": "note:N10",
+      "kind": "note",
+      "label": "N10",
+      "text": "The most urgent items come first. Court dates in the next two weeks go first. Next come items that hold up the next step. Then come questions about your papers, and then the rest.",
+      "showWhen": "always"
+    },
+    {
+      "id": "guideline:facts-only",
+      "kind": "guideline",
+      "label": "facts-only",
+      "text": "This pack says what to collect, check, compute and ask, and the order of the answer. It never supplies facts about the case.",
+      "scope": "INVESTIGATION"
+    },
+    {
+      "id": "guideline:verdicts",
+      "kind": "guideline",
+      "label": "verdicts",
+      "text": "Every check gets one verdict from cited facts only: SHOWN, PARTLY SHOWN, NOT SHOWN, CONFLICT, NOT APPLICABLE. NOT SHOWN means these papers don't show it, never that it didn't happen.",
+      "scope": "INVESTIGATION"
+    },
+    {
+      "id": "guideline:parties",
+      "kind": "guideline",
+      "label": "parties",
+      "text": "A case may have more than one debtor (a person and their business). Every debt, account and thing owned is assigned to a debtor; a spouse who is not filing is never a debtor, and their own property is not listed.",
+      "scope": "INVESTIGATION"
+    },
+    {
+      "id": "guideline:one-obligation",
+      "kind": "guideline",
+      "label": "one-obligation",
+      "text": "One obligation that appears under two names (the original lender and a later buyer) is one record with both names. Two different obligations to the same creditor (a mortgage and a separate judgment) stay two records.",
+      "scope": "INVESTIGATION"
+    },
+    {
+      "id": "guideline:amounts",
+      "kind": "guideline",
+      "label": "amounts",
+      "text": "Amounts, dates and names are given exactly as written, with the date each balance is as of.",
+      "scope": "GENERAL"
+    },
+    {
+      "id": "guideline:stage-from-record",
+      "kind": "guideline",
+      "label": "stage-from-record",
+      "text": "The stage comes from the papers: no filed petition means getting ready to file; a filed petition or notice of case means the case is filed; a plan or objection means the plan stage; a confirmation order or monthly reports mean the plan is being carried out. Each debtor's case can be at a different stage.",
+      "scope": "INVESTIGATION"
+    },
+    {
+      "id": "guideline:no-chapter-before-recorded",
+      "kind": "guideline",
+      "label": "no-chapter-before-recorded",
+      "text": "Until staff record a chapter for a debtor, the customer report names no chapter, compares none and gives no likelihood. It says the attorney is reviewing the situation and lists what is needed.",
+      "scope": "REPORTING"
+    },
+    {
+      "id": "guideline:no-outcome",
+      "kind": "guideline",
+      "label": "no-outcome",
+      "text": "No legal conclusions and no predictions in either report: never say a debt will or will not be discharged, that a case will be dismissed, or which chapter is best.",
+      "scope": "REPORTING"
+    },
+    {
+      "id": "guideline:addendum",
+      "kind": "guideline",
+      "label": "addendum",
+      "text": "State exemptions, median incomes and district rules are not in this pack. Use them only when a professional's addendum supplies them, and label them as the professional's.",
+      "scope": "GENERAL"
+    },
+    {
+      "id": "ranking:open-issues",
+      "kind": "ranking",
+      "label": "Open issues, most important first",
+      "note": "note:N10",
+      "openVerdicts": [
+        "NOT_SHOWN",
+        "PARTLY_SHOWN",
+        "CONFLICT"
+      ],
+      "defaultRank": 6,
+      "groups": [
+        {
+          "id": "rankGroup:court-deadline",
+          "label": "A court deadline is close",
+          "rank": 1,
+          "checks": [
+            "check:TR8",
+            "check:I2",
+            "check:P1",
+            "check:P2",
+            "check:PL1",
+            "check:PL4",
+            "check:PL5"
+          ]
+        },
+        {
+          "id": "rankGroup:cannot-file",
+          "label": "The case can't be filed yet",
+          "rank": 2,
+          "checks": [
+            "check:I1",
+            "check:I9",
+            "check:I12",
+            "check:I13",
+            "check:B6",
+            "check:B7"
+          ]
+        },
+        {
+          "id": "rankGroup:accounts-trustee",
+          "label": "Accounts and trustee items after filing",
+          "rank": 3,
+          "checks": [
+            "check:P3",
+            "check:P4",
+            "check:P5",
+            "check:P6",
+            "check:P7",
+            "check:P12",
+            "check:CL1"
+          ]
+        },
+        {
+          "id": "rankGroup:debt-reconcile",
+          "label": "Debts don't line up yet",
+          "rank": 4,
+          "checks": [
+            "check:I3",
+            "check:I3a",
+            "check:I4",
+            "check:I4a",
+            "check:I5",
+            "check:I5a",
+            "check:I10",
+            "check:I11",
+            "check:I15"
+          ]
+        },
+        {
+          "id": "rankGroup:disclosure",
+          "label": "Things owned, income and history",
+          "rank": 5,
+          "checks": [
+            "check:P8",
+            "check:P9",
+            "check:P10",
+            "check:P11",
+            "check:P13",
+            "check:I6",
+            "check:I8",
+            "check:I14",
+            "check:B1",
+            "check:B2",
+            "check:B3",
+            "check:B4",
+            "check:B5",
+            "check:B8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "signal:urgent-collection",
+      "kind": "signal",
+      "label": "The person mentions an active collection action",
+      "words": [
+        "garnish",
+        "garnishment",
+        "levy",
+        "foreclosure",
+        "sheriff",
+        "frozen",
+        "froze",
+        "served",
+        "judgment",
+        "summary judgment",
+        "repossess"
+      ],
+      "when": {
+        "check": "check:TR8",
+        "verdictNot": [
+          "SHOWN",
+          "NOT_APPLICABLE"
+        ]
+      }
+    },
+    {
+      "id": "signal:travel",
+      "kind": "signal",
+      "label": "The person will be away during the case",
+      "words": [
+        "travel",
+        "traveling",
+        "out of the country",
+        "abroad",
+        "india",
+        "vacation",
+        "away"
+      ]
+    }
+  ],
+  "changes": [],
+  "review": {
+    "status": "DRAFT"
+  }
+}
