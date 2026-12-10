@@ -79,6 +79,9 @@ const pageTab: Record<string, string> = {
   loader: "home",
 };
 
+/** Your hives gallery pages. Firm pages include the left-menu current item. */
+const yourHivesPages = new Set(["hives-firm", "hives-own", "hives-mixed", "my-hives"]);
+
 /** Gallery pages that render the staff/parent hive frame, including the phone bars. */
 const hivePhonePages = new Set([
   "personal-board",
@@ -429,7 +432,7 @@ async function main() {
   let shots = 0;
   const passes: { width: number; names: readonly string[] }[] = [
     ...widths.map((width) => ({ width, names: pages })),
-    { width: hiveWide, names: pages.filter((name) => hivePhonePages.has(name)) },
+    { width: hiveWide, names: pages.filter((name) => hivePhonePages.has(name) || yourHivesPages.has(name)) },
   ];
   try {
     for (const { width, names } of passes) {
@@ -564,13 +567,23 @@ async function main() {
               };
             });
             const white = "rgb(255, 255, 255)";
-            const ink = "rgb(31, 35, 40)";
+            const cellBlue = "rgb(26, 86, 196)";
             if (frame.header !== white) failures.push(`${name} @ ${width}: top bar ${frame.header || "missing"}`);
             if (frame.side && frame.side !== white) failures.push(`${name} @ ${width}: sidebar ${frame.side}`);
             if (frame.rail && frame.rail !== white) failures.push(`${name} @ ${width}: menu rail ${frame.rail}`);
             const currentPaint = width === 390 ? frame.currentColor : frame.currentBg;
-            if (currentPaint !== ink) {
+            if (currentPaint !== cellBlue) {
               failures.push(`${name} @ ${width}: current menu item ${currentPaint || "missing"}`);
+            }
+          }
+          if (yourHivesPages.has(name)) {
+            const currentBg = await page.evaluate(() => {
+              const current = document.querySelector("[data-testid='hives-left-menu'] [aria-current='page']");
+              return current ? getComputedStyle(current).backgroundColor : "";
+            });
+            const expectsMenu = name === "hives-firm" || name === "hives-mixed";
+            if (expectsMenu && currentBg !== "rgb(26, 86, 196)") {
+              failures.push(`${name} @ ${width}: current menu item ${currentBg || "missing"}`);
             }
           }
           if (width === 1440 && hivePhonePages.has(name)) {
@@ -662,8 +675,9 @@ async function main() {
     }
   }
   const hiveCount = pages.filter((name) => hivePhonePages.has(name)).length;
+  const yourHivesCount = pages.filter((name) => yourHivesPages.has(name)).length;
   console.log(
-    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${hiveCount} hive pages at ${hiveWide}). Failures: ${failures.length}.`,
+    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${hiveCount} hive pages and ${yourHivesCount} Your hives pages at ${hiveWide}). Failures: ${failures.length}.`,
   );
   for (const failure of failures) console.log(`  ${failure}`);
   if (failures.length > 0) process.exit(1);

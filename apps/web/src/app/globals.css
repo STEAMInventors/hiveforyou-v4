@@ -20,6 +20,7 @@
   --cite-ring: #f3d97a;
   --blue: #3b7cf6;
   --blue-deep: #1a56c4;
+  --blue-deep-muted: #dce6fa;
   --blue-wash: #e8f0fe;
   --blue-press: #1647a3;
   --coral: #ef5143;
@@ -91,6 +92,7 @@
   --color-cite-ring: var(--cite-ring);
   --color-blue: var(--blue);
   --color-blue-deep: var(--blue-deep);
+  --color-blue-deep-muted: var(--blue-deep-muted);
   --color-blue-wash: var(--blue-wash);
   --color-blue-press: var(--blue-press);
   --color-coral: var(--coral);

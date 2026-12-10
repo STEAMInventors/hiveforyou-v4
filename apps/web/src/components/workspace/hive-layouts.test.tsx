@@ -133,7 +133,8 @@ describe("hive layouts", () => {
     expect(panel.className).not.toContain("border-line-strong");
     expect(panel.className).not.toContain("mx-auto");
     const current = screen.getByTestId("hive-left-menu").querySelector("[aria-current='page']");
-    expect(current?.className).toContain("bg-ink");
+    expect(current?.className).toContain("bg-blue-deep");
+    expect(current?.className).not.toContain("bg-ink");
     expect(current?.className).not.toContain("bg-blue-wash");
     expect(screen.getByTestId("hive-menu-rail").innerHTML).not.toContain("bg-blue-wash");
     expect(screen.getByTestId("hive-left-menu").className).toContain("min-[1100px]:flex");
@@ -148,7 +149,11 @@ describe("hive layouts", () => {
     expect(screen.getByTestId("hive-menu-rail").className).toContain("min-[760px]:flex");
     expect(screen.getByTestId("hive-phone-tabs").className).toContain("min-[760px]:hidden");
     expect(screen.getByTestId("hive-left-menu").className).toContain("hidden");
+    const current = screen.getByTestId("hive-menu-rail").querySelector("[aria-current='page']");
+    expect(current?.className).toContain("bg-blue-deep");
+    expect(current?.className).not.toContain("hover:bg-mist");
     const documents = screen.getByTestId("hive-menu-rail").querySelector('[data-tab="documents"]');
+    expect(documents?.className).toContain("hover:bg-mist");
     expect(documents?.getAttribute("aria-label")).toBe("Documents");
     expect(documents?.getAttribute("title")).toBe("Documents");
     expect(documents?.textContent).toContain("Docs");
@@ -173,6 +178,9 @@ describe("hive layouts", () => {
     const tabs = screen.getByTestId("hive-phone-tabs");
     expect(tabs.className).toContain("min-[760px]:hidden");
     expect(tabs.querySelectorAll("a")).toHaveLength(4);
+    const currentTab = tabs.querySelector("[aria-current='page']");
+    expect(currentTab?.className).toContain("text-blue-deep");
+    expect(currentTab?.querySelector("span")?.className).toContain("bg-blue-deep");
     expect(screen.getByTestId("hive-phone-more").textContent).toContain("More");
     fireEvent.click(screen.getByTestId("hive-phone-more"));
     const more = screen.getByTestId("hive-more-sheet");
