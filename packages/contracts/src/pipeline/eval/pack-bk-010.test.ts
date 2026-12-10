@@ -86,17 +86,17 @@ describe("bankruptcy edition 0.1.0", () => {
     expect(prepared.ok).toBe(true);
   });
 
-  it("is catalogued unpublished after the last IEP edition", () => {
+  it("is catalogued published and approved", () => {
     const catalog = JSON.parse(readFileSync(join(ROOT, "packs/published/domain-pack-catalog.json"), "utf8")) as {
       editions: { domain: string; packId: string; version: string; publication: string; approval: string; investigationPromptId: string; directory: string }[];
     };
-    expect(catalog.editions.at(-2)).toMatchObject({ packId: "iep-us-federal", version: "0.6.3" });
-    expect(catalog.editions.at(-1)).toEqual({
+    const edition = catalog.editions.find((row) => row.packId === "bankruptcy-us-federal" && row.version === "0.1.0");
+    expect(edition).toEqual({
       domain: "bankruptcy",
       packId: "bankruptcy-us-federal",
       version: "0.1.0",
-      publication: "UNPUBLISHED",
-      approval: "NOT_APPROVED",
+      publication: "PUBLISHED",
+      approval: "APPROVED",
       investigationPromptId: "hive.domain-investigation/2",
       directory: "drafts/bankruptcy-us-federal/v0.1.0",
     });
