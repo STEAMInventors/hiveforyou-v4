@@ -32,7 +32,7 @@ export const HIVE_MAIN_FRAME =
 
 /** One white sheet on tablet and desktop. Phones are edge to edge, with no border. */
 export const HIVE_WORK_PANEL =
-  "hive-work-panel flex min-h-0 w-full flex-1 flex-col overflow-y-auto bg-paper [scrollbar-gutter:stable] max-[759px]:rounded-none max-[759px]:border-0 min-[760px]:rounded-[14px] min-[760px]:border min-[760px]:border-line-strong";
+  "hive-work-panel flex min-h-0 w-full flex-1 flex-col overflow-y-auto bg-paper [scrollbar-gutter:stable]";
 
 export type WorkspaceShellProps = {
   hive: Hive;
@@ -149,7 +149,7 @@ export function WorkspaceShell({
   if (clientFirmHive) {
     return wrapChat(
       <WorkspaceChromeProvider audience={audience}>
-        <div className="flex min-h-full flex-1 flex-col bg-mist">
+        <div className="flex min-h-full flex-1 flex-col bg-paper">
           <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col px-5 pb-[120px] pt-[22px]">
             {children}
           </div>
@@ -171,10 +171,10 @@ export function WorkspaceShell({
     <WorkspaceChromeProvider audience={audience}>
       <PhonePrimaryProvider>
         <HiveHeaderSlotsProvider>
-        <div className="hv flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-canvas min-[760px]:grid min-[760px]:grid-cols-[72px_minmax(0,1fr)] min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
+        <div className="hv flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-paper min-[760px]:grid min-[760px]:grid-cols-[72px_minmax(0,1fr)] min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)]">
           <HiveSidebar {...menuProps} />
           <HiveMenuRail {...menuProps} />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas max-[759px]:bg-paper min-[760px]:p-2">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper">
             <div data-testid="hive-work-panel" className={HIVE_WORK_PANEL}>
               <div className={HIVE_MAIN_FRAME} data-testid="hive-main-frame">
                 <div className={`${HIVE_PAGE_COLUMN} gap-4`} data-testid="hive-page-column">

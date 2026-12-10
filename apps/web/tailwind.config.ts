@@ -47,6 +47,7 @@ const config: Config = {
           wash: "var(--color-leaf-wash)",
         },
         mist: "var(--color-mist)",
+        field: "var(--color-field)",
         canvas: "var(--color-canvas)",
         review: { bg: "var(--review-bg)", fg: "var(--review-fg)", dot: "var(--review-dot)" },
         todo: { bg: "var(--todo-bg)", fg: "var(--todo-fg)" },

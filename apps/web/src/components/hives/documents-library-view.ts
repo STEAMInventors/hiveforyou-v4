@@ -1,5 +1,6 @@
 import type { DocumentsLibraryRow, SourceDocument } from "@hiveforyou/contracts";
 
+import { paperChipName } from "@/components/study/document-labels";
 import type { StudyDocumentMeta } from "@/components/study/study-summary";
 
 import type { DocumentsLibraryReadMetrics } from "./documents-library-metrics";
@@ -62,8 +63,11 @@ export function buildLibraryEntries(input: {
     const row = byId.get(document.sourceDocumentId.toLowerCase());
     if (!row) return [];
     const meta = input.documentMeta[document.sourceDocumentId.toLowerCase()];
-    const label = meta?.label?.trim();
-    const name = label && label !== "Document" && label !== "Not read yet" ? label : document.fileName;
+    const name = paperChipName({
+      shortDisplayName: meta?.label,
+      typeInPlainWords: meta?.typeInPlainWords,
+      fileName: document.fileName,
+    });
     const kind = row.typeLine?.trim() || meta?.typeInPlainWords?.trim() || kindFromMime(document.mimeType);
     const unread = input.metrics.unreadablePageCounts[document.sourceDocumentId] ?? 0;
     const status = libraryStatus(row, unread);

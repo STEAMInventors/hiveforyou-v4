@@ -131,8 +131,8 @@ describe("DocumentsSourceLibrary", () => {
     fireEvent.click(within(table).getByRole("button", { name: "Add a clearer copy" }));
     expect(onAdd).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Needs attention/ }));
-    expect(within(table).queryByText("clear.pdf")).toBeNull();
-    expect(within(table).getByText("blurry.pdf")).toBeTruthy();
+    expect(within(table).queryByText("clear")).toBeNull();
+    expect(within(table).getByText("blurry")).toBeTruthy();
   });
 
   it("puts Needs attention after All and keeps the chips on one scrolling row", () => {

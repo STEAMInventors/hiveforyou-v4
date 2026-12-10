@@ -39,7 +39,8 @@ import { ParentPackLead, WordsToKnow } from "./parent-report-ui";
 import { SectionPrimary } from "@/components/workspace/phone-primary";
 import { PARENT_OVERVIEW_ACTIONS } from "@/lib/parent-overview";
 import { PackReportSections } from "./PackReportSections";
-import { BasisChips, type ChipRef, GeneralAdviceChip, JudgmentLabel, shortDocumentLabels, shortTypeChipLabels, SourceChips } from "./SourceChip";
+import { isGenericPaperName, paperChipNames } from "./document-labels";
+import { BasisChips, type ChipRef, GeneralAdviceChip, JudgmentLabel, SourceChips } from "./SourceChip";
 import { ShowSourcesProvider, useShowSourcesPreference } from "./show-sources";
 import { missingItemStateForConflict } from "./missing-item-state";
 import type { StudyWorkspaceSurface } from "./study-surface";
@@ -187,29 +188,45 @@ export function StudyReport({
   const model = useMemo(() => {
     const rows = (name: StudyViewBlockName): readonly StudyViewRow[] => view.blocks.find((block) => block.name === name)?.rows ?? [];
     const documents = rows("documents");
-    const typeByDoc = new Map(
-      documents.map((row) => [row.id.toLowerCase(), row.typeInPlainWords?.trim() || null] as const),
-    );
+    const named = new Map<string, { typeInPlainWords: string | null; fileName: string | null; date: string | null }>();
+    const slot = (id: string) => {
+      const key = id.toLowerCase();
+      const current = named.get(key) ?? { typeInPlainWords: null, fileName: null, date: null };
+      named.set(key, current);
+      return current;
+    };
+    const keepType = (value: string | null | undefined) => {
+      const text = value?.trim() ?? "";
+      return text !== "" && !isGenericPaperName(text) ? text : null;
+    };
+    for (const row of documents) {
+      const item = slot(row.id);
+      item.typeInPlainWords = item.typeInPlainWords || keepType(row.typeInPlainWords);
+      item.date = item.date || row.date || null;
+    }
     if (canonicalStudy && Array.isArray(canonicalStudy.documents)) {
       for (const document of canonicalStudy.documents) {
-        const key = document.sourceDocumentId.toLowerCase();
-        if (!typeByDoc.get(key)) typeByDoc.set(key, document.typeInPlainWords.trim() || null);
+        const item = slot(document.sourceDocumentId);
+        item.typeInPlainWords = item.typeInPlainWords || keepType(document.typeInPlainWords);
       }
     }
     if (sources?.documents) {
       for (const [id, entry] of Object.entries(sources.documents)) {
-        const fromSource = entry.typeInPlainWords?.trim() || entry.fileName?.trim() || null;
-        const key = id.toLowerCase();
-        if (!typeByDoc.get(key) && fromSource) typeByDoc.set(key, fromSource);
+        const item = slot(id);
+        item.typeInPlainWords = item.typeInPlainWords || keepType(entry.typeInPlainWords);
+        const file = entry.fileName?.trim() ?? "";
+        if (file !== "" && file !== item.typeInPlainWords) item.fileName = item.fileName || file;
       }
     }
-    const labelled = [...typeByDoc.entries()].map(([sourceDocumentId, typeInPlainWords]) => ({
-      sourceDocumentId,
-      typeInPlainWords,
-      date: documents.find((row) => row.id.toLowerCase() === sourceDocumentId)?.date ?? null,
-    }));
-    const labels = shortDocumentLabels(labelled);
-    const chipLabels = shortTypeChipLabels(labelled);
+    const labels = paperChipNames(
+      [...named.entries()].map(([sourceDocumentId, item]) => ({
+        sourceDocumentId,
+        typeInPlainWords: item.typeInPlainWords,
+        fileName: item.fileName,
+        date: item.date,
+      })),
+    );
+    const chipLabels = labels;
     const readProblems = readProblemsFromCoverage(coverageGaps, (id) => labels.get(id), pageCountFor);
     const missing = groupMissing([], readProblems, view.spineSource);
     const documentRequestList = view.components?.find((component) => component.name === DOCUMENT_REQUEST_LIST_COMPONENT) ?? null;

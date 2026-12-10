@@ -1,8 +1,26 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-09): UI-14 on `ui-14-report-polish`.** One PDF button, the print line inside the report footer, short forms back in Words to know, and the pro report cleaned up on the same column. Not merged. No migration, no prompt change, no pack change.
+> **Active ticket (2026-12-09): UI-15 on `ui-15-white-frame`.** White paper frame, ink pill for the current page, hexagon hive mark, and paper names on source chips. Not merged. No migration, no prompt change, no pack change.
 
-## Active — UI-14 report polish
+## Active — UI-15 white frame
+
+**What changed:** `--canvas` is Paper (`#FFFFFF`). `--field` is `#F6F7F9` for the search box. `--mist` stays `#F4F6F8` and is only for wells inside the content, including the hover on an inactive menu item. The top bar, sidebar, tablet rail, and phone bars are Paper with a 1px Line divider. The work panel no longer has its own border, radius, or outer margin, on a hive and on Your hives. The client home shell is Paper. Signed-out home and sign-in are unchanged. The centred 1080px column and the page padding stay.
+
+The current page is an Ink pill: white text at 600, a 9×10 hexagon marker in white, and the count in `#C9CED4`. Inactive items are graphite, with a marker at 25%. The phone tab bar has no icons. The current tab is Ink at 600 with a 24×3 Ink bar. The hive avatar is a 30px Ink honeycomb cell with white initials, in the sidebar, the rail, and the phone top bar. Person avatars stay round, 30px, with a 1px Line border.
+
+The parent Overview lead is one white card. From 1100px the finding is on the left and three numbers sit in a 210px column on `#FAFAFB`: papers read, papers to ask for (the number in coral-deep; "to ask the school for" when the holder is the school), and you may have at home, hidden at 0. Under 1100px the numbers are a row under the text (read, to ask for, at home). The tally sentence is gone. "See papers to find" still moves to the phone action bar. "Read the report" stays in the card when that is not the primary.
+
+A source chip uses the same short name as the Documents table. The order is the short display name, then the pack's document type label, then the file title without its extension. "Document" is only the last resort. A stored "Document", or a file name sitting in the type field, does not win early. The report's "Printed …" time is written in an effect, so the server and the first client paint match. Print keeps an 8px inset and a 1px border on the work panel so the footer still shares the last page; the screen frame does not.
+
+**Moved off mist:** the client-home shell, the hive and Your hives identity tiles, the menu count pills, the parent lead card, and the gallery Your hives frame. The header, sidebar, and rail left the grey canvas for Paper.
+
+**Kept on mist:** inactive-menu hover, section-tab count badges, the new-client column, signed-out home bands, skeletons, table header wells, chat bubbles, report wells, and status chips.
+
+**Why chips said "Document":** the parent Overview builds chips outside the evidence viewer, and the chip used only `typeInPlainWords`. When that was empty, or the word "Document", the label stopped there. The Documents table already skipped that placeholder and showed the file name. Older reads with no role now use the file stem, so `IEP.pdf` is "IEP".
+
+**Verification (2026-12-09):** No live model. No migration. No prompt change. No pack change. The full suite was not run. `npx vitest run` on the changed web files: 14 files, 70 passed. That run exited 1 because `hive-layouts.test.tsx` still logged four unhandled rejections from a relative `/people` fetch. After that test stubs the fetch, the same file passed with no unhandled errors (7). `npm run build` passed. Lint listed 0 errors and the existing warnings. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.3`. Ports 3000 and 3118 were already in use, and 3124 was left open by a stopped run, so `UI_SHOTS_PORT=3126 npm run ui:shots` wrote 100 shots (27 pages × 390, 820, 1440, plus 19 hive pages at 1920). Failures: 0. Hive pages check that the top bar and the visible sidebar or rail compute to `rgb(255, 255, 255)`, and the current menu item computes to `rgb(31, 35, 40)` (the phone tab's text at 390). The Letter PDFs: `report-parent` 10 pages, last page 397 characters; `report-pro` 6 pages, last page 259 characters.
+
+## Parked — UI-14 report polish
 
 **What changed:** "Save as PDF" is gone. "Print or save as PDF" in the report bar is the only PDF button on the customer report and the pro report. It runs the entitlement check for `export_pdf`, then `window.print()`, from `print-report.ts`. The phone More item calls that same function. The bar's left side is the audience switch, "Back to latest" when it is shown, and "Generate again". Ask stays in the page header. From 760px to 1099px the right-side labels are "Sources" and "Print". On a phone the audience switch is full width under Jump to, and Generate again is in More.
 

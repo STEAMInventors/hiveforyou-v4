@@ -63,6 +63,10 @@ function stubWidth(width: number) {
 }
 
 function renderShell() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })),
+  );
   return render(
     <WorkspaceShell
       hive={hive}
@@ -121,12 +125,17 @@ describe("hive layouts", () => {
     expect(document.querySelector("[data-phone-primary]")?.className).toContain("max-[759px]:hidden");
   });
 
-  it("puts one line-strong work panel around the page and the full menu at 1440px", () => {
+  it("puts the page on the white frame and the full menu at 1440px", () => {
     stubWidth(1440);
     renderShell();
     const panel = screen.getByTestId("hive-work-panel");
-    expect(panel.className).toContain("border-line-strong");
+    expect(panel.className).toContain("bg-paper");
+    expect(panel.className).not.toContain("border-line-strong");
     expect(panel.className).not.toContain("mx-auto");
+    const current = screen.getByTestId("hive-left-menu").querySelector("[aria-current='page']");
+    expect(current?.className).toContain("bg-ink");
+    expect(current?.className).not.toContain("bg-blue-wash");
+    expect(screen.getByTestId("hive-menu-rail").innerHTML).not.toContain("bg-blue-wash");
     expect(screen.getByTestId("hive-left-menu").className).toContain("min-[1100px]:flex");
     expect(screen.getByTestId("hive-phone-tabs").className).toContain("min-[760px]:hidden");
     expect(screen.getByTestId("hive-menu-rail").className).toContain("min-[1100px]:hidden");

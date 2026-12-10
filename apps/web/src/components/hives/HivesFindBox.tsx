@@ -35,7 +35,7 @@ export function HivesFindBox() {
 
   return (
     <label
-      className="flex h-11 min-h-11 items-center gap-2.5 rounded-input border border-line-strong bg-paper px-3.5 transition-[border-color,box-shadow] hover:border-ink-3 focus-within:border-blue focus-within:shadow-focus min-[760px]:h-10 min-[760px]:min-h-10"
+      className="flex h-11 min-h-11 items-center gap-2.5 rounded-input border border-line bg-field px-3.5 transition-[border-color,box-shadow] focus-within:border-blue focus-within:shadow-focus min-[760px]:h-10 min-[760px]:min-h-10"
       data-testid="hives-find"
     >
       <SearchIcon />

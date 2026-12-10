@@ -9,32 +9,8 @@ import { hiveMenuNavForHive, hiveMenuTabForSection, type HiveMenuNavItem } from 
 import { hiveSectionPath, type HiveWorkspaceSection } from "@/lib/hive-routes";
 import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { printReport } from "@/components/study/print-report";
+import { MenuHex } from "@/components/ui/frame-marks";
 import { phoneTabLabel, sectionShortLabel, uiAudienceForHive } from "@/lib/ui-words";
-
-import {
-  NavIconAudit,
-  NavIconBarChart,
-  NavIconFile,
-  NavIconFindings,
-  NavIconHome,
-  NavIconNote,
-  NavIconPeople,
-  NavIconTable,
-  NavIconTimeline,
-} from "./workspace-nav-icons";
-
-const ICONS = {
-  board: NavIconHome,
-  documents: NavIconFile,
-  study: NavIconFindings,
-  findings: NavIconFindings,
-  timeline: NavIconTimeline,
-  reports: NavIconBarChart,
-  tables: NavIconTable,
-  notes: NavIconNote,
-  audit: NavIconAudit,
-  people: NavIconPeople,
-} as const;
 
 const PHONE_SLOTS: HiveWorkspaceSection[] = ["board", "documents", "study", "reports"];
 const PHONE_SLOT_SET = new Set<HiveWorkspaceSection>(PHONE_SLOTS);
@@ -42,11 +18,6 @@ const PHONE_SLOT_SET = new Set<HiveWorkspaceSection>(PHONE_SLOTS);
 function sameSlot(section: HiveWorkspaceSection, active: HiveWorkspaceSection): boolean {
   if (section === "study") return active === "study" || active === "findings";
   return section === active;
-}
-
-function MenuGlyph({ section }: { section: HiveWorkspaceSection }) {
-  const Icon = ICONS[section];
-  return Icon ? <Icon /> : null;
 }
 
 type HiveMenuBits = {
@@ -94,11 +65,11 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
               href={hiveSectionPath(hive.id, item.section)}
               data-tab={item.tab}
               aria-current={current ? "page" : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium leading-[1.15] no-underline ${
-                current ? "text-blue-deep" : "text-ink-2"
+              className={`flex min-h-14 flex-col items-center justify-center gap-[3px] px-1 text-[11.5px] leading-[1.15] no-underline ${
+                current ? "font-semibold text-ink" : "font-medium text-ink-2"
               }`}
             >
-              <MenuGlyph section={item.section} />
+              <span aria-hidden className={`h-[3px] w-6 rounded-[2px] ${current ? "bg-ink" : "bg-transparent"}`} />
               <span>{phoneTabLabel(item.section, audience)}</span>
             </Link>
           );
@@ -109,12 +80,12 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
           data-tab={moreCurrent ? hiveMenuTabForSection(active) : undefined}
           aria-current={moreCurrent ? "page" : undefined}
           aria-expanded={moreOpen}
-          className={`flex min-h-14 flex-col items-center justify-center gap-0.5 border-0 bg-transparent px-1 text-[11px] font-medium leading-[1.15] ${
-            moreCurrent ? "text-blue-deep" : "text-ink-2"
+          className={`flex min-h-14 flex-col items-center justify-center gap-[3px] border-0 bg-transparent px-1 text-[11.5px] leading-[1.15] ${
+            moreCurrent ? "font-semibold text-ink" : "font-medium text-ink-2"
           }`}
           onClick={() => setMoreOpen(true)}
         >
-          <MoreIcon />
+          <span aria-hidden className={`h-[3px] w-6 rounded-[2px] ${moreCurrent ? "bg-ink" : "bg-transparent"}`} />
           <span>{phoneTabLabel("more", audience)}</span>
         </button>
       </nav>
@@ -164,10 +135,12 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
                     href={hiveSectionPath(hive.id, item.section)}
                     data-tab={item.tab}
                     aria-current={sameSlot(item.section, active) ? "page" : undefined}
-                    className="flex min-h-11 items-center gap-3 rounded-[9px] px-3 text-[15px] text-ink no-underline hover:bg-hover"
+                    className={`group flex min-h-11 items-center gap-2.5 rounded-[9px] px-3 text-[15px] no-underline ${
+                      sameSlot(item.section, active) ? "bg-ink font-semibold text-paper" : "font-medium text-ink-2 hover:bg-mist"
+                    }`}
                     onClick={() => setMoreOpen(false)}
                   >
-                    <MenuGlyph section={item.section} />
+                    <MenuHex />
                     {sectionShortLabel(item.section, audience)}
                   </Link>
                 </li>
@@ -177,15 +150,5 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-function MoreIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <circle cx="6" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="18" cy="12" r="1.6" />
-    </svg>
   );
 }

@@ -112,12 +112,19 @@ describe("colour tokens", () => {
     }
   });
 
-  it("resolves bg-canvas to mist", () => {
-    expect(vars.get("--canvas")).toBe("var(--mist)");
+  it("resolves bg-canvas to white paper and keeps field", () => {
+    expect(vars.get("--canvas")).toBe("var(--paper)");
     expect(vars.get("--color-canvas")).toBe("var(--canvas)");
-    expect(resolveColor("--color-canvas", vars)).toBe("#f4f6f8");
+    expect(resolveColor("--color-canvas", vars)).toBe("#ffffff");
+    expect(vars.get("--field")).toBe("#f6f7f9");
+    expect(vars.get("--color-field")).toBe("var(--field)");
+    expect(resolveColor("--color-field", vars)).toBe("#f6f7f9");
     const tailwind = readFileSync(tailwindPath, "utf8");
     expect(tailwind).toContain('canvas: "var(--color-canvas)"');
+    expect(tailwind).toContain('field: "var(--color-field)"');
+    const selection = readFileSync(join(webRoot, "src/components/ui/selection.ts"), "utf8");
+    expect(selection).toContain("aria-[current=page]:bg-ink");
+    expect(selection).not.toContain("bg-blue-wash");
   });
 
   it("has no hex literal in the components this pass touched", () => {

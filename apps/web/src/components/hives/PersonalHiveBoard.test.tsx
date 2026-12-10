@@ -117,12 +117,14 @@ describe("PersonalHiveBoard", () => {
     expect(screen.getByTestId("personal-case-summary").textContent).toMatch(
       /We read your papers\. Here's what to ask for next\./,
     );
-    expect(screen.getByTestId("overview-tally").querySelector("[data-tally='desk']")?.textContent).toBe(
-      "9 papers read · 1 paper to ask for",
-    );
-    expect(screen.getByTestId("overview-tally").querySelector("[data-tally='phone']")?.textContent).toBe(
-      "9 papers read · 1 to ask for",
-    );
+    const counts = screen.getByTestId("overview-counts");
+    expect(counts.querySelector("[data-count='read']")?.textContent).toMatch(/9/);
+    expect(counts.querySelector("[data-count='read']")?.textContent).toMatch(/papers read/);
+    expect(counts.querySelector("[data-count='ask']")?.textContent).toMatch(/1/);
+    expect(counts.querySelector("[data-count='ask']")?.textContent).toMatch(/paper to ask for/);
+    expect(counts.querySelector("[data-count='home']")).toBeNull();
+    expect(counts.textContent).not.toMatch(/at home/);
+    expect(screen.queryByTestId("overview-tally")).toBeNull();
     expect(screen.getByRole("link", { name: "See papers to find" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "See all 1" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Open the study" })).toBeNull();

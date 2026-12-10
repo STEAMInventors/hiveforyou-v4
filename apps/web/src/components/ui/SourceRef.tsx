@@ -4,6 +4,8 @@ import { formatTableDates } from "@hiveforyou/contracts";
 import type { ChipRef } from "@/components/study/SourceChip";
 import { useEvidenceViewer } from "@/components/study/EvidenceViewer";
 
+import { isGenericPaperName } from "@/components/study/document-labels";
+
 import { SOURCE_REF_CLASS, SourceRefIcon } from "./source-ref-look";
 
 export type SourceRefProps = {
@@ -20,10 +22,10 @@ export function SourceRef({ chip, title, inert = false }: SourceRefProps) {
   const viewer = useEvidenceViewer();
   const fromChip = chip.shortLabel?.trim() ?? "";
   const tableName = viewer.labelFor(chip.sourceDocumentId);
-  const longName = fromChip || viewer.chipLabelFor(chip.sourceDocumentId);
-  const shortName = tableName !== "Document" ? tableName : "";
-  const display = formatTableDates(fromChip || shortName || longName);
-  const fullLabel = formatTableDates(longName || shortName);
+  const longName = viewer.chipLabelFor(chip.sourceDocumentId);
+  const displayName = [fromChip, tableName, longName].find((name) => !isGenericPaperName(name)) ?? "Document";
+  const display = formatTableDates(displayName);
+  const fullLabel = formatTableDates(displayName);
   const fullTitle = title ?? `${fullLabel} · p.${chip.pageNumber}`;
   const body = (
     <>

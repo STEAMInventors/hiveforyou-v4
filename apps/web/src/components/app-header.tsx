@@ -6,6 +6,8 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 
 import { AccountMenu, type AccountMenuDetails } from "@/components/account-menu";
 import { HiveBrandMark } from "@/components/HiveWordmark";
+import { HiveCell } from "@/components/ui/frame-marks";
+import { hiveBadgeInitials } from "@/lib/hives/hive-badge-initials";
 import { ChatSheet } from "@/components/hives/ChatSheet";
 import { HiveOmni } from "@/components/hives/HiveOmni";
 import { HivesFindBox } from "@/components/hives/HivesFindBox";
@@ -69,7 +71,7 @@ export function AppShell({
     <HiveHeaderContext.Provider value={contextValue}>
       <OmniCatalogProvider>
         <HiveChatProvider config={chatConfig}>
-          <div data-print-root="" className={`flex min-h-dvh flex-col text-ink ${hiveWorkspace ? "h-dvh overflow-hidden bg-canvas" : "bg-paper"}`}>
+          <div data-print-root="" className={`flex min-h-dvh flex-col bg-paper text-ink ${hiveWorkspace ? "h-dvh overflow-hidden" : ""}`}>
             <AppHeader
               workspace={workspace}
               account={{
@@ -120,8 +122,8 @@ export function AppHeader({
     <header
       className={
         inHive
-          ? "sticky top-0 z-40 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 bg-canvas px-3 min-[760px]:h-top min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(0,1fr)] min-[760px]:gap-4 min-[760px]:px-5"
-          : "sticky top-0 z-40 grid h-[60px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-line bg-paper/90 px-3 backdrop-blur-[10px] min-[760px]:h-top min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(0,1fr)] min-[760px]:gap-4 min-[760px]:px-5"
+          ? "sticky top-0 z-40 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 border-b border-line bg-paper px-3 min-[760px]:h-top min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(0,1fr)] min-[760px]:gap-4 min-[760px]:px-5"
+          : "sticky top-0 z-40 grid h-[60px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-line bg-paper px-3 min-[760px]:h-top min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,600px)_minmax(0,1fr)] min-[760px]:gap-4 min-[760px]:px-5"
       }
       data-testid="app-header"
       data-print-chrome=""
@@ -130,7 +132,7 @@ export function AppHeader({
         <Link
           href={MY_HIVES_PATH}
           aria-label="HiveForYou, my hives"
-          className="inline-flex min-h-10 items-center gap-2 text-ink no-underline max-[759px]:min-h-11"
+          className={`inline-flex min-h-10 items-center gap-2 text-ink no-underline max-[759px]:min-h-11 ${inHive ? "max-[759px]:hidden" : ""}`}
         >
           <HiveBrandMark />
           <span className="font-brand text-[18px] tracking-[-0.035em] max-[759px]:hidden">
@@ -139,7 +141,10 @@ export function AppHeader({
           </span>
         </Link>
         {inHive && workspace ? (
-          <span className="min-w-0 truncate font-brand text-[15px] font-semibold text-ink min-[760px]:hidden">{workspace.hiveName}</span>
+          <span className="flex min-w-0 items-center gap-2 font-brand text-[15px] font-semibold text-ink min-[760px]:hidden">
+            <HiveCell initials={hiveBadgeInitials(workspace.hiveName)} />
+            <span className="truncate">{workspace.hiveName}</span>
+          </span>
         ) : null}
         {onHiveList && account.firmName ? (
           <span
