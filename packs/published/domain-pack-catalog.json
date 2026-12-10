@@ -130,6 +130,15 @@
       "approval": "APPROVED",
       "investigationPromptId": "hive.domain-investigation/2",
       "directory": "drafts/iep-us-federal/v0.6.3"
+    },
+    {
+      "domain": "bankruptcy",
+      "packId": "bankruptcy-us-federal",
+      "version": "0.1.0",
+      "publication": "UNPUBLISHED",
+      "approval": "NOT_APPROVED",
+      "investigationPromptId": "hive.domain-investigation/2",
+      "directory": "drafts/bankruptcy-us-federal/v0.1.0"
     }
   ]
 }

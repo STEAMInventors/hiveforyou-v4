@@ -1,0 +1,1426 @@
+{
+  "schema": "hive.domain-ontology-spec/1 (PROPOSED)",
+  "status": "DRAFT",
+  "packRef": {
+    "packId": "bankruptcy-us-federal",
+    "version": "0.1.0"
+  },
+  "factClasses": [
+    "DOCUMENTED_STATEMENT",
+    "PROCEDURAL_EVENT",
+    "PERSON_STATEMENT",
+    "MEASURED_VALUE",
+    "COURT_ORDER",
+    "PLAN_PROVISION"
+  ],
+  "entities": [
+    {
+      "id": "entity:debtor",
+      "label": "Debtor (a person or business that files)",
+      "fields": [
+        {
+          "id": "displayName",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "kind",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "entityType",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "ownershipPercent",
+          "valueType": "NUMBER"
+        },
+        {
+          "id": "einLast4",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "principalAddress",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "spouseFiling",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "employeeCount",
+          "valueType": "NUMBER"
+        },
+        {
+          "id": "wagesOwedAtPetition",
+          "valueType": "MONEY"
+        }
+      ]
+    },
+    {
+      "id": "entity:non-filing-spouse",
+      "label": "Spouse who is not filing",
+      "fields": [
+        {
+          "id": "displayName",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "coOwnsResidence",
+          "valueType": "BOOLEAN"
+        }
+      ]
+    },
+    {
+      "id": "entity:case-filing",
+      "label": "Bankruptcy case (one per debtor)",
+      "fields": [
+        {
+          "id": "chapter",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "subchapterVElected",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "petitionDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "caseNumber",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "district",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "jointlyAdministered",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "extendedSchedulesDueDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "debtorName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:prior-filing",
+      "label": "Earlier bankruptcy",
+      "fields": [
+        {
+          "id": "chapter",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "filedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "dischargeDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "dismissedDate",
+          "valueType": "DATE"
+        }
+      ]
+    },
+    {
+      "id": "entity:counseling-certificate",
+      "label": "Credit counseling certificate",
+      "fields": [
+        {
+          "id": "completedDate",
+          "valueType": "DATE",
+          "required": true
+        },
+        {
+          "id": "provider",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "district",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "debtorName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:education-certificate",
+      "label": "Debtor education certificate",
+      "fields": [
+        {
+          "id": "completedDate",
+          "valueType": "DATE",
+          "required": true
+        },
+        {
+          "id": "debtorName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:claim",
+      "label": "Debt (one obligation)",
+      "fields": [
+        {
+          "id": "creditorName",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "originalCreditor",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "accountLast4",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "balance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "clientListedBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "statementBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "balanceAsOf",
+          "valueType": "DATE"
+        },
+        {
+          "id": "dateOpened",
+          "valueType": "DATE"
+        },
+        {
+          "id": "party",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "purpose",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "secured",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "collateral",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "disputed",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "contingent",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "unliquidated",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "coDebtor",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "personalGuarantee",
+          "valueType": "BOOLEAN"
+        },
+        {
+          "id": "priorityType",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:creditor-party",
+      "label": "Creditor or notice party",
+      "fields": [
+        {
+          "id": "name",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "address",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "role",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:asset",
+      "label": "Thing owned (inventory row)",
+      "fields": [
+        {
+          "id": "description",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "location",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "category",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "value",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "lienAmount",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "owner",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "debtorSharePercent",
+          "valueType": "NUMBER"
+        }
+      ]
+    },
+    {
+      "id": "entity:real-property",
+      "label": "Real estate",
+      "fields": [
+        {
+          "id": "address",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "value",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "valueSource",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "totalLienBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "mortgageBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "helocBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "titleHolders",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "isResidence",
+          "valueType": "BOOLEAN"
+        }
+      ]
+    },
+    {
+      "id": "entity:vehicle",
+      "label": "Vehicle",
+      "fields": [
+        {
+          "id": "yearMakeModel",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "value",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "loanBalance",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "titleHolders",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:bank-account",
+      "label": "Bank account",
+      "fields": [
+        {
+          "id": "institution",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "last4",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "owner",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "openedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "closedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "balanceAtPetition",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "dipStatus",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:income-source",
+      "label": "Income",
+      "fields": [
+        {
+          "id": "source",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "kind",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "grossMonthly",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "frequency",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "variablePart",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "earnerName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:household-expense",
+      "label": "Household expense",
+      "fields": [
+        {
+          "id": "category",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "monthlyAmount",
+          "valueType": "MONEY"
+        }
+      ]
+    },
+    {
+      "id": "entity:tax-return",
+      "label": "Tax return",
+      "fields": [
+        {
+          "id": "taxYear",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "party",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "filedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "returnType",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:lawsuit",
+      "label": "Lawsuit",
+      "fields": [
+        {
+          "id": "court",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "caseNumber",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "plaintiff",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "servedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "responseDeadline",
+          "valueType": "DATE"
+        },
+        {
+          "id": "stage",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "otherCounsel",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "debtorName",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:garnishment-levy",
+      "label": "Garnishment or levy",
+      "fields": [
+        {
+          "id": "issuer",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "servedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "answerDeadline",
+          "valueType": "DATE"
+        },
+        {
+          "id": "amount",
+          "valueType": "MONEY"
+        }
+      ]
+    },
+    {
+      "id": "entity:executory-contract",
+      "label": "Lease or ongoing contract",
+      "fields": [
+        {
+          "id": "counterparty",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "currentHolder",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "contractType",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "contractDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "latestLetterDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "monthlyAmount",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "amountDemanded",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "assumeOrReject",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:insurance-policy",
+      "label": "Insurance policy",
+      "fields": [
+        {
+          "id": "carrier",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "policyType",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "policyLast4",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "trusteeNamed",
+          "valueType": "BOOLEAN"
+        }
+      ]
+    },
+    {
+      "id": "entity:business-financials",
+      "label": "Business financial statement",
+      "fields": [
+        {
+          "id": "statementKind",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "periodEnd",
+          "valueType": "DATE"
+        }
+      ]
+    },
+    {
+      "id": "entity:court-event",
+      "label": "Meeting or hearing",
+      "fields": [
+        {
+          "id": "eventKind",
+          "valueType": "TEXT",
+          "required": true
+        },
+        {
+          "id": "eventDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "mode",
+          "valueType": "TEXT"
+        }
+      ]
+    },
+    {
+      "id": "entity:plan",
+      "label": "Plan",
+      "fields": [
+        {
+          "id": "filedDate",
+          "valueType": "DATE"
+        },
+        {
+          "id": "version",
+          "valueType": "TEXT"
+        },
+        {
+          "id": "termMonths",
+          "valueType": "NUMBER"
+        },
+        {
+          "id": "monthlyPayment",
+          "valueType": "MONEY"
+        },
+        {
+          "id": "unsecuredDividendPercent",
+          "valueType": "NUMBER"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "relationship:claim-owed-by-debtor",
+      "label": "Debt is owed by this debtor",
+      "fromEntityId": "entity:claim",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:claim-held-by",
+      "label": "Debt is now held by this creditor",
+      "fromEntityId": "entity:claim",
+      "toEntityId": "entity:creditor-party",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:claim-secured-by-property",
+      "label": "Debt is secured by this real estate",
+      "fromEntityId": "entity:claim",
+      "toEntityId": "entity:real-property",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:claim-secured-by-vehicle",
+      "label": "Debt is secured by this vehicle",
+      "fromEntityId": "entity:claim",
+      "toEntityId": "entity:vehicle",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:lawsuit-on-claim",
+      "label": "Lawsuit is about this debt",
+      "fromEntityId": "entity:lawsuit",
+      "toEntityId": "entity:claim",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:garnishment-from-lawsuit",
+      "label": "Garnishment comes from this lawsuit",
+      "fromEntityId": "entity:garnishment-levy",
+      "toEntityId": "entity:lawsuit",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:account-of-debtor",
+      "label": "Account belongs to this debtor",
+      "fromEntityId": "entity:bank-account",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:asset-of-debtor",
+      "label": "Thing is owned by this debtor",
+      "fromEntityId": "entity:asset",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:contract-of-debtor",
+      "label": "Contract binds this debtor",
+      "fromEntityId": "entity:executory-contract",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:filing-of-debtor",
+      "label": "Case is this debtor's",
+      "fromEntityId": "entity:case-filing",
+      "toEntityId": "entity:debtor",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:certificate-for-filing",
+      "label": "Certificate is for this case",
+      "fromEntityId": "entity:counseling-certificate",
+      "toEntityId": "entity:case-filing",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:event-in-filing",
+      "label": "Meeting is in this case",
+      "fromEntityId": "entity:court-event",
+      "toEntityId": "entity:case-filing",
+      "evidenceRequired": true
+    },
+    {
+      "id": "relationship:plan-in-filing",
+      "label": "Plan is in this case",
+      "fromEntityId": "entity:plan",
+      "toEntityId": "entity:case-filing",
+      "evidenceRequired": true
+    }
+  ],
+  "chains": [
+    {
+      "id": "chain:CH1",
+      "label": "Debt to filing",
+      "links": [
+        "Source (statement, report line or letter)",
+        "Client list row",
+        "Current holder",
+        "Debtor (party)",
+        "Purpose",
+        "Draft schedule row"
+      ]
+    },
+    {
+      "id": "chain:CH2",
+      "label": "Lawsuit to deadline",
+      "links": [
+        "Court paper",
+        "Served date",
+        "Response or answer deadline",
+        "Planned or actual filing date"
+      ]
+    },
+    {
+      "id": "chain:CH3",
+      "label": "Account to trustee",
+      "links": [
+        "Account in a debtor's name",
+        "Statements covering 90 days",
+        "Debtor-in-possession account or court order",
+        "Balance on the filing date"
+      ]
+    },
+    {
+      "id": "chain:CH4",
+      "label": "Thing owned to schedule",
+      "links": [
+        "Inventory row",
+        "Owner (debtor, spouse, joint)",
+        "Debtor's share",
+        "Value at that share",
+        "Schedule A/B row"
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "document:intake-questionnaire-personal",
+      "name": "Personal debtor questionnaire",
+      "aliases": [
+        "non-business debtor questionnaire",
+        "personal questionnaire",
+        "intake questionnaire"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the review.",
+      "applicability": "Always. Triage."
+    },
+    {
+      "id": "document:intake-questionnaire-business",
+      "name": "Business debtor questionnaire",
+      "aliases": [
+        "business debtor questionnaire",
+        "business questionnaire"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the review.",
+      "applicability": "Only when a business may file. Triage."
+    },
+    {
+      "id": "document:creditor-list-client",
+      "name": "Client's list of creditors",
+      "aliases": [
+        "creditor list",
+        "list of creditors",
+        "debt spreadsheet",
+        "creditor spreadsheet"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the review; updated before filing.",
+      "applicability": "Always."
+    },
+    {
+      "id": "document:credit-report",
+      "name": "Credit report",
+      "aliases": [
+        "credit report",
+        "equifax",
+        "experian",
+        "transunion"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Each person filing."
+    },
+    {
+      "id": "document:home-value-evidence",
+      "name": "Home value and loan statements",
+      "aliases": [
+        "tax assessment",
+        "property tax bill",
+        "appraisal",
+        "zillow",
+        "mortgage statement",
+        "heloc statement"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the review.",
+      "applicability": "Only when the client owns real estate."
+    },
+    {
+      "id": "document:pay-stubs-6mo",
+      "name": "Pay stubs for six months",
+      "aliases": [
+        "pay stubs",
+        "payment advices",
+        "earnings statements"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing; must cover the 60 days before filing.",
+      "applicability": "A person with wages."
+    },
+    {
+      "id": "document:lawsuit-papers",
+      "name": "Lawsuit, judgment, garnishment or levy papers",
+      "aliases": [
+        "summons",
+        "complaint",
+        "motion for summary judgment",
+        "judgment",
+        "garnishment",
+        "levy",
+        "writ"
+      ],
+      "typicalHolder": "COURT_RECORD (You)",
+      "timing": "As soon as possible.",
+      "applicability": "When anyone is suing, garnishing or levying."
+    },
+    {
+      "id": "document:prior-bankruptcy-papers",
+      "name": "Papers from an earlier bankruptcy",
+      "aliases": [
+        "prior bankruptcy",
+        "discharge order",
+        "dismissal order"
+      ],
+      "typicalHolder": "COURT_RECORD (You)",
+      "timing": "Before the review.",
+      "applicability": "Only when there was an earlier case."
+    },
+    {
+      "id": "document:engagement-letter",
+      "name": "Engagement letter",
+      "aliases": [
+        "engagement letter",
+        "retainer agreement",
+        "fee agreement"
+      ],
+      "typicalHolder": "COUNSEL (Your attorney)",
+      "timing": "Before work starts.",
+      "applicability": "Always. A firm addendum may replace the wording."
+    },
+    {
+      "id": "document:counseling-certificate",
+      "name": "Credit counseling certificate",
+      "aliases": [
+        "credit counseling certificate",
+        "certificate of counseling",
+        "pre-filing course"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Within the 180 days before filing.",
+      "applicability": "Each person filing."
+    },
+    {
+      "id": "document:tax-returns-2y",
+      "name": "Federal tax returns, last two years",
+      "aliases": [
+        "form 1040",
+        "tax return",
+        "1120",
+        "1065"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Each debtor that files tax returns."
+    },
+    {
+      "id": "document:business-tax-or-none",
+      "name": "Business tax return or a note that there is none",
+      "aliases": [
+        "business tax return",
+        "disregarded entity",
+        "schedule c"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Only when a business files."
+    },
+    {
+      "id": "document:photo-id",
+      "name": "Photo ID",
+      "aliases": [
+        "driver's license",
+        "drivers license",
+        "passport",
+        "photo id"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Each person filing."
+    },
+    {
+      "id": "document:ssn-proof",
+      "name": "Proof of Social Security number",
+      "aliases": [
+        "social security card",
+        "ssn card"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Each person filing."
+    },
+    {
+      "id": "document:entity-formation",
+      "name": "Business formation papers and EIN letter",
+      "aliases": [
+        "articles of organization",
+        "certificate of formation",
+        "ein letter",
+        "cp 575",
+        "operating agreement"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Only when a business files."
+    },
+    {
+      "id": "document:entity-resolution",
+      "name": "Resolution or consent to file",
+      "aliases": [
+        "resolution to file",
+        "consent minutes",
+        "written consent",
+        "authorization to file"
+      ],
+      "typicalHolder": "COUNSEL (Your attorney prepares it; you sign)",
+      "timing": "Before filing.",
+      "applicability": "Only when a business files."
+    },
+    {
+      "id": "document:entity-disclosures",
+      "name": "Business ownership disclosures",
+      "aliases": [
+        "list of equity security holders",
+        "corporate ownership statement",
+        "equity disclosure"
+      ],
+      "typicalHolder": "COUNSEL (Your attorney)",
+      "timing": "Filed with the petition.",
+      "applicability": "Only when a business files."
+    },
+    {
+      "id": "document:loan-and-security-docs",
+      "name": "Loan and security papers",
+      "aliases": [
+        "promissory note",
+        "security agreement",
+        "deed to secure debt",
+        "mortgage",
+        "ucc"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "When any debt is secured."
+    },
+    {
+      "id": "document:creditor-statements",
+      "name": "Statements or letters for each debt",
+      "aliases": [
+        "account statement",
+        "collection letter",
+        "demand letter",
+        "billing statement"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Always."
+    },
+    {
+      "id": "document:lease-current",
+      "name": "Current lease and later letters",
+      "aliases": [
+        "lease",
+        "lease agreement",
+        "notice to vacate",
+        "demand for rent"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "When there is a lease or ongoing contract."
+    },
+    {
+      "id": "document:bank-statements-recent",
+      "name": "Latest bank statements",
+      "aliases": [
+        "bank statement",
+        "checking statement",
+        "savings statement"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Always."
+    },
+    {
+      "id": "document:business-balance-at-filing",
+      "name": "Business balance on the filing date",
+      "aliases": [
+        "account balance screenshot",
+        "balance on petition date"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "On the filing date (later).",
+      "applicability": "Only when a business files; asked again on the filing date."
+    },
+    {
+      "id": "document:ar-inventory-statement",
+      "name": "Money owed to the business and what it owns",
+      "aliases": [
+        "accounts receivable",
+        "inventory list",
+        "equipment list"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "Only when a business files."
+    },
+    {
+      "id": "document:draft-petition",
+      "name": "Draft petition",
+      "aliases": [
+        "draft petition",
+        "voluntary petition draft",
+        "skeleton petition"
+      ],
+      "typicalHolder": "COUNSEL (Your attorney)",
+      "timing": "Before signing.",
+      "applicability": "Always."
+    },
+    {
+      "id": "document:largest-unsecured-list",
+      "name": "List of largest unsecured creditors",
+      "aliases": [
+        "list of creditors who have the 20 largest unsecured claims",
+        "official form 104",
+        "official form 204",
+        "largest unsecured"
+      ],
+      "typicalHolder": "COUNSEL (Your attorney)",
+      "timing": "Filed with the petition.",
+      "applicability": "Chapter 11 and Subchapter V only."
+    },
+    {
+      "id": "document:signature-pages",
+      "name": "Signed signature pages",
+      "aliases": [
+        "signature pages",
+        "signed declaration",
+        "wet ink signatures"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before filing.",
+      "applicability": "When a draft petition is ready."
+    },
+    {
+      "id": "document:permission-to-file",
+      "name": "Written permission to file",
+      "aliases": [
+        "authorization to file",
+        "approval to file",
+        "ok to file"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Just before filing.",
+      "applicability": "When the final version is ready."
+    },
+    {
+      "id": "document:filed-petition",
+      "name": "Filed petition with case number",
+      "aliases": [
+        "voluntary petition",
+        "petition for individuals filing for bankruptcy",
+        "voluntary petition for non-individuals",
+        "filed petition"
+      ],
+      "typicalHolder": "COURT_RECORD (The court)",
+      "timing": "On the filing date.",
+      "applicability": "Marks that the case is filed."
+    },
+    {
+      "id": "document:notice-of-case",
+      "name": "Notice of bankruptcy case",
+      "aliases": [
+        "notice of chapter 7 bankruptcy case",
+        "notice of chapter 13 bankruptcy case",
+        "notice of chapter 11 bankruptcy case",
+        "notice of meeting of creditors",
+        "341 notice"
+      ],
+      "typicalHolder": "COURT_RECORD (The court)",
+      "timing": "A few days after filing.",
+      "applicability": "After filing."
+    },
+    {
+      "id": "document:dip-account-proof",
+      "name": "Proof of debtor-in-possession accounts",
+      "aliases": [
+        "debtor in possession account",
+        "dip account",
+        "order authorizing continued use of bank accounts"
+      ],
+      "typicalHolder": "THIRD_PARTY (You or your bank)",
+      "timing": "In the first days after filing.",
+      "applicability": "After filing. Chapter 11 and Subchapter V only."
+    },
+    {
+      "id": "document:account-list",
+      "name": "List of all bank accounts",
+      "aliases": [
+        "list of bank accounts",
+        "account list"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the initial interview.",
+      "applicability": "After filing."
+    },
+    {
+      "id": "document:bank-statements-90d",
+      "name": "Bank statements for 90 days before filing",
+      "aliases": [
+        "bank statements",
+        "90 days statements",
+        "cancelled checks"
+      ],
+      "typicalHolder": "THIRD_PARTY (You or your bank)",
+      "timing": "Before the initial interview (later).",
+      "applicability": "After filing."
+    },
+    {
+      "id": "document:insurance-trustee-named",
+      "name": "Insurance pages naming the trustee",
+      "aliases": [
+        "declarations page",
+        "insurance card",
+        "certificate of insurance",
+        "additional insured"
+      ],
+      "typicalHolder": "THIRD_PARTY (You or your insurer)",
+      "timing": "Before the initial interview (later).",
+      "applicability": "After filing. Chapter 11 and Subchapter V only."
+    },
+    {
+      "id": "document:sec1116-financials",
+      "name": "Small business financial statements",
+      "aliases": [
+        "balance sheet",
+        "profit and loss",
+        "p&l",
+        "cash flow statement",
+        "budget",
+        "statement of operations"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "With the petition or soon after (later).",
+      "applicability": "Chapter 11 and Subchapter V, business only."
+    },
+    {
+      "id": "document:ust-attachments",
+      "name": "U.S. Trustee interview forms",
+      "aliases": [
+        "attachment a",
+        "attachment b worksheet",
+        "section 1115 certification",
+        "tax liability certification",
+        "financial requirements checklist"
+      ],
+      "typicalHolder": "COUNSEL (Your attorney prepares them; you sign)",
+      "timing": "Before the initial interview (later).",
+      "applicability": "After filing. Chapter 11 and Subchapter V only."
+    },
+    {
+      "id": "document:officer-comp",
+      "name": "Owner pay and duties",
+      "aliases": [
+        "resume",
+        "officer compensation",
+        "insider compensation"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the initial interview (later).",
+      "applicability": "After filing. Chapter 11 and Subchapter V, business only."
+    },
+    {
+      "id": "document:asset-inventory",
+      "name": "Room-by-room list of what you own",
+      "aliases": [
+        "asset spreadsheet",
+        "inventory of personal property",
+        "room by room inventory"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the schedules are due (later).",
+      "applicability": "After filing. Each person filing."
+    },
+    {
+      "id": "document:asset-list-business",
+      "name": "Business asset list",
+      "aliases": [
+        "business asset spreadsheet",
+        "equipment list"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the schedules are due (later).",
+      "applicability": "After filing. Business only."
+    },
+    {
+      "id": "document:income-expense-forms",
+      "name": "Household income and expenses",
+      "aliases": [
+        "income form",
+        "expense form",
+        "schedule i",
+        "schedule j",
+        "budget"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the schedules are due (later).",
+      "applicability": "After filing. Each person filing."
+    },
+    {
+      "id": "document:sofa-answers",
+      "name": "Statement of financial affairs answers",
+      "aliases": [
+        "sofa",
+        "statement of financial affairs",
+        "sofa questionnaire"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the schedules are due (later).",
+      "applicability": "After filing. Each debtor."
+    },
+    {
+      "id": "document:tax-return-to-trustee",
+      "name": "Latest tax return for the trustee",
+      "aliases": [
+        "tax return"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Seven days before the meeting of creditors (later).",
+      "applicability": "After filing. Chapter 7 and 13."
+    },
+    {
+      "id": "document:means-test-income",
+      "name": "Income for six months before filing",
+      "aliases": [
+        "means test",
+        "current monthly income",
+        "form 122a",
+        "form 122c"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before the schedules are due (later).",
+      "applicability": "After filing. Chapter 7 and 13, a person with mostly consumer debts."
+    },
+    {
+      "id": "document:schedules-filed",
+      "name": "Filed schedules and statement of financial affairs",
+      "aliases": [
+        "schedule a/b",
+        "schedule d",
+        "schedule e/f",
+        "schedules",
+        "statement of financial affairs"
+      ],
+      "typicalHolder": "COURT_RECORD (The court)",
+      "timing": "Within 14 days of filing or the extended date (later).",
+      "applicability": "After filing."
+    },
+    {
+      "id": "document:plan",
+      "name": "Plan",
+      "aliases": [
+        "chapter 13 plan",
+        "plan of reorganization",
+        "subchapter v plan",
+        "amended plan"
+      ],
+      "typicalHolder": "COUNSEL (Your attorney)",
+      "timing": "Chapter 13: 14 days after filing. Subchapter V: 90 days (later).",
+      "applicability": "Chapter 13, 11, Subchapter V and 12."
+    },
+    {
+      "id": "document:projections",
+      "name": "Income projections",
+      "aliases": [
+        "projections",
+        "projected disposable income",
+        "cash flow projections"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You and your attorney)",
+      "timing": "Before the plan is due (later).",
+      "applicability": "Subchapter V and Chapter 11."
+    },
+    {
+      "id": "document:trustee-objection",
+      "name": "Objection to the plan",
+      "aliases": [
+        "objection to confirmation",
+        "trustee objection",
+        "creditor objection"
+      ],
+      "typicalHolder": "COURT_RECORD (The court)",
+      "timing": "After the plan is filed (later).",
+      "applicability": "Chapter 13, 11 and Subchapter V."
+    },
+    {
+      "id": "document:confirmation-order",
+      "name": "Order confirming the plan",
+      "aliases": [
+        "order confirming plan",
+        "confirmation order"
+      ],
+      "typicalHolder": "COURT_RECORD (The court)",
+      "timing": "After the confirmation hearing (later).",
+      "applicability": "Chapter 13, 11 and Subchapter V."
+    },
+    {
+      "id": "document:monthly-operating-report",
+      "name": "Monthly operating report",
+      "aliases": [
+        "monthly operating report",
+        "mor",
+        "official form 425c"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You and your attorney)",
+      "timing": "Each month after filing (later).",
+      "applicability": "Chapter 11 and Subchapter V."
+    },
+    {
+      "id": "document:education-certificate",
+      "name": "Debtor education certificate",
+      "aliases": [
+        "debtor education certificate",
+        "financial management course",
+        "personal financial management"
+      ],
+      "typicalHolder": "ASKER_OR_CLIENT (You)",
+      "timing": "Before discharge (later).",
+      "applicability": "Chapter 7, 13 and an individual in Chapter 11."
+    },
+    {
+      "id": "document:discharge-order",
+      "name": "Discharge order",
+      "aliases": [
+        "discharge of debtor",
+        "order of discharge"
+      ],
+      "typicalHolder": "COURT_RECORD (The court)",
+      "timing": "At the end of the case (later).",
+      "applicability": "All chapters."
+    }
+  ],
+  "subjects": "One or more debtors per hive (a person and their business), plus an optional spouse who is not filing and is never a debtor."
+}

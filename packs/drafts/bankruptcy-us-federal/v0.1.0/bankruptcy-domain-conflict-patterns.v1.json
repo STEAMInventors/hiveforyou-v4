@@ -1,0 +1,152 @@
+{
+  "schema": "hive.domain-conflict-pattern-spec/1",
+  "version": "1.0.0",
+  "status": "DRAFT",
+  "dp1Supported": false,
+  "note": "Six conflict patterns from the R-001 record. They are not DP-1 definitions and are not evaluated.",
+  "patterns": [
+    {
+      "id": "conflictPattern:CP-LIST-VS-STATEMENT",
+      "title": "Client's amount differs from the statement",
+      "entities": [
+        "entity:claim"
+      ],
+      "fields": [
+        "clientListedBalance",
+        "statementBalance",
+        "balanceAsOf"
+      ],
+      "requiredComparableContext": "Same obligation and same as-of date.",
+      "relationshipRequirements": [],
+      "temporalRules": "Compare values as of the same date.",
+      "genuineContradictionWhen": "Same obligation, same as-of date, different amounts.",
+      "possibleExplanations": [
+        "Different as-of dates",
+        "Interest and fees added",
+        "Payment since the statement"
+      ],
+      "reviewQuestion": "Your list and the statement show different amounts for this debt. Which is current?",
+      "authorityIds": [],
+      "evidenceRequirement": "Both sides cited as verified facts with source refs; contradiction is never established from one side plus absence."
+    },
+    {
+      "id": "conflictPattern:CP-TWO-NAMES-ONE-DEBT",
+      "title": "One debt under two creditor names",
+      "entities": [
+        "entity:claim",
+        "entity:creditor-party"
+      ],
+      "fields": [
+        "creditorName",
+        "originalCreditor",
+        "accountLast4"
+      ],
+      "requiredComparableContext": "Same account number or a sold-to line.",
+      "relationshipRequirements": [
+        "relationship:claim-held-by"
+      ],
+      "temporalRules": "Compare values as of the same date.",
+      "genuineContradictionWhen": "Not a conflict: one record with both names (guideline one-obligation).",
+      "possibleExplanations": [
+        "Debt sold to a buyer",
+        "Collector acting for the lender"
+      ],
+      "reviewQuestion": "This debt now seems to belong to a collection company. Have you had letters from them?",
+      "authorityIds": [],
+      "evidenceRequirement": "Both sides cited as verified facts with source refs; contradiction is never established from one side plus absence."
+    },
+    {
+      "id": "conflictPattern:CP-ONE-CREDITOR-TWO-DEBTS",
+      "title": "Two different debts to the same creditor",
+      "entities": [
+        "entity:claim"
+      ],
+      "fields": [
+        "accountLast4",
+        "collateral"
+      ],
+      "requiredComparableContext": "Different accounts or collateral.",
+      "relationshipRequirements": [],
+      "temporalRules": "Compare values as of the same date.",
+      "genuineContradictionWhen": "Not a conflict: two records (a mortgage and a separate judgment).",
+      "possibleExplanations": [
+        "Separate loans",
+        "Judgment on a different account"
+      ],
+      "reviewQuestion": "Do you owe this creditor on more than one account?",
+      "authorityIds": [],
+      "evidenceRequirement": "Both sides cited as verified facts with source refs; contradiction is never established from one side plus absence."
+    },
+    {
+      "id": "conflictPattern:CP-PARTY",
+      "title": "Debt assigned to different debtors in different sources",
+      "entities": [
+        "entity:claim",
+        "entity:debtor"
+      ],
+      "fields": [
+        "party"
+      ],
+      "requiredComparableContext": "Same obligation.",
+      "relationshipRequirements": [
+        "relationship:claim-owed-by-debtor"
+      ],
+      "temporalRules": "Compare values as of the same date.",
+      "genuineContradictionWhen": "The list says the person and the statement is addressed to the business, or the other way round.",
+      "possibleExplanations": [
+        "Personal guarantee",
+        "Card in the person's name used for the business"
+      ],
+      "reviewQuestion": "Is this debt in your name, your business's name, or both?",
+      "authorityIds": [],
+      "evidenceRequirement": "Both sides cited as verified facts with source refs; contradiction is never established from one side plus absence."
+    },
+    {
+      "id": "conflictPattern:CP-LEASE-HOLDER",
+      "title": "Lease names one landlord, later letters another",
+      "entities": [
+        "entity:executory-contract"
+      ],
+      "fields": [
+        "counterparty",
+        "currentHolder",
+        "latestLetterDate"
+      ],
+      "requiredComparableContext": "Same premises.",
+      "relationshipRequirements": [],
+      "temporalRules": "Compare values as of the same date.",
+      "genuineContradictionWhen": "A later letter from a different party demands payment under the same lease.",
+      "possibleExplanations": [
+        "Agent or realtor acting for the landlord",
+        "Property sold"
+      ],
+      "reviewQuestion": "Is this still the current lease, and who is the landlord now?",
+      "authorityIds": [],
+      "evidenceRequirement": "Both sides cited as verified facts with source refs; contradiction is never established from one side plus absence."
+    },
+    {
+      "id": "conflictPattern:CP-DRAFT-VS-RECORDS",
+      "title": "Draft petition or schedules differ from the records",
+      "entities": [
+        "entity:claim",
+        "entity:debtor"
+      ],
+      "fields": [
+        "balance",
+        "disputed",
+        "displayName"
+      ],
+      "requiredComparableContext": "Draft dated after the record.",
+      "relationshipRequirements": [],
+      "temporalRules": "Compare values as of the same date.",
+      "genuineContradictionWhen": "A name, number, amount or disputed mark in the draft differs from a cited record.",
+      "possibleExplanations": [
+        "Updated after the draft",
+        "Typing error"
+      ],
+      "reviewQuestion": "The draft and your papers differ here. Which is right?",
+      "authorityIds": [],
+      "evidenceRequirement": "Both sides cited as verified facts with source refs; contradiction is never established from one side plus absence."
+    }
+  ]
+}

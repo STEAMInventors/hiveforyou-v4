@@ -1,0 +1,172 @@
+{
+  "schema": "hive.domain-workflow-coverage-spec/1",
+  "version": "1.0.0",
+  "status": "DRAFT",
+  "dp1Supported": false,
+  "questions": [
+    "entities",
+    "documents",
+    "relationships",
+    "legalResearched",
+    "calculations",
+    "conflicts",
+    "questions",
+    "reports"
+  ],
+  "rows": [
+    {
+      "workflow": "Triage (before a chapter is chosen)",
+      "answers": {
+        "entities": "YES",
+        "documents": "YES",
+        "relationships": "YES",
+        "legalResearched": "YES",
+        "calculations": "YES",
+        "conflicts": "YES",
+        "questions": "YES",
+        "reports": "YES"
+      },
+      "note": ""
+    },
+    {
+      "workflow": "Pre-filing (Chapter 7)",
+      "answers": {
+        "entities": "YES",
+        "documents": "YES",
+        "relationships": "YES",
+        "legalResearched": "YES",
+        "calculations": "YES",
+        "conflicts": "YES",
+        "questions": "YES",
+        "reports": "YES"
+      },
+      "note": ""
+    },
+    {
+      "workflow": "Pre-filing (Chapter 13)",
+      "answers": {
+        "entities": "YES",
+        "documents": "YES",
+        "relationships": "YES",
+        "legalResearched": "YES",
+        "calculations": "YES",
+        "conflicts": "YES",
+        "questions": "YES",
+        "reports": "YES"
+      },
+      "note": ""
+    },
+    {
+      "workflow": "Pre-filing (Chapter 11 and Subchapter V)",
+      "answers": {
+        "entities": "YES",
+        "documents": "YES",
+        "relationships": "YES",
+        "legalResearched": "YES",
+        "calculations": "YES",
+        "conflicts": "YES",
+        "questions": "YES",
+        "reports": "YES"
+      },
+      "note": ""
+    },
+    {
+      "workflow": "First 30 days (Chapter 7 and 13)",
+      "answers": {
+        "entities": "YES",
+        "documents": "YES",
+        "relationships": "YES",
+        "legalResearched": "YES",
+        "calculations": "YES",
+        "conflicts": "YES",
+        "questions": "YES",
+        "reports": "YES"
+      },
+      "note": ""
+    },
+    {
+      "workflow": "First 30 days (Chapter 11 and Subchapter V)",
+      "answers": {
+        "entities": "YES",
+        "documents": "YES",
+        "relationships": "YES",
+        "legalResearched": "YES",
+        "calculations": "YES",
+        "conflicts": "YES",
+        "questions": "YES",
+        "reports": "YES"
+      },
+      "note": ""
+    },
+    {
+      "workflow": "Plan (Chapter 13)",
+      "answers": {
+        "entities": "PARTIAL",
+        "documents": "PARTIAL",
+        "relationships": "PARTIAL",
+        "legalResearched": "PARTIAL",
+        "calculations": "PARTIAL",
+        "conflicts": "PARTIAL",
+        "questions": "PARTIAL",
+        "reports": "PARTIAL"
+      },
+      "note": "PARTIAL: checks and dates present; no plan-feasibility arithmetic."
+    },
+    {
+      "workflow": "Plan (Subchapter V and Chapter 11)",
+      "answers": {
+        "entities": "PARTIAL",
+        "documents": "PARTIAL",
+        "relationships": "PARTIAL",
+        "legalResearched": "PARTIAL",
+        "calculations": "PARTIAL",
+        "conflicts": "PARTIAL",
+        "questions": "PARTIAL",
+        "reports": "PARTIAL"
+      },
+      "note": "PARTIAL: checks and dates present; no plan-feasibility arithmetic."
+    },
+    {
+      "workflow": "Case life and discharge",
+      "answers": {
+        "entities": "PARTIAL",
+        "documents": "PARTIAL",
+        "relationships": "PARTIAL",
+        "legalResearched": "PARTIAL",
+        "calculations": "PARTIAL",
+        "conflicts": "PARTIAL",
+        "questions": "PARTIAL",
+        "reports": "PARTIAL"
+      },
+      "note": "PARTIAL: checks and dates present; no plan-feasibility arithmetic."
+    },
+    {
+      "workflow": "Chapter 12",
+      "answers": {
+        "entities": "PARTIAL",
+        "documents": "PARTIAL",
+        "relationships": "PARTIAL",
+        "legalResearched": "PARTIAL",
+        "calculations": "PARTIAL",
+        "conflicts": "PARTIAL",
+        "questions": "PARTIAL",
+        "reports": "PARTIAL"
+      },
+      "note": "PARTIAL: checks and dates present; no plan-feasibility arithmetic."
+    },
+    {
+      "workflow": "Adversary proceedings, claim objections, relief from stay",
+      "answers": {
+        "entities": "DEFERRED",
+        "documents": "DEFERRED",
+        "relationships": "DEFERRED",
+        "legalResearched": "DEFERRED",
+        "calculations": "DEFERRED",
+        "conflicts": "DEFERRED",
+        "questions": "DEFERRED",
+        "reports": "DEFERRED"
+      },
+      "note": ""
+    }
+  ]
+}

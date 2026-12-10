@@ -1,0 +1,51 @@
+{
+  "schema": "hive.domain-state-overlay-spec/1",
+  "version": "1.0.0",
+  "status": "DRAFT",
+  "dp1Supported": false,
+  "note": "State and district numbers are not stored. A professional supplies them in their own addendum (PRO or FIRM edition).",
+  "overlays": [
+    {
+      "id": "stateOverlay:exemption-scheme",
+      "authorityIds": [],
+      "statement": "A state may opt out of the federal exemptions; the debtor then uses the state's exemptions (11 U.S.C. 522(b)(2)).",
+      "storedThreshold": null,
+      "partialAuthorityIds": []
+    },
+    {
+      "id": "stateOverlay:homestead",
+      "authorityIds": [],
+      "statement": "Homestead amount and how it applies to a residence co-owned with a spouse who is not filing.",
+      "storedThreshold": null,
+      "partialAuthorityIds": []
+    },
+    {
+      "id": "stateOverlay:wildcard-and-personal",
+      "authorityIds": [],
+      "statement": "Personal property and wildcard exemption amounts.",
+      "storedThreshold": null,
+      "partialAuthorityIds": []
+    },
+    {
+      "id": "stateOverlay:median-income",
+      "authorityIds": [],
+      "statement": "State median family income by household size for the means test (published by the U.S. Trustee Program).",
+      "storedThreshold": null,
+      "partialAuthorityIds": []
+    },
+    {
+      "id": "stateOverlay:district-local-rules",
+      "authorityIds": [],
+      "statement": "District local rules: deadlines, forms, approved counseling providers, meeting formats.",
+      "storedThreshold": null,
+      "partialAuthorityIds": []
+    },
+    {
+      "id": "stateOverlay:garnishment-procedure",
+      "authorityIds": [],
+      "statement": "State garnishment answer deadlines and procedure.",
+      "storedThreshold": null,
+      "partialAuthorityIds": []
+    }
+  ]
+}

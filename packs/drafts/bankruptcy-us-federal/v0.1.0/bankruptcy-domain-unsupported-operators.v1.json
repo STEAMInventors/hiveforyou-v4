@@ -1,0 +1,38 @@
+{
+  "schema": "hive.domain-unsupported-operator-spec/1",
+  "version": "1.0.0",
+  "status": "DRAFT",
+  "dp1Supported": false,
+  "operators": [
+    {
+      "id": "DIVIDE",
+      "status": "UNSUPPORTED",
+      "source": "Subchapter V needs at least half of debt from business activity (check:TR3b). C13 gives totals by purpose; the professional judges the share.",
+      "dp1Predicate": false
+    },
+    {
+      "id": "MULTIPLY",
+      "status": "UNSUPPORTED",
+      "source": "Debtor's share of jointly owned property (check:TR4, check:P9, calculation:C14). Equity is whole-property; the share is applied by hand.",
+      "dp1Predicate": false
+    },
+    {
+      "id": "NEGATIVE_INTERVAL",
+      "status": "UNSUPPORTED",
+      "source": "Tax return due 7 days before the meeting of creditors (calculation:C16, check:P12). Stated in words.",
+      "dp1Predicate": false
+    },
+    {
+      "id": "STUDY_DATE_BINDING",
+      "status": "UNSUPPORTED",
+      "source": "Day counts from the study date (calculation:C2, calculation:C17), as IEP C10.",
+      "dp1Predicate": false
+    },
+    {
+      "id": "CHAINED_CALCULATION",
+      "status": "UNSUPPORTED",
+      "source": "Equity minus the state exemption (check:TR4). A professional's addendum compares C14 with a literal amount tagged with its state.",
+      "dp1Predicate": false
+    }
+  ]
+}
