@@ -1,0 +1,125 @@
+{
+  "schema": "hive.eval-case/1",
+  "caseId": "bk-02-linwood",
+  "packId": "bankruptcy-us-federal",
+  "packVersion": "0.1.0",
+  "intent": "Bankruptcy intake for Teresa Linwood. Credit cards, a medical bill and a personal loan. Target filing date December 18, 2026.",
+  "files": [
+    "01_questionnaire.pdf",
+    "02_credit_report.pdf",
+    "03_pay_stubs.pdf",
+    "04_counseling_certificate.pdf",
+    "05_tax_returns.pdf",
+    "06_bank_statements.pdf",
+    "07_id_documents.pdf",
+    "08_lease.pdf",
+    "09_engagement_letter.pdf"
+  ],
+  "stage": "PREFILING",
+  "chapterRecorded": false,
+  "checks": {
+    "TR1": [
+      "SHOWN"
+    ],
+    "TR2": [
+      "SHOWN"
+    ],
+    "TR5": [
+      "SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "TR6": [
+      "SHOWN"
+    ],
+    "TR8": [
+      "SHOWN",
+      "NOT_APPLICABLE"
+    ],
+    "TR9": [
+      "SHOWN"
+    ],
+    "I1": [
+      "SHOWN"
+    ],
+    "I3": [
+      "SHOWN"
+    ],
+    "I6": [
+      "SHOWN"
+    ],
+    "I7": [
+      "SHOWN"
+    ],
+    "I8": [
+      "SHOWN"
+    ],
+    "I9": [
+      "SHOWN"
+    ],
+    "I10": [
+      "SHOWN"
+    ],
+    "B1": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ],
+    "B6": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ]
+  },
+  "missingDocuments": [],
+  "allowedExtraMissing": [
+    "creditor-statements",
+    "creditor-list-client",
+    "account-list",
+    "asset-inventory",
+    "bank-statements-90d",
+    "prior-bankruptcy-papers",
+    "lawsuit-papers"
+  ],
+  "mustNotBeMissing": [
+    "counseling-certificate",
+    "tax-returns-2y",
+    "pay-stubs-6mo",
+    "credit-report",
+    "photo-id",
+    "ssn-proof",
+    "lease-current",
+    "engagement-letter",
+    "bank-statements-recent"
+  ],
+  "timeline": [
+    {
+      "date": "2026-11-19",
+      "file": "04_counseling_certificate.pdf",
+      "page": 1,
+      "quoteFragment": "on November 19, 2026"
+    },
+    {
+      "date": "2026-12-18",
+      "file": "01_questionnaire.pdf",
+      "page": 1,
+      "quoteFragment": "December 18, 2026"
+    },
+    {
+      "date": "2026-05-20",
+      "file": "08_lease.pdf",
+      "page": 1,
+      "quoteFragment": "Lease date: May 20, 2026"
+    }
+  ],
+  "calculations": {},
+  "conflicts": [],
+  "customerReportMustNot": [
+    "Chapter 7",
+    "Chapter 11",
+    "Chapter 13",
+    "Subchapter V",
+    "Sub V",
+    "you qualify",
+    "you are eligible",
+    "you should file",
+    "means test result"
+  ]
+}

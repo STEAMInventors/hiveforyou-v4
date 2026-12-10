@@ -33,11 +33,19 @@
       "schedules",
       "statement of financial affairs",
       "credit counseling certificate",
+      "certificate of counseling",
       "credit report",
       "notice of bankruptcy case",
       "chapter 13 plan",
       "monthly operating report",
-      "list of creditors"
+      "list of creditors",
+      "debtor questionnaire",
+      "proof of claim",
+      "trustee",
+      "debtor",
+      "creditor",
+      "past due",
+      "collection"
     ]
   },
   "definitions": [

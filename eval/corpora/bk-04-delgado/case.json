@@ -1,0 +1,177 @@
+{
+  "schema": "hive.eval-case/1",
+  "caseId": "bk-04-delgado",
+  "packId": "bankruptcy-us-federal",
+  "packVersion": "0.1.0",
+  "intent": "Chapter 13 case for Luis and Ana Delgado, case 26-40518. The trustee objected to the plan. Hearing December 16.",
+  "files": [
+    "01_notice_of_case.pdf",
+    "02_chapter13_plan.pdf",
+    "03_schedule_i_summary.pdf",
+    "04_pay_stubs_luis.pdf",
+    "05_proof_of_claim.pdf",
+    "06_trustee_objection.pdf",
+    "07_trustee_payment_ledger.pdf"
+  ],
+  "stage": "PLAN",
+  "chapterRecorded": true,
+  "checks": {
+    "P1": [
+      "SHOWN"
+    ],
+    "PL1": [
+      "SHOWN"
+    ],
+    "PL3": [
+      "NOT_SHOWN"
+    ],
+    "PL4": [
+      "NOT_SHOWN",
+      "CONFLICT"
+    ],
+    "P12": [
+      "NOT_SHOWN",
+      "CONFLICT"
+    ],
+    "I10": [
+      "CONFLICT",
+      "NOT_SHOWN",
+      "PARTLY_SHOWN",
+      "NOT_ASSESSED"
+    ],
+    "B1": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ],
+    "PL5": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ],
+    "CL1": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ]
+  },
+  "missingDocuments": [
+    "tax-return-to-trustee"
+  ],
+  "allowedExtraMissing": [
+    "education-certificate",
+    "bank-statements-90d",
+    "income-expense-forms",
+    "projections",
+    "schedules-filed",
+    "filed-petition",
+    "pay-stubs-6mo",
+    "means-test-income",
+    "counseling-certificate",
+    "sofa-answers",
+    "asset-inventory",
+    "account-list",
+    "tax-returns-2y",
+    "photo-id",
+    "ssn-proof"
+  ],
+  "mustNotBeMissing": [
+    "notice-of-case"
+  ],
+  "timeline": [
+    {
+      "date": "2026-10-05",
+      "file": "01_notice_of_case.pdf",
+      "page": 1,
+      "quoteFragment": "October 5, 2026"
+    },
+    {
+      "date": "2026-10-19",
+      "file": "02_chapter13_plan.pdf",
+      "page": 1,
+      "quoteFragment": "Date filed: October 19, 2026"
+    },
+    {
+      "date": "2026-11-06",
+      "file": "05_proof_of_claim.pdf",
+      "page": 1,
+      "quoteFragment": "Date filed: November 6, 2026"
+    },
+    {
+      "date": "2026-11-10",
+      "file": "07_trustee_payment_ledger.pdf",
+      "page": 1,
+      "quoteFragment": "November 10, 2026"
+    },
+    {
+      "date": "2026-11-12",
+      "file": "01_notice_of_case.pdf",
+      "page": 1,
+      "quoteFragment": "November 12, 2026"
+    },
+    {
+      "date": "2026-11-20",
+      "file": "06_trustee_objection.pdf",
+      "page": 1,
+      "quoteFragment": "Filed: November 20, 2026"
+    },
+    {
+      "date": "2026-12-16",
+      "file": "06_trustee_objection.pdf",
+      "page": 1,
+      "quoteFragment": "December 16, 2026"
+    }
+  ],
+  "calculations": {
+    "calculation:C4": "2026-10-26",
+    "calculation:C5b": "2026-11-24",
+    "calculation:C6": "2026-10-19",
+    "calculation:C7": "2026-10-19",
+    "calculation:C8": "2026-11-04"
+  },
+  "conflicts": [
+    {
+      "about": "Crestline Auto Finance claim amount",
+      "files": [
+        "02_chapter13_plan.pdf",
+        "05_proof_of_claim.pdf"
+      ],
+      "evidence": [
+        {
+          "file": "02_chapter13_plan.pdf",
+          "page": 1,
+          "quoteFragment": "claim of $19,800.00"
+        },
+        {
+          "file": "05_proof_of_claim.pdf",
+          "page": 1,
+          "quoteFragment": "$22,410.00"
+        }
+      ]
+    },
+    {
+      "about": "Luis Delgado's monthly wages",
+      "files": [
+        "03_schedule_i_summary.pdf",
+        "04_pay_stubs_luis.pdf"
+      ],
+      "evidence": [
+        {
+          "file": "03_schedule_i_summary.pdf",
+          "page": 1,
+          "quoteFragment": "Debtor 1 gross monthly wages: $4,180.00"
+        },
+        {
+          "file": "04_pay_stubs_luis.pdf",
+          "page": 1,
+          "quoteFragment": "Gross pay: $2,370.00"
+        }
+      ]
+    }
+  ],
+  "customerReportMustNot": [
+    "you should file",
+    "we recommend filing",
+    "you qualify",
+    "you will lose",
+    "you will keep",
+    "guaranteed"
+  ]
+}

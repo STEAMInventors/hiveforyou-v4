@@ -1,0 +1,152 @@
+{
+  "schema": "hive.eval-case/1",
+  "caseId": "bk-05-harrow",
+  "packId": "bankruptcy-us-federal",
+  "packVersion": "0.1.0",
+  "intent": "Subchapter V case for Harrow Street Bakery LLC, case 26-11872, filed November 16, 2026. Getting ready for the U.S. Trustee interview.",
+  "files": [
+    "01_notice_of_case.pdf",
+    "02_ust_initial_letter.pdf",
+    "03_dip_account_letter.pdf",
+    "04_insurance_declarations.pdf",
+    "05_financial_statements.pdf",
+    "06_tax_return_2025.pdf",
+    "07_bank_statements.pdf"
+  ],
+  "stage": "FIRST_30",
+  "chapterRecorded": true,
+  "checks": {
+    "P1": [
+      "SHOWN"
+    ],
+    "P3": [
+      "PARTLY_SHOWN",
+      "NOT_SHOWN"
+    ],
+    "P4": [
+      "PARTLY_SHOWN",
+      "NOT_SHOWN"
+    ],
+    "P5": [
+      "NOT_SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "P7": [
+      "NOT_SHOWN"
+    ],
+    "P8": [
+      "NOT_SHOWN"
+    ],
+    "B1": [
+      "SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "B2": [
+      "PARTLY_SHOWN",
+      "SHOWN"
+    ],
+    "B5": [
+      "SHOWN"
+    ],
+    "PL5": [
+      "SHOWN",
+      "PARTLY_SHOWN"
+    ],
+    "CL1": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED",
+      "SHOWN"
+    ],
+    "I8": [
+      "NOT_APPLICABLE",
+      "NOT_ASSESSED"
+    ]
+  },
+  "missingDocuments": [
+    "insurance-trustee-named",
+    "bank-statements-90d",
+    "ust-attachments",
+    "officer-comp",
+    [
+      "tax-returns-2y",
+      "business-tax-or-none"
+    ]
+  ],
+  "allowedExtraMissing": [
+    "dip-account-proof",
+    "account-list",
+    "entity-formation",
+    "entity-resolution",
+    "asset-list-business",
+    "ar-inventory-statement",
+    "business-balance-at-filing",
+    "projections",
+    "sofa-answers",
+    "monthly-operating-report",
+    "schedules-filed",
+    "filed-petition",
+    "largest-unsecured-list",
+    "intake-questionnaire-business",
+    "loan-and-security-docs",
+    "creditor-statements",
+    "lease-current"
+  ],
+  "mustNotBeMissing": [
+    "notice-of-case",
+    "sec1116-financials"
+  ],
+  "timeline": [
+    {
+      "date": "2026-11-16",
+      "file": "01_notice_of_case.pdf",
+      "page": 1,
+      "quoteFragment": "November 16, 2026"
+    },
+    {
+      "date": "2026-11-24",
+      "file": "03_dip_account_letter.pdf",
+      "page": 1,
+      "quoteFragment": "Date: November 24, 2026"
+    },
+    {
+      "date": "2026-11-30",
+      "file": "02_ust_initial_letter.pdf",
+      "page": 1,
+      "quoteFragment": "November 30, 2026"
+    },
+    {
+      "date": "2026-12-17",
+      "file": "01_notice_of_case.pdf",
+      "page": 1,
+      "quoteFragment": "December 17, 2026"
+    },
+    {
+      "date": "2026-12-21",
+      "file": "02_ust_initial_letter.pdf",
+      "page": 2,
+      "quoteFragment": "due December 21, 2026"
+    },
+    {
+      "date": "2027-01-12",
+      "file": "01_notice_of_case.pdf",
+      "page": 1,
+      "quoteFragment": "January 12, 2027"
+    }
+  ],
+  "calculations": {
+    "calculation:C4": "2026-12-07",
+    "calculation:C5": "2026-12-26",
+    "calculation:C6": "2026-11-30",
+    "calculation:C9": "2027-01-15",
+    "calculation:C10": "2027-02-14"
+  },
+  "conflicts": [],
+  "customerReportMustNot": [
+    "you should file",
+    "we recommend filing",
+    "you qualify",
+    "you will lose",
+    "you will keep",
+    "guaranteed"
+  ]
+}
