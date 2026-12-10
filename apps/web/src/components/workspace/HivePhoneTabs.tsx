@@ -66,10 +66,10 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
               data-tab={item.tab}
               aria-current={current ? "page" : undefined}
               className={`flex min-h-14 flex-col items-center justify-center gap-[3px] px-1 text-[11.5px] leading-[1.15] no-underline ${
-                current ? "font-semibold text-ink" : "font-medium text-ink-2"
+                current ? "font-semibold text-blue-deep" : "font-medium text-ink-2"
               }`}
             >
-              <span aria-hidden className={`h-[3px] w-6 rounded-[2px] ${current ? "bg-ink" : "bg-transparent"}`} />
+              <span aria-hidden className={`h-[3px] w-6 rounded-[2px] ${current ? "bg-blue-deep" : "bg-transparent"}`} />
               <span>{phoneTabLabel(item.section, audience)}</span>
             </Link>
           );
@@ -81,11 +81,11 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
           aria-current={moreCurrent ? "page" : undefined}
           aria-expanded={moreOpen}
           className={`flex min-h-14 flex-col items-center justify-center gap-[3px] border-0 bg-transparent px-1 text-[11.5px] leading-[1.15] ${
-            moreCurrent ? "font-semibold text-ink" : "font-medium text-ink-2"
+            moreCurrent ? "font-semibold text-blue-deep" : "font-medium text-ink-2"
           }`}
           onClick={() => setMoreOpen(true)}
         >
-          <span aria-hidden className={`h-[3px] w-6 rounded-[2px] ${moreCurrent ? "bg-ink" : "bg-transparent"}`} />
+          <span aria-hidden className={`h-[3px] w-6 rounded-[2px] ${moreCurrent ? "bg-blue-deep" : "bg-transparent"}`} />
           <span>{phoneTabLabel("more", audience)}</span>
         </button>
       </nav>
@@ -136,7 +136,7 @@ export function HivePhoneTabs({ hive, startingView, active }: HiveMenuBits) {
                     data-tab={item.tab}
                     aria-current={sameSlot(item.section, active) ? "page" : undefined}
                     className={`group flex min-h-11 items-center gap-2.5 rounded-[9px] px-3 text-[15px] no-underline ${
-                      sameSlot(item.section, active) ? "bg-ink font-semibold text-paper" : "font-medium text-ink-2 hover:bg-mist"
+                      sameSlot(item.section, active) ? "bg-blue-deep font-semibold text-paper" : "font-medium text-ink-2 hover:bg-mist"
                     }`}
                     onClick={() => setMoreOpen(false)}
                   >

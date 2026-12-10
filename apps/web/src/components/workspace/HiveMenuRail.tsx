@@ -64,7 +64,7 @@ export function HiveMenuRail(props: HiveMenuRailProps) {
               title={full}
               aria-current={current ? "page" : undefined}
               className={`group flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-[9px] px-0.5 py-1 text-center text-[11px] font-medium leading-[1.15] no-underline ${
-                current ? "bg-ink font-semibold text-paper" : "text-ink-2 hover:bg-mist"
+                current ? "bg-blue-deep font-semibold text-paper" : "text-ink-2 hover:bg-mist"
               }`}
             >
               <MenuHex />

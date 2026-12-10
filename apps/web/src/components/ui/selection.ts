@@ -1,6 +1,6 @@
-/** Left-menu row. The current page is a solid Ink pill. Inactive rows are graphite, with Mist on hover. */
+/** Left-menu row. The current page is a solid Cell Blue deep pill. Inactive rows are graphite, with Mist on hover. */
 export const MENU_ITEM_CLASS =
-  "group flex h-[38px] w-full items-center gap-2.5 rounded-[9px] border-0 bg-transparent px-2.5 text-left text-small font-medium text-ink-2 no-underline hover:bg-mist aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-paper aria-[current=page]:hover:bg-ink";
+  "group flex h-[38px] w-full items-center gap-2.5 rounded-[9px] border-0 bg-transparent px-2.5 text-left text-small font-medium text-ink-2 no-underline hover:bg-mist aria-[current=page]:bg-blue-deep aria-[current=page]:font-semibold aria-[current=page]:text-paper aria-[current=page]:hover:bg-blue-deep";
 
 export function menuIconClass(active: boolean): string {
   return active ? "shrink-0 text-paper" : "shrink-0 text-ink-3";

@@ -24,6 +24,7 @@ const config: Config = {
         blue: {
           DEFAULT: "var(--color-blue)",
           deep: "var(--color-blue-deep)",
+          "deep-muted": "var(--color-blue-deep-muted)",
           wash: "var(--color-blue-wash)",
           press: "var(--color-blue-press)",
         },

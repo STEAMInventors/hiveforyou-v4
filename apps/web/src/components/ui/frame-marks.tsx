@@ -5,7 +5,7 @@ export const LEAD_NUMBERS_WELL =
 
 export const HEX_CLIP = "polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)";
 
-/** 9×10 menu marker. Inactive ink is currentColor at 25%. On the Ink pill it is solid white. */
+/** 9×10 menu marker. Inactive ink is currentColor at 25%. On the current pill it is solid white. */
 export function MenuHex() {
   return (
     <span
@@ -16,12 +16,12 @@ export function MenuHex() {
   );
 }
 
-/** Hive initials in a 30px Ink honeycomb cell. */
+/** Hive or firm initials in a 30px Cell Blue deep honeycomb cell. */
 export function HiveCell({ initials }: { initials: string }) {
   return (
     <span
       aria-hidden
-      className="grid h-[30px] w-[30px] shrink-0 place-items-center bg-ink text-[11px] font-semibold leading-none text-paper"
+      className="grid h-[30px] w-[30px] shrink-0 place-items-center bg-blue-deep text-[11px] font-semibold leading-none text-paper"
       style={{ clipPath: HEX_CLIP }}
     >
       {initials}

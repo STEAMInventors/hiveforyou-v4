@@ -64,7 +64,7 @@ function identityLines(hive: Hive, ownHive: boolean): { primary: string; seconda
 function MenuCount({ count, ariaLabel, active }: { count: number; ariaLabel: string; active: boolean }) {
   return (
     <span
-      className={`ms-auto px-1 text-[12px] font-medium tabular-nums ${active ? "text-[#C9CED4]" : "text-ink-3"}`}
+      className={`ms-auto px-1 text-[12px] font-medium tabular-nums ${active ? "text-blue-deep-muted" : "text-ink-3"}`}
       aria-label={ariaLabel}
     >
       {count}

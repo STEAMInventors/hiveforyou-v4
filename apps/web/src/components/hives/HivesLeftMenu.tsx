@@ -36,7 +36,7 @@ function QueueNavButton({
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       <span
-        className={`ms-auto px-1 text-[12px] font-medium tabular-nums ${active ? "text-[#C9CED4]" : "text-ink-3"}`}
+        className={`ms-auto px-1 text-[12px] font-medium tabular-nums ${active ? "text-blue-deep-muted" : "text-ink-3"}`}
       >
         {item.count}
       </span>

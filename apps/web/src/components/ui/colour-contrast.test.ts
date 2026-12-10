@@ -55,6 +55,7 @@ const PAIRS: readonly [string, string, string][] = [
   ["error", "--error-fg", "--error-bg"],
   ["checked", "--checked-fg", "--paper"],
   ["white on blue-deep", "--paper", "--blue-deep"],
+  ["blue-deep-muted on blue-deep", "--blue-deep-muted", "--blue-deep"],
 ];
 
 /** Components this colour pass edits. Tokens live in CSS and may use hex. */
@@ -123,8 +124,11 @@ describe("colour tokens", () => {
     expect(tailwind).toContain('canvas: "var(--color-canvas)"');
     expect(tailwind).toContain('field: "var(--color-field)"');
     const selection = readFileSync(join(webRoot, "src/components/ui/selection.ts"), "utf8");
-    expect(selection).toContain("aria-[current=page]:bg-ink");
+    expect(selection).toContain("aria-[current=page]:bg-blue-deep");
+    expect(selection).toContain("hover:bg-mist");
+    expect(selection).not.toContain("bg-ink");
     expect(selection).not.toContain("bg-blue-wash");
+    expect(resolveColor("--blue-deep-muted", vars)).toBe("#dce6fa");
   });
 
   it("has no hex literal in the components this pass touched", () => {
