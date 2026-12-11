@@ -22,6 +22,7 @@ export function HiveCardMenu({
   hiveKind,
   onDeleteHive,
   onKindChanged,
+  allowLifeActions = true,
   triggerClassName = "",
 }: {
   hiveId: string;
@@ -29,6 +30,8 @@ export function HiveCardMenu({
   hiveKind: "own" | "client";
   onDeleteHive: () => void;
   onKindChanged: () => void | Promise<void>;
+  /** Delete, archive and kind changes stay with the owner. */
+  allowLifeActions?: boolean;
   triggerClassName?: string;
 }) {
   const menuId = useId();
@@ -90,6 +93,8 @@ export function HiveCardMenu({
     }
   };
 
+  if (!allowLifeActions) return null;
+
   return (
     <div ref={rootRef} className="relative shrink-0">
       <button
@@ -127,7 +132,7 @@ export function HiveCardMenu({
           >
             Open hive
           </Link>
-          {hiveKind === "own" ? (
+          {allowLifeActions && hiveKind === "own" ? (
             <button
               type="button"
               role="menuitem"
@@ -137,7 +142,7 @@ export function HiveCardMenu({
             >
               Move to client hives
             </button>
-          ) : (
+          ) : allowLifeActions ? (
             <button
               type="button"
               role="menuitem"
@@ -147,7 +152,8 @@ export function HiveCardMenu({
             >
               Move to my own hives
             </button>
-          )}
+          ) : null}
+          {allowLifeActions ? (
           <button
             type="button"
             role="menuitem"
@@ -159,6 +165,7 @@ export function HiveCardMenu({
           >
             Delete hive
           </button>
+          ) : null}
         </div>
       ) : null}
     </div>

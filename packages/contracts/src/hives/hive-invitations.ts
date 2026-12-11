@@ -1,6 +1,6 @@
 import { isValidUuid } from "./hive-contracts";
 
-export type HiveInvitationRole = "client" | "professional";
+export type HiveInvitationRole = "client" | "professional" | "member";
 
 export type HivePersonRow = {
   userId?: string;
@@ -26,6 +26,8 @@ export type InvitationLookup = {
   hiveName?: string;
   email?: string;
   role?: HiveInvitationRole;
+  /** True only when the signed-in viewer is the person who accepted the link. */
+  acceptedByViewer?: boolean;
 };
 
 export function normalizeInvitationLookup(raw: unknown): InvitationLookup | null {
@@ -43,7 +45,7 @@ export function normalizeInvitationLookup(raw: unknown): InvitationLookup | null
       : undefined;
   const email = typeof record.email === "string" ? record.email.trim().toLowerCase() : undefined;
   const roleRaw = typeof record.role === "string" ? record.role.trim().toLowerCase() : "";
-  const role = roleRaw === "client" || roleRaw === "professional" ? roleRaw : undefined;
+  const role = roleRaw === "client" || roleRaw === "professional" || roleRaw === "member" ? roleRaw : undefined;
   return {
     status: status as InvitationLookupStatus,
     invitationId: typeof record.invitationId === "string" ? record.invitationId : undefined,
@@ -51,5 +53,6 @@ export function normalizeInvitationLookup(raw: unknown): InvitationLookup | null
     hiveName: typeof record.hiveName === "string" ? record.hiveName : undefined,
     email,
     role,
+    acceptedByViewer: record.acceptedByViewer === true,
   };
 }

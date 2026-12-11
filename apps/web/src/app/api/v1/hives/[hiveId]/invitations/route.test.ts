@@ -116,4 +116,79 @@ describe("POST /api/v1/hives/[hiveId]/invitations", () => {
       logSpy.mockRestore();
     }
   });
+
+  it("sends a member invitation with the note", async () => {
+    rpcMock.mockResolvedValue({
+      data: { invitationId: INVITATION_ID, email: "family@example.com", role: "member" },
+      error: null,
+    });
+    sendInvitationEmailMock.mockResolvedValue(undefined);
+    const response = await POST(
+      new NextRequest(`http://localhost/api/v1/hives/${HIVE_ID}/invitations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-correlation-id": CORRELATION_ID },
+        body: JSON.stringify({
+          email: "family@example.com",
+          role: "member",
+          inviterName: "Priya Raman",
+          hiveName: "Arjun's hive",
+          note: "Can you look at this before Thursday?",
+          inviteeName: "Arjun Mehta",
+        }),
+      }),
+      { params: Promise.resolve({ hiveId: HIVE_ID }) },
+    );
+    expect(response.status).toBe(201);
+    expect(rpcMock.mock.calls[0]?.[1]).toMatchObject({
+      p_role: "member",
+      p_note: "Can you look at this before Thursday?",
+      p_invited_name: "Arjun Mehta",
+    });
+    expect(sendInvitationEmailMock.mock.calls[0]?.[0]).toMatchObject({
+      role: "member",
+      note: "Can you look at this before Thursday?",
+      invitedName: "Arjun Mehta",
+    });
+  });
+
+  it("refuses a name longer than 80 characters", async () => {
+    const response = await POST(
+      new NextRequest(`http://localhost/api/v1/hives/${HIVE_ID}/invitations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-correlation-id": CORRELATION_ID },
+        body: JSON.stringify({
+          email: "family@example.com",
+          role: "member",
+          inviterName: "Priya Raman",
+          hiveName: "Arjun's hive",
+          inviteeName: "A".repeat(81),
+        }),
+      }),
+      { params: Promise.resolve({ hiveId: HIVE_ID }) },
+    );
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    const body = (await response.json()) as { error?: { message?: string } };
+    expect(body.error?.message).toBe("A name can be 80 characters at most.");
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a member invitation the database rejects", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { message: "access_denied" } });
+    const response = await POST(
+      new NextRequest(`http://localhost/api/v1/hives/${HIVE_ID}/invitations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-correlation-id": CORRELATION_ID },
+        body: JSON.stringify({
+          email: "family@example.com",
+          role: "member",
+          inviterName: "Priya Raman",
+          hiveName: "Arjun's hive",
+        }),
+      }),
+      { params: Promise.resolve({ hiveId: HIVE_ID }) },
+    );
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    const body = (await response.json()) as { error?: { errorCode?: string } };
+    expect(body.error?.errorCode).toBe("ACCESS_DENIED");
+  });
 });

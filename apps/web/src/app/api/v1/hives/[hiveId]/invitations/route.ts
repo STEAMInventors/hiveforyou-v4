@@ -82,6 +82,8 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     const roleRaw = typeof record?.role === "string" ? record.role.trim().toLowerCase() : "";
     const inviterName = typeof record?.inviterName === "string" ? record.inviterName.trim() : "";
     const hiveName = typeof record?.hiveName === "string" ? record.hiveName.trim() : "";
+    const note = typeof record?.note === "string" ? record.note.trim() : "";
+    const invitedName = typeof record?.inviteeName === "string" ? record.inviteeName.trim() : "";
     const requestedItemCount =
       typeof record?.requestedItemCount === "number" && record.requestedItemCount >= 0
         ? Math.floor(record.requestedItemCount)
@@ -99,7 +101,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       });
     }
 
-    if (roleRaw !== "client" && roleRaw !== "professional") {
+    if (roleRaw !== "client" && roleRaw !== "professional" && roleRaw !== "member") {
       throw createHiveError({
         errorCode: "INVALID_REQUEST",
         category: "VALIDATION",
@@ -108,6 +110,28 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
         safeMessage: "Invalid invitation role.",
         correlationId,
         diagnosticReason: "invalid_role",
+      });
+    }
+    if (note.length > 280) {
+      throw createHiveError({
+        errorCode: "INVALID_REQUEST",
+        category: "VALIDATION",
+        stage: "SHELL",
+        retryable: false,
+        safeMessage: "A note can be 280 characters at most.",
+        correlationId,
+        diagnosticReason: "invalid_note",
+      });
+    }
+    if (invitedName.length > 80) {
+      throw createHiveError({
+        errorCode: "INVALID_REQUEST",
+        category: "VALIDATION",
+        stage: "SHELL",
+        retryable: false,
+        safeMessage: "A name can be 80 characters at most.",
+        correlationId,
+        diagnosticReason: "invalid_invited_name",
       });
     }
 
@@ -120,6 +144,8 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       p_email: email,
       p_role: role,
       p_token_hash: tokenHash,
+      p_note: note || null,
+      p_invited_name: invitedName || null,
     });
 
     if (error) {
@@ -128,6 +154,17 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
           ? String((error as { message: unknown }).message)
           : "";
       const lowered = message.toLowerCase();
+      if (lowered.includes("invalid_request:role")) {
+        throw createHiveError({
+          errorCode: "INVALID_REQUEST",
+          category: "VALIDATION",
+          stage: "SHELL",
+          retryable: false,
+          safeMessage: "Invalid invitation role.",
+          correlationId,
+          diagnosticReason: "invalid_role",
+        });
+      }
       if (lowered.includes("access_denied")) {
         throw createHiveError({
           errorCode: "ACCESS_DENIED",
@@ -160,6 +197,8 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
         ownerOrProfessionalName: inviterName || "Your contact",
         hiveName: hiveName || "Hive",
         requestedItemCount: role === "client" ? requestedItemCount : undefined,
+        note: note || undefined,
+        invitedName: invitedName || undefined,
       });
     } catch (sendError) {
       const invitationId = createdInvitationId(data);

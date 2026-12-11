@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import { CORRELATION_HEADER } from "@/server/observability/correlation";
 import { withApiRoute } from "@/server/observability/with-api-route";
-import { hashInviteToken } from "@/server/hives/invite-token";
+import { acceptHiveInvitation, InvitationJoinFailed } from "@/server/hives/accept-hive-invitation";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 export async function POST(request: NextRequest): Promise<Response> {
@@ -52,11 +52,21 @@ export async function POST(request: NextRequest): Promise<Response> {
       });
     }
 
-    const { data, error } = await auth.client.rpc("accept_invitation", {
-      p_token_hash: hashInviteToken(token),
-    });
-
-    if (error) {
+    let data: unknown;
+    try {
+      data = await acceptHiveInvitation(auth.client, token);
+    } catch (error) {
+      if (error instanceof InvitationJoinFailed) {
+        throw createHiveError({
+          errorCode: "PERSISTENCE_FAILED",
+          category: "PERSISTENCE",
+          stage: "SHELL",
+          retryable: true,
+          safeMessage: "The invitation was saved, but joining the hive failed. Try again from Your hives.",
+          correlationId,
+          diagnosticReason: "join_failed",
+        });
+      }
       const message =
         error && typeof error === "object" && "message" in error
           ? String((error as { message: unknown }).message)

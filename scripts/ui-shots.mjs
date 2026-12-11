@@ -64,6 +64,10 @@ const galleryPages = [
   "audit",
   "notes",
   "my-hives",
+  "share-hive",
+  "banner-family",
+  "banner-pro",
+  "banner-joined",
 ];
 
 const webDir = path.join(root, "apps/web");

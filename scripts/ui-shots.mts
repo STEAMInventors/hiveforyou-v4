@@ -51,6 +51,10 @@ const pages = [
   "ask-timeline",
   "table-run",
   "loader",
+  "share-hive",
+  "banner-family",
+  "banner-pro",
+  "banner-joined",
 ];
 
 /**

@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 
 import type { HiveBoardChecklistItem, RequestItem, SourceDocument } from "@hiveforyou/contracts";
 
+import { ArrivalBanner } from "@/components/invitations/ArrivalBanner";
 import { ClientHome } from "@/components/home/ClientHome";
 import { HiveHome, type HiveHomeViewer } from "@/components/home/HiveHome";
 import { PersonalHiveBoard } from "@/components/hives/PersonalHiveBoard";
@@ -41,10 +42,12 @@ import {
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { loadPackById } from "@/server/pipeline/pack-loader";
 import { createLiveHiveVaultUploadAdapterDeps, listHiveSourceDocumentsWithV3Vault } from "@/server/source-documents/hive-vault-upload-adapter";
+import { loadArrivalBanner } from "@/server/hives/load-arrival-banner";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 type HiveRootPageProps = {
   params: Promise<{ hiveId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 function loadFailure(error: unknown): { message: string; correlationId: string; retryable: boolean } {
@@ -97,7 +100,7 @@ function homeViewer(hive: { firmId?: string | null; membershipRole?: string | nu
   return "staff";
 }
 
-export default async function HiveRootPage({ params }: HiveRootPageProps) {
+export default async function HiveRootPage({ params, searchParams }: HiveRootPageProps) {
   const { hiveId } = await params;
   const trimmed = hiveId.trim().toLowerCase();
   if (!isValidUuid(trimmed)) {
@@ -106,6 +109,9 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
   const hive = await loadOwnedHiveOrNotFound(trimmed, `/hives/${trimmed}`);
   const auth = await requireAuthenticatedUser();
   if (!auth.ok) return null;
+  const query = await searchParams;
+  const welcome = typeof query.welcome === "string" ? query.welcome : "";
+  const banner = await loadArrivalBanner(auth.client, welcome, hive.id);
 
   const correlationId = await requestCorrelationId();
   let overview: HiveOverview | null = null;
@@ -325,6 +331,8 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       spineId: step.spineId,
     }));
     return (
+      <>
+      <ArrivalBanner facts={banner} />
       <PersonalHiveBoard
         hive={hive}
         assistantName={assistantName}
@@ -368,6 +376,7 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
         documentPages={overview ? documentPageCounts(overview.preparation) : undefined}
         readingDocuments={readingProgressFromEligibility(overview?.preparation.eligibility)?.documents ?? []}
       />
+      </>
     );
   }
 
@@ -400,6 +409,8 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
     }
 
     return (
+      <>
+      <ArrivalBanner facts={banner} />
       <ClientHome
         hiveId={hive.id}
         hiveTitle={hive.name}
@@ -428,10 +439,13 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
         workspaceDocuments={workspaceDocuments}
         timeline={timeline}
       />
+      </>
     );
   }
 
   return (
+    <>
+    <ArrivalBanner facts={banner} />
     <HiveHome
       hiveId={hive.id}
       viewer={viewer}
@@ -463,5 +477,6 @@ export default async function HiveRootPage({ params }: HiveRootPageProps) {
       viewerIsClient={hive.membershipRole === "client"}
       hiveFirmId={hive.firmId ?? null}
     />
+    </>
   );
 }

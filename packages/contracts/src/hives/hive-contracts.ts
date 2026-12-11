@@ -6,7 +6,7 @@ import { isHiveKind } from "./hive-attention";
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export type HiveMembershipRole = "owner" | "professional" | "client" | "firm";
+export type HiveMembershipRole = "owner" | "professional" | "client" | "member" | "firm";
 
 export type Hive = {
   id: string;
@@ -166,7 +166,13 @@ export function normalizeHiveRecord(raw: unknown): Hive | null {
       : typeof record.membership_role === "string"
         ? record.membership_role.trim().toLowerCase()
         : "";
-  if (rawRole === "owner" || rawRole === "professional" || rawRole === "client" || rawRole === "firm") {
+  if (
+    rawRole === "owner" ||
+    rawRole === "professional" ||
+    rawRole === "client" ||
+    rawRole === "member" ||
+    rawRole === "firm"
+  ) {
     membershipRole = rawRole;
   }
   const isOwner =

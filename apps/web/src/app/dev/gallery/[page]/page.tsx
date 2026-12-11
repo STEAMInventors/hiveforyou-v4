@@ -58,6 +58,12 @@ import { GalleryParentOverview, GalleryParentOverviewWithPro } from "@/dev/galle
 import { GalleryPeople, GalleryPeopleProView } from "@/dev/gallery/views/GalleryPeople";
 import { GalleryPersonalBoard } from "@/dev/gallery/views/GalleryPersonalBoard";
 import { GalleryHivesFirmMenu } from "@/dev/gallery/views/GalleryHivesFirmMenu";
+import {
+  GalleryBannerFamily,
+  GalleryBannerJoined,
+  GalleryBannerPro,
+  GalleryShareHive,
+} from "@/dev/gallery/views/GalleryOnboarding";
 import { GalleryHomeOlderStudy } from "@/dev/gallery/views/GalleryHomeOlderStudy";
 import { GalleryHomeStudyError } from "@/dev/gallery/views/GalleryHomeStudyError";
 import { GalleryLoader } from "@/dev/gallery/views/GalleryLoader";
@@ -127,6 +133,10 @@ const PAGES = {
   "ask-timeline": GalleryAskTimeline,
   "table-run": GalleryTableRun,
   loader: GalleryLoader,
+  "share-hive": GalleryShareHive,
+  "banner-family": GalleryBannerFamily,
+  "banner-pro": GalleryBannerPro,
+  "banner-joined": GalleryBannerJoined,
 } as const;
 
 type GalleryPageKey = keyof typeof PAGES;

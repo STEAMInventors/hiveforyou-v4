@@ -18,6 +18,8 @@ describe("homeDomainStatus", () => {
     expect(homeDomainStatus(HOME_DOMAINS[0]!, published)).toBe("ready");
     expect(homeDomainStatus(HOME_DOMAINS[0]!, new Set())).toBe("coming");
     expect(homeDomainStatus(HOME_DOMAINS[1]!, published)).toBe("coming");
+    expect(homeDomainStatus(HOME_DOMAINS[1]!, new Set(["bankruptcy-us-federal"]))).toBe("ready");
+    expect(HOME_DOMAINS[1]!.text).toBe("See what your filing needs and what is still missing.");
     expect(homeDomainStatus(HOME_DOMAINS[2]!, published)).toBe("coming");
     expect(homeDomainStatus(HOME_DOMAINS[3]!, published)).toBe("any");
   });

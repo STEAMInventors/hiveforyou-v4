@@ -68,6 +68,7 @@ const AVATAR_CLASS: Record<HiveMessageAuthorRole, string> = {
   staff: "bg-blue-wash text-blue-deep",
   owner: "bg-blue-wash text-blue-deep",
   professional: "bg-blue-wash text-blue-deep",
+  member: "bg-leaf-wash text-leaf-deep",
   former: "bg-blue-wash text-blue-deep",
   assistant: "bg-paper text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
 };

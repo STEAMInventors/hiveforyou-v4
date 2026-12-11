@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import { CORRELATION_HEADER } from "@/server/observability/correlation";
 import { withApiRoute } from "@/server/observability/with-api-route";
-import { hashInviteToken } from "@/server/hives/invite-token";
+import { acceptFirmInvitation } from "@/server/hives/accept-hive-invitation";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 export async function POST(request: NextRequest): Promise<Response> {
@@ -53,11 +53,14 @@ export async function POST(request: NextRequest): Promise<Response> {
       });
     }
 
-    const { data, error } = await auth.client.rpc("accept_firm_invitation", {
-      p_token_hash: hashInviteToken(token),
-    });
-    if (error) {
-      const message = error.message?.toLowerCase() ?? "";
+    let data: unknown;
+    try {
+      data = await acceptFirmInvitation(auth.client, token);
+    } catch (error) {
+      const message =
+        error && typeof error === "object" && "message" in error
+          ? String((error as { message: unknown }).message).toLowerCase()
+          : "";
       throw createHiveError({
         errorCode: message.includes("email_mismatch") ? "ACCESS_DENIED" : "INVALID_REQUEST",
         category: "SECURITY",

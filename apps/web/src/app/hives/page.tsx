@@ -1,6 +1,7 @@
 import type { Hive } from "@hiveforyou/contracts";
 import { redirect } from "next/navigation";
 
+import { ArrivalBanner } from "@/components/invitations/ArrivalBanner";
 import { MyHivesPanel } from "@/components/hives/MyHivesPanel";
 import { ResumeGuestDraft } from "@/components/hives/ResumeGuestDraft";
 import { ensureSelfProfile } from "@/lib/auth/ensure-self-profile";
@@ -11,6 +12,7 @@ import { requestCorrelationId } from "@/server/auth/action-support";
 import { landingPathForPracticeAreas } from "@/server/examples/catalog-examples";
 import { loadFirm } from "@/server/firm/load-firm";
 import { listHivesViaEdge } from "@/server/hives/hive-edge-gateway";
+import { loadArrivalBanner } from "@/server/hives/load-arrival-banner";
 import { type HiveSummary, loadHiveOverview } from "@/server/hives/hive-summary";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
@@ -38,6 +40,9 @@ export default async function MyHivesPage({ searchParams }: MyHivesPageProps) {
   }
 
   const params = await searchParams;
+  const welcome = typeof params.welcome === "string" ? params.welcome : "";
+  const queue = typeof params.queue === "string" ? params.queue : "";
+  const keepList = welcome === "joined" || queue === "unassigned";
   if (params[CREATE_HIVE_PARAM] === "1") {
     return <ResumeGuestDraft />;
   }
@@ -74,7 +79,7 @@ export default async function MyHivesPage({ searchParams }: MyHivesPageProps) {
 
   const firm = profile.startingView === "clients" ? await loadFirm(auth.client) : null;
   const live = hives.filter((hive) => !isHiveDeletionPending(hive));
-  if (profile.startingView === "clients" && live.length === 0 && !initialError) {
+  if (profile.startingView === "clients" && live.length === 0 && !initialError && !keepList) {
     redirect(landingPathForPracticeAreas(firm?.firm?.practiceAreas ?? []));
   }
 
@@ -86,12 +91,16 @@ export default async function MyHivesPage({ searchParams }: MyHivesPageProps) {
     !firm?.firm &&
     onlyHive.kind === "own" &&
     !isHiveDeletionPending(onlyHive) &&
-    params.all !== "1"
+    params.all !== "1" &&
+    !keepList
   ) {
     redirect(hiveHomePath(onlyHive.id));
   }
 
+  const banner = await loadArrivalBanner(auth.client, welcome, null);
   return (
+    <>
+    <ArrivalBanner facts={banner} />
     <MyHivesPanel
       initialHives={hives}
       initialError={initialError}
@@ -103,5 +112,6 @@ export default async function MyHivesPage({ searchParams }: MyHivesPageProps) {
       firmName={firm?.firm?.name?.trim() ?? null}
       personLine={profile.displayName?.trim().split(/\s+/)[0] ?? null}
     />
+    </>
   );
 }

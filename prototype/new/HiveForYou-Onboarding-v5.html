@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiveForYou - Onboarding v5 (people and professionals) (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1f2328;--ink-2:#4a525c;--ink-3:#6b737d;
+  --line:#e3e6ea;--line-2:#d3d8de;--mist:#f4f6f8;--paper:#fff;--hover:#eef1f4;
+  --blue:#3b7cf6;--blue-deep:#1a56c4;--blue-wash:#e8f0fe;
+  --coral:#ef5143;--coral-deep:#b33a2e;--coral-wash:#fdedeb;
+  --honey:#f6b826;--honey-deep:#7a5200;--honey-wash:#fff6dc;
+  --leaf:#2fa35a;--leaf-deep:#197040;--leaf-wash:#e6f4ea;
+  --display:"Outfit",system-ui,sans-serif;--body:"DM Sans",system-ui,sans-serif;--ref:"JetBrains Mono",ui-monospace,monospace;
+  --r-chip:7px;--r-control:9px;--r-card:20px;--r-pill:999px;
+  --lift:0 1px 2px rgba(16,24,40,.05),0 12px 32px -16px rgba(16,24,40,.18);
+  --pop:0 2px 6px rgba(16,24,40,.06),0 24px 56px -20px rgba(16,24,40,.28);
+  --focus:0 0 0 3px rgba(59,124,246,.28);
+  --ring:conic-gradient(from 200deg,var(--blue),var(--coral),var(--honey),var(--leaf),var(--blue));
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue-deep)}
+/* prototype chrome */
+.proto{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--mist);color:var(--ink-2);border-top:1px solid var(--line);font-size:13px}
+.proto b{font-weight:600;margin-right:4px}
+.proto .grp{color:var(--ink-3);margin:0 2px 0 8px}
+.proto button{border:1px solid var(--line-2);background:var(--paper);color:var(--ink-2);border-radius:8px;padding:4px 9px;cursor:pointer}
+.proto button.on{background:var(--blue-wash);border-color:var(--blue-deep);color:var(--blue-deep)}
+.proto .sp{flex:1}
+.note{display:none;margin:16px 0 0;padding:10px 12px;border:1px dashed var(--honey-deep);border-radius:10px;background:var(--honey-wash);color:var(--honey-deep);font-size:13px;line-height:1.45}
+.note code{font-size:12px}
+body.notes .note{display:block}
+/* frame */
+.bar{height:56px;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--paper)}
+.mark{display:flex;align-items:center;gap:8px;font:600 19px var(--display);letter-spacing:-.01em}
+.mark .fy{font-weight:400;color:var(--ink-2)}
+.nav{display:flex;gap:4px;margin-left:8px}
+.nav[hidden]{display:none}
+.nav a{padding:6px 12px;border-radius:var(--r-pill);text-decoration:none;color:var(--ink-2);font-size:14.5px;cursor:pointer}
+.nav a.on{background:var(--blue-wash);color:var(--blue-deep);font-weight:500}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}
+.who[hidden]{display:none}
+.ctx{border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 12px;font-size:13.5px;background:var(--paper);cursor:pointer}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--blue-wash);color:var(--blue-deep);display:grid;place-items:center;font-weight:600;font-size:13px}
+.screen{display:none}.screen.on{display:block}
+.wrap{max-width:600px;margin:0 auto;padding:44px 20px 130px}
+.wide{max-width:820px;margin:0 auto;padding:40px 20px 130px}
+h1{margin:0;font:600 28px/1.15 var(--display);letter-spacing:-.015em}
+.lede{margin:8px 0 24px;color:var(--ink-2)}
+.kicker{font-size:13px;color:var(--ink-3);margin:0 0 6px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.lab{font-size:14px;font-weight:600}
+.help{font-size:13px;color:var(--ink-3);margin:0}
+input[type=text],input[type=email],select,textarea{border:1px solid var(--line-2);border-radius:12px;padding:0 12px;font-size:15px;background:var(--paper);outline:none;min-width:0;width:100%}
+input[type=text],input[type=email],select{height:44px}
+textarea{padding:12px;min-height:96px;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:var(--focus)}
+.btn{min-height:44px;padding:0 20px;border-radius:var(--r-control);border:1px solid var(--line-2);background:var(--paper);cursor:pointer;font-weight:500;font-size:15px;white-space:nowrap}
+.btn.fill{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff}
+.btn.fill:hover{background:#1647a3}
+.btn:not(.fill):hover{background:var(--hover)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.link{border:0;background:none;padding:0;color:var(--blue-deep);cursor:pointer;font-size:15px;font-weight:500}
+.btn:focus-visible,.link:focus-visible,.chip:focus-visible{outline:none;box-shadow:var(--focus)}
+.actions{display:flex;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}
+.actions .push{margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;padding:7px 14px;border:1px solid var(--line-2);border-radius:var(--r-pill);background:var(--paper);cursor:pointer;font-size:14.5px;color:var(--ink-2)}
+.chip[aria-pressed=true]{border-color:var(--blue-deep);background:var(--blue-wash);color:var(--blue-deep);font-weight:500}
+.src{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--ref);background:var(--honey-wash);color:var(--honey-deep);border:1px solid #f3df9f;border-radius:var(--r-chip);padding:2px 8px;white-space:nowrap}
+.card{border:1px solid var(--line);border-radius:var(--r-card);background:var(--paper)}
+.pad{padding:22px}
+/* sign-in panel */
+.signin{max-width:420px;margin:56px auto 130px;padding:0 20px}
+.signin .card{padding:28px;box-shadow:var(--lift)}
+.oauth{display:flex;flex-direction:column;gap:10px;margin:20px 0 14px}
+.oauth .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.or{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:13px;margin:6px 0 14px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.codebox{display:flex;gap:8px;margin:8px 0 4px}
+.codebox input{width:46px;height:52px;text-align:center;font:600 20px var(--display);padding:0}
+/* confirm screen */
+.found{display:grid;grid-template-columns:150px 1fr auto;gap:12px 16px;align-items:center;padding:18px 22px;border-top:1px solid var(--line)}
+.found:first-of-type{border-top:0}
+.found .k{font-size:14px;color:var(--ink-3)}
+.found .v{font-size:15.5px;font-weight:500}
+.found .v .chips{gap:6px}
+.found .v .chip{min-height:32px;padding:4px 12px;font-size:14px}
+.found .edit{font-size:14px}
+.found.blank .v{color:var(--ink-3);font-weight:400}
+.looking[hidden]{display:none}
+.looking{display:flex;align-items:center;gap:12px;color:var(--ink-2);margin:6px 0 22px}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--blue-wash);border-top-color:var(--blue-deep);animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* one-sentence */
+.ringbox{position:relative;border-radius:16px;padding:2px;background:var(--line)}
+.ringbox:focus-within{background:var(--ring)}
+.ringbox textarea{border:0;border-radius:14px;min-height:110px;box-shadow:none;font-size:16px}
+.understood{margin-top:16px;padding:16px 18px;border-radius:var(--r-control);background:var(--mist);display:none}
+.understood.on{display:block}
+.understood .row1{font-size:13px;color:var(--ink-3);margin-bottom:8px}
+.understood .chips .chip{min-height:30px;padding:3px 11px;font-size:13.5px;cursor:default}
+/* home */
+.progress{display:flex;align-items:center;gap:12px;margin:20px 0 10px}
+.meter{flex:1;height:6px;background:var(--line);border-radius:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--leaf)}
+.progress span{font-size:14px;color:var(--ink-2)}
+.steps{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.step{display:flex;gap:14px;align-items:flex-start;padding:18px 20px;border-top:1px solid var(--line)}
+.step:first-child{border-top:0}
+.tick{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line-2);margin-top:1px;display:grid;place-items:center}
+.step.done .tick{border-color:var(--leaf);background:var(--leaf)}
+.step.done .tick::after{content:"";width:10px;height:6px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.step .t{flex:1;min-width:0}.step h3{margin:0;font-size:16px;font-weight:600}.step.done h3{color:var(--ink-2)}
+.step p{margin:3px 0 0;font-size:14px;color:var(--ink-3)}
+.step .go{flex:none;align-self:center}
+.inline{margin-top:12px;display:none}.inline.on{display:block}
+.parsed{margin-top:10px;border:1px solid var(--line);border-radius:var(--r-control);overflow:hidden}
+.parsed div{display:grid;grid-template-columns:1.6fr 1fr 1.2fr;gap:8px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px}
+.parsed div:first-child{border-top:0;background:var(--mist);color:var(--ink-3);font-size:12.5px}
+.empty{border:1px dashed var(--line-2);border-radius:var(--r-card);padding:24px;text-align:center;color:var(--ink-3);font-size:15px}
+/* banner */
+.banner{display:flex;gap:14px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--mist);margin-bottom:22px;flex-wrap:wrap}
+.banner .t{flex:1;min-width:220px}
+.banner b{font-weight:600}
+.banner p{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+/* hive mock */
+.hivehead{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.hivehead h1{font-size:26px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.statebar{display:flex;gap:4px;margin:18px 0 6px}.statebar i{height:6px;border-radius:6px}
+.legend{font-size:13px;color:var(--ink-3);display:flex;gap:14px;flex-wrap:wrap}
+.list{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;margin-top:18px}
+.li{display:flex;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);font-size:15px}
+.li:first-child{border-top:0}
+.pill{font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:var(--r-pill)}
+.p-need{background:var(--blue-wash);color:var(--blue-deep)}.p-miss{background:var(--coral-wash);color:var(--coral-deep)}.p-ok{background:var(--leaf-wash);color:var(--leaf-deep)}.p-chg{background:var(--honey-wash);color:var(--honey-deep)}
+.li .grow{flex:1;min-width:0}
+.li small{display:block;color:var(--ink-3);font-size:13px}
+/* settings */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 22px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 12px;font-size:15px;color:var(--ink-2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--blue-deep);border-bottom-color:var(--blue-deep);font-weight:600}
+.sec{margin-bottom:28px}.sec h2{font:600 19px var(--display);margin:0 0 4px}.sec .sub{margin:0 0 14px;color:var(--ink-3);font-size:14px}
+.checks{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:var(--r-control);padding:6px}
+.checks label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;font-size:15px;cursor:pointer}
+.checks label:hover{background:var(--hover)}
+.checks input{width:18px;height:18px;accent-color:var(--blue-deep)}
+.checks .src{margin-left:auto}
+.ask{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.ask:first-child{border-top:0}
+.ask .grow{flex:1;min-width:0;font-size:15px}
+.ask .grow small{display:block;font-size:13px;color:var(--ink-3)}
+.ask.off .grow{color:var(--ink-3);text-decoration:line-through}
+.switch{position:relative;width:40px;height:24px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;border-radius:24px;background:var(--line-2);transition:.15s;cursor:pointer}
+.switch span::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked+span{background:var(--blue-deep)}.switch input:checked+span::before{transform:translateX(16px)}
+.switch input:focus-visible+span{box-shadow:var(--focus)}
+.yours{font-size:12px;font-weight:600;color:var(--blue-deep);background:var(--blue-wash);padding:1px 8px;border-radius:var(--r-pill);margin-left:6px}
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(31,35,40,.38);display:none;place-items:center;z-index:70;padding:20px}
+.scrim.on{display:grid}
+.modal{width:min(440px,100%);background:var(--paper);border-radius:var(--r-card);box-shadow:var(--pop);padding:24px}
+.modal h2{margin:0 0 6px;font:600 21px var(--display)}
+.opt{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-control);margin-top:10px;cursor:pointer}
+.opt input{accent-color:var(--blue-deep);width:18px;height:18px}
+.opt small{display:block;color:var(--ink-3);font-size:13px}
+@media (max-width:640px){
+  h1{font-size:24px}.wrap,.wide{padding-top:26px}
+  .nav{display:none}
+  .found{grid-template-columns:1fr auto;gap:4px 12px}.found .k{grid-column:1 / 3}
+  .step{flex-wrap:wrap}.step .go{width:100%;margin-left:40px}
+  .parsed div{grid-template-columns:1fr 1fr}.parsed div span:nth-child(3){display:none}
+  .ctx{display:none}
+}
+/* ---- v3: app header with account menu ---- */
+.crumb{font-size:14.5px;color:var(--ink-3)}
+.crumb b{color:var(--ink);font-weight:500}
+.acct{position:relative;margin-left:auto}
+.acct>button{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:none;border-radius:var(--r-pill);padding:3px 4px 3px 10px;cursor:pointer;font-size:14px;color:var(--ink-2)}
+.acct>button:hover{background:var(--hover)}
+.menu{position:absolute;right:0;top:44px;width:260px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--pop);padding:6px;display:none;z-index:30}
+.menu.on{display:block}
+.menu .mh{padding:10px 12px 8px;font-size:13px;color:var(--ink-3);border-bottom:1px solid var(--line);margin-bottom:4px}
+.menu .mh b{display:block;color:var(--ink);font-size:14.5px;font-weight:600}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:9px;font-size:14.5px;cursor:pointer;color:var(--ink)}
+.menu button:hover{background:var(--hover)}
+.menu .sepr{height:1px;background:var(--line);margin:4px 0}
+/* ---- v3: side sheet ---- */
+.sheet-scrim{position:fixed;inset:0;background:rgba(31,35,40,.28);z-index:65;display:none}
+.sheet-scrim.on{display:block}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--paper);z-index:66;box-shadow:var(--pop);transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column}
+.sheet.on{transform:none}
+.sheet:not(.on){visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+.sheet.big{width:min(900px,100%)}
+.sheet header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.sheet header h2{margin:0;font:600 19px var(--display);flex:1}
+.sheet .x{border:0;background:none;font-size:22px;line-height:1;color:var(--ink-3);cursor:pointer;width:36px;height:36px;border-radius:50%}
+.sheet .x:hover{background:var(--hover)}
+.sheet .body{flex:1;overflow:auto;padding:20px 20px 28px}
+.sheet footer{border-top:1px solid var(--line);padding:14px 20px;display:flex;gap:12px;align-items:center}
+@media (max-width:640px){.sheet{top:auto;height:92vh;width:100%;border-radius:18px 18px 0 0;transform:translateY(100%)}.sheet.on{transform:none}
+.sheet.big{width:min(900px,100%)}}
+/* ---- v3: practice page with index ---- */
+.ppage{display:grid;grid-template-columns:200px 1fr;gap:40px;max-width:1040px;margin:0 auto;padding:36px 20px 140px}
+.pindex{position:sticky;top:20px;align-self:start;display:flex;flex-direction:column;gap:2px}
+.pindex a{padding:8px 12px;border-radius:9px;text-decoration:none;color:var(--ink-2);font-size:14.5px;cursor:pointer}
+.pindex a:hover{background:var(--hover)}
+.pindex a.on{background:var(--blue-wash);color:var(--blue-deep);font-weight:500}
+.psec{padding:6px 0 34px;border-bottom:1px solid var(--line);margin-bottom:30px;scroll-margin-top:16px}
+.psec:last-child{border-bottom:0}
+.psec>h2{font:600 21px var(--display);margin:0 0 4px}
+.psec>.sub{margin:0 0 18px;color:var(--ink-3);font-size:14.5px}
+@media (max-width:820px){.ppage{grid-template-columns:1fr;gap:0}.pindex{position:sticky;top:0;flex-direction:row;overflow-x:auto;background:var(--paper);padding:10px 0;z-index:5;border-bottom:1px solid var(--line);margin-bottom:20px}.pindex a{white-space:nowrap}}
+/* ---- v3: assistant ---- */
+.asst-grid{display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start}
+@media (max-width:900px){.asst-grid{grid-template-columns:1fr}.phone{position:static}}
+.swatches{display:flex;gap:10px}
+.sw{width:40px;height:40px;border-radius:50%;border:2px solid transparent;cursor:pointer;display:grid;place-items:center;padding:0;background:none}
+.sw span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 14px var(--display)}
+.sw[aria-pressed=true]{border-color:var(--blue-deep)}
+.does{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+@media (max-width:560px){.does{grid-template-columns:1fr}}
+.does div{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.does h3{margin:0 0 8px;font-size:14px;font-weight:600}
+.does ul{margin:0;padding-left:18px;font-size:14px;color:var(--ink-2)}
+.does li{margin:4px 0}
+.does .yes h3{color:var(--leaf-deep)}.does .no h3{color:var(--coral-deep)}
+.repl{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:14px;margin-top:6px}
+.repl .grow{flex:1}
+.repl .grow b{font-weight:600;font-size:15px}
+.repl .grow p{margin:3px 0 0;font-size:14px;color:var(--ink-3)}
+.phone{border:1px solid var(--line);border-radius:28px;padding:12px;background:var(--mist);position:sticky;top:20px}
+.phone .top{display:flex;align-items:center;gap:10px;padding:6px 6px 12px;border-bottom:1px solid var(--line)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 14px var(--display);flex:none}
+.phone .top b{font-size:14.5px}
+.phone .top small{display:block;font-size:12px;color:var(--ink-3)}
+.convo{display:flex;flex-direction:column;gap:10px;padding:14px 4px;min-height:300px}
+.msg{max-width:88%;padding:10px 12px;font-size:14px;line-height:1.45;border-radius:14px}
+.msg.c{align-self:flex-end;background:var(--blue-deep);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.a .src{margin-top:8px}
+.msg .askcard{margin-top:10px;padding:10px;border:1px dashed var(--line-2);border-radius:10px;font-size:13.5px}
+.msg .askcard b{display:block}
+.msg .team{margin-top:8px;font-size:12.5px;color:var(--ink-3)}
+.tries{display:flex;flex-wrap:wrap;gap:6px;padding:10px 4px 4px;border-top:1px solid var(--line)}
+.tries .chip{min-height:32px;padding:4px 11px;font-size:13px}
+.foot{font-size:12px;color:var(--ink-3);text-align:center;padding:8px 4px 2px}
+/* ---- v4: practice facts ---- */
+.facts{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.fact{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}
+.fact:first-child{border-top:0}
+.fact .fk{font-size:14px;color:var(--ink-3)}
+.fact .fv{font-size:15.5px;font-weight:500}
+.fact .fv input{height:38px;font-weight:400}
+.fact .acts{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.fact .x{border:0;background:none;color:var(--ink-3);font-size:20px;width:32px;height:32px;border-radius:50%;cursor:pointer}
+.fact .x:hover{background:var(--hover)}
+.fact.area .fv{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tagx{font-size:12px;font-weight:600;padding:2px 9px;border-radius:var(--r-pill)}
+.tag-guide{background:var(--leaf-wash);color:var(--leaf-deep)}
+.tag-noguide{background:var(--honey-wash);color:var(--honey-deep)}
+.addfact{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--mist)}
+.addfact input{height:38px}
+.follow{margin-top:16px;padding:16px 18px;border:1px solid var(--blue-deep-muted, #dce6fa);background:var(--blue-wash);border-radius:var(--r-card)}
+.follow b{display:block;font-size:15.5px;margin-bottom:10px}
+.follow .why{font-size:13px;color:var(--ink-2);margin-top:10px}
+.callout{margin-top:16px;padding:16px 18px;border-radius:var(--r-card);background:var(--honey-wash);color:var(--ink)}
+.callout b{display:block;margin-bottom:4px}
+.callout p{margin:0;font-size:14.5px;color:var(--ink-2)}
+.scn{display:inline-flex;gap:4px}
+/* ---- owner: pack starter ---- */
+.starter h2{font:600 19px var(--display);margin:26px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 4px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font:600 24px var(--display)}
+.kpi span{font-size:13px;color:var(--ink-3)}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tbl th{background:var(--mist);text-align:left;font-weight:600;font-size:13px;color:var(--ink-3);padding:9px 12px}
+.tbl td{padding:9px 12px;border-top:1px solid var(--line)}
+.bar2{height:8px;border-radius:8px;background:var(--leaf);display:inline-block;vertical-align:middle;margin-right:8px}
+@media (max-width:640px){.kpis{grid-template-columns:1fr 1fr}.fact{grid-template-columns:minmax(0,1fr) auto}.fact .fk{grid-column:1 / 3}.fact .acts{grid-column:1 / 3;justify-content:flex-start}}
+/* ---- v5: signed-out home ---- */
+.topbtns{margin-left:auto;display:flex;gap:8px;align-items:center}
+.topbtns[hidden]{display:none}
+.hero{max-width:720px;margin:0 auto;padding:72px 20px 40px;text-align:center}
+.hero h1{font-size:40px;letter-spacing:-.02em}
+.hero .slogan{color:var(--ink-3);margin:10px 0 28px;font-size:17px}
+.askbox{position:relative;border-radius:22px;padding:2px;background:var(--line);text-align:left}
+.askbox:focus-within,.askbox:hover{background:var(--ring)}
+.askbox .in{background:var(--paper);border-radius:20px;padding:14px 14px 10px}
+.askbox textarea{border:0;box-shadow:none;min-height:70px;padding:4px 6px;font-size:17px}
+.askbox textarea:focus{box-shadow:none}
+.askrow{display:flex;align-items:center;gap:10px;margin-top:6px}
+.attach{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line-2);border-radius:var(--r-pill);padding:6px 12px;font-size:14px;color:var(--ink-2);background:var(--paper);cursor:pointer}
+.files{display:flex;gap:6px;flex-wrap:wrap}
+.file{font:500 12px var(--ref);background:var(--mist);border:1px solid var(--line);border-radius:var(--r-chip);padding:3px 8px}
+.askrow .btn{margin-left:auto}
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:980px;margin:10px auto 0;padding:0 20px 40px}
+.fieldcard{border:1px solid var(--line);border-radius:var(--r-card);padding:16px;text-align:left}
+.fieldcard b{display:block;font:600 16px var(--display);margin-bottom:4px}
+.fieldcard p{margin:0;font-size:13.5px;color:var(--ink-3)}
+.fieldcard .tagx{display:inline-block;margin-bottom:8px}
+.tag-soon{background:var(--mist);color:var(--ink-3)}
+.prolink{text-align:center;font-size:14.5px;color:var(--ink-3);padding-bottom:120px}
+@media (max-width:820px){.fields{grid-template-columns:1fr 1fr}.hero h1{font-size:30px}}
+/* ---- v5: register panel ---- */
+.regscrim{position:fixed;inset:0;background:rgba(31,35,40,.32);z-index:70;display:none;place-items:center;padding:20px}
+.regscrim.on{display:grid}
+.reg{width:min(480px,100%);background:var(--paper);border-radius:var(--r-card);box-shadow:var(--pop);padding:26px;max-height:90vh;overflow:auto}
+.reg h2{margin:0 0 6px;font:600 23px var(--display)}
+.reg .carry{background:var(--mist);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink-2);margin:12px 0 16px}
+.who2{display:flex;flex-direction:column;gap:10px;margin:14px 0 6px}
+.whoopt{display:flex;gap:14px;align-items:flex-start;text-align:left;border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;background:var(--paper);cursor:pointer}
+.whoopt[aria-pressed=true]{border-color:var(--blue-deep);background:var(--blue-wash)}
+.whoopt .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--mist);flex:none;font-size:18px}
+.whoopt b{display:block;font-size:16px;color:var(--ink)}
+.avatar[hidden]{display:none}
+.whoopt span{font-size:13.5px;color:var(--ink-3)}
+.why2{font-size:13px;color:var(--blue-deep);margin:6px 2px 0}
+.close2{float:right;border:0;background:none;font-size:22px;color:var(--ink-3);cursor:pointer}
+/* ---- v5: individual hive ---- */
+.understand{display:flex;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--mist);margin:10px 0 18px;flex-wrap:wrap}
+.understand p{margin:0;flex:1;min-width:220px;font-size:15px}
+.need{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.need .li .btn{flex:none}
+.sharebtn{margin-left:auto}
+.people{display:flex;align-items:center;gap:6px}
+.people .avatar{width:28px;height:28px;font-size:12px}
+/* share dialog */
+.kind{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+@media (max-width:520px){.kind{grid-template-columns:1fr}}
+@media (max-width:640px){.crumb{display:none}#acctCtx{display:none}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="mark" aria-label="HiveForYou, your hives" style="cursor:pointer" data-jump="home">
+    <svg width="22" height="24" viewBox="0 0 44 48" aria-hidden="true"><path fill="#3b7cf6" d="M22 1l9 5.2v10.4L22 21.8l-9-5.2V6.2z"/><path fill="#ef5143" d="M32 13.4l9 5.2V29l-9 5.2-9-5.2V18.6z"/><path fill="#f6b826" d="M22 25.8l9 5.2v10.4L22 46.6l-9-5.2V31z"/><path fill="#2fa35a" d="M12 13.4l9 5.2V29l-9 5.2L3 29V18.6z"/></svg>
+    <span>Hive<span class="fy">ForYou</span></span>
+  </div>
+  <span class="crumb" id="crumb"></span>
+  <div class="topbtns" id="topbtns"><button class="link" style="font-size:14.5px">Sign in</button><button class="btn sm fill" id="topSignup">Sign up</button></div>
+  <div class="acct" id="acct" hidden>
+    <button id="acctBtn" aria-haspopup="menu" aria-expanded="false"><span id="acctCtx">Brightwater Law Group</span><span class="avatar">M</span></button>
+    <div class="menu" id="menu" role="menu">
+      <div class="mh"><b>Maria Delgado-Reyes</b>maria@brightwaterlaw.com</div>
+      <button role="menuitem" data-jump="home">Your hives</button>
+      <button role="menuitem" data-jump="settings">Practice settings</button>
+      <div class="sepr" id="ctxSep" hidden></div>
+      <div id="ctxList" hidden><button role="menuitem">Switch to Lakeside Legal Aid</button><button role="menuitem">Switch to your own hives</button></div>
+      <div class="sepr"></div>
+      <button role="menuitem">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<!-- =================== H0 signed-out home =================== -->
+<main class="screen on" id="h0">
+ <section class="hero">
+  <h1>What are you working on?</h1>
+  <p class="slogan">The complicated, made simple.</p>
+  <div class="askbox"><div class="in">
+   <textarea id="h0text" aria-label="What are you working on?" placeholder="Describe your situation, then add whatever documents you have.">My son's school sent his IEP and I want to know what to ask before the meeting on the 18th.</textarea>
+   <div class="askrow"><button class="attach" type="button">+ Add documents</button><div class="files"><span class="file">IEP-2026.pdf</span><span class="file">eval-report.pdf</span></div><button class="btn fill" id="h0go">Continue</button></div>
+  </div></div>
+ </section>
+ <div class="fields">
+  <div class="fieldcard"><span class="tagx tag-guide">Ready now</span><b>IEP reviews</b><p>Your child's special-education plan. Find gaps before you sign.</p></div>
+  <div class="fieldcard"><span class="tagx tag-guide">Ready now</span><b>Bankruptcy</b><p>See what your filing needs and what is still missing.</p></div>
+  <div class="fieldcard"><span class="tagx tag-soon">Coming soon</span><b>Medicaid for an aging parent</b><p>Know what the state is asking for, and what to send.</p></div>
+  <div class="fieldcard"><span class="tagx tag-soon" style="background:var(--blue-wash);color:var(--blue-deep)">Any document</span><b>Everything else</b><p>A plain read, what's missing, and what to ask.</p></div>
+ </div>
+ <p class="prolink">Work with clients? <button class="link" data-reg="pro">Set up HiveForYou for your practice</button></p>
+ <div class="note" style="max-width:720px;margin:-90px auto 120px">Header has "Sign in" and "Sign up". "Continue" under the box and "Sign up" both open the same register panel over this page; the box text and files stay visible and are kept.
+  Bankruptcy shows "Ready now": fix <code>HOME_DOMAINS</code> bankruptcy <code>packIds</code> to include <code>bankruptcy-us-federal</code> (it is [] today, so it says Coming soon).
+  The practice link opens the panel with "My clients" chosen. An invitation link never shows this page or the panel's first step.</div>
+</main>
+
+<!-- register panel -->
+<div class="regscrim" id="regscrim">
+ <div class="reg" role="dialog" aria-modal="true" aria-labelledby="regh">
+  <button class="close2" id="regx" aria-label="Close">&times;</button>
+  <div id="reg1">
+   <h2 id="regh">Who is this for?</h2>
+   <div class="carry" id="carry">"My son's school sent his IEP and I want to know what to ask…" · 2 documents</div>
+   <div class="who2">
+    <button class="whoopt" data-who="me" aria-pressed="true"><span class="ic">🏠</span><span><b>Me or my family</b><span>Understand my own papers and get ready for what's next.</span></span></button>
+    <button class="whoopt" data-who="pro" aria-pressed="false"><span class="ic">💼</span><span><b>My clients</b><span>I'm a professional: a lawyer, advocate or case manager.</span></span></button>
+   </div>
+   <p class="why2" id="why2">Chosen from what you wrote: it's about your son.</p>
+   <div class="actions"><button class="btn fill" id="reg1go" style="width:100%">Continue</button></div>
+  </div>
+  <div id="reg2" hidden>
+   <h2>Create your account</h2>
+   <p class="help" id="reg2sub" style="font-size:14.5px">For you and your family. Free to start.</p>
+   <div class="oauth">
+     <button class="btn reg2go">Continue with Google</button>
+     <button class="btn reg2go">Continue with Microsoft</button>
+   </div>
+   <div class="or">or with a code by email</div>
+   <div class="field"><input type="email" aria-label="Email" value="priya.raman@gmail.com"></div>
+   <button class="btn fill reg2go" style="width:100%">Email me a code</button>
+   <p class="help" style="margin-top:12px">Already have an account? <button class="link" style="font-size:13px">Sign in</button></p>
+  </div>
+  <div class="note">Step 1 is the only "what are you" question, asked once per account, and it is pre-chosen: the understanding call reads the box text and file names
+   ("my son", "my client", a petition captioned with another name) and, after sign-in, the email domain (a law-firm domain whose website lists practice areas suggests "My clients").
+   The reason is shown under the choice; one tap changes it. With an empty box, nothing is pre-chosen. Me or my family -> account kind "individual" -> their new hive (I1) with the text and files;
+   My clients -> account kind "professional" -> "Is this your practice?" (A2) with the text used as the one sentence. Invitation links skip step 1: the invite already says what they are.
+   The same account can later be both (a professional can still keep their own hives).</div>
+ </div>
+</div>
+
+<!-- =================== I1 individual's new hive =================== -->
+<main class="screen" id="i1">
+ <div class="wide">
+  <div class="hivehead"><div style="flex:1;min-width:240px"><p class="kicker">Your hive</p><h1>Arjun's IEP: getting ready for the meeting</h1>
+   <div class="meta"><span class="src">Meeting · Dec 18</span></div></div>
+   <div class="people"><span class="avatar">P</span><span class="avatar" id="i1second" style="background:var(--leaf-wash);color:var(--leaf-deep)" hidden>V</span><button class="btn sharebtn" id="openShare">Share</button></div></div>
+  <div class="understand"><p><b>Looks like</b> you're getting ready for an IEP meeting and want to know what to ask.</p><button class="btn sm">That's right</button><button class="link">Change</button></div>
+  <h2 style="font:600 19px var(--display);margin:6px 0 10px">Reading your 2 documents</h2>
+  <div class="statebar" aria-hidden="true"><i style="flex:1;background:var(--blue)"></i><i style="flex:3;background:var(--line)"></i></div>
+  <div class="legend"><span>Usually about three minutes</span></div>
+  <h2 style="font:600 19px var(--display);margin:26px 0 10px">Papers that usually help</h2>
+  <div class="need">
+   <div class="li"><span class="pill p-ok">In</span><div class="grow">Current IEP<small>IEP-2026.pdf</small></div></div>
+   <div class="li"><span class="pill p-ok">In</span><div class="grow">Latest evaluation report<small>eval-report.pdf</small></div></div>
+   <div class="li"><span class="pill p-miss">Missing</span><div class="grow">Progress reports<small>These show how close your child is to each goal.</small></div><button class="btn sm">Add</button></div>
+   <div class="li"><span class="pill p-miss">Missing</span><div class="grow">Prior written notices<small>Letters where the school explains a decision.</small></div><button class="btn sm">Add</button></div>
+  </div>
+  <div class="note">No welcome screen: sign-in lands here with uploads and the study already running. The "Looks like" line is the understanding call (field, task, goals, who is asking); one tap confirms or changes it,
+   and it is checked again after the papers are read. "Papers that usually help" is the pack's customer starting list (or a drafted list for an uncovered field), using today's request items.
+   Name comes from Google/Microsoft; otherwise asked once, inline, the first time it is needed (sharing). Share (top right) opens I2.</div>
+ </div>
+</main>
+
+<!-- share dialog -->
+<div class="scrim" id="sharescrim">
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareh" style="width:min(520px,100%)">
+  <h2 id="shareh">Share Arjun's hive</h2>
+  <div class="kind">
+   <button class="whoopt" data-kind="family" aria-pressed="true"><span><b>Someone you trust</b><span>A partner, family member or friend. They see and add everything, like you.</span></span></button>
+   <button class="whoopt" data-kind="pro" aria-pressed="false"><span><b>A professional</b><span>Your lawyer, advocate or case manager. They can read everything and ask you for papers.</span></span></button>
+  </div>
+  <div class="field"><label class="lab" for="shname">Their name</label><input id="shname" type="text" value="Vikram Raman"></div>
+  <div class="field"><label class="lab" for="shmail">Their email</label><input id="shmail" type="email" value="vikram.raman@gmail.com"></div>
+  <div class="field"><label class="lab" for="shnote">A note <span style="font-weight:400;color:var(--ink-3)">· optional</span></label><input id="shnote" type="text" value="Can you look at this before Thursday?"></div>
+  <p class="help" id="shhelp">You can remove them any time. Only you can delete the hive.</p>
+  <div class="actions"><button class="btn fill" id="shsend">Send invite</button><button class="link" id="shcancel">Cancel</button></div>
+  <div class="note">Someone you trust = new hive role <code>member</code> (a person, not a professional): full access to documents, study, reports and the conversation, can upload and answer requests;
+   cannot delete the hive or remove the owner (hive access stays all or nothing). A professional = today's <code>professional</code> invite (door B of the professional flow).
+   Needs: <code>hive_members.role</code> and <code>hive_invitations.role</code> to allow 'member', RLS same as owner except delete/manage people, and the invite email "Priya shared Arjun's hive with you".</div>
+ </div>
+</div>
+
+<!-- =================== I3 invited family member lands =================== -->
+<main class="screen" id="i3">
+ <div class="wide">
+  <div class="banner"><div class="t"><b>Priya Raman shared Arjun's hive with you.</b><p>"Can you look at this before Thursday?" You can see and add everything.</p></div><button class="link">Got it</button></div>
+  <div class="hivehead"><div style="flex:1;min-width:240px"><p class="kicker">Shared with you</p><h1>Arjun's IEP: getting ready for the meeting</h1>
+   <div class="meta"><span class="src">Meeting · Dec 18</span></div></div>
+   <div class="people"><span class="avatar">P</span><span class="avatar" style="background:var(--leaf-wash);color:var(--leaf-deep)">V</span></div></div>
+  <div class="list">
+   <div class="li"><span class="pill p-need">Needs you</span><div class="grow">The plan gives 60 minutes of speech a week; the evaluation asked for 90. Worth asking why.<small>IEP p.7 · Evaluation p.12</small></div></div>
+   <div class="li"><span class="pill p-miss">Missing</span><div class="grow">Progress reports<small>These show how close Arjun is to each goal.</small></div><button class="btn sm">Add</button></div>
+  </div>
+  <div class="note">Invitation link -> sign in (email filled in) -> straight here. No "who is this for" step: the invite made them a family member of this hive.
+   Their own account is "individual"; if they later start their own hive from the home page, it is theirs alone.</div>
+ </div>
+</main>
+
+<!-- =================== A1 Sign in =================== -->
+<main class="screen" id="a1">
+ <div class="signin">
+  <div class="card">
+   <p class="kicker">For professionals</p>
+   <h1 style="font-size:24px">Set up HiveForYou for your clients</h1>
+   <div class="oauth">
+     <button class="btn" data-next="a2"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1c4.2-3.9 6.5-9.6 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.5C3 17.1 2 20.4 2 24s1 6.9 2.5 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>Continue with Google</button>
+     <button class="btn" data-next="a2"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M13 1h10v10H13z"/><path fill="#00a4ef" d="M1 13h10v10H1z"/><path fill="#ffb900" d="M13 13h10v10H13z"/></svg>Continue with Microsoft</button>
+   </div>
+   <div class="or">or with a code by email</div>
+   <div class="field"><input type="email" aria-label="Work email" value="maria@brightwaterlaw.com"></div>
+   <button class="btn fill" style="width:100%" data-next="a2">Email me a code</button>
+   <p class="help" style="margin-top:12px">Free addresses like Gmail work too. We just won't be able to look up your firm.</p>
+  </div>
+  <div class="note">Today's sign-in, unchanged (email code, Google, Microsoft). The front page "For my clients" opens it. Open to anyone (no pilot approval).
+   After sign-in, a new account with no firm and no pending invitation goes to A2; an account that arrived through an invitation link goes straight to that invitation (doors B, C, D) and never sees A2.</div>
+ </div>
+</main>
+
+<!-- =================== A2 Confirm what we found =================== -->
+<main class="screen" id="a2">
+ <div class="wrap">
+  <div class="looking" id="looking"><div class="spin" aria-hidden="true"></div><span id="lookingT">Looking up brightwaterlaw.com</span></div>
+  <div id="foundBlock" hidden>
+   <h1>Is this your practice?</h1>
+   <p class="lede" id="foundLede">We filled this in from your firm's website. Change or remove anything that's off.</p>
+   <div id="foundFacts"></div>
+   <div id="foundFollow"></div>
+   <div id="foundUncovered"></div>
+   <div class="actions"><button class="btn fill" data-next="home">Continue</button><button class="link push" data-next="a3">Not right? Tell us in a sentence</button></div>
+  </div>
+  <div class="note">One model call (prompt <code>pro-profile/1</code>, lite alias), given: the page text (public homepage plus at most two linked pages of the work-email domain) or
+   the person's sentence; the catalog of practice areas (each pack's <code>practice-area</code> label); and, for each catalog area, the pack's new <code>## What matters about a practice</code>
+   list (a fact name, why it matters, allowed values or list when there is one). It returns: name, firm, areas (each mapped to a pack, or kept in the person's words as uncovered),
+   practice facts [{label, value, area, source, confidence}], and at most one follow-up question, only if its answer changes the starting list of papers.
+   For an uncovered area the model chooses the facts itself (no pack list). Low confidence = not shown. Hive Core draws every fact the same way: no field, label or word is domain-specific in code.</div>
+ </div>
+</main>
+
+<!-- =================== A3 One sentence =================== -->
+<main class="screen" id="a3">
+ <div class="wrap">
+  <h1>Tell us what you do</h1>
+  <p class="lede">One or two sentences is plenty: who you are, your firm, and the clients you help.</p>
+  <div class="ringbox"><textarea id="sentence" aria-label="What you do"></textarea></div>
+  <div class="understood on" aria-live="polite"><div class="row1">We understood</div><div id="ufacts"></div></div>
+  <div class="actions"><button class="btn fill" data-next="home">Continue</button><button class="link push" data-next="a2b">Fill it in myself</button></div>
+  <div class="note">Same call as A2, reading the sentence. Re-runs 600 ms after typing stops. The list below the box is exactly what will be saved.</div>
+ </div>
+</main>
+<!-- =================== A2b Fill in myself (fallback form) =================== -->
+<main class="screen" id="a2b">
+ <div class="wrap">
+  <h1>Set up your practice</h1>
+  <p class="lede">Your name, your firm and what you handle.</p>
+  <div class="field"><label class="lab" for="m-name">Your name</label><input id="m-name" type="text" value="Maria Delgado-Reyes"></div>
+  <div class="field"><label class="lab" for="m-firm">Firm name</label><input id="m-firm" type="text" value="Brightwater Law Group"></div>
+  <div class="field"><span class="lab">What do you handle?</span><div class="chips"><button class="chip" aria-pressed="true">Bankruptcy</button><button class="chip" aria-pressed="false">Special education (IEP)</button><button class="chip" aria-pressed="false">Something else</button></div></div>
+  <div class="actions"><button class="btn fill" data-next="home">Continue</button></div>
+  <div class="note">Today's /setup screen, kept as the manual path. Practice-area questions are not asked here; they appear in Practice and are learned from papers.</div>
+ </div>
+</main>
+
+<!-- =================== HOME first steps =================== -->
+<main class="screen" id="home">
+ <div class="wide">
+  <h1 id="welcome">Welcome, Maria</h1>
+  <p class="lede" style="margin-bottom:0" id="welcomeSub">Brightwater Law Group is ready. A few things you can do now.</p>
+  <div class="progress"><div class="meter"><i id="meterI" style="width:25%"></i></div><span id="meterT">1 of 4 done</span></div>
+  <div class="steps">
+   <div class="step" id="st-client"><div class="tick"></div><div class="t"><h3>Invite your first client</h3><p>Pick the matter type, check the papers we'll ask for, and send the invite.</p></div><div class="go"><button class="btn fill">New client</button></div></div>
+   <div class="step" id="st-team"><div class="tick"></div><div class="t"><h3>Bring in your team</h3><p id="st-team-p">Paste names and emails. We'll set up the invites.</p></div><div class="go"><button class="btn" data-sheet="team" id="st-team-b">Add people</button></div></div>
+   <div class="step" id="st-ask"><div class="tick"></div><div class="t"><h3 id="st-ask-h">Check what new clients are asked</h3><p id="st-ask-p">Bankruptcy: 23 papers. Turn off what you don't need, add your own.</p></div><div class="go"><button class="btn" data-sheet="ask">Review</button></div></div>
+   <div class="step done" id="st-asst"><div class="tick"></div><div class="t"><h3>Your intake assistant</h3><p id="st-asst-p">Clients can ask "HiveForYou" about their own papers. It hands anything else to your team.</p></div><div class="go"><button class="btn" data-sheet="assistant">Set up</button></div></div>
+  </div>
+  <button class="link" style="margin-top:14px;font-size:14px">Hide these steps</button>
+  <h2 style="font:600 19px var(--display);margin:34px 0 10px">Your hives</h2>
+  <div class="empty">No client hives yet. When you invite a client, their hive shows here.</div>
+  <div class="note">No navigation during setup: every row except New client opens a side sheet over this page (bottom sheet on phones) with the same
+   editor that Practice settings uses, and closing it returns here with the row updated. Practice settings is reached from the account menu (top right), not a nav bar.
+   The firm name in the account button is the current context; the switch list appears in the menu only when the person has more than one (door D).</div>
+ </div>
+</main>
+
+<!-- =================== PRACTICE SETTINGS (one page) =================== -->
+<main class="screen" id="settings">
+ <div class="ppage">
+  <nav class="pindex" aria-label="Practice settings sections">
+   <a data-to="p-profile" class="on">Profile</a><a data-to="p-ask">What clients are asked</a><a data-to="p-team">Team</a><a data-to="p-assistant">Assistant</a>
+  </nav>
+  <div>
+   <h1 style="margin-bottom:6px">Practice settings</h1>
+   <p class="lede">Brightwater Law Group. Everything here is yours to change.</p>
+   <section class="psec" id="p-profile"><h2>Profile</h2><p class="sub">Filled in from your website and your clients' papers.</p><div data-part="profile"></div></section>
+   <section class="psec" id="p-ask"><h2>What new clients are asked</h2><p class="sub">The starting list for each new client. You can still change it for one client on New client.</p><div data-part="ask"></div></section>
+   <section class="psec" id="p-team"><h2>Team</h2><p class="sub">Everyone here can open every client hive.</p><div data-part="team"></div></section>
+   <section class="psec" id="p-assistant"><h2>Intake assistant</h2><p class="sub">The automated helper your clients can ask about their own papers.</p><div data-part="assistant"></div></section>
+   <div class="note">One scrolling page; the left index (a sticky row of links on phones) jumps to a section and highlights the one in view. No tabs.
+    Each section is the same component the Home side sheets show. Saving happens per section (no page-wide Save).</div>
+  </div>
+ </div>
+</main>
+
+<!-- side sheet -->
+<div class="sheet-scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+ <header><h2 id="sheetTitle"></h2><button class="x" id="sheetX" aria-label="Close">&times;</button></header>
+ <div class="body" id="sheetBody"></div>
+ <footer id="sheetFoot"></footer>
+</aside>
+
+<!-- =================== B: a client invited the pro =================== -->
+<main class="screen" id="b1">
+ <div class="wide">
+  <div class="banner"><div class="t"><b>Teresa Linwood shared her hive with you.</b><p>You can read everything and ask her for papers. Nothing else to set up.</p></div><button class="btn sm" data-next="a2">Set up my practice</button></div>
+  <div class="hivehead"><div style="flex:1;min-width:240px"><p class="kicker">Teresa Linwood's hive</p><h1>Bankruptcy: credit cards, a medical bill and a personal loan</h1>
+   <div class="meta"><span class="src">Target filing date · Dec 18</span><span class="src">Credit report · p.1</span></div></div>
+   <button class="btn fill">Ask Teresa for papers</button></div>
+  <div class="statebar" aria-hidden="true"><i style="flex:3;background:var(--blue)"></i><i style="flex:1;background:var(--honey)"></i><i style="flex:2;background:var(--coral)"></i><i style="flex:17;background:var(--leaf)"></i></div>
+  <div class="legend"><span>3 need you</span><span>1 changed</span><span>2 missing</span><span>17 checked</span></div>
+  <div class="list">
+   <div class="li"><span class="pill p-need">Needs you</span><div class="grow">Is the hospital bill on her list the same as the collection on her credit report?<small>Questionnaire p.2 · Credit report p.1</small></div></div>
+   <div class="li"><span class="pill p-miss">Missing</span><div class="grow">Statements or letters for each debt<small>2 of 4 debts have no statement</small></div></div>
+   <div class="li"><span class="pill p-ok">Checked</span><div class="grow">Credit counseling certificate<small>November 19, 2026 · Certificate p.1</small></div></div>
+  </div>
+  <div class="note">Door B. The invite email says who shared and what it is about (the pack's practice-area label). After sign-in (email prefilled, name from Google/Microsoft or asked once in the
+   sign-in panel), accepting is automatic and lands here: no welcome screen, no firm required (today's personal-hive professional rights: read all, create requests).
+   The banner shows until dismissed or a firm exists. "Set up my practice" runs door A with the hive's area pre-selected. If the person already has one firm,
+   the hive is added to it without asking; with two or more firms, door D asks once.</div>
+ </div>
+</main>
+
+<!-- =================== C: firm invited the pro =================== -->
+<main class="screen" id="c1">
+ <div class="wide">
+  <div class="banner"><div class="t"><b>You joined Brightwater Law Group as Paralegal.</b><p>Take a hive from Unassigned to start. Hand it over with a note when you're done.</p></div><button class="link">Got it</button></div>
+  <h1>Unassigned</h1>
+  <p class="lede">Client hives nobody is on yet.</p>
+  <div class="list">
+   <div class="li"><div class="grow"><b>Daniel Okafor</b> · Bankruptcy<small>10 papers in · 7 missing · lawsuit answer due Dec 21</small></div><button class="btn sm fill">Take it</button></div>
+   <div class="li"><div class="grow"><b>Harrow Street Bakery LLC</b> · Bankruptcy<small>7 papers in · U.S. Trustee interview Nov 30</small></div><button class="btn sm">Take it</button></div>
+  </div>
+  <div class="note">Door C. Firm invite email, sign-in, then straight here (the firm's Unassigned view). No setup: the firm's areas, profile, list of papers and assistant already exist.
+   Name from Google/Microsoft or asked once in the sign-in panel; the title comes from the invite. Only the first row's button is filled (one filled button per screen).</div>
+ </div>
+</main>
+
+<!-- =================== D: existing account, two firms =================== -->
+<main class="screen" id="d1">
+ <div class="wide">
+  <div class="empty">(The page behind: whatever the person had open)</div>
+ </div>
+ <div class="scrim on" id="dscrim">
+  <div class="modal" role="dialog" aria-labelledby="dh">
+   <h2 id="dh">Where should Teresa's hive go?</h2>
+   <p class="help" style="font-size:14.5px">You work with two firms. Pick the one helping Teresa.</p>
+   <label class="opt"><input type="radio" name="f" checked><span>Brightwater Law Group<small>Bankruptcy · you're an attorney</small></span></label>
+   <label class="opt"><input type="radio" name="f"><span>Lakeside Legal Aid<small>Bankruptcy, Special education (IEP) · you're a member</small></span></label>
+   <div class="actions"><button class="btn fill" data-next="b1">Open Teresa's hive</button></div>
+  </div>
+ </div>
+ <div class="note" style="max-width:820px;margin:0 auto">Door D. Only when an existing account with two or more firms accepts a client's invitation. Firms whose areas match the hive's area are listed first.
+  With one firm: no question. Firm invitations never ask. The header's context button (top right) switches between Your own hives and each firm.</div>
+</main>
+
+<!-- =================== OWNER: pack starter =================== -->
+<main class="screen" id="demand">
+ <div class="wide starter">
+  <p class="kicker">For you (HiveForYou owner) · emailed and saved to the project</p>
+  <h1>Pack starter: Medicaid planning</h1>
+  <p class="lede">Drafted from what 3 firms told us and did. Nothing from clients' papers is used except document types and counts.</p>
+  <div class="kpis"><div class="kpi"><b>3</b><span>firms</span></div><div class="kpi"><b>FL, GA, OH</b><span>states</span></div><div class="kpi"><b>11</b><span>client hives</span></div><div class="kpi"><b>214</b><span>papers read</span></div></div>
+  <h2>Papers firms ask for</h2>
+  <table class="tbl"><tr><th>Paper</th><th>Kept by firms</th><th>Seen in hives</th></tr>
+   <tr><td>Bank and investment statements, last 60 months</td><td><span class="bar2" style="width:60px"></span>3 of 3</td><td>9 of 11</td></tr>
+   <tr><td>Deeds and property tax bills</td><td><span class="bar2" style="width:60px"></span>3 of 3</td><td>7 of 11</td></tr>
+   <tr><td>Income letters (Social Security, pension)</td><td><span class="bar2" style="width:60px"></span>3 of 3</td><td>10 of 11</td></tr>
+   <tr><td>Trust and will documents</td><td><span class="bar2" style="width:40px"></span>2 of 3</td><td>5 of 11</td></tr>
+   <tr><td>Long-term care insurance policy <span class="yours">added by 2 firms</span></td><td><span class="bar2" style="width:40px"></span>2 of 3</td><td>3 of 11</td></tr>
+   <tr><td>Vehicle titles</td><td><span class="bar2" style="width:20px"></span>1 of 3 · 2 removed it</td><td>2 of 11</td></tr></table>
+  <h2>Facts firms said matter</h2>
+  <table class="tbl"><tr><th>Fact</th><th>Values seen</th></tr><tr><td>State</td><td>Florida, Georgia, Ohio</td></tr><tr><td>Kind of work</td><td>Nursing-home applications (3), community Medicaid (1), estate recovery (1)</td></tr></table>
+  <h2>What clients asked the team</h2>
+  <table class="tbl"><tr><th>Topic</th><th>Times</th></tr><tr><td>Will I have to sell my house?</td><td>7</td></tr><tr><td>Can I still give money to my children?</td><td>5</td></tr><tr><td>How far back do they look at my bank records?</td><td>4</td></tr></table>
+  <div class="note">A demand record per uncovered area grows from: area descriptions and states; the facts the model drew; the drafted starting list and each firm's keeps, removals and own additions;
+   document types and counts the study read in their hives; and the topics of questions the assistant handed to the team. Only labels, counts and firms' own edits are stored; no client text.
+   At 3 firms (setting) a starter is generated, saved as a project doc and emailed to the owner; a weekly email lists every area with its firms, hives and starter status.
+   Building and checking the pack stays a human job, as with bankruptcy; when it is published, those firms get the one-tap upgrade.</div>
+ </div>
+</main>
+<div class="proto">
+ <b>Prototype</b>
+ <span class="grp">Home</span><button data-jump="h0" class="on">Home page</button><button id="openReg">Sign up</button><button data-jump="i1">Their hive</button><button id="openShare2">Share</button><button data-jump="i3">Invited family</button>
+ <span class="grp">Pro</span><span class="scn"><button data-scn="bk" class="on">Bankruptcy</button><button data-scn="iep">IEP</button><button data-scn="med">Medicaid</button></span><button data-jump="a2">Found</button><button data-jump="a3">Sentence</button><button data-jump="home">Pro home</button><button data-jump="settings">Settings</button>
+ <span class="grp">Invites</span><button data-jump="b1">Client → pro</button><button data-jump="c1">Firm → pro</button><button data-jump="d1">Two firms</button>
+ <button data-jump="demand">Pack starter</button>
+ <span class="sp"></span><button id="toggleNotes">Show build notes</button>
+</div>
+
+<script>
+/* ================= shared state ================= */
+const S={asstName:"HiveForYou",asstColor:"blue",replies:true,team:[{n:"Maria Delgado-Reyes",t:"Owner · attorney"}],invited:0,askOff:new Set(),own:[]};
+const COLORS={blue:"#3b7cf6",coral:"#ef5143",honey:"#c98a00",leaf:"#2fa35a",mark:null};
+const ASK=[["Personal debtor questionnaire","Your answers about home, work, family and debts."],["Business debtor questionnaire","Only if a business is filing too."],["Your list of everyone you owe",""],["Credit report",""],["Home value and loan statements",""],["Pay stubs for six months",""],["Lawsuit, judgment, garnishment or levy papers",""],["Papers from an earlier bankruptcy",""],["Engagement letter",""],["Credit counseling certificate",""],["Federal tax returns, last two years",""],["Business tax return or a note that there is none",""],["Photo ID",""],["Proof of Social Security number",""],["Business formation papers and EIN letter",""],["Resolution or consent to file",""],["Loan and security papers",""],["Statements or letters for each debt",""],["Current lease and later letters",""],["Latest bank statements",""],["Money owed to the business and what it owns",""],["Signed signature pages",""],["Written permission to file",""]];
+const MARK=`<svg width="16" height="17" viewBox="0 0 44 48" aria-hidden="true"><path fill="#3b7cf6" d="M22 1l9 5.2v10.4L22 21.8l-9-5.2V6.2z"/><path fill="#ef5143" d="M32 13.4l9 5.2V29l-9 5.2-9-5.2V18.6z"/><path fill="#f6b826" d="M22 25.8l9 5.2v10.4L22 46.6l-9-5.2V31z"/><path fill="#2fa35a" d="M12 13.4l9 5.2V29l-9 5.2L3 29V18.6z"/></svg>`;
+/* ================= v4: three practices ================= */
+const SCN={
+ bk:{who:"Maria Delgado-Reyes",first:"Maria",firm:"Brightwater Law Group",email:"maria@brightwaterlaw.com",site:"brightwaterlaw.com",source:"website",
+   sentence:"I'm Maria at Brightwater Law Group in Macon. Bankruptcy, mostly 7s and 13s, some small businesses.",
+   areas:[{label:"Bankruptcy",guide:true}],
+   facts:[{k:"State",v:"Georgia",src:"From brightwaterlaw.com"},{k:"Court",v:"Middle District of Georgia",src:"From brightwaterlaw.com"},{k:"Chapters",v:"7 and 13",src:"From brightwaterlaw.com"}],
+   follow:{q:"Do you also help small businesses file?",opts:["Yes","No"],why:"If yes, new clients can also be asked for business papers."},
+   list:ASK.map(r=>r[0]),listName:"Bankruptcy",listDrafted:false},
+ iep:{who:"Dana Whitfield",first:"Dana",firm:"Whitfield Advocacy",email:"dana.whitfield@gmail.com",site:null,source:"sentence",
+   sentence:"Dana Whitfield, Whitfield Advocacy. I'm a parent advocate for special ed in Columbus, Ohio.",
+   areas:[{label:"Special education (IEP)",guide:true}],
+   facts:[{k:"State",v:"Ohio",src:"From your words"},{k:"Role",v:"Parent advocate",src:"From your words"}],
+   follow:null,
+   list:["Current IEP","Latest evaluation report","Eligibility determination","Prior written notices","Progress reports","Report cards","Outside evaluations","Emails and letters with the school"],listName:"Special education (IEP)",listDrafted:false},
+ med:{who:"Rosa Alvarez",first:"Rosa",firm:"Alvarez Elder Law",email:"rosa@alvarezelderlaw.com",site:"alvarezelderlaw.com",source:"website",
+   sentence:"Rosa Alvarez, Alvarez Elder Law in Tampa. Medicaid planning, mostly nursing-home applications.",
+   areas:[{label:"Medicaid planning",guide:false}],
+   facts:[{k:"State",v:"Florida",src:"From alvarezelderlaw.com"},{k:"Kind of work",v:"Nursing-home applications",src:"From alvarezelderlaw.com"}],
+   follow:null,
+   list:["Bank and investment statements, last 60 months","Deeds and property tax bills","Income letters (Social Security, pension)","Life insurance policies","Trust and will documents","Power of attorney and health care directive","Medicare and other health insurance cards","Nursing-home or care bills"],listName:"Medicaid planning",listDrafted:true},
+};
+let scn="bk";
+function C(){return SCN[scn];}
+function factsHTML(editable){const c=C();
+  const area=c.areas.map(a=>`<div class="fact area"><span class="fk">What you handle</span><span class="fv">${a.label} <span class="tagx ${a.guide?"tag-guide":"tag-noguide"}">${a.guide?"Built-in guide":"No built-in guide yet"}</span></span>${editable?'<span class="acts"><button class="link">Edit</button></span>':""}</div>`).join("");
+  const top=`<div class="fact"><span class="fk">You</span><span class="fv">${c.who}</span>${editable?'<span class="acts"><button class="link">Edit</button></span>':""}</div><div class="fact"><span class="fk">Firm</span><span class="fv">${c.firm}</span>${editable?'<span class="acts"><button class="link">Edit</button></span>':""}</div>`;
+  const facts=c.facts.map((f,i)=>`<div class="fact"><span class="fk">${f.k}</span><span class="fv">${f.v}<span style="display:block;margin-top:4px"><span class="src">${f.src}</span></span></span><span class="acts">${editable?`<button class="link">Edit</button><button class="x" aria-label="Remove ${f.k}" data-rm="${i}">&times;</button>`:""}</span></div>`).join("");
+  return `<div class="facts">${top}${area}${facts}${editable?'<div class="addfact"><input type="text" aria-label="Add a fact" placeholder="Add anything we missed, like another court or a second office"><button class="btn sm">Add</button></div>':""}</div>`;}
+function bindRemove(root,redraw){root.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{C().facts.splice(+b.dataset.rm,1);redraw();});}
+function renderFound(){const c=C();
+  document.getElementById("lookingT").textContent=c.site?`Looking up ${c.site}`:"Reading what you wrote";
+  document.getElementById("foundLede").textContent=c.site?"We filled this in from your firm's website. Change or remove anything that's off.":"We filled this in from what you told us. Change or remove anything that's off.";
+  const ff=document.getElementById("foundFacts");ff.innerHTML=factsHTML(true);bindRemove(ff,renderFound);
+  document.getElementById("foundFollow").innerHTML=c.follow?`<div class="follow"><b>${c.follow.q}</b><div class="chips">${c.follow.opts.map(o=>`<button class="chip" aria-pressed="false">${o}</button>`).join("")}<button class="link" style="margin-left:6px">Skip</button></div><div class="why">${c.follow.why}</div></div>`:"";
+  document.getElementById("foundUncovered").innerHTML=c.areas.some(a=>!a.guide)?`<div class="callout"><b>We don't have a built-in guide for ${c.areas[0].label} yet.</b><p>HiveForYou still reads your clients' papers and finds dates, conflicts and gaps. We drafted a starting list of papers for you to check, and we'll tell you when a guide for your field is ready.</p></div>`:"";
+  document.querySelectorAll("#foundFollow .chip").forEach(x=>x.onclick=()=>{document.querySelectorAll("#foundFollow .chip").forEach(y=>y.setAttribute("aria-pressed","false"));x.setAttribute("aria-pressed","true");});
+}
+function renderSentence(){const c=C();document.getElementById("sentence").value=c.sentence;const u=document.getElementById("ufacts");u.innerHTML=factsHTML(false);}
+function avatarHTML(size){const c=COLORS[S.asstColor];const st=`width:${size}px;height:${size}px`;
+  return c?`<span class="av" style="${st};background:${c}">${(S.asstName.trim()[0]||"H").toUpperCase()}</span>`:`<span class="av" style="${st};background:var(--paper);border:1px solid var(--line)">${MARK}</span>`;}
+
+/* ================= parts ================= */
+const PART={};
+PART.profile=(el)=>{el.innerHTML=factsHTML(true)+`<p class="help" style="margin-top:10px">New facts are added as your clients' papers are read, each with where it came from. Your own changes always win.</p>
+  <div class="note">Stored as a list of facts on the firm (<code>hive.firm_practice_facts</code>: label, value, area, source website | sentence | person | hive document page, confidence). Hive Core shows them all the same way.</div>`;bindRemove(el,()=>PART.profile(el));};
+PART.ask=(el)=>{
+  const rows=C().list.map((l,i)=>({label:l,why:(scn==="bk"&&ASK[i])?ASK[i][1]:"",k:i,own:false})).concat(S.own.map((r,j)=>({label:r.label,why:r.why,k:"o"+j,own:true})));
+  el.innerHTML=`${C().listDrafted?`<div class="callout" style="margin:0 0 14px"><b>Drafted for you. Check it before you use it.</b><p>We don't have a built-in guide for ${C().listName} yet, so we drafted this from what you told us. Keep, turn off or add papers.</p></div>`:""}<p class="help" style="margin:0 0 10px">${rows.length-S.askOff.size} of ${rows.length} on · ${C().listName}</p><div class="card">${rows.map(r=>`<div class="ask ${S.askOff.has(r.k)?"off":""}"><div class="grow">${r.label}${r.own?'<span class="yours">Yours</span>':""}${r.why?`<small>${r.why}</small>`:""}</div>
+   <label class="switch" aria-label="Ask for ${r.label}"><input type="checkbox" data-k="${r.k}" ${S.askOff.has(r.k)?"":"checked"}><span></span></label></div>`).join("")}</div>
+   <div class="card pad" style="margin-top:14px"><div class="field"><label class="lab" for="own-label">Add your own paper</label><input id="own-label" type="text" placeholder="For example: Last 3 months of utility bills"></div>
+   <div class="field"><label class="lab" for="own-why">Why you need it <span style="font-weight:400;color:var(--ink-3)">· the client sees this</span></label><input id="own-why" type="text" placeholder="We use these to show your monthly costs."></div>
+   <button class="btn sm" id="addOwn">Add to the list</button></div>
+   <div class="note">Firm default list = the pack's starting rows plus these changes (<code>hive.firm_checklist_defaults</code>). Turning a row off never changes the study.</div>`;
+  el.querySelectorAll("[data-k]").forEach(c=>c.onchange=()=>{const k=isNaN(+c.dataset.k)?c.dataset.k:+c.dataset.k;c.checked?S.askOff.delete(k):S.askOff.add(k);PART.ask(el);refreshHome();});
+  el.querySelector("#addOwn").onclick=()=>{const l=el.querySelector("#own-label").value.trim();if(!l)return;S.own.push({label:l,why:el.querySelector("#own-why").value.trim()});PART.ask(el);refreshHome();};
+};
+
+function parseTeam(t){return t.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const e=(l.match(/[^\s,]+@[^\s,]+/)||[""])[0];const nm=l.split(e)[0].replace(/,/g,"").trim();
+  const att=/attorney|lawyer|associate/i.test(l);const title=att?"Attorney":(l.match(/paralegal|assistant|secretary|clerk/i)||["Team member"])[0];return {nm,e,title:title[0].toUpperCase()+title.slice(1),att};});}
+PART.team=(el)=>{
+  el.innerHTML=`<div class="card">${S.team.map(p=>`<div class="ask"><div class="grow">${p.n}<small>${p.t}</small></div>${/waiting/.test(p.t)?'<button class="link">Send again</button>':""}</div>`).join("")}</div>
+   <div class="field" style="margin-top:16px"><label class="lab" for="paste">Add people</label><textarea id="paste" placeholder="Paste names and emails, one per line. Add 'attorney' for anyone who can approve and close.">Tasha Moore tasha@brightwaterlaw.com paralegal
+Jon Reyes jon@brightwaterlaw.com, attorney</textarea></div>
+   <div class="parsed" id="parsed"></div>
+   <div class="actions" style="margin-top:12px"><button class="btn sm" id="sendTeam"></button></div>
+   <div class="note">Paste is parsed by a plain parser first (emails, names, the words attorney/lawyer/associate/paralegal/assistant); rows the parser cannot read go to the lite model. Uses today's firm invitation.</div>`;
+  const draw=()=>{const r=parseTeam(el.querySelector("#paste").value);el.querySelector("#parsed").innerHTML=`<div><span>Email</span><span>Title</span><span>Access</span></div>`+r.map(x=>`<div><span>${x.e||"<i>no email</i>"}</span><span>${x.title}</span><span>${x.att?"Can approve and close":"Team member"}</span></div>`).join("");
+    const n=r.filter(x=>x.e).length;el.querySelector("#sendTeam").textContent=`Send ${n} invite${n===1?"":"s"}`;};
+  el.querySelector("#paste").oninput=draw;draw();
+  el.querySelector("#sendTeam").onclick=()=>{const r=parseTeam(el.querySelector("#paste").value).filter(x=>x.e);r.forEach(x=>S.team.push({n:x.nm||x.e,t:`${x.title} · invited, waiting`}));S.invited+=r.length;PART.team(el);refreshHome();};
+};
+
+const TRYS={
+ bk:[{q:"What do you still need from me?",a:`Two papers are still missing:<br>1. Statements or letters for each debt. We have none for Swiftline Personal Loans or Quarry Bank Visa.<br>2. Your latest bank statements.<div class="askcard"><b>Statements or letters for each debt</b>Upload a file or take a photo</div>`},
+  {q:"When was my counseling course?",a:`Your certificate says you finished the course on November 19, 2026.<div><span class="src">Counseling certificate · p.1</span></div>`},
+  {q:"Should I file Chapter 7 or 13?",a:`That's a question for your attorney. I've passed it to your team.<div class="team">Sent to the team · they reply here under their own names</div>`}],
+ iep:[{q:"What do you still need from me?",a:`One paper is still missing: the latest progress report from school.<div class="askcard"><b>Progress reports</b>Upload a file or take a photo</div>`},
+  {q:"How many minutes of speech does the IEP give?",a:`The IEP lists 60 minutes of speech therapy a week.<div><span class="src">Current IEP · p.7</span></div>`},
+  {q:"Is the school breaking the law?",a:`That's a question for your advocate. I've passed it to your team.<div class="team">Sent to the team · they reply here under their own names</div>`}],
+ med:[{q:"What do you still need from me?",a:`Two papers are still missing:<br>1. Bank statements from 2022 and 2023.<br>2. The deed to your house.<div class="askcard"><b>Deeds and property tax bills</b>Upload a file or take a photo</div>`},
+  {q:"When did I open the savings account?",a:`The first statement for the savings account is dated March 2021.<div><span class="src">Bank statement · p.1</span></div>`},
+  {q:"Will I have to sell my house?",a:`That's a question for your attorney. I've passed it to your team.<div class="team">Sent to the team · they reply here under their own names</div>`}]};
+function TRYc(){return TRYS[scn];}
+let tryI=0;
+PART.assistant=(el)=>{
+  const sws=Object.keys(COLORS).map(k=>`<button class="sw" aria-pressed="${S.asstColor===k}" data-c="${k}" aria-label="${k==="mark"?"HiveForYou mark":k}"><span style="${COLORS[k]?`background:${COLORS[k]}`:"background:var(--paper);border:1px solid var(--line)"}">${COLORS[k]?(S.asstName.trim()[0]||"H").toUpperCase():MARK}</span></button>`).join("");
+  el.innerHTML=`<div class="asst-grid"><div>
+   <div class="field"><label class="lab" for="asstName">Name</label><input id="asstName" type="text" value="${S.asstName}" maxlength="40"><p class="help">Clients see this name with an "Automated" label every time. Many firms use a first name.</p></div>
+   <div class="field"><span class="lab">Picture</span><div class="swatches">${sws}</div></div>
+   <div class="field"><span class="lab">Replies</span>
+     <div class="repl"><div class="grow"><b>Let ${S.asstName} answer clients</b><p>Off: clients' questions go straight to your team. You can also turn it off for one hive.</p></div>
+     <label class="switch" aria-label="Let the assistant answer clients"><input type="checkbox" id="replies" ${S.replies?"checked":""}><span></span></label></div></div>
+   <div class="field"><span class="lab">What ${S.asstName} does</span>
+    <div class="does"><div class="yes"><h3>Does</h3><ul><li>Answers from the client's own papers, and shows the page</li><li>Says which papers are still missing and asks for them</li><li>Passes anything else to your team</li></ul></div>
+    <div class="no"><h3>Never</h3><ul><li>Gives legal advice or says what someone qualifies for</li><li>Predicts how a case will go</li><li>Pretends to be a person</li></ul></div></div></div>
+   <p class="help">Your team can read every client's chat with ${S.asstName}. Clients never see your team notes.</p>
+  </div>
+  <div class="phone" aria-label="What your client sees">
+   <div class="top">${avatarHTML(32)}<div><b>${S.asstName}</b> <span class="pill p-need" style="font-size:11.5px">Automated</span><small>${C().firm}</small></div></div>
+   <div class="convo" id="convo" aria-live="polite"><div class="msg c">${TRYc()[tryI].q}</div><div class="msg a">${TRYc()[tryI].a}</div></div>
+   <div class="tries">${TRYc().map((t,i)=>`<button class="chip" aria-pressed="${i===tryI}" data-t="${i}">${t.q}</button>`).join("")}</div>
+   <div class="foot">Example from a made-up client · replies are automated</div>
+  </div></div>
+  <div class="note">Name: <code>hive.firms.assistant_name</code> (exists). Picture: new <code>assistant_look</code> on firms: 'mark' (default) or one of the four brand colours with the name's first letter.
+   "Let it answer clients": new firm default <code>assistant_replies_default</code>, copied to each new hive's existing <code>assistant_replies_on</code> flag; the per-hive switch stays.
+   Does/Never mirror <code>hive-assistant-reply/3</code>'s rules (Core text, no domain words). The three example exchanges are the pack's new <code>## Assistant examples</code>
+   (question, kind answer | ask_for_item | route_to_team, sample reply, source label) so the preview speaks the firm's first area; Core only draws them.
+   BLOCKER to confirm: today the assistant replies only on synthetic hives (<code>shouldTriggerHiveAssistant</code>: not_synthetic). The switch is honest only once that gate is lifted for real hives.</div>`;
+  el.querySelector("#asstName").oninput=e=>{S.asstName=e.target.value.trim()||"HiveForYou";drawPreviewOnly(el);refreshHome();};
+  el.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{S.asstColor=b.dataset.c;PART.assistant(el);});
+  el.querySelector("#replies").onchange=e=>{S.replies=e.target.checked;refreshHome();};
+  el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tryI=+b.dataset.t;PART.assistant(el);});
+};
+function drawPreviewOnly(el){const top=el.querySelector(".phone .top");top.innerHTML=`${avatarHTML(32)}<div><b>${S.asstName}</b> <span class="pill p-need" style="font-size:11.5px">Automated</span><small>${C().firm}</small></div>`;
+  el.querySelectorAll(".sw span").forEach((s,i)=>{const k=Object.keys(COLORS)[i];if(COLORS[k])s.textContent=(S.asstName.trim()[0]||"H").toUpperCase();});
+  el.querySelector(".repl b").textContent=`Let ${S.asstName} answer clients`;}
+
+/* ================= sheet ================= */
+const SHEETS={team:"Bring in your team",ask:"What new clients are asked",assistant:"Your intake assistant"};
+function openSheet(k){document.getElementById("sheetTitle").textContent=SHEETS[k];const b=document.getElementById("sheetBody");PART[k](b);
+  document.getElementById("sheetFoot").innerHTML=`<button class="btn fill" id="sheetDone">Done</button><span class="help">Saved as you go</span>`;
+  document.getElementById("sheetDone").onclick=closeSheet;
+  document.getElementById("sheet").classList.toggle("big",k==="assistant");
+  document.getElementById("scrim").classList.add("on");document.getElementById("sheet").classList.add("on");document.getElementById("sheetX").focus();}
+function closeSheet(){document.getElementById("scrim").classList.remove("on");document.getElementById("sheet").classList.remove("on");}
+document.getElementById("scrim").onclick=closeSheet;document.getElementById("sheetX").onclick=closeSheet;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();document.getElementById("menu").classList.remove("on");}});
+document.querySelectorAll("[data-sheet]").forEach(b=>b.onclick=()=>openSheet(b.dataset.sheet));
+
+function refreshHome(){
+  
+  document.getElementById("st-ask-p").textContent=C().listDrafted?`${C().listName}: we drafted ${C().list.length+S.own.length-S.askOff.size} papers for you. Check them before your first client.`:`${C().listName}: ${C().list.length+S.own.length-S.askOff.size} papers. Turn off what you don't need, add your own.`;
+  document.getElementById("st-ask-h").textContent=C().listDrafted?"Check the papers we drafted":"Check what new clients are asked";
+  document.getElementById("welcome").textContent=`Welcome, ${C().first}`;document.getElementById("welcomeSub").textContent=`${C().firm} is ready. A few things you can do now.`;
+  document.getElementById("st-asst-p").textContent=S.replies?`Clients can ask "${S.asstName}" about their own papers. It hands anything else to your team.`:`"${S.asstName}" is off. Clients' questions go straight to your team.`;
+  if(S.invited){document.getElementById("st-team").classList.add("done");document.getElementById("st-team-p").textContent=`${S.invited} invited, waiting for them to join.`;document.getElementById("st-team-b").textContent="Manage";}
+  if(S.askOff.size||S.own.length)document.getElementById("st-ask").classList.add("done");
+  const done=document.querySelectorAll("#home .step.done").length;document.getElementById("meterI").style.width=`${done*25}%`;document.getElementById("meterT").textContent=`${done} of 4 done`;
+}
+
+/* ================= practice page ================= */
+function drawSettings(){document.querySelectorAll("#settings [data-part]").forEach(el=>PART[el.dataset.part](el));}
+document.querySelectorAll(".pindex a").forEach(a=>a.onclick=()=>{document.getElementById(a.dataset.to).scrollIntoView({behavior:"smooth"});});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){document.querySelectorAll(".pindex a").forEach(a=>a.classList.toggle("on",a.dataset.to===e.target.id));}});},{rootMargin:"-20% 0px -70% 0px"});
+document.querySelectorAll(".psec").forEach(s=>io.observe(s));
+
+/* ================= other screens (from v2) ================= */
+/* sentence screen is drawn by renderSentence() */
+
+/* ================= navigation ================= */
+const CRUMB={h0:"",i1:"<b>Arjun's IEP</b>",i3:"Shared with you · <b>Arjun's IEP</b>",demand:"<b>Pack starter</b>",home:"<b>Your hives</b>",settings:"<b>Practice settings</b>",b1:"Shared with you · <b>Teresa Linwood</b>",c1:"<b>Unassigned</b>",d1:""};
+function show(id){
+  closeSheet();document.getElementById("menu").classList.remove("on");
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+  document.querySelectorAll(".proto [data-jump]").forEach(b=>b.classList.toggle("on",b.dataset.jump===id));
+  const signedIn=!["a1"].includes(id);
+  document.getElementById("acct").hidden=!signedIn||["h0","a2","a3","a2b"].includes(id);
+  document.getElementById("topbtns").hidden=id!=="h0";
+  document.getElementById("sharescrim").classList.remove("on");
+  document.getElementById("crumb").innerHTML=CRUMB[id]||"";
+  const multi=id==="d1";document.getElementById("ctxSep").hidden=!multi;document.getElementById("ctxList").hidden=!multi;
+  if(id==="b1")document.getElementById("acctCtx").textContent="Teresa Linwood's hive";
+  if(id==="settings")drawSettings();
+  if(id==="a2")renderFound();if(id==="a3")renderSentence();if(id==="home")refreshHome();
+  document.querySelector("#menu .mh").innerHTML=`<b>${C().who}</b>${C().email}`;document.querySelector("#acctBtn .avatar").textContent=C().first[0];
+  if(!["b1","d1"].includes(id))document.getElementById("acctCtx").textContent=C().firm;
+  if(id==="i1"||id==="i3"){document.getElementById("acctCtx").textContent=id==="i1"?"Priya Raman":"Vikram Raman";document.querySelector("#acctBtn .avatar").textContent=id==="i1"?"P":"V";document.querySelector("#menu .mh").innerHTML=id==="i1"?"<b>Priya Raman</b>priya.raman@gmail.com":"<b>Vikram Raman</b>vikram.raman@gmail.com";}
+  if(id==="a2"){document.getElementById("looking").hidden=false;document.getElementById("foundBlock").hidden=true;setTimeout(()=>{document.getElementById("looking").hidden=true;document.getElementById("foundBlock").hidden=false;},1400);}
+  window.scrollTo(0,0);
+}
+document.getElementById("acctBtn").onclick=e=>{e.stopPropagation();const m=document.getElementById("menu");m.classList.toggle("on");e.currentTarget.setAttribute("aria-expanded",m.classList.contains("on"));};
+document.addEventListener("click",e=>{if(!e.target.closest(".acct"))document.getElementById("menu").classList.remove("on");});
+document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.jump)));
+document.querySelectorAll("[data-next]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.next)));
+document.querySelectorAll("#a2 .chip,#a2b .chip").forEach(c=>c.addEventListener("click",()=>c.setAttribute("aria-pressed",c.getAttribute("aria-pressed")!=="true")));
+document.getElementById("toggleNotes").onclick=e=>{document.body.classList.toggle("notes");e.target.textContent=document.body.classList.contains("notes")?"Hide build notes":"Show build notes";};
+/* ================= v5: home, register, share ================= */
+function openReg(who){
+  const t=document.getElementById("h0text").value.trim();
+  document.getElementById("carry").hidden=!t;document.getElementById("carry").textContent=t?`"${t.slice(0,70)}${t.length>70?"…":""}" · 2 documents`:"";
+  let pick=who||(/\bmy (client|clients)\b|\bdebtor\b|\bour firm\b|attorney|paralegal|advocate for/i.test(t)?"pro":(t?"me":null));
+  document.querySelectorAll("[data-who]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.who===pick));
+  document.getElementById("why2").textContent=who==="pro"?"You chose to set up your practice.":pick==="pro"?"Chosen from what you wrote: it mentions a client.":pick==="me"?(/my (son|daughter|child|mom|mother|dad|father|wife|husband)/i.test(t)?"Chosen from what you wrote: it's about your family.":"Chosen from what you wrote."):"";
+  document.getElementById("reg1").hidden=false;document.getElementById("reg2").hidden=true;
+  document.getElementById("regscrim").classList.add("on");
+}
+function regWho(){const b=document.querySelector("[data-who][aria-pressed=true]");return b?b.dataset.who:null;}
+document.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-who]").forEach(x=>x.setAttribute("aria-pressed",x===b));document.getElementById("why2").textContent="";});
+document.getElementById("reg1go").onclick=()=>{if(!regWho())return;document.getElementById("reg1").hidden=true;document.getElementById("reg2").hidden=false;
+  document.getElementById("reg2sub").textContent=regWho()==="pro"?"For your practice. Free to start.":"For you and your family. Free to start.";};
+document.querySelectorAll(".reg2go").forEach(b=>b.onclick=()=>{document.getElementById("regscrim").classList.remove("on");show(regWho()==="pro"?"a2":"i1");});
+document.getElementById("regx").onclick=()=>document.getElementById("regscrim").classList.remove("on");
+document.getElementById("h0go").onclick=()=>openReg();
+document.getElementById("openReg").onclick=()=>{show("h0");openReg();};
+document.querySelectorAll("[data-reg]").forEach(b=>b.onclick=()=>openReg(b.dataset.reg));
+function openShare(){document.getElementById("sharescrim").classList.add("on");}
+document.getElementById("openShare").onclick=openShare;
+document.getElementById("openShare2").onclick=()=>{show("i1");openShare();};
+document.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-kind]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  document.getElementById("shhelp").textContent=b.dataset.kind==="pro"?"They can read everything and ask you for papers. You can remove them any time.":"You can remove them any time. Only you can delete the hive.";});
+document.getElementById("shcancel").onclick=()=>document.getElementById("sharescrim").classList.remove("on");
+document.getElementById("shsend").onclick=()=>{document.getElementById("sharescrim").classList.remove("on");document.getElementById("i1second").hidden=false;};
+document.getElementById("topSignup").onclick=()=>openReg();
+let cur="h0";const _show=show;show=function(id){cur=id;_show(id);};
+document.querySelectorAll("[data-scn]").forEach(b=>b.onclick=()=>{scn=b.dataset.scn;S.askOff=new Set();S.own=[];tryI=0;
+  document.querySelectorAll("[data-scn]").forEach(x=>x.classList.toggle("on",x===b));
+  const f=SCN[scn];if(!f._orig)f._orig=f.facts.slice();f.facts=f._orig.slice();show(cur);});
+document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>{cur=b.dataset.jump;}));
+document.querySelectorAll("[data-next]").forEach(b=>b.addEventListener("click",()=>{cur=b.dataset.next;}));
+refreshHome();
+</script>
+
+</body>
+</html>

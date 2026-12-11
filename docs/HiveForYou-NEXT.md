@@ -1,8 +1,16 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-10): BK-2 on `bk-2-bankruptcy-cases`.** `bankruptcy-us-federal` 0.1.0 is published and approved. Six synthetic cases in `eval/corpora/bk-*` have answer keys (`hive.eval-case/1`). `npm run score-case` scores a hive's newest study against a case. Not merged. No migration, no prompt change, no Hive Core change.
+> **Active ticket (2026-12-10): ON-1 on `on-1-invitations`.** Accepting an invitation lands the person where they belong, with one banner and no welcome screen. A person can share their own hive with someone they trust (hive role `member`). Migration `20261210220000_hive_trusted_member.sql` is written and not applied. D-074.
 
-## Active — BK-2 bankruptcy cases
+## Active — ON-1 invitations
+
+**What changed:** An invitation is accepted on arrival and the person is sent to the hive (a client to Documents, a professional or someone they trust to Home, a firm teammate to Unassigned). The banner words come from the database. The share dialog on a personal hive offers “Someone you trust” or “A professional”. The home Bankruptcy card lists `bankruptcy-us-federal`, so it shows Ready now. The assistant still replies only on synthetic hives.
+
+## Known follow-ups
+
+Member actions via require_owned_hive are recorded under the owner's id (ON-1). Record the acting user (actor_user_id) on processing_runs, report_runs and intent_requests in a later ticket.
+
+## Previous — BK-2 bankruptcy cases
 
 **What changed:** The catalog entry for `bankruptcy-us-federal` 0.1.0 is `PUBLISHED` and `APPROVED`. Nothing else in that entry changed. The pack files and the six case files were already on the branch and were not edited. `eval/README.md` describes `hive.eval-case/1`. `eval/tools/score-case.mts` scores a study against a case key with no I/O. `npm run score-case -- <hiveId> <caseId>` reads the newest `hive.study_revisions` row, extraction fact ids, file names, and the newest customer row in `hive.reports`, then writes `eval/runs/cases/<caseId>/<timestamp>/`. `npm run score-case -- --summary` writes `SUMMARY.md`. D-073 records the publication. Gap matching does not reuse `findPackRowForModelGap`: that matcher needs a title-token overlap, and this scorer maps a requestable gap by check-id overlap first, then by a title that equals or contains a document label, plain label, or alias.
 
