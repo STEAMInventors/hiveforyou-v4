@@ -144,7 +144,7 @@ export function CreateHiveModal({
             type="button"
             disabled={busy}
             aria-label={hiveCreated ? "Close and open your Hive" : "Close"}
-            className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent text-ink-3 transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 min-[760px]:h-10 min-[760px]:w-10"
+            className="-mr-2 -mt-1 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent text-ink-3 transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 max-[759px]:h-11 max-[759px]:w-11 touch:h-[44px] touch:w-[44px] touch:min-h-[44px] touch:min-w-[44px]"
             onClick={onClose}
           >
             <CloseIcon />

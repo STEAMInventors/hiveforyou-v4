@@ -28,4 +28,22 @@ describe("brand colour opacity", () => {
     expect(solid).toMatch(/--tw-bg-opacity:\s*1|calc\(1 \* 100%\)/);
     expect(rule(css, ".bg-ink\\/40")).toMatch(/0\.4/);
   });
+
+  it("emits a coarse-pointer variant at 44px, after the base height", async () => {
+    const result = await postcss([
+      tailwindcss({
+        ...config,
+        content: [{ raw: "touch:min-h-[44px] touch:min-w-[44px] touch:h-[44px] h-10 min-[760px]:h-10", extension: "html" }],
+      }),
+    ]).process("@tailwind utilities;", { from: undefined });
+    const css = result.css;
+    const touchAt = css.indexOf("@media (pointer: coarse)");
+    expect(touchAt).toBeGreaterThan(-1);
+    const touchCss = css.slice(touchAt);
+    expect(touchCss).toContain("min-height: 44px");
+    expect(touchCss).toContain("min-width: 44px");
+    expect(css.indexOf(".h-10")).toBeGreaterThan(-1);
+    expect(css.indexOf(".h-10")).toBeLessThan(touchAt);
+    expect(css).toContain("@media (min-width: 760px)");
+  });
 });

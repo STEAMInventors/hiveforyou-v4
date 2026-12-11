@@ -1,8 +1,14 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-11): UI-FIX-1 on `ui-fix-1-alpha`.** Faded brand colours paint behind every popup. Phone and tablet shots cover the home page and Create, Delete, and Share. No migration.
+> **Active ticket (2026-12-11): UI-FIX-2 on `ui-fix-2-touch`.** Popup controls are at least 44×44 on a coarse pointer. Mouse screens stay the same size. No migration.
 
-## Active — UI-FIX-1 faded brand colours
+## Active — UI-FIX-2 touch targets
+
+**What changed:** Popup controls grow to 44px only under `@media (pointer: coarse)`. `touch:` is a Tailwind variant for that query. A `screens` object would turn off the existing `min-*` and `max-*` variants, so the variant is registered in a plugin instead. `min-h-11` stays about 40px because the root type is 14.5px, so the touch classes use 44px. Primary, secondary, and compact button classes, the shared `Button`, the sign-in and Create hive close buttons, the Create hive submit button, and the attach control use those classes. A `data-hit="44"` chip keeps its drawn size; its hit area now applies on a coarse pointer at any width, not only under 760px. Device shots at 390, 820, and 1180 run with `hasTouch`. 390 is also `isMobile`. The popup floor on those shots is 44px. Non-touch shots at 1440 and 1920 still use 36px.
+
+**Verification (2026-12-11):** No live model. No migration. No prompt change. The full suite was not run. `npx vitest run` from `apps/web` on the changed files: tailwind-alpha (2), colour-contrast (4), the sign-up panel (4), Button (2), and HiveComposer (9). Those passed. `npm run build` passed. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.3` and `v0.1.0`. `UI_SHOTS_PORT=3176 npm run ui:shots`: 159 shots (35 pages × 390, 820, 1440, plus 28 pages at 1920 scale 1, home pages at 1920 scale 1.25 and 390 scale 2, plus phone 390×844 scale 3, tablet 820×1180 scale 2 and 1180×820 scale 2). Failures: 0. Letter PDFs: `report-parent` 10 pages, last page 399 characters; `report-pro` 6 pages, last page 529 characters. At 820 with a coarse pointer, the who step is Close 44×44 and Continue 436×44, and Delete hive is Cancel 80×44 and Delete Hive 117×44. At 1440 with a mouse, the who step is Close 36×36 and Continue 436×40, and Create hive is Close 36×36, Attach documents 36×36, and Create Hive 105×36.
+
+## Previous — UI-FIX-1 faded brand colours
 
 **What changed:** Every brand colour in the Tailwind config takes an opacity through one color-mix helper, so `bg-ink/40`, `bg-paper/90`, and the other faded classes paint. A class with no opacity stays the full colour. `.scrim-ink` is gone. The sign-in scrim is `bg-ink/40`. Create hive, Delete hive, and Share hive use the same shell as sign-in: a bottom sheet under 760px, and a centred box no wider than 480px from 760px. ui:shots now photographs the home page, the who step, the sign-in step, and those three dialogs at 390×844 scale 3, 820×1180 scale 2, and 1180×820 scale 2.
 

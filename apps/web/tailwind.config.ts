@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 /** Alpha 1 is 100%, so a class with no slash stays the same colour. */
 const tone = (v: string) => `color-mix(in srgb, var(${v}) calc(<alpha-value> * 100%), transparent)`;
@@ -120,7 +121,12 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  // A screen value that is an object turns off Tailwind's min-* and max-* variants.
+  plugins: [
+    plugin(({ addVariant }) => {
+      addVariant("touch", "@media (pointer: coarse)");
+    }),
+  ],
 };
 
 export default config;

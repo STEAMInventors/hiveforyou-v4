@@ -5,6 +5,8 @@
  * share one left edge, or the 1920 column is off-centre in the panel.
  * The home page, the who step, sign-in, and the Create, Delete and Share dialogs
  * are also shot at phone 390×844 scale 3 and tablet 820×1180 and 1180×820 scale 2.
+ * Those device shots emulate a coarse pointer. Popup controls must be 44×44.
+ * Non-touch desktop shots at 1440 and 1920 keep a 36px floor.
  *
  * PNGs go in eval/ui-shots/<width>/ (git-ignored).
  * Requires a production build: npm run build
@@ -585,6 +587,7 @@ type DeviceMeasure = {
     viewportHeight: number;
     shellCovers: boolean;
     offenders: string[];
+    controls: string[];
     samples: DeviceSample[];
   } | null;
 };
@@ -610,8 +613,14 @@ async function openDevicePopup(page: Page, name: string): Promise<void> {
   }
 }
 
-async function measureDevice(page: Page, width: number): Promise<DeviceMeasure> {
-  return page.evaluate((phoneWidth) => {
+function popupMinHit(width: number, touch: boolean): number {
+  if (touch) return 44;
+  if (width === 1440 || width === 1920) return 36;
+  return 44;
+}
+
+async function measureDevice(page: Page, minHit: number): Promise<DeviceMeasure> {
+  return page.evaluate((floor) => {
     const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
 
     function hidden(el: Element): boolean {
@@ -662,8 +671,20 @@ async function measureDevice(page: Page, width: number): Promise<DeviceMeasure> 
     const locked = bodyOverflow === "hidden" || bodyOverflow === "clip";
     const root = document.scrollingElement;
     const pageScrolls = !locked && !!root && root.scrollHeight > root.clientHeight + 1;
-    const minHit = phoneWidth < 760 ? 44 : 36;
+    function hitSize(el: Element): { width: number; height: number } {
+      const box = el.getBoundingClientRect();
+      if (el.getAttribute("data-hit") !== "44") return { width: box.width, height: box.height };
+      const before = getComputedStyle(el, "::before");
+      const width = Number.parseFloat(before.width);
+      const height = Number.parseFloat(before.height);
+      if (before.content === "none" || before.content === "normal" || !Number.isFinite(width) || !Number.isFinite(height)) {
+        return { width: box.width, height: box.height };
+      }
+      return { width: Math.max(box.width, width), height: Math.max(box.height, height) };
+    }
+
     const offenders: string[] = [];
+    const measuredControls: string[] = [];
     const seen = new Set<Element>();
     const controls = [...dialog.querySelectorAll("button, [role='option']")];
     const scrim = shell.querySelector(":scope > button");
@@ -671,13 +692,14 @@ async function measureDevice(page: Page, width: number): Promise<DeviceMeasure> 
     for (const control of controls) {
       if (seen.has(control) || hidden(control)) continue;
       seen.add(control);
-      const hit = control.getBoundingClientRect();
+      const hit = hitSize(control);
       if (hit.width < 1 || hit.height < 1) continue;
-      if (hit.width >= minHit && hit.height >= minHit) continue;
       const label = (control.getAttribute("aria-label") || control.textContent || control.tagName)
         .trim()
         .replace(/\s+/g, " ")
         .slice(0, 40);
+      measuredControls.push(`${label} ${Math.round(hit.width)}x${Math.round(hit.height)}`);
+      if (hit.width >= floor && hit.height >= floor) continue;
       offenders.push(`${label} ${Math.round(hit.width)}x${Math.round(hit.height)}`);
     }
 
@@ -726,13 +748,14 @@ async function measureDevice(page: Page, width: number): Promise<DeviceMeasure> 
           shellBox.right >= viewportWidth - 24 &&
           shellBox.bottom >= viewportHeight - 1,
         offenders,
+        controls: measuredControls,
         samples,
       },
     };
-  }, width);
+  }, minHit);
 }
 
-function deviceShotProblems(name: string, width: number, scale: number, image: Buffer, data: DeviceMeasure): string[] {
+function deviceShotProblems(name: string, width: number, scale: number, image: Buffer, data: DeviceMeasure, minHit: number): string[] {
   const problems: string[] = [];
   const tag = `${name} @ ${width}`;
   if (data.overflow) problems.push(`${tag}: page scrolls sideways`);
@@ -778,7 +801,7 @@ function deviceShotProblems(name: string, width: number, scale: number, image: B
     }
   }
   if (popup.offenders.length > 0) {
-    problems.push(`${tag}: popup control under ${width < 760 ? 44 : 36}px — ${popup.offenders.slice(0, 8).join("; ")}`);
+    problems.push(`${tag}: popup control under ${minHit}px — ${popup.offenders.slice(0, 8).join("; ")}`);
   }
   const decoded = decodePng(image);
   const scaled = Math.abs(decoded.width - width * scale) <= 2;
@@ -850,7 +873,11 @@ async function main() {
       const height = passHeight ?? shotHeight(width);
       const h1Left: { name: string; x: number }[] = [];
       for (const name of names) {
-        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+        const page = await browser.newPage({
+          viewport: { width, height },
+          deviceScaleFactor: scale,
+          ...(device ? { hasTouch: true, isMobile: width < 760 } : {}),
+        });
         const gallery = device ? (deviceGallery[name] ?? name) : name;
         const url = `${baseUrl}/dev/gallery/${gallery}`;
         const pageProblems: string[] = [];
@@ -896,14 +923,33 @@ async function main() {
             if (finalPath !== `/dev/gallery/${gallery}`) {
               failures.push(`${name} @ ${width}: redirected to ${finalPath}`);
             } else if (image) {
-              const measured = await measureDevice(page, width);
-              const found = deviceShotProblems(name, width, scale, image, measured);
+              const minHit = popupMinHit(width, true);
+              const measured = await measureDevice(page, minHit);
+              const found = deviceShotProblems(name, width, scale, image, measured, minHit);
               if (found.length === 0) console.log(`${name} @ ${width} ok`);
+              if (measured.popup && (name === "front-who-family" || name === "delete-hive" || name === "create-hive")) {
+                console.log(`${name} @ ${width} controls: ${measured.popup.controls.join(" | ")}`);
+              }
               for (const problem of found) console.log(`  ${problem}`);
               failures.push(...found);
             }
             noteProblems();
             continue;
+          }
+          if (width === 1440 && name === "front-who-family") {
+            const desktopControls = await page.evaluate(() => {
+              const dialog = document.querySelector("[role='dialog']");
+              if (!dialog) return [] as string[];
+              return [...dialog.querySelectorAll("button")].map((el) => {
+                const box = el.getBoundingClientRect();
+                const label = (el.getAttribute("aria-label") || el.textContent || el.tagName)
+                  .trim()
+                  .replace(/\s+/g, " ")
+                  .slice(0, 40);
+                return `${label} ${Math.round(box.width)}x${Math.round(box.height)}`;
+              });
+            });
+            console.log(`${name} @ 1440 controls: ${desktopControls.join(" | ")}`);
           }
           if (!checks) {
             noteProblems();
@@ -1097,6 +1143,26 @@ async function main() {
           }
         }
       }
+    }
+    try {
+      const desktop = await browser.newPage({ viewport: { width: 1440, height: shotHeight(1440) }, deviceScaleFactor: 1 });
+      await desktop.goto(`${baseUrl}/dev/gallery/my-hives`, { waitUntil: "networkidle", timeout: 60_000 });
+      await desktop.getByTestId("new-hive").click();
+      await desktop.waitForSelector("[data-testid='create-hive-modal']", { timeout: 15_000 });
+      const sizes = await desktop.evaluate(() => {
+        const dialog = document.querySelector("[data-testid='create-hive-modal'] [role='dialog']");
+        if (!dialog) return [] as string[];
+        return [...dialog.querySelectorAll("button")].map((el) => {
+          const box = el.getBoundingClientRect();
+          if (box.width < 1 || box.height < 1) return "";
+          const label = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
+          return `${label} ${Math.round(box.width)}x${Math.round(box.height)}`;
+        }).filter((line) => line.length > 0);
+      });
+      console.log(`create-hive @ 1440 controls: ${sizes.join(" | ")}`);
+      await desktop.close();
+    } catch (error) {
+      console.log(`create-hive @ 1440 controls: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
     }
   } finally {
     await browser.close();

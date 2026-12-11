@@ -4,7 +4,7 @@ export type ButtonVariant = "primary" | "secondary" | "outline" | "quiet" | "tex
 export type ButtonSize = "default" | "small";
 
 const BASE =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-button border text-[13.5px] font-semibold no-underline transition-colors h-10 min-h-10 px-[13px] max-[759px]:h-[44px] max-[759px]:min-h-[44px] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-button border text-[13.5px] font-semibold no-underline transition-colors h-10 min-h-10 px-[13px] max-[759px]:h-[44px] max-[759px]:min-h-[44px] touch:h-[44px] touch:min-h-[44px] touch:min-w-[44px] disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "border-blue-deep bg-blue-deep text-paper hover:bg-blue-press",
