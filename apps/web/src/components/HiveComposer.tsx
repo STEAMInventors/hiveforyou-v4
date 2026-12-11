@@ -262,7 +262,7 @@ export function HiveComposer({
                     {clientsLink.label}
                   </button>
                 ) : null}
-                <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
+                <button type="submit" disabled={busy} data-hero-start className={`${PRIMARY_BUTTON_CLASS} shrink-0`}>
                   Start
                 </button>
               </div>

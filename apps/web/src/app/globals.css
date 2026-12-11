@@ -390,11 +390,12 @@
     transition: box-shadow 0.2s ease, border-color 0.2s ease;
   }
 
+  /* Cover the 1px border (inset -1px). A -2px ring is wider than the box, and its side strokes start below the top, so the corners do not meet. */
   .ring-brand::before {
     content: "";
     position: absolute;
-    inset: -2px;
-    border-radius: 22px;
+    inset: -1px;
+    border-radius: inherit;
     padding: 2px;
     background: conic-gradient(
       from 200deg,
@@ -604,25 +605,6 @@
 
   .sign-in-canvas {
     background-color: var(--paper);
-  }
-
-  /* Landing composer: 1px line at rest. The rainbow ring appears only while the field is focused. */
-  .ring-brand.ring-brand-focus:hover {
-    border-color: var(--line-strong);
-    box-shadow: none;
-  }
-
-  .ring-brand.ring-brand-focus:hover::before {
-    opacity: 0;
-  }
-
-  .ring-brand.ring-brand-focus:focus-within {
-    border-color: transparent;
-    box-shadow: var(--shadow-lift);
-  }
-
-  .ring-brand.ring-brand-focus:focus-within::before {
-    opacity: 1;
   }
 
   .sign-in-column {

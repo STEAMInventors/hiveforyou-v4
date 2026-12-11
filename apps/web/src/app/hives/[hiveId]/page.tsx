@@ -24,6 +24,7 @@ import { showsFirmThreePane } from "@/lib/hives/firm-board";
 import { studyAvailability } from "@/lib/hives/study-availability";
 import { flagsFromDocumentRows, parentGapSteps } from "@/lib/parent-overview";
 import { loadParentPaperCatalog } from "@/server/hives/parent-paper-catalog";
+import { loadPersonalHiveStarter } from "@/server/hives/personal-hive-starter";
 import { parentOverviewQuestions } from "@/lib/parent-overview-questions";
 import { requestCorrelationId } from "@/server/auth/action-support";
 import { loadFirm } from "@/server/firm/load-firm";
@@ -119,6 +120,7 @@ export default async function HiveRootPage({ params, searchParams }: HiveRootPag
   let checklist: { title: string; status: string }[] | null = null;
   let progress: { in: number; total: number } | null = null;
   let requests: readonly RequestItem[] = [];
+  let requestText = "";
   let loadError: { message: string; correlationId: string; retryable: boolean } | null = null;
   let boardDocumentList: AuthorizedDocumentList | null = null;
 
@@ -137,6 +139,7 @@ export default async function HiveRootPage({ params, searchParams }: HiveRootPag
     checklist = boardLoad.board.checklist.map((item) => ({ title: item.title, status: item.status }));
     progress = boardLoad.board.progress;
     requests = boardLoad.requests;
+    requestText = boardLoad.requestText;
   } catch (error) {
     try {
       overview = await loadHiveOverview(auth.client, { hiveId: hive.id, correlationId });
@@ -243,6 +246,10 @@ export default async function HiveRootPage({ params, searchParams }: HiveRootPag
       });
     }
     const uploaded = resolvePersonalUploadedDocuments(role, role === "owner" ? ownerDocuments : null, correlationId);
+    const starter =
+      role === "owner" && content && !content.hasStudy && requestText.trim()
+        ? loadPersonalHiveStarter(requestText)
+        : null;
     const ask = askLoad ?? {
       ok: false as const,
       message: "Could not load the conversation. Try again.",
@@ -375,6 +382,7 @@ export default async function HiveRootPage({ params, searchParams }: HiveRootPag
         coverageGaps={revision?.coverageGaps ?? []}
         documentPages={overview ? documentPageCounts(overview.preparation) : undefined}
         readingDocuments={readingProgressFromEligibility(overview?.preparation.eligibility)?.documents ?? []}
+        starter={starter}
       />
       </>
     );

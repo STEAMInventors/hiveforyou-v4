@@ -35,6 +35,8 @@ import {
   GalleryFrontPanel,
   GalleryFrontPanelCode,
   GalleryFrontSelf,
+  GalleryFrontWhoClients,
+  GalleryFrontWhoFamily,
   GalleryProfessionalSetup,
   GalleryHivesError,
   GalleryHivesFindNone,
@@ -56,7 +58,7 @@ import {
 import { GalleryClientHomeOlderStudy } from "@/dev/gallery/views/GalleryClientHomeOlderStudy";
 import { GalleryParentOverview, GalleryParentOverviewWithPro } from "@/dev/gallery/views/GalleryParentOverview";
 import { GalleryPeople, GalleryPeopleProView } from "@/dev/gallery/views/GalleryPeople";
-import { GalleryPersonalBoard } from "@/dev/gallery/views/GalleryPersonalBoard";
+import { GalleryFirstHive, GalleryPersonalBoard } from "@/dev/gallery/views/GalleryPersonalBoard";
 import { GalleryHivesFirmMenu } from "@/dev/gallery/views/GalleryHivesFirmMenu";
 import {
   GalleryBannerFamily,
@@ -99,6 +101,8 @@ const PAGES = {
   "front-self": GalleryFrontSelf,
   "front-panel": GalleryFrontPanel,
   "front-panel-code": GalleryFrontPanelCode,
+  "front-who-family": GalleryFrontWhoFamily,
+  "front-who-clients": GalleryFrontWhoClients,
   "professional-setup": GalleryProfessionalSetup,
   "example-hive": GalleryExampleHive,
   "sign-in-email": GallerySignInEmail,
@@ -124,6 +128,7 @@ const PAGES = {
   "client-home-older-study": GalleryClientHomeOlderStudy,
   "hives-firm-menu": GalleryHivesFirmMenu,
   "personal-board": GalleryPersonalBoard,
+  "first-hive": GalleryFirstHive,
   "overview-parent": GalleryParentOverview,
   "overview-parent-with-pro": GalleryParentOverviewWithPro,
   people: GalleryPeople,

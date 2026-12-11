@@ -64,6 +64,10 @@ function card(title: string) {
   return article;
 }
 
+function domainCard(title: string) {
+  return screen.getByRole("button", { name: new RegExp(title) });
+}
+
 async function renderPage() {
   render(await LandingPage());
 }
@@ -102,15 +106,16 @@ describe("signed-out front page", () => {
       .filter((heading) => heading.tagName === "H1" || heading.tagName === "H2")
       .map((heading) => `${heading.tagName}:${heading.textContent}`);
     const hero = heroTitle.closest("section")!;
-    expect(hero.querySelector("[class*='grid-cols-2']")).toBeNull();
-    const column = hero.firstElementChild as HTMLElement;
+    const frame = hero.firstElementChild as HTMLElement;
+    expect(frame.className).toContain("max-w-[1100px]");
+    expect(frame.className).toContain("pt-10");
+    expect(frame.className).toContain("min-[1024px]:pt-16");
+    const column = frame.firstElementChild as HTMLElement;
     expect(column.className).toContain("max-w-[760px]");
     expect(column.className).toContain("text-center");
-    expect(column.className).toContain("pt-10");
-    expect(column.className).toContain("min-[1024px]:pt-16");
     const lede = screen.getByText(FRONT_PAGE_COPY.heroLede);
     const composer = screen.getByLabelText("Describe your situation");
-    const chip = screen.getByRole("button", { name: FRONT_PAGE_COPY.tryPrompts[0]!.label });
+    const picked = domainCard(HOME_DOMAINS[0]!.title);
     const clients = screen.getByRole("button", { name: FRONT_PAGE_COPY.clientsPrompt });
     const trust = screen.getByText(FRONT_PAGE_COPY.trust);
     const returned = screen.getByRole("heading", { name: FRONT_PAGE_COPY.returnTitle });
@@ -121,12 +126,12 @@ describe("signed-out front page", () => {
     follows(heroTitle, lede);
     follows(lede, composer);
     follows(composer, clients);
-    follows(clients, chip);
-    follows(chip, trust);
+    follows(clients, picked);
+    follows(picked, trust);
     follows(trust, returned);
     follows(returned, previewTitle);
     expect(lede.className).toContain("text-center");
-    expect(chip.parentElement?.className).toContain("justify-center");
+    expect(picked.closest("#domains")?.className).toContain("min-[1100px]:grid-cols-4");
     expect(returned.className).toContain("font-brand");
     expect(returned.className).toContain("text-[15px]");
     expect(returned.className).toContain("font-semibold");
@@ -143,7 +148,6 @@ describe("signed-out front page", () => {
       `H2:${FRONT_PAGE_COPY.returnTitle}`,
       `H2:${FRONT_PAGE_COPY.howTitle}`,
       `H2:${FRONT_PAGE_COPY.reportsTitle}`,
-      `H2:${FRONT_PAGE_COPY.domainsTitle}`,
       `H2:${FRONT_PAGE_COPY.shareTitle}`,
       `H2:${FRONT_PAGE_COPY.prosTitle}`,
       `H2:${FRONT_PAGE_COPY.privateTitle}`,
@@ -156,14 +160,14 @@ describe("signed-out front page", () => {
     expect(container.textContent).not.toContain("Chris Morgan");
     expect(container.textContent).not.toContain("Chapter 7 intake");
 
-    const signIn = screen.getByRole("link", { name: "Sign in" });
-    expect(signIn.getAttribute("href")).toBe("/sign-in");
+    const signIn = screen.getByRole("button", { name: "Sign in" });
     expect(signIn.className).not.toContain("bg-blue-deep");
+    const signUp = screen.getByRole("button", { name: "Sign up" });
+    expect(signUp.className).not.toContain("bg-blue-deep");
     const filled = [...screen.getAllByRole("button"), ...screen.getAllByRole("link")].filter((el) =>
       el.className.includes("bg-blue-deep"),
     );
-    expect(filled).toHaveLength(1);
-    expect(filled[0]!.textContent).toBe("Start");
+    expect(filled.map((el) => el.textContent)).toEqual(["Start", FRONT_PAGE_COPY.setupPractice]);
     expect(screen.getByRole("button", { name: FRONT_PAGE_COPY.startAHive }).className).not.toContain("bg-blue-deep");
     expect(screen.queryByText(/measured across/)).toBeNull();
   });
@@ -173,26 +177,26 @@ describe("signed-out front page", () => {
     catalog([HOME_DOMAINS[0]!.packIds[0]!]);
     loadExampleSnapshot.mockReturnValue({ status: "refused" });
     await renderPage();
-    expect(within(card(HOME_DOMAINS[0]!.title)).getByText("Ready now")).toBeTruthy();
-    expect(within(card(HOME_DOMAINS[1]!.title)).getByText("Coming soon")).toBeTruthy();
-    expect(within(card(HOME_DOMAINS[2]!.title)).getByText("Coming soon")).toBeTruthy();
-    expect(within(card(HOME_DOMAINS[3]!.title)).getByText("Any document")).toBeTruthy();
+    expect(within(domainCard(HOME_DOMAINS[0]!.title)).getByText("Ready now")).toBeTruthy();
+    expect(within(domainCard(HOME_DOMAINS[1]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(domainCard(HOME_DOMAINS[2]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(domainCard(HOME_DOMAINS[3]!.title)).getByText("Any document")).toBeTruthy();
     cleanup();
 
     published([HOME_DOMAINS[0]!.packIds[0]!]);
     catalog([]);
     loadExampleSnapshot.mockReturnValue({ status: "refused" });
     await renderPage();
-    expect(within(card(HOME_DOMAINS[0]!.title)).getByText("Ready now")).toBeTruthy();
+    expect(within(domainCard(HOME_DOMAINS[0]!.title)).getByText("Ready now")).toBeTruthy();
     cleanup();
 
     published([]);
     catalog([]);
     loadExampleSnapshot.mockReturnValue({ status: "refused" });
     await renderPage();
-    expect(within(card(HOME_DOMAINS[0]!.title)).getByText("Coming soon")).toBeTruthy();
-    expect(within(card(HOME_DOMAINS[1]!.title)).getByText("Coming soon")).toBeTruthy();
-    expect(within(card(HOME_DOMAINS[2]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(domainCard(HOME_DOMAINS[0]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(domainCard(HOME_DOMAINS[1]!.title)).getByText("Coming soon")).toBeTruthy();
+    expect(within(domainCard(HOME_DOMAINS[2]!.title)).getByText("Coming soon")).toBeTruthy();
     expect(screen.queryByText("Ready now")).toBeNull();
   });
 
@@ -268,14 +272,14 @@ describe("signed-out front page", () => {
     expect(screen.getByText("notice.pdf")).toBeTruthy();
   });
 
-  it("fills the composer from a try chip", async () => {
+  it("fills the composer from a card", async () => {
     published([]);
     catalog([]);
     loadExampleSnapshot.mockReturnValue({ status: "ready" });
     await renderPage();
-    const chip = FRONT_PAGE_COPY.tryPrompts[0]!;
-    fireEvent.click(screen.getByRole("button", { name: chip.label }));
-    expect((screen.getByLabelText("Describe your situation") as HTMLTextAreaElement).value).toBe(chip.text);
+    const domain = HOME_DOMAINS[0]!;
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(domain.title) }));
+    expect((screen.getByLabelText("Describe your situation") as HTMLTextAreaElement).value).toBe(domain.prompt);
   });
 
   it("opens professional sign-in from Set up your practice, matching the clients link", async () => {
@@ -294,11 +298,14 @@ describe("signed-out front page", () => {
     }
 
     fireEvent.click(screen.getByRole("button", { name: FRONT_PAGE_COPY.setupPractice }));
+    expect(screen.getByRole("heading", { name: "Who is this for?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     const fromPractice = fields();
     expect(fromPractice).toEqual({ start: "clients", created: "1", next: MY_HIVES_PATH });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     fireEvent.click(screen.getByRole("button", { name: FRONT_PAGE_COPY.clientsPrompt }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(fields()).toEqual(fromPractice);
   });
 });

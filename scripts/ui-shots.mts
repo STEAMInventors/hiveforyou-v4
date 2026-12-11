@@ -25,12 +25,15 @@ const baseUrl = process.env.UI_SHOTS_BASE_URL ?? `http://127.0.0.1:${serverPort}
 
 const pages = [
   "front",
+  "front-who-family",
+  "front-who-clients",
   "sign-in-email",
   "hives-firm",
   "hives-own",
   "hives-mixed",
   "my-hives",
   "personal-board",
+  "first-hive",
   "home-staff",
   "home-firmless",
   "documents",
@@ -63,6 +66,7 @@ const pages = [
  */
 const pageTab: Record<string, string> = {
   "personal-board": "home",
+  "first-hive": "home",
   "home-staff": "home",
   "home-firmless": "home",
   documents: "documents",
@@ -87,8 +91,11 @@ const pageTab: Record<string, string> = {
 const yourHivesPages = new Set(["hives-firm", "hives-own", "hives-mixed", "my-hives"]);
 
 /** Gallery pages that render the staff/parent hive frame, including the phone bars. */
+const homeWide = new Set(["front", "front-who-family", "front-who-clients"]);
+
 const hivePhonePages = new Set([
   "personal-board",
+  "first-hive",
   "home-staff",
   "home-firmless",
   "documents",
@@ -436,7 +443,10 @@ async function main() {
   let shots = 0;
   const passes: { width: number; names: readonly string[] }[] = [
     ...widths.map((width) => ({ width, names: pages })),
-    { width: hiveWide, names: pages.filter((name) => hivePhonePages.has(name) || yourHivesPages.has(name)) },
+    {
+      width: hiveWide,
+      names: pages.filter((name) => hivePhonePages.has(name) || yourHivesPages.has(name) || homeWide.has(name)),
+    },
   ];
   try {
     for (const { width, names } of passes) {
@@ -678,10 +688,9 @@ async function main() {
       }
     }
   }
-  const hiveCount = pages.filter((name) => hivePhonePages.has(name)).length;
-  const yourHivesCount = pages.filter((name) => yourHivesPages.has(name)).length;
+  const wideCount = pages.filter((name) => hivePhonePages.has(name) || yourHivesPages.has(name) || homeWide.has(name)).length;
   console.log(
-    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${hiveCount} hive pages and ${yourHivesCount} Your hives pages at ${hiveWide}). Failures: ${failures.length}.`,
+    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${wideCount} pages at ${hiveWide}). Failures: ${failures.length}.`,
   );
   for (const failure of failures) console.log(`  ${failure}`);
   if (failures.length > 0) process.exit(1);

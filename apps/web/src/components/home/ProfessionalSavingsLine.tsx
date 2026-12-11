@@ -7,5 +7,5 @@ import {
 export function ProfessionalSavingsLine({ metric }: { metric: ProfessionalSavingsMetric | null }) {
   const sentence = professionalSavingsSentence(metric);
   if (!sentence) return null;
-  return <p className="m-0 mt-4 text-[15px] text-line-strong">{sentence}</p>;
+  return <p className="m-0 mt-4 text-[15px] text-ink-2">{sentence}</p>;
 }

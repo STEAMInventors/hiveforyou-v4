@@ -3,19 +3,18 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
-import { SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
+import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/button-classes";
 import { FrontStartButton } from "@/components/FrontStartButton";
 import { LandingStart } from "@/components/LandingStart";
 import { LockIcon } from "@/components/ui/LockIcon";
 import {
-  DOMAIN_BADGE_LABEL,
   EXAMPLE_CASE_HREF,
   FRONT_PAGE_COPY,
   type ProfessionalSavingsMetric,
   type ResolvedHomeDomain,
 } from "@/content/front-page";
 
-import { FrontSignInProvider, useFrontSignIn } from "./FrontSignInProvider";
+import { FrontSignInProvider, useFrontSignIn, type FrontPanelStart } from "./FrontSignInProvider";
 import { HeroPreview } from "./HeroPreview";
 import { ProfessionalSavingsLine } from "./ProfessionalSavingsLine";
 import { HOME_WRAP, HomeFooter, HomeHeaderNav, SignedOutHeader } from "./SignedOutChrome";
@@ -23,12 +22,6 @@ import { HOME_WRAP, HomeFooter, HomeHeaderNav, SignedOutHeader } from "./SignedO
 const H2 = "m-0 font-brand text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] min-[760px]:text-[34px]";
 const H3 = "m-0 font-brand text-[18px] font-semibold tracking-[-0.01em]";
 const STEP_COLORS = ["bg-ink", "bg-ink", "bg-ink"] as const;
-
-const BADGE_CLASS: Record<ResolvedHomeDomain["status"], string> = {
-  ready: "bg-review-bg text-review-fg",
-  coming: "bg-changed-bg text-changed-fg",
-  any: "border border-line-strong bg-paper text-ink",
-};
 
 function HowIcon({ children }: { children: ReactNode }) {
   return (
@@ -107,7 +100,7 @@ function SetupPracticeButton() {
   return (
     <button
       type="button"
-      className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-white bg-transparent px-4 text-[15px] font-medium text-white hover:bg-white/10"
+      className={PRIMARY_BUTTON_CLASS}
       onClick={openProfessional}
     >
       {FRONT_PAGE_COPY.setupPractice}
@@ -124,7 +117,7 @@ export function SignedOutHome({
   domains: readonly ResolvedHomeDomain[];
   showExampleCase: boolean;
   savingsMetric: ProfessionalSavingsMetric | null;
-  initialPanel?: "closed" | "email" | "code";
+  initialPanel?: FrontPanelStart;
 }) {
   return (
     <FrontSignInProvider initialPanel={initialPanel}>
@@ -134,22 +127,24 @@ export function SignedOutHome({
         </SignedOutHeader>
         <main className="flex flex-1 flex-col">
           <section aria-labelledby="home-hero-title" className="bg-paper">
-            <div className="mx-auto w-full max-w-[760px] px-4 pb-10 pt-10 text-center min-[1024px]:px-8 min-[1024px]:pt-16">
-              <p className="m-0 text-center font-brand text-[17px] font-semibold text-ink-2">
-                {FRONT_PAGE_COPY.eyebrowLead}
-                <span className="text-ink underline decoration-line-strong decoration-[3px] underline-offset-[6px]">
-                  {FRONT_PAGE_COPY.eyebrowMark}
-                </span>
-              </p>
-              <h1
-                id="home-hero-title"
-                className="m-0 mt-2 text-center font-brand text-[clamp(36px,5vw,60px)] font-semibold leading-[1.05] tracking-[-0.025em] text-ink"
-              >
-                {FRONT_PAGE_COPY.heroTitle}
-              </h1>
-              <p className="m-0 mt-3 text-center text-[17px] leading-[1.55] text-ink-2">{FRONT_PAGE_COPY.heroLede}</p>
-              <LandingStart />
-              <p className="m-0 mt-4 text-center text-[14px] leading-[1.45] text-ink-2">
+            <div className="mx-auto w-full max-w-[1100px] px-4 pb-10 pt-10 min-[1024px]:px-8 min-[1024px]:pt-16">
+              <div className="mx-auto w-full max-w-[760px] text-center">
+                <p className="m-0 text-center font-brand text-[17px] font-semibold text-ink-2">
+                  {FRONT_PAGE_COPY.eyebrowLead}
+                  <span className="text-ink underline decoration-line-strong decoration-[3px] underline-offset-[6px]">
+                    {FRONT_PAGE_COPY.eyebrowMark}
+                  </span>
+                </p>
+                <h1
+                  id="home-hero-title"
+                  className="m-0 mt-2 text-center font-brand text-[clamp(36px,5vw,60px)] font-semibold leading-[1.05] tracking-[-0.025em] text-ink"
+                >
+                  {FRONT_PAGE_COPY.heroTitle}
+                </h1>
+                <p className="m-0 mt-3 text-center text-[17px] leading-[1.55] text-ink-2">{FRONT_PAGE_COPY.heroLede}</p>
+              </div>
+              <LandingStart domains={domains} />
+              <p className="m-0 mx-auto mt-4 max-w-[760px] text-center text-[14px] leading-[1.45] text-ink-2">
                 <LockIcon className="mr-2 inline-block h-4 w-4 align-[-2px] text-ink-2" />
                 {FRONT_PAGE_COPY.trust}
               </p>
@@ -225,30 +220,6 @@ export function SignedOutHome({
             </div>
           </section>
 
-          <section id="domains" aria-labelledby="home-domains-title" className="bg-mist">
-            <div className={`${HOME_WRAP} py-16 min-[1024px]:py-20`}>
-              <h2 id="home-domains-title" className={`${H2} text-ink`}>
-                {FRONT_PAGE_COPY.domainsTitle}
-              </h2>
-              <p className="m-0 mt-3 max-w-[640px] text-[16px] leading-[1.6] text-ink-2">{FRONT_PAGE_COPY.domainsSub}</p>
-              <div className="mt-8 grid gap-4 min-[760px]:grid-cols-2">
-                {domains.map((domain) => (
-                  <article key={domain.id} className="rounded-[22px] bg-paper p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <h3 className={`${H3} text-ink`}>{domain.title}</h3>
-                      <span
-                        className={`inline-flex min-h-7 items-center rounded-pill px-2.5 text-[12.5px] font-semibold ${BADGE_CLASS[domain.status]}`}
-                      >
-                        {DOMAIN_BADGE_LABEL[domain.status]}
-                      </span>
-                    </div>
-                    <p className="m-0 mt-2 text-[15px] leading-[1.55] text-ink-2">{domain.text}</p>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-
           <section id="share" aria-labelledby="home-share-title" className="bg-paper">
             <div className={`${HOME_WRAP} py-16 min-[1024px]:py-20`}>
               <div className="rounded-[24px] bg-mist px-5 py-8 min-[760px]:px-8 min-[760px]:py-10">
@@ -276,28 +247,28 @@ export function SignedOutHome({
             </div>
           </section>
 
-          <section id="pros" aria-labelledby="home-pros-title" className="bg-ink text-paper">
+          <section id="pros" aria-labelledby="home-pros-title" className="bg-mist text-ink">
             <div className={`${HOME_WRAP} py-16 min-[1024px]:py-20`}>
-              <p className="m-0 font-brand text-[15px] font-semibold text-line-strong">{FRONT_PAGE_COPY.prosEyebrow}</p>
-              <h2 id="home-pros-title" className={`${H2} mt-2 text-paper`}>
+              <p className="m-0 font-brand text-[15px] font-semibold text-ink-2">{FRONT_PAGE_COPY.prosEyebrow}</p>
+              <h2 id="home-pros-title" className={`${H2} mt-2 text-ink`}>
                 {FRONT_PAGE_COPY.prosTitle}
               </h2>
-              <p className="m-0 mt-3 max-w-[680px] text-[16px] leading-[1.6] text-line-strong">{FRONT_PAGE_COPY.prosText}</p>
+              <p className="m-0 mt-3 max-w-[680px] text-[16px] leading-[1.6] text-ink-2">{FRONT_PAGE_COPY.prosText}</p>
               <div className="mt-8 grid gap-4 min-[760px]:grid-cols-2">
                 {FRONT_PAGE_COPY.prosCards.map((card) => (
-                  <article key={card.title} className="rounded-[22px] border border-white/15 p-5">
-                    <h3 className={`${H3} text-paper`}>{card.title}</h3>
-                    <p className="m-0 mt-2 text-[15px] leading-[1.55] text-line-strong">{card.text}</p>
+                  <article key={card.title} className="rounded-[22px] border border-line bg-paper p-5">
+                    <h3 className={`${H3} text-ink`}>{card.title}</h3>
+                    <p className="m-0 mt-2 text-[15px] leading-[1.55] text-ink-2">{card.text}</p>
                   </article>
                 ))}
               </div>
-              <div className="mt-4 rounded-[22px] border border-white/15 p-5">
-                <h3 className="m-0 font-brand text-[18px] font-semibold text-paper">{FRONT_PAGE_COPY.savingsTitle}</h3>
+              <div className="mt-4 rounded-[22px] border border-line bg-paper p-5">
+                <h3 className="m-0 font-brand text-[18px] font-semibold text-ink">{FRONT_PAGE_COPY.savingsTitle}</h3>
                 <div className="mt-4 grid gap-4 min-[760px]:grid-cols-2">
                   {FRONT_PAGE_COPY.savings.map((item) => (
                     <div key={item.title}>
-                      <p className="m-0 text-[15px] font-semibold text-paper">{item.title}</p>
-                      <p className="m-0 mt-1 text-[15px] leading-[1.5] text-line-strong">{item.text}</p>
+                      <p className="m-0 text-[15px] font-semibold text-ink">{item.title}</p>
+                      <p className="m-0 mt-1 text-[15px] leading-[1.5] text-ink-2">{item.text}</p>
                     </div>
                   ))}
                 </div>
@@ -307,7 +278,7 @@ export function SignedOutHome({
                 {showExampleCase ? (
                   <Link
                     href={EXAMPLE_CASE_HREF}
-                    className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-white bg-transparent px-4 text-[15px] font-medium text-white no-underline hover:bg-white/10"
+                    className={SECONDARY_BUTTON_CLASS}
                   >
                     {FRONT_PAGE_COPY.exampleCase}
                   </Link>

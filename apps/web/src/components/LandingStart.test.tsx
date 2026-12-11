@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { COMPOSER_EXAMPLE_INTERVAL_MS, FRONT_PAGE_COPY } from "@/content/front-page";
+import { COMPOSER_EXAMPLE_INTERVAL_MS, HOME_DOMAINS, resolveHomeDomains } from "@/content/front-page";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -24,7 +24,7 @@ import { LandingStart } from "./LandingStart";
 function renderStart() {
   return render(
     <FrontSignInProvider>
-      <LandingStart />
+      <LandingStart domains={resolveHomeDomains(new Set())} />
     </FrontSignInProvider>,
   );
 }
@@ -56,7 +56,9 @@ describe("LandingStart", () => {
 
     await vi.waitFor(() => expect(screen.getByTestId("sign-in-panel")).toBeTruthy());
     expect(saveGuestDraft).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("sign-in-draft-echo").textContent).toContain("We'll start with: Reconcile vendor statements");
+    expect(screen.getByRole("heading", { name: "Who is this for?" })).toBeTruthy();
+    expect(screen.getByTestId("sign-in-panel").textContent).toContain("Reconcile vendor statements for Q3");
+    expect(screen.getByTestId("sign-in-panel").textContent).toContain("1 document");
     expect((input as HTMLTextAreaElement).value).toContain("Reconcile vendor statements");
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -77,26 +79,25 @@ describe("LandingStart", () => {
     expect(input.value).toBe("");
   });
 
-  it("does not rotate the example after a try chip is picked", () => {
+  it("does not rotate the example after a card is picked", () => {
     vi.useFakeTimers();
     renderStart();
     const input = screen.getByLabelText("Describe your situation") as HTMLTextAreaElement;
     const before = input.placeholder;
-    fireEvent.click(screen.getByRole("button", { name: FRONT_PAGE_COPY.tryPrompts[0]!.label }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(HOME_DOMAINS[0]!.title) }));
     act(() => {
       vi.advanceTimersByTime(COMPOSER_EXAMPLE_INTERVAL_MS * 2);
     });
-    expect(input.value).toBe(FRONT_PAGE_COPY.tryPrompts[0]!.text);
+    expect(input.value).toBe(HOME_DOMAINS[0]!.prompt);
     expect(input.placeholder).toBe(before);
   });
 
-  it("opens the same panel from the clients line, with one sign-in wording", () => {
+  it("opens the who step from the clients line", () => {
     renderStart();
     fireEvent.click(screen.getByRole("button", { name: "Setting this up for clients?" }));
     const panel = screen.getByTestId("sign-in-panel");
-    expect(panel.textContent).toContain("Continue with Google");
-    expect(panel.textContent).toContain("Continue with Microsoft");
-    expect(panel.textContent).not.toContain("Create your account");
-    expect(screen.getByRole("button", { name: "Email me a code" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Who is this for?" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /My clients/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(panel.textContent).not.toContain("Continue with Google");
   });
 });

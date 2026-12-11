@@ -6,9 +6,15 @@ import {
   FRONT_PAGE_COPY,
   HERO_PREVIEW,
   HOME_DOMAINS,
+  WHO_CLIENT_REASON,
+  WHO_FAMILY_REASON,
+  WHO_HINTS,
+  WHO_WRITING_REASON,
   exampleCaseIsListed,
+  firstSentence,
   homeDomainStatus,
   professionalSavingsSentence,
+  suggestWho,
 } from "./front-page";
 import { PRIVACY_COPY, TERMS_COPY, legalContactSentence } from "./legal";
 
@@ -91,5 +97,54 @@ describe("reading grade", () => {
       .map((text) => ({ text, grade: readingGrade(text) }))
       .filter((item) => item.grade > 8);
     expect(over).toEqual([]);
+  });
+});
+
+describe("suggestWho", () => {
+  it("matches each client phrase as a whole word", () => {
+    for (const phrase of WHO_HINTS.clients) {
+      expect(suggestWho(`Please look at ${phrase} today.`), phrase).toEqual({
+        choice: "clients",
+        reason: WHO_CLIENT_REASON,
+      });
+    }
+  });
+
+  it("matches each family phrase, and me or my without the family reason", () => {
+    for (const phrase of WHO_HINTS.family) {
+      expect(suggestWho(`This is about ${phrase} today.`), phrase).toEqual({
+        choice: "family",
+        reason: WHO_FAMILY_REASON,
+      });
+    }
+    for (const phrase of WHO_HINTS.self) {
+      expect(suggestWho(`This is about ${phrase} today.`), phrase).toEqual({
+        choice: "family",
+        reason: WHO_WRITING_REASON,
+      });
+    }
+  });
+
+  it("lets a client phrase beat a family phrase", () => {
+    expect(suggestWho("my mom asked me to help a client")).toEqual({
+      choice: "clients",
+      reason: WHO_CLIENT_REASON,
+    });
+  });
+
+  it("does not match a phrase stuck inside another word", () => {
+    expect(suggestWho("mymom")).toBeNull();
+    expect(suggestWho("")).toBeNull();
+    expect(suggestWho("   ")).toBeNull();
+  });
+
+  it("keeps the card line to the first sentence", () => {
+    expect(firstSentence("See the papers. Ask the questions.")).toBe("See the papers.");
+    expect(HOME_DOMAINS.map((domain) => domain.prompt)).toEqual([
+      "I want to review my child's IEP before the meeting.",
+      "I'm getting my papers ready to file for bankruptcy.",
+      "I'm applying for Medicaid long-term care for my mom.",
+      "I got a letter and I want to know what it means and what to do.",
+    ]);
   });
 });

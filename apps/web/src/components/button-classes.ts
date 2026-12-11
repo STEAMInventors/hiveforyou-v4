@@ -21,6 +21,15 @@ export const QUIET_LINK_CLASS =
 export const SIGNED_OUT_SIGN_IN_CLASS =
   "inline-flex min-h-11 items-center justify-center rounded-control border-0 bg-transparent px-4 text-[15px] font-medium text-ink-2 no-underline transition-colors hover:bg-mist";
 
+/** Header Sign up while the hero Start is the filled button. */
+export const SIGNED_OUT_SIGN_UP_OUTLINE_CLASS =
+  "inline-flex min-h-11 items-center justify-center rounded-[12px] border border-blue-deep bg-paper px-4 text-[15px] font-semibold text-blue-deep no-underline transition-colors hover:bg-blue-wash";
+
+/** Header Sign up once the hero Start has left the screen. */
+export function signedOutSignUpClass(heroStartVisible: boolean): string {
+  return heroStartVisible ? SIGNED_OUT_SIGN_UP_OUTLINE_CLASS : PRIMARY_BUTTON_CLASS;
+}
+
 export const QUIET_BUTTON_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-control border-0 bg-mist px-[22px] text-[15px] font-medium text-ink no-underline transition-colors hover:bg-line disabled:cursor-not-allowed disabled:opacity-45";
 
