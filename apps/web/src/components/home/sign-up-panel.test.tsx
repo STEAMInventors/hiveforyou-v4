@@ -66,7 +66,7 @@ describe("sign-up panel", () => {
     expect(who.parentElement?.parentElement).toBe(document.body);
     expect(whoScrim.parentElement).toBe(who.parentElement);
     expect(who.className).toContain("shadow-popover");
-    expect(whoScrim.className).toContain("scrim-ink");
+    expect(whoScrim.className).toContain("bg-ink/40");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -75,7 +75,7 @@ describe("sign-up panel", () => {
     expect(signIn.parentElement?.parentElement).toBe(document.body);
     expect(signInScrim.parentElement).toBe(signIn.parentElement);
     expect(signIn.className).toContain("shadow-popover");
-    expect(signInScrim.className).toContain("scrim-ink");
+    expect(signInScrim.className).toContain("bg-ink/40");
     expect(signIn.className).toBe(who.className);
     expect(signInScrim.className).toBe(whoScrim.className);
   });

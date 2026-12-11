@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 
@@ -41,6 +41,14 @@ export function ShareHiveDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   const send = async () => {
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail) {
@@ -77,7 +85,7 @@ export function ShareHiveDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 px-5"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/35 p-0 min-[760px]:items-center min-[760px]:p-5"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -87,7 +95,7 @@ export function ShareHiveDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-hive-title"
-        className="w-full max-w-[520px] rounded-input border border-line bg-paper p-6 shadow-pop"
+        className="flex max-h-[88vh] w-full max-w-[480px] flex-col overflow-y-auto rounded-t-[20px] border border-line bg-paper p-6 shadow-pop min-[760px]:max-h-[calc(100vh-48px)] min-[760px]:rounded-[20px]"
         data-testid="share-hive-dialog"
       >
         <h2 id="share-hive-title" className="m-0 font-brand text-[22px] font-semibold text-ink">
@@ -178,7 +186,7 @@ function Choice({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`rounded-control border px-3 py-3 text-left ${
+      className={`min-h-11 rounded-control border px-3 py-3 text-left ${
         pressed ? "border-blue-deep bg-blue-wash" : "border-line bg-paper"
       }`}
     >

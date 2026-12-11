@@ -451,11 +451,6 @@
     padding-bottom: 3px;
   }
 
-  /* Tailwind cannot fade var(--color-ink), so bg-ink/40 never paints. This is the popup scrim. */
-  .scrim-ink {
-    background-color: color-mix(in srgb, var(--ink) 40%, transparent);
-  }
-
   /* Front page mark (DESIGN §2 motion): cells arrive top, right, bottom, left, once per page load. */
   .hero-mark polygon {
     transform-box: fill-box;

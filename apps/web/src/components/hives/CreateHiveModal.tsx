@@ -109,7 +109,7 @@ export function CreateHiveModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:px-6 sm:py-8"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 min-[760px]:items-center min-[760px]:p-5"
       data-testid="create-hive-modal"
     >
       <button
@@ -125,7 +125,7 @@ export function CreateHiveModal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="relative z-10 flex max-h-[calc(100dvh-16px)] w-full max-w-[680px] flex-col gap-5 overflow-y-auto rounded-t-card border border-line bg-paper px-[clamp(20px,4vw,32px)] pb-[clamp(20px,4vw,28px)] pt-[clamp(24px,4vw,32px)] shadow-pop sm:max-h-[min(92dvh,760px)] sm:rounded-input"
+        className="relative z-10 flex max-h-[88vh] w-full max-w-[480px] flex-col gap-5 overflow-y-auto rounded-t-[20px] border border-line bg-paper px-[clamp(20px,4vw,32px)] pb-[clamp(20px,4vw,28px)] pt-[clamp(24px,4vw,32px)] shadow-pop min-[760px]:max-h-[calc(100vh-48px)] min-[760px]:rounded-[20px]"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">

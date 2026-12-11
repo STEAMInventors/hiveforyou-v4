@@ -153,7 +153,7 @@ export function SignInPanel({
       <button
         type="button"
         aria-label="Close sign-in"
-        className="scrim-ink absolute inset-0 cursor-default border-0"
+        className="absolute inset-0 cursor-default border-0 bg-ink/40"
         onClick={onClose}
       />
       <div

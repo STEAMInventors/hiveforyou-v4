@@ -1,8 +1,14 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-11): HOME-1 on `home-1-colour`.** The home page has a light four-colour wash, coloured cards, and one line for both audiences. The sign-up card sits on a dimmed page. No migration.
+> **Active ticket (2026-12-11): UI-FIX-1 on `ui-fix-1-alpha`.** Faded brand colours paint behind every popup. Phone and tablet shots cover the home page and Create, Delete, and Share. No migration.
 
-## Active — HOME-1 home colour
+## Active — UI-FIX-1 faded brand colours
+
+**What changed:** Every brand colour in the Tailwind config takes an opacity through one color-mix helper, so `bg-ink/40`, `bg-paper/90`, and the other faded classes paint. A class with no opacity stays the full colour. `.scrim-ink` is gone. The sign-in scrim is `bg-ink/40`. Create hive, Delete hive, and Share hive use the same shell as sign-in: a bottom sheet under 760px, and a centred box no wider than 480px from 760px. ui:shots now photographs the home page, the who step, the sign-in step, and those three dialogs at 390×844 scale 3, 820×1180 scale 2, and 1180×820 scale 2.
+
+**Verification (2026-12-11):** No live model. No migration. No prompt change. The full suite was not run. `npx vitest run` from `apps/web` on the changed files: the sign-up panel (4), colour-contrast (4), and tailwind-alpha (1). Those passed. `npm run build` passed. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.3` and `v0.1.0`. `UI_SHOTS_PORT=3168 npm run ui:shots`: 159 shots (35 pages × 390, 820, 1440, plus 28 pages at 1920 scale 1, home pages at 1920 scale 1.25 and 390 scale 2, plus phone 390×844 scale 3, tablet 820×1180 scale 2 and 1180×820 scale 2). Failures: 0. Letter PDFs: `report-parent` 10 pages, last page 399 characters; `report-pro` 6 pages, last page 529 characters. The page behind Create hive, Delete hive, and Share hive is dimmed, header included. The signed-out header stays paper at 90%. Documents, the parent report, People, the parent overview, and Your hives keep a white bar and a blue current item. Faded-class grep in `apps/web`: 26 before, 29 after.
+
+## Previous — HOME-1 home colour
 
 **What changed:** The line under the title is “We read your papers, find what’s missing, and tell you what to ask.” Two pills sit under it, one blue for you and one green for professionals. A light wash of blue, coral, honey, and leaf sits behind the hero only. “Hive it.” has a four-colour underline. Each card has a coloured top edge and a small square: IEP blue, Bankruptcy coral, Medicaid honey, Everything else leaf. The composer is one box. At rest the border is the strong line. On hover and focus it is the four-colour ring, with the lift shadow. The who step and the sign-in step share one card, drawn on the page body, with ink at 40% behind it and the pop shadow.
 

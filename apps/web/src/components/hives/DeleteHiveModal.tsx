@@ -50,6 +50,17 @@ export function DeleteHiveModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [busy, onCancel, open]);
 
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
   if (!open) {
     return null;
   }
@@ -57,7 +68,7 @@ export function DeleteHiveModal({
   const confirmed = isHiveDeleteConfirmed(confirmText);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 min-[760px]:items-center min-[760px]:p-5">
       <button
         type="button"
         className="absolute inset-0 bg-ink/40"
@@ -68,7 +79,7 @@ export function DeleteHiveModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-[61] w-full max-w-md rounded-input border border-line bg-paper p-6 shadow-pop"
+        className="relative z-[61] flex max-h-[88vh] w-full max-w-[480px] flex-col overflow-y-auto rounded-t-[20px] border border-line bg-paper p-6 shadow-pop min-[760px]:max-h-[calc(100vh-48px)] min-[760px]:rounded-[20px]"
       >
         <h2 id={titleId} className="m-0 font-brand text-[22px] font-semibold text-ink">
           Delete this Hive?

@@ -121,8 +121,8 @@ describe("colour tokens", () => {
     expect(vars.get("--color-field")).toBe("var(--field)");
     expect(resolveColor("--color-field", vars)).toBe("#f6f7f9");
     const tailwind = readFileSync(tailwindPath, "utf8");
-    expect(tailwind).toContain('canvas: "var(--color-canvas)"');
-    expect(tailwind).toContain('field: "var(--color-field)"');
+    expect(tailwind).toContain('canvas: tone("--color-canvas")');
+    expect(tailwind).toContain('field: tone("--color-field")');
     const selection = readFileSync(join(webRoot, "src/components/ui/selection.ts"), "utf8");
     expect(selection).toContain("aria-[current=page]:bg-blue-deep");
     expect(selection).toContain("hover:bg-mist");
