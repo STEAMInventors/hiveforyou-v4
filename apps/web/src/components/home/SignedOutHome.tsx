@@ -21,7 +21,7 @@ import { HOME_WRAP, HomeFooter, HomeHeaderNav, SignedOutHeader } from "./SignedO
 
 const H2 = "m-0 font-brand text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] min-[760px]:text-[34px]";
 const H3 = "m-0 font-brand text-[18px] font-semibold tracking-[-0.01em]";
-const STEP_COLORS = ["bg-ink", "bg-ink", "bg-ink"] as const;
+const STEP_COLORS = ["bg-blue-deep", "bg-coral-deep", "bg-leaf-deep"] as const;
 
 function HowIcon({ children }: { children: ReactNode }) {
   return (
@@ -231,7 +231,7 @@ export function SignedOutHome({
                   {FRONT_PAGE_COPY.shareSteps.map((step, index) => (
                     <li key={step.title} className="flex gap-3">
                       <span
-                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-paper ${STEP_COLORS[index] ?? "bg-ink"}`}
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-paper ${STEP_COLORS[index] ?? "bg-blue-deep"}`}
                         aria-hidden
                       >
                         {index + 1}
