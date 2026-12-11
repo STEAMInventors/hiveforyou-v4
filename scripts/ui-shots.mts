@@ -27,6 +27,7 @@ const pages = [
   "front",
   "front-who-family",
   "front-who-clients",
+  "front-panel",
   "sign-in-email",
   "hives-firm",
   "hives-own",
@@ -91,7 +92,9 @@ const pageTab: Record<string, string> = {
 const yourHivesPages = new Set(["hives-firm", "hives-own", "hives-mixed", "my-hives"]);
 
 /** Gallery pages that render the staff/parent hive frame, including the phone bars. */
-const homeWide = new Set(["front", "front-who-family", "front-who-clients"]);
+const homeWide = new Set(["front", "front-who-family", "front-who-clients", "front-panel"]);
+
+const homeDialogs = new Set(["front-who-family", "front-who-clients", "front-panel"]);
 
 const hivePhonePages = new Set([
   "personal-board",
@@ -441,21 +444,44 @@ async function main() {
   const browser = await chromium.launch();
   const failures: string[] = [];
   let shots = 0;
-  const passes: { width: number; names: readonly string[] }[] = [
-    ...widths.map((width) => ({ width, names: pages })),
+  const passes: {
+    width: number;
+    names: readonly string[];
+    scale: number;
+    folder: string;
+    checks: boolean;
+  }[] = [
+    ...widths.map((width) => ({ width, names: pages, scale: 1, folder: String(width), checks: true })),
     {
       width: hiveWide,
       names: pages.filter((name) => hivePhonePages.has(name) || yourHivesPages.has(name) || homeWide.has(name)),
+      scale: 1,
+      folder: String(hiveWide),
+      checks: true,
+    },
+    {
+      width: hiveWide,
+      names: [...homeWide],
+      scale: 1.25,
+      folder: "1920-scale-1.25",
+      checks: false,
+    },
+    {
+      width: 390,
+      names: [...homeWide],
+      scale: 2,
+      folder: "390-scale-2",
+      checks: false,
     },
   ];
   try {
-    for (const { width, names } of passes) {
-      const dir = path.join(outRoot, String(width));
+    for (const { width, names, scale, folder, checks } of passes) {
+      const dir = path.join(outRoot, folder);
       await mkdir(dir, { recursive: true });
       const height = shotHeight(width);
       const h1Left: { name: string; x: number }[] = [];
       for (const name of names) {
-        const page = await browser.newPage({ viewport: { width, height } });
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
         const url = `${baseUrl}/dev/gallery/${name}`;
         const pageProblems: string[] = [];
         page.on("pageerror", (error) => {
@@ -487,8 +513,15 @@ async function main() {
           }
           const finalPath = new URL(page.url()).pathname;
           if (name === "loader") await page.waitForSelector(".hive-loader", { timeout: 5_000 });
+          if (homeDialogs.has(name)) {
+            await page.waitForSelector("[data-testid='sign-in-panel']", { timeout: 15_000 });
+          }
           await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
           shots += 1;
+          if (!checks) {
+            noteProblems();
+            continue;
+          }
           if (name === "report" || name === "report-parent" || name === "report-pro") {
             const pdfButtons = await pdfButtonCount(page, width);
             if (pdfButtons !== 1) failures.push(`${name} @ ${width}: ${pdfButtons} Print or save as PDF buttons`);
@@ -690,7 +723,7 @@ async function main() {
   }
   const wideCount = pages.filter((name) => hivePhonePages.has(name) || yourHivesPages.has(name) || homeWide.has(name)).length;
   console.log(
-    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${wideCount} pages at ${hiveWide}). Failures: ${failures.length}.`,
+    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${wideCount} pages at ${hiveWide} scale 1, home pages at 1920 scale 1.25 and 390 scale 2). Failures: ${failures.length}.`,
   );
   for (const failure of failures) console.log(`  ${failure}`);
   if (failures.length > 0) process.exit(1);

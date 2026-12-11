@@ -89,8 +89,9 @@ describe("signed-out front page", () => {
     );
     expect(eyebrow.className).toContain("text-[17px]");
     expect(eyebrow.className).toContain("text-ink-2");
-    expect(eyebrow.querySelector("span")?.className).toContain("decoration-line-strong");
-    expect(eyebrow.querySelector("span")?.className).toContain("text-ink");
+    expect(eyebrow.querySelector("span")?.className).toContain("hive-it-mark");
+    expect(screen.getByText(FRONT_PAGE_COPY.forYouLine).tagName).toBe("SPAN");
+    expect(screen.getByText(FRONT_PAGE_COPY.forProsLine).tagName).toBe("SPAN");
     expect(eyebrow.compareDocumentPosition(heroTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     for (const item of FRONT_PAGE_COPY.how) {
       const mark = card(item.title).querySelector("svg");

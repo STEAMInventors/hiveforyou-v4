@@ -96,6 +96,7 @@ const config: Config = {
       boxShadow: {
         lift: "var(--shadow-lift)",
         pop: "var(--shadow-pop)",
+        popover: "var(--shadow-pop)",
         focus: "var(--shadow-focus)",
         rest: "var(--shadow-rest)",
         paper: "var(--shadow-paper)",

@@ -178,7 +178,7 @@ export function HiveComposer({
         }}
       >
         <div
-          className={`ring-brand ring-brand-focus w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : ""}`}
+          className={`ring-brand w-full ${invalid ? "ring-brand-invalid" : ""}`}
           data-front-start
           onDragOver={(event) => {
             if (!canAddFiles) return;
@@ -199,9 +199,7 @@ export function HiveComposer({
             }
           }}
         >
-          <div
-            className={`flex flex-col gap-2 rounded-[14px] py-3 ${dragActive ? "bg-blue-wash" : "bg-paper"}`}
-          >
+          <div className={`flex flex-col gap-2 py-3 ${dragActive ? "bg-blue-wash" : ""}`}>
             <div className="relative px-[18px]">
               <label htmlFor={inputId} className="sr-only">
                 Describe your situation

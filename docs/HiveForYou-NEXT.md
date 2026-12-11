@@ -1,8 +1,14 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-10): ON-2a on `on-2a-signup`.** Sign up asks who the hive is for. The four cards sit under the composer. A personal hive, before the first study, shows what it looks like and which papers usually help. No migration.
+> **Active ticket (2026-12-11): HOME-1 on `home-1-colour`.** The home page has a light four-colour wash, coloured cards, and one line for both audiences. The sign-up card sits on a dimmed page. No migration.
 
-## Active — ON-2a sign up
+## Active — HOME-1 home colour
+
+**What changed:** The line under the title is “We read your papers, find what’s missing, and tell you what to ask.” Two pills sit under it, one blue for you and one green for professionals. A light wash of blue, coral, honey, and leaf sits behind the hero only. “Hive it.” has a four-colour underline. Each card has a coloured top edge and a small square: IEP blue, Bankruptcy coral, Medicaid honey, Everything else leaf. The composer is one box. At rest the border is the strong line. On hover and focus it is the four-colour ring, with the lift shadow. The who step and the sign-in step share one card, drawn on the page body, with ink at 40% behind it and the pop shadow.
+
+**Verification (2026-12-11):** No live model. No migration. No prompt change. The full suite was not run. `npx vitest run` from `apps/web` on the changed files: front-page, LandingStart, the signed-out page, the sign-up panel, SignInFlow, HiveComposer, and colour-contrast. Those passed. After the scrim fix, the sign-up panel test and colour-contrast passed again. `domain-word-lint.test.ts` still fails its two empty-list assertions on the same pre-existing hits (iep, special education, prior written notice). No new file is in that list. `npm run build` passed. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.3` and `v0.1.0`. `UI_SHOTS_PORT=3156 npm run ui:shots`: 141 shots (35 pages × 390, 820, 1440, plus 28 pages at 1920 scale 1, home pages at 1920 scale 1.25 and 390 scale 2). Failures: 0. Letter PDFs: `report-parent` 10 pages, last page 399 characters; `report-pro` 6 pages, last page 529 characters. Hero text over the wash, darkest sampled point rgb(243, 249, 248): heading 14.83:1, lede 7.43:1. On the 1920 who and sign-in shots the scrim is rgb(165, 167, 169), ink at 40% over white, including the header.
+
+## Previous — ON-2a sign up
 
 **What changed:** The header is What you can hive, For professionals, Sign in, and Sign up. Sign up is outlined while the hero Start is on screen. For professionals and “Setting this up for clients?” open the question with My clients chosen. Sign in and invitation links skip the question. The four home cards replace the Try row and fill the composer. The professionals band is mist, with the primary button. Before the first study, the owner of a personal hive sees “Looks like” plus the pack’s customer papers. Got it hides the line for that hive. Add uploads a paper. The choice does not pin a pack.
 

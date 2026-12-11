@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { PRIMARY_BUTTON_CLASS } from "@/components/button-classes";
 import type { WhoChoice } from "@/content/front-page";
@@ -43,8 +44,9 @@ const WHO_OPTIONS: readonly { choice: WhoChoice; title: string; text: string }[]
 ];
 
 function WhoMark({ choice }: { choice: WhoChoice }) {
+  const tone = choice === "family" ? "bg-blue-wash text-blue-deep" : "bg-leaf-wash text-leaf-deep";
   return (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-ink-2" aria-hidden>
+    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${tone}`} aria-hidden>
       {choice === "family" ? (
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="M4 11.5 12 4l8 7.5" />
@@ -85,6 +87,10 @@ export function SignInPanel({
 }: SignInPanelProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const echo = draftEchoLine(intentText);
   const quote = whoQuoteLine(intentText, fileCount);
   const [choice, setChoice] = useState<WhoChoice | null>(whoChoice);
@@ -99,7 +105,7 @@ export function SignInPanel({
   }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !mounted) return;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const panel = panelRef.current;
     const focusable = () =>
@@ -138,16 +144,16 @@ export function SignInPanel({
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus();
     };
-  }, [open, onClose, showWho, createAccount]);
+  }, [open, mounted, onClose, showWho, createAccount]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center min-[760px]:items-center" role="presentation">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 min-[760px]:items-center min-[760px]:p-5" role="presentation">
       <button
         type="button"
         aria-label="Close sign-in"
-        className="absolute inset-0 cursor-default border-0 bg-ink/40"
+        className="scrim-ink absolute inset-0 cursor-default border-0"
         onClick={onClose}
       />
       <div
@@ -156,7 +162,7 @@ export function SignInPanel({
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid="sign-in-panel"
-        className="relative flex max-h-[88vh] w-full flex-col gap-4 overflow-y-auto rounded-t-[18px] bg-paper px-5 pb-6 pt-4 shadow-popover min-[760px]:max-h-[calc(100vh-48px)] min-[760px]:max-w-[480px] min-[760px]:rounded-[14px] min-[760px]:px-6 min-[760px]:py-6"
+        className="relative z-10 flex max-h-[88vh] w-full max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-[20px] bg-paper px-[22px] pb-6 pt-[22px] shadow-popover min-[760px]:max-h-[calc(100vh-48px)] min-[760px]:rounded-[20px]"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="m-0 font-brand text-[23px] font-semibold text-ink">
@@ -248,6 +254,7 @@ export function SignInPanel({
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
