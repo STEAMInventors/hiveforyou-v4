@@ -12,6 +12,14 @@ export type ProfessionalInviteTemplateInput = {
   ownerName: string;
   hiveName: string;
   inviteUrl: string;
+  note?: string;
+};
+
+export type MemberInviteTemplateInput = {
+  inviterName: string;
+  hiveName: string;
+  inviteUrl: string;
+  note?: string;
 };
 
 export function clientInviteSubject(professionalName: string, requestedItemCount: number): string {
@@ -53,28 +61,71 @@ export function professionalInviteSubject(ownerName: string): string {
   return `${ownerName} shared a hive with you`;
 }
 
+function quoteBlock(note: string | undefined): { text: string; html: string } {
+  const trimmed = note?.trim() ?? "";
+  if (!trimmed) return { text: "", html: "" };
+  return {
+    text: `\n\n"${trimmed}"`,
+    html: `<blockquote style="margin:12px 0;padding-left:12px;border-left:3px solid #C9CED4;color:#1a1a1a">${escapeHtml(trimmed)}</blockquote>`,
+  };
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export function renderProfessionalInviteEmail(input: ProfessionalInviteTemplateInput): {
   text: string;
   html: string;
 } {
+  const quote = quoteBlock(input.note);
   const text = [
     `${input.ownerName} shared a hive with you`,
     "",
-    `Hive name: ${input.hiveName}`,
+    `Hive name: ${input.hiveName}${quote.text}`,
     "You'll see a read-only summary until you choose to take it on.",
     input.inviteUrl,
   ].join("\n");
   const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#1a1a1a">
 <img src="${LOGO_URL}" alt="HiveForYou" width="40" height="40" />
-<p style="font-size:16px;line-height:1.5">${input.ownerName} shared a hive with you</p>
-<p style="font-size:15px;line-height:1.55"><strong>${input.hiveName}</strong></p>
+<p style="font-size:16px;line-height:1.5">${escapeHtml(input.ownerName)} shared a hive with you</p>
+<p style="font-size:15px;line-height:1.55"><strong>${escapeHtml(input.hiveName)}</strong></p>
+${quote.html}
 <p style="font-size:15px;line-height:1.55">You'll see a read-only summary until you choose to take it on.</p>
 <p><a href="${input.inviteUrl}" style="color:#1A56C4">Open the summary</a></p>
 </body></html>`;
   return { text, html };
 }
 
-export function invitationRoleLabel(role: InvitationEmailRole): "client" | "professional" {
+export function memberInviteSubject(inviterName: string, hiveName: string): string {
+  return `${inviterName} shared ${hiveName} with you`;
+}
+
+export function renderMemberInviteEmail(input: MemberInviteTemplateInput): { text: string; html: string } {
+  const line = `${input.inviterName} shared ${input.hiveName} with you on HiveForYou. You can see and add everything.`;
+  const quote = quoteBlock(input.note);
+  const text = [
+    `${line}${quote.text}`,
+    "",
+    input.inviteUrl,
+    "",
+    "No password. You'll get a sign-in code at this address.",
+  ].join("\n");
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#1a1a1a">
+<img src="${LOGO_URL}" alt="HiveForYou" width="40" height="40" />
+<p style="font-size:16px;line-height:1.5">${escapeHtml(line)}</p>
+${quote.html}
+<p><a href="${input.inviteUrl}" style="color:#1A56C4">Open the hive</a></p>
+<p style="font-size:14px;color:#4A525C">No password. You'll get a sign-in code at this address.</p>
+</body></html>`;
+  return { text, html };
+}
+
+export function invitationRoleLabel(role: InvitationEmailRole): InvitationEmailRole {
   return role;
 }
 

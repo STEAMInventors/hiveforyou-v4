@@ -599,10 +599,10 @@ function InviteProfessionalCard({ onInvite, sent }: { onInvite: () => void; sent
         <InvitePeopleIcon />
       </span>
       <div className="min-w-0 flex-1 basis-[220px]">
-        <b className="block text-[16px] font-semibold text-ink">Invite a professional</b>
+        <b className="block text-[16px] font-semibold text-ink">Share</b>
         <span className="mt-0.5 block text-[14px] text-ink-2">
-          <span className="min-[760px]:hidden">Add an advocate, lawyer or other professional to work on this with you.</span>
-          <span className="hidden min-[760px]:inline">Add an advocate, lawyer or other professional. You can message them here once they join.</span>
+          <span className="min-[760px]:hidden">Someone you trust, or a professional.</span>
+          <span className="hidden min-[760px]:inline">Someone you trust, or a professional. You can message them here once they join.</span>
         </span>
         {sent}
       </div>
@@ -611,7 +611,7 @@ function InviteProfessionalCard({ onInvite, sent }: { onInvite: () => void; sent
         className="w-full min-[760px]:w-auto min-[760px]:!h-9 min-[760px]:!min-h-9"
         onClick={onInvite}
       >
-        Invite a professional
+        Share
       </Button>
     </div>
   );

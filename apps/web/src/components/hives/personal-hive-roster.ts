@@ -1,4 +1,4 @@
-export type PersonalHiveMemberRole = "owner" | "professional" | "client";
+export type PersonalHiveMemberRole = "owner" | "professional" | "client" | "member";
 
 /** What the board may show. Authorization stays on the server. */
 export type PersonalBoardRole = "owner" | "professional" | "pending-professional" | "member";
@@ -95,7 +95,15 @@ export function personalBoardRole(
   const hiveOwner = hive.isOwner === true || hive.membershipRole === "owner";
   const role =
     roster.viewerRole ??
-    (hiveOwner ? "owner" : hive.membershipRole === "professional" ? "professional" : hive.membershipRole === "client" ? "client" : null);
+    (hiveOwner
+      ? "owner"
+      : hive.membershipRole === "professional"
+        ? "professional"
+        : hive.membershipRole === "client"
+          ? "client"
+          : hive.membershipRole === "member"
+            ? "member"
+            : null);
   const joined = roster.viewerJoined ?? (role === "professional" ? hive.memberState !== "pending" : role === "owner");
   if (role === "owner") return "owner";
   if (role === "professional" && joined === false) return "pending-professional";

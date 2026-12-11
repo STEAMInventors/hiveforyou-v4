@@ -57,8 +57,8 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
   {
     id: "bankruptcy",
     title: "Bankruptcy",
-    text: "Chapter 7 and Chapter 13 paperwork. See what your filing needs and what is still missing.",
-    packIds: [],
+    text: "See what your filing needs and what is still missing.",
+    packIds: ["bankruptcy-us-federal"],
     fallbackStatus: "coming",
   },
   {

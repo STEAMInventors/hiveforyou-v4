@@ -8,7 +8,7 @@ export const HIVE_MESSAGE_PAGE_SIZE = 50;
 export type HiveMessageAuthorKind = "person" | "assistant";
 
 /** Who wrote a message, from the hive's point of view. Drives avatar colour and Preview as. */
-export type HiveMessageAuthorRole = "client" | "staff" | "owner" | "professional" | "assistant" | "former";
+export type HiveMessageAuthorRole = "client" | "staff" | "owner" | "professional" | "member" | "assistant" | "former";
 
 export type HiveMessageSourceRef = {
   readonly sourceDocumentId: string;
@@ -91,7 +91,15 @@ export type MarkHiveMessagesReadResponse = {
 };
 
 const AUTHOR_KINDS = new Set<HiveMessageAuthorKind>(["person", "assistant"]);
-const AUTHOR_ROLES = new Set<HiveMessageAuthorRole>(["client", "staff", "owner", "professional", "assistant", "former"]);
+const AUTHOR_ROLES = new Set<HiveMessageAuthorRole>([
+  "client",
+  "staff",
+  "owner",
+  "professional",
+  "member",
+  "assistant",
+  "former",
+]);
 
 function asRecord(raw: unknown): Record<string, unknown> | null {
   return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;

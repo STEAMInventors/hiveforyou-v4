@@ -3,6 +3,7 @@ import {
   buildFindingsTopics,
 } from "@hiveforyou/contracts";
 
+import { ArrivalBanner } from "@/components/invitations/ArrivalBanner";
 import { DocumentsPanel } from "@/components/hives/DocumentsPanel";
 import { personFirstName } from "@/lib/hives/firm-board";
 import { StudyDependentAlerts } from "@/components/hives/StudyDependentAlerts";
@@ -14,13 +15,15 @@ import { listHiveSourceDocumentsWithV3Vault } from "@/server/source-documents/hi
 import { loadOwnedHiveOrNotFound } from "@/server/hives/load-owned-hive";
 import { loadPackById } from "@/server/pipeline/pack-loader";
 import { canonicalStudyPackRef, loadStudyRebuildAssessmentFrom } from "@/server/study-preparation/study-rebuild-reasons";
+import { loadArrivalBanner } from "@/server/hives/load-arrival-banner";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
 type DocumentsPageProps = {
   params: Promise<{ hiveId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function DocumentsPage({ params }: DocumentsPageProps) {
+export default async function DocumentsPage({ params, searchParams }: DocumentsPageProps) {
   const { hiveId } = await params;
   const hive = await loadOwnedHiveOrNotFound(hiveId, `/hives/${hiveId}/documents`);
 
@@ -32,6 +35,9 @@ export default async function DocumentsPage({ params }: DocumentsPageProps) {
   let checklist: Awaited<ReturnType<typeof loadHiveBoard>>["board"]["checklist"] = [];
 
   const auth = await requireAuthenticatedUser();
+  const query = await searchParams;
+  const welcome = typeof query.welcome === "string" ? query.welcome : "";
+  const banner = auth.ok ? await loadArrivalBanner(auth.client, welcome, hive.id) : null;
   if (auth.ok) {
     const correlationId = crypto.randomUUID();
     try {
@@ -74,6 +80,7 @@ export default async function DocumentsPage({ params }: DocumentsPageProps) {
 
   return (
     <>
+      <ArrivalBanner facts={banner} />
       <StudyDependentAlerts
         hiveId={hive.id}
         overview={overview}

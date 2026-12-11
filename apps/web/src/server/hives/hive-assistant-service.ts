@@ -48,7 +48,8 @@ type RunInput = {
 };
 
 function authorRoleToBriefing(role: string): AssistantBriefingAskerRole {
-  if (role === "client" || role === "staff" || role === "owner" || role === "professional") return role;
+  if (role === "member" || role === "client") return "client";
+  if (role === "staff" || role === "owner" || role === "professional") return role;
   return "professional";
 }
 

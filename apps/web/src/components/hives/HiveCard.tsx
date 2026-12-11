@@ -206,6 +206,7 @@ function HiveRow({
             hiveId={hive.id}
             hiveName={hive.name}
             hiveKind={hive.kind}
+            allowLifeActions={hive.membershipRole !== "member" && hive.membershipRole !== "client" && hive.membershipRole !== "professional"}
             onDeleteHive={() => onRequestDelete(hive)}
             onKindChanged={onKindChanged}
           />

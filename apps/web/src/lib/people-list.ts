@@ -15,6 +15,7 @@ export type ListedInvite = {
   invitationId: string;
   email: string | null;
   role: string;
+  note: string | null;
   invitedAt: string | null;
   expiresAt: string | null;
 };
@@ -63,6 +64,7 @@ export function parsePeopleList(data: unknown): PeopleList {
           invitationId,
           email: text(invite.email),
           role: text(invite.role) ?? "professional",
+          note: text(invite.note),
           invitedAt: text(invite.invitedAt) ?? text(invite.createdAt),
           expiresAt: text(invite.expiresAt),
         },
@@ -75,7 +77,7 @@ const ROLE_PILL: Record<string, string> = {
   owner: "Owner",
   professional: "Professional",
   client: "Client",
-  member: "Member",
+  member: "Shared with",
 };
 
 /** Membership and invite roles. A stored title such as "advocate" is shown as written. */

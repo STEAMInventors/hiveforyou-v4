@@ -388,7 +388,11 @@ export function PeoplePageView({ hive, currentUserId }: { hive: Hive; currentUse
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: invite.email.toLowerCase(),
-          role: invite.role === "client" ? "client" : "professional",
+          role:
+            invite.role === "client" || invite.role === "member" || invite.role === "professional"
+              ? invite.role
+              : "professional",
+          note: invite.note ?? undefined,
           hiveName: hive.name,
           inviterName: inviter,
         }),
@@ -410,8 +414,10 @@ export function PeoplePageView({ hive, currentUserId }: { hive: Hive; currentUse
         meta={`Everyone here can see all of ${possessive} papers, the report and messages.`}
         action={
           canManage ? (
-            <SectionPrimary label="Invite a professional">
-              <Button onClick={() => setInviteOpen(true)}>Invite a professional</Button>
+            <SectionPrimary label={hive.kind === "client" || hive.firmId ? "Invite a professional" : "Share"}>
+              <Button onClick={() => setInviteOpen(true)}>
+                {hive.kind === "client" || hive.firmId ? "Invite a professional" : "Share"}
+              </Button>
             </SectionPrimary>
           ) : null
         }

@@ -3,8 +3,10 @@ import type { HiveInvitationRole } from "@hiveforyou/contracts";
 import {
   clientInviteFromDisplay,
   clientInviteSubject,
+  memberInviteSubject,
   professionalInviteSubject,
   renderClientInviteEmail,
+  renderMemberInviteEmail,
   renderProfessionalInviteEmail,
 } from "@/server/email/invitation-templates";
 import { resolveEmailSender } from "@/server/email";
@@ -16,6 +18,7 @@ export type SendInvitationEmailInput = {
   ownerOrProfessionalName: string;
   hiveName: string;
   requestedItemCount?: number;
+  note?: string;
 };
 
 export async function sendInvitationEmail(input: SendInvitationEmailInput): Promise<void> {
@@ -36,11 +39,29 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput): Prom
     });
     return;
   }
+  if (input.role === "member") {
+    const subject = memberInviteSubject(input.ownerOrProfessionalName, input.hiveName);
+    const { text, html } = renderMemberInviteEmail({
+      inviterName: input.ownerOrProfessionalName,
+      hiveName: input.hiveName,
+      inviteUrl: input.inviteUrl,
+      note: input.note,
+    });
+    await sender.send({
+      to: input.toEmail,
+      subject,
+      text,
+      html,
+      fromDisplay: "HiveForYou",
+    });
+    return;
+  }
   const subject = professionalInviteSubject(input.ownerOrProfessionalName);
   const { text, html } = renderProfessionalInviteEmail({
     ownerName: input.ownerOrProfessionalName,
     hiveName: input.hiveName,
     inviteUrl: input.inviteUrl,
+    note: input.note,
   });
   await sender.send({
     to: input.toEmail,

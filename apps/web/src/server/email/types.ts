@@ -1,4 +1,4 @@
-export type InvitationEmailRole = "client" | "professional";
+export type InvitationEmailRole = "client" | "professional" | "member";
 
 export type SendEmailInput = {
   to: string;

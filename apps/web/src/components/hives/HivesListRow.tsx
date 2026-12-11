@@ -106,6 +106,7 @@ export function HivesListRow({
         hiveId={hive.id}
         hiveName={hive.name}
         hiveKind={hive.kind}
+        allowLifeActions={hive.membershipRole !== "member" && hive.membershipRole !== "client" && hive.membershipRole !== "professional"}
         onDeleteHive={() => onRequestDelete(hive)}
         onKindChanged={onKindChanged}
         triggerClassName="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-3 transition-colors hover:bg-hover hover:text-ink min-[760px]:size-8"

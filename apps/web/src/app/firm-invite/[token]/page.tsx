@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { FirmInviteAcceptPanel } from "@/components/firm/FirmInviteAcceptPanel";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { acceptFirmInvitation, FIRM_JOIN_PATH } from "@/server/hives/accept-hive-invitation";
 import { hashInviteToken } from "@/server/hives/invite-token";
 import { requireAuthenticatedUser } from "@/server/supabase/server-client";
 
@@ -36,8 +37,7 @@ export default async function FirmInvitePage({ params }: PageProps) {
 
   const auth = await requireAuthenticatedUser();
   if (!auth.ok) {
-    const next = `/firm-invite/${trimmed}`;
-    redirect(`/sign-in?next=${encodeURIComponent(next)}&email=${encodeURIComponent(lookup.email)}`);
+    redirect(`/sign-in?next=${encodeURIComponent(`/firm-invite/${trimmed}`)}&email=${encodeURIComponent(lookup.email)}`);
   }
 
   const { data: userData } = await auth.client.auth.getUser();
@@ -48,5 +48,10 @@ export default async function FirmInvitePage({ params }: PageProps) {
     );
   }
 
-  return <FirmInviteAcceptPanel mode="welcome" token={trimmed} lookup={lookup} />;
+  try {
+    await acceptFirmInvitation(auth.client, trimmed);
+  } catch {
+    return <FirmInviteAcceptPanel mode="invalid" />;
+  }
+  redirect(FIRM_JOIN_PATH);
 }

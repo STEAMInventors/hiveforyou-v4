@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { CallNameField } from "@/components/account/CallNameField";
 import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/button-classes";
 import { Button } from "@/components/ui/Button";
+import { isPersonalHiveShare, ShareHiveDialog } from "@/components/hives/ShareHiveDialog";
 import { readBrowserNamePending } from "@/lib/auth/call-name";
 
 type PersonRow = {
@@ -16,6 +17,7 @@ type PersonRow = {
   joined?: boolean;
   invitationId?: string;
   email?: string;
+  note?: string | null;
   removeUserId?: string;
 };
 
@@ -127,6 +129,7 @@ export function HiveBoardPeople({
   const nameId = useId();
   const emailId = useId();
   const isOwner = canInvite ?? Boolean(hive.isOwner ?? hive.membershipRole === "owner");
+  const personalShare = isPersonalHiveShare(hive);
   const inviteRole = hive.kind === "client" ? "client" : "professional";
   const inviteTitle = hive.kind === "client" ? "Invite your client" : "Share with a professional";
 
@@ -207,8 +210,14 @@ export function HiveBoardPeople({
     await load();
   };
 
-  const sendAgain = async (invitationId: string, invitedEmail: string, invitedRole: string | undefined) => {
-    const role = invitedRole === "client" || invitedRole === "professional" ? invitedRole : inviteRole;
+  const sendAgain = async (
+    invitationId: string,
+    invitedEmail: string,
+    invitedRole: string | undefined,
+    invitedNote?: string | null,
+  ) => {
+    const role =
+      invitedRole === "client" || invitedRole === "professional" || invitedRole === "member" ? invitedRole : inviteRole;
     setBusy(true);
     setErr(null);
     try {
@@ -227,6 +236,7 @@ export function HiveBoardPeople({
           role,
           hiveName: hive.name,
           inviterName: inviterDisplayName(),
+          note: invitedNote ?? undefined,
         }),
       });
       if (!res.ok) {
@@ -260,6 +270,7 @@ export function HiveBoardPeople({
     invitationId?: string;
     email?: string;
     role?: string;
+    note?: string | null;
     removeUserId?: string;
     removeLabel: string;
     avatarName: string;
@@ -294,6 +305,7 @@ export function HiveBoardPeople({
         invitationId: p.invitationId,
         email: inviteEmail ? inviteEmail.toLowerCase() : undefined,
         role: p.role,
+        note: p.note,
         removeLabel: inviteLabel,
         avatarName: inviteEmail ? personAvatarName(p) : inviteLabel,
       };
@@ -351,7 +363,7 @@ export function HiveBoardPeople({
                       type="button"
                       className="min-h-11 text-small text-blue-deep underline"
                       disabled={busy}
-                      onClick={() => void sendAgain(row.invitationId!, row.email!, row.role)}
+                      onClick={() => void sendAgain(row.invitationId!, row.email!, row.role, row.note)}
                     >
                       Send again
                     </button>
@@ -393,7 +405,7 @@ export function HiveBoardPeople({
             setOpen(true);
           }}
         >
-          Invite
+          {personalShare ? "Share" : "Invite"}
         </Button>
       ) : null}
       {showInvite ? (
@@ -405,7 +417,7 @@ export function HiveBoardPeople({
             setOpen(true);
           }}
         >
-          {hive.kind === "client" ? "Invite your client" : "Share with a professional"}
+          {personalShare ? "Share" : hive.kind === "client" ? "Invite your client" : "Share with a professional"}
         </button>
       ) : null}
       {showChrome && removeTarget ? (
@@ -440,7 +452,16 @@ export function HiveBoardPeople({
           </div>
         </div>
       ) : null}
-      {dialogOpen ? (
+      {dialogOpen && personalShare ? (
+        <ShareHiveDialog
+          hiveId={hive.id}
+          hiveName={hive.name}
+          inviterName={inviterDisplayName()}
+          onClose={() => setOpen(false)}
+          onSent={() => void load()}
+        />
+      ) : null}
+      {dialogOpen && !personalShare ? (
         <div
           role="dialog"
           aria-modal="true"

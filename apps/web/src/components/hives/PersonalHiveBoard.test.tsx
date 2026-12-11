@@ -137,9 +137,9 @@ describe("PersonalHiveBoard", () => {
     expect(screen.queryByRole("heading", { name: "Messages with your professional" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "What we need from you" })).toBeNull();
     const invite = screen.getByTestId("overview-invite");
-    expect(invite.textContent).toMatch(/Invite a professional/);
-    expect(invite.textContent).toMatch(/Add an advocate, lawyer or other professional/);
-    expect(screen.getAllByRole("button", { name: "Invite a professional" })).toHaveLength(1);
+    expect(invite.textContent).toMatch(/Share/);
+    expect(invite.textContent).toMatch(/Someone you trust, or a professional/);
+    expect(screen.getAllByRole("button", { name: "Share" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Invite", exact: true })).toBeNull();
     expect(screen.queryByText(/Get a second pair of eyes/)).toBeNull();
     expect(screen.queryByText("People in this hive")).toBeNull();
@@ -343,8 +343,8 @@ describe("PersonalHiveBoard", () => {
         coverageGaps={[]}
       />,
     );
-    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Invite a professional/);
-    expect(screen.getAllByRole("button", { name: "Invite a professional" })).toHaveLength(1);
+    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Share/);
+    expect(screen.getAllByRole("button", { name: "Share" })).toHaveLength(1);
     expect(screen.queryByText(/Nothing needed from you/)).toBeNull();
     expect(screen.getByTestId("my-work-documents-error").textContent).toMatch(/Could not load your documents/);
     expect(screen.queryByText("No documents uploaded yet.")).toBeNull();
@@ -353,7 +353,7 @@ describe("PersonalHiveBoard", () => {
   it("keeps the shared composer closed until a professional joins", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
     renderBoard("view=conversation");
-    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Invite a professional/);
+    expect(screen.getByTestId("overview-invite").textContent).toMatch(/Share/);
     expect(screen.queryByTestId("hive-pro-conversation-closed")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
   });

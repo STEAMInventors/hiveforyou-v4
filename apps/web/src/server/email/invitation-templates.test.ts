@@ -1,9 +1,12 @@
+import { readingGrade } from "@hiveforyou/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
   firmInviteSubject,
+  memberInviteSubject,
   renderClientInviteEmail,
   renderFirmInviteEmail,
+  renderMemberInviteEmail,
   renderProfessionalInviteEmail,
 } from "./invitation-templates";
 
@@ -33,5 +36,28 @@ describe("invitation email templates", () => {
     expect(firmInviteSubject("Maria", "Rivera Law")).toBe("Maria added you to Rivera Law on HiveForYou");
     expect(firm.text).toContain("Maria added you to Rivera Law on HiveForYou");
     expect(firm.text).not.toMatch(/\.pdf|pay stub/i);
+  });
+
+  it("shares a hive with someone you trust in one plain line", () => {
+    const note = "Can you look at this before Thursday?";
+    const email = renderMemberInviteEmail({
+      inviterName: "Priya Raman",
+      hiveName: "Arjun's hive",
+      inviteUrl: "https://example.com/invite/member",
+      note,
+    });
+    expect(memberInviteSubject("Priya Raman", "Arjun's hive")).toBe("Priya Raman shared Arjun's hive with you");
+    expect(email.text).toContain("Priya Raman shared Arjun's hive with you on HiveForYou. You can see and add everything.");
+    expect(email.text).toContain(`"${note}"`);
+    expect(email.html).toContain("Open the hive");
+    expect(readingGrade(email.text)).toBeLessThanOrEqual(8);
+
+    const pro = renderProfessionalInviteEmail({
+      ownerName: "Priya Raman",
+      hiveName: "Arjun's hive",
+      inviteUrl: "https://example.com/invite/pro",
+      note,
+    });
+    expect(pro.text).toContain(`"${note}"`);
   });
 });
