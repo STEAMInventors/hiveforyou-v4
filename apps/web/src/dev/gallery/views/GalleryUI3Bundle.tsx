@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useId, type ReactNode } from "react";
 
 import { PRIMARY_BUTTON_CLASS, QUIET_LINK_CLASS } from "@/components/button-classes";
+import { type FrontPanelStart } from "@/components/home/FrontSignInProvider";
 import { SignedOutHome } from "@/components/home/SignedOutHome";
 import { ProfessionalSetupForm } from "@/components/auth/ProfessionalSetupForm";
 import { SignInFlow } from "@/components/auth/SignInFlow";
@@ -191,7 +192,7 @@ function medicaidDocuments() {
   }));
 }
 
-function GalleryHome({ initialPanel = "closed" }: { initialPanel?: "closed" | "email" | "code" }) {
+function GalleryHome({ initialPanel = "closed" }: { initialPanel?: FrontPanelStart }) {
   return (
     <SignedOutHome
       domains={GALLERY_HOME_DOMAINS}
@@ -225,6 +226,16 @@ export function GalleryFrontPanel() {
 export function GalleryFrontPanelCode() {
   useGalleryTitle("front-panel-code");
   return <GalleryHome initialPanel="code" />;
+}
+
+export function GalleryFrontWhoFamily() {
+  useGalleryTitle("front-who-family");
+  return <GalleryHome initialPanel="who-family" />;
+}
+
+export function GalleryFrontWhoClients() {
+  useGalleryTitle("front-who-clients");
+  return <GalleryHome initialPanel="who-clients" />;
 }
 
 export function GalleryProfessionalSetup() {

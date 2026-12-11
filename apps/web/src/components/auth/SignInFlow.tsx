@@ -39,6 +39,10 @@ type SignInFlowProps = {
   /** Page column, or the steps alone inside the front-page panel. */
   shell?: boolean;
   initialStep?: "email" | "code";
+  /** Create-account panel already shows its own line. */
+  hideLede?: boolean;
+  /** Under the email button: switch to today's sign-in. */
+  onSignInInstead?: () => void;
 };
 
 function AuthFlowQueryFields({
@@ -66,6 +70,8 @@ export function SignInFlow({
   prefillEmail,
   shell = true,
   initialStep = "email",
+  hideLede = false,
+  onSignInInstead,
 }: SignInFlowProps) {
   const safeNext = safeNextPath(nextPath, "/hives");
   const emailStepTitle = "Sign in to HiveForYou";
@@ -199,7 +205,11 @@ export function SignInFlow({
             {bannerError}
           </p>
         ) : null}
-        {shell ? <SignInHeading title={emailStepTitle} lede={EMAIL_STEP_LEDE} /> : <p className="m-0 text-sm text-ink-2">{EMAIL_STEP_LEDE}</p>}
+        {shell ? (
+          <SignInHeading title={emailStepTitle} lede={EMAIL_STEP_LEDE} />
+        ) : hideLede ? null : (
+          <p className="m-0 text-sm text-ink-2">{EMAIL_STEP_LEDE}</p>
+        )}
         <div className="flex flex-col gap-2">
           <button
             type="button"
@@ -238,6 +248,14 @@ export function SignInFlow({
           <button type="submit" disabled={requestPending} className={`${PRIMARY_BUTTON_CLASS} w-full`}>
             {requestPending ? "Sending…" : "Email me a code"}
           </button>
+          {onSignInInstead ? (
+            <p className="m-0 text-[13px] text-ink-2">
+              Already have an account?{" "}
+              <button type="button" className={QUIET_LINK_CLASS} onClick={onSignInInstead}>
+                Sign in
+              </button>
+            </p>
+          ) : null}
         </form>
       </>
     );

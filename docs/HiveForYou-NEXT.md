@@ -1,8 +1,14 @@
 # HiveForYou V4 — NEXT (one active engineering ticket)
 
-> **Active ticket (2026-12-10): ON-1 on `on-1-invitations`.** Accepting an invitation lands the person where they belong, with one banner and no welcome screen. A person can share their own hive with someone they trust (hive role `member`). Migration `20261210220000_hive_trusted_member.sql` is written and not applied. D-074.
+> **Active ticket (2026-12-10): ON-2a on `on-2a-signup`.** Sign up asks who the hive is for. The four cards sit under the composer. A personal hive, before the first study, shows what it looks like and which papers usually help. No migration.
 
-## Active — ON-1 invitations
+## Active — ON-2a sign up
+
+**What changed:** The header is What you can hive, For professionals, Sign in, and Sign up. Sign up is outlined while the hero Start is on screen. For professionals and “Setting this up for clients?” open the question with My clients chosen. Sign in and invitation links skip the question. The four home cards replace the Try row and fill the composer. The professionals band is mist, with the primary button. Before the first study, the owner of a personal hive sees “Looks like” plus the pack’s customer papers. Got it hides the line for that hive. Add uploads a paper. The choice does not pin a pack.
+
+**Verification (2026-12-10):** No live model. No migration. No prompt change. The full suite was not run. `npx vitest run` from `apps/web` on the changed files: front-page, LandingStart, the signed-out page, the sign-up panel, SignInFlow, HiveComposer, PersonalHiveBoard, and personal-hive-starter. Those passed on the last run of each file. `domain-word-lint.test.ts` still fails its two empty-list assertions on the same pre-existing hits (iep, special education, prior written notice). No new file is in that list. `npm run build` passed. `assert-packs-traced` listed editions `v0.5.0` through `v0.6.3` and `v0.1.0`. Ports 3000, 3118, 3124, and 3128 were in use. `UI_SHOTS_PORT=3132 npm run ui:shots`: 129 shots (34 pages × 390, 820, 1440, plus 27 pages at 1920). Failures: 0. Letter PDFs: `report-parent` 10 pages, last page 399 characters; `report-pro` 6 pages, last page 529 characters.
+
+## Previous — ON-1 invitations
 
 **What changed:** An invitation is accepted on arrival and the person is sent to the hive (a client to Documents, a professional or someone they trust to Home, a firm teammate to Unassigned). The banner words come from the database. The share dialog on a personal hive offers “Someone you trust” or “A professional”. The home Bankruptcy card lists `bankruptcy-us-federal`, so it shows Ready now. The assistant still replies only on synthetic hives.
 

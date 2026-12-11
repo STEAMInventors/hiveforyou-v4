@@ -48,6 +48,8 @@ export type HiveBoardLoad = {
   uploads: readonly HiveBoardUpload[];
   /** Persisted Pro requests; empty when none exist or they cannot be loaded. */
   requests: readonly RequestItem[];
+  /** The earliest saved request, used only to guess what the hive looks like. */
+  requestText: string;
 };
 
 type IntentRow = {
@@ -270,6 +272,8 @@ async function assembleHiveBoardLoad(
     // Study-derived checklist remains when requests cannot be loaded.
   }
 
+  const earliest = [...intents].sort((left, right) => left.created_at.localeCompare(right.created_at))[0];
+
   return {
     overview,
     board,
@@ -283,6 +287,7 @@ async function assembleHiveBoardLoad(
           canonicalGapTitle: document.canonicalGapTitle ?? null,
         })),
     requests,
+    requestText: earliest?.intent_text ?? "",
   };
 }
 

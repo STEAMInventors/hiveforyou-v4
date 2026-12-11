@@ -9,6 +9,8 @@ export type HomeDomain = {
   id: string;
   title: string;
   text: string;
+  /** The sentence a click puts in the composer. */
+  prompt: string;
   packIds: readonly string[];
   fallbackStatus: HomeDomainFallback;
 };
@@ -51,6 +53,7 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
     id: "iep",
     title: "IEP reviews",
     text: "Your child's special-education plan, checked against US federal law (IDEA Part B). Find gaps before you sign.",
+    prompt: "I want to review my child's IEP before the meeting.",
     packIds: [EXAMPLE_CASE_PACK_ID],
     fallbackStatus: "coming",
   },
@@ -58,6 +61,7 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
     id: "bankruptcy",
     title: "Bankruptcy",
     text: "See what your filing needs and what is still missing.",
+    prompt: "I'm getting my papers ready to file for bankruptcy.",
     packIds: ["bankruptcy-us-federal"],
     fallbackStatus: "coming",
   },
@@ -65,6 +69,7 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
     id: "medicaid",
     title: "Medicaid for an aging parent",
     text: "Long-term care applications and letters. Know what the state is asking for, and what to send.",
+    prompt: "I'm applying for Medicaid long-term care for my mom.",
     packIds: [],
     fallbackStatus: "coming",
   },
@@ -72,6 +77,7 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
     id: "everything",
     title: "Everything else",
     text: "Leases, insurance letters, medical bills, school notices. A plain read, what's missing, and what to ask.",
+    prompt: "I got a letter and I want to know what it means and what to do.",
     packIds: [],
     fallbackStatus: "any",
   },
@@ -92,6 +98,86 @@ export function resolveHomeDomains(publishedPackIds: ReadonlySet<string>): Resol
     ...domain,
     status: homeDomainStatus(domain, publishedPackIds),
   }));
+}
+
+/** The first sentence, kept whole. Used on the cards under the composer. */
+export function firstSentence(text: string): string {
+  const trimmed = text.replace(/\s+/g, " ").trim();
+  const match = trimmed.match(/^[\s\S]*?[.!?](?=\s|$)/);
+  return (match?.[0] ?? trimmed).trim();
+}
+
+/**
+ * Card title for a pack, when the pack has no short practice-area label.
+ * Null when none of the home cards names that pack.
+ */
+export function homeDomainTitleForPack(packId: string): string | null {
+  const domain = HOME_DOMAINS.find((item) => item.packIds.includes(packId));
+  return domain?.title ?? null;
+}
+
+export type WhoChoice = "family" | "clients";
+
+export type WhoSuggestion = {
+  choice: WhoChoice;
+  reason: string;
+};
+
+/** Whole phrases. Client phrases win. "me" and "my" are the generic self words. */
+export const WHO_HINTS = {
+  clients: [
+    "my clients",
+    "my client",
+    "our client",
+    "our firm",
+    "a client",
+    "debtor",
+    "on behalf of",
+    "attorney",
+    "paralegal",
+    "advocate for",
+  ],
+  family: [
+    "my son",
+    "my daughter",
+    "my child",
+    "my kid",
+    "my mom",
+    "my mother",
+    "my dad",
+    "my father",
+    "my wife",
+    "my husband",
+    "my partner",
+    "my parent",
+  ],
+  self: ["me", "my"],
+} as const;
+
+export const WHO_CLIENT_REASON = "Chosen from what you wrote: it mentions a client.";
+export const WHO_FAMILY_REASON = "Chosen from what you wrote: it's about your family.";
+export const WHO_WRITING_REASON = "Chosen from what you wrote.";
+export const WHO_PRACTICE_REASON = "You chose to set up your practice.";
+
+function containsWholePhrase(text: string, phrase: string): boolean {
+  const body = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "iu").test(text);
+}
+
+/** A plain guess from the composer text. Empty text chooses nothing. */
+export function suggestWho(text: string): WhoSuggestion | null {
+  const trimmed = text.replace(/\s+/g, " ").trim();
+  if (!trimmed) return null;
+  if (WHO_HINTS.clients.some((phrase) => containsWholePhrase(trimmed, phrase))) {
+    return { choice: "clients", reason: WHO_CLIENT_REASON };
+  }
+  if (WHO_HINTS.family.some((phrase) => containsWholePhrase(trimmed, phrase))) {
+    return { choice: "family", reason: WHO_FAMILY_REASON };
+  }
+  if (WHO_HINTS.self.some((phrase) => containsWholePhrase(trimmed, phrase))) {
+    return { choice: "family", reason: WHO_WRITING_REASON };
+  }
+  return null;
 }
 
 /** Shown when the example loader can render the case. */
@@ -158,6 +244,7 @@ export const COMPOSER_EXAMPLES = [
 
 export const FRONT_PAGE_COPY = {
   signIn: "Sign in",
+  signUp: "Sign up",
   navDomains: "What you can hive",
   navPros: "For professionals",
   eyebrowLead: "Got paperwork? ",
@@ -165,13 +252,6 @@ export const FRONT_PAGE_COPY = {
   heroTitle: "What are you working on?",
   heroLede: "Add your paperwork. Get plain answers, what's missing, and what to ask.",
   returnTitle: "What you get back",
-  tryLabel: "Try:",
-  tryPrompts: [
-    { label: "Review my child's IEP", text: "I want to review my child's IEP before the meeting." },
-    { label: "Sort out bankruptcy papers", text: "I'm getting my papers ready to file for bankruptcy." },
-    { label: "Medicaid for my mom", text: "I'm applying for Medicaid long-term care for my mom." },
-    { label: "Check a letter I got", text: "I got a letter and I want to know what it means and what to do." },
-  ],
   addDocuments: "Add documents",
   clientsPrompt: "Setting this up for clients?",
   trust: "Private by default · Every answer shows where it came from",

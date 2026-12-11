@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
-import { draftEchoLine } from "@/lib/auth/draft-echo";
+import { PRIMARY_BUTTON_CLASS } from "@/components/button-classes";
+import type { WhoChoice } from "@/content/front-page";
+import { draftEchoLine, whoQuoteLine } from "@/lib/auth/draft-echo";
 
 import { SignInFlow } from "./SignInFlow";
 
@@ -13,13 +15,50 @@ type SignInPanelProps = {
   createAccount?: boolean;
   /** The request still sitting on the page behind the panel. */
   intentText?: string;
+  fileCount?: number;
+  showWho?: boolean;
+  whoChoice?: WhoChoice | null;
+  whoReason?: string | null;
   linkError?: string | null;
   initialEmail?: string;
   lockEmail?: boolean;
   prefillEmail?: string;
   initialStep?: "email" | "code";
+  onContinueWho?: (choice: WhoChoice) => void;
+  onSignInInstead?: () => void;
   onClose: () => void;
 };
+
+const WHO_OPTIONS: readonly { choice: WhoChoice; title: string; text: string }[] = [
+  {
+    choice: "family",
+    title: "Me or my family",
+    text: "Understand my own papers and get ready for what's next.",
+  },
+  {
+    choice: "clients",
+    title: "My clients",
+    text: "I'm a professional: a lawyer, advocate or case manager.",
+  },
+];
+
+function WhoMark({ choice }: { choice: WhoChoice }) {
+  return (
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-ink-2" aria-hidden>
+      {choice === "family" ? (
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <path d="M4 11.5 12 4l8 7.5" />
+          <path d="M7 10.5V20h10v-9.5" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <rect x="3" y="7" width="18" height="13" rx="2" />
+          <path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7" />
+        </svg>
+      )}
+    </span>
+  );
+}
 
 /**
  * Sign-in over the page. A sheet from the bottom on phones, a centred dialog
@@ -31,16 +70,33 @@ export function SignInPanel({
   startClients = false,
   createAccount = false,
   intentText = "",
+  fileCount = 0,
+  showWho = false,
+  whoChoice = null,
+  whoReason = null,
   linkError,
   initialEmail,
   lockEmail,
   prefillEmail,
   initialStep,
+  onContinueWho,
+  onSignInInstead,
   onClose,
 }: SignInPanelProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const echo = draftEchoLine(intentText);
+  const quote = whoQuoteLine(intentText, fileCount);
+  const [choice, setChoice] = useState<WhoChoice | null>(whoChoice);
+  const [reason, setReason] = useState<string | null>(whoReason);
+  const [suggestion, setSuggestion] = useState({ open, whoChoice, whoReason });
+  if (suggestion.open !== open || (open && (suggestion.whoChoice !== whoChoice || suggestion.whoReason !== whoReason))) {
+    setSuggestion({ open, whoChoice, whoReason });
+    if (open) {
+      setChoice(whoChoice);
+      setReason(whoReason);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -82,7 +138,7 @@ export function SignInPanel({
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus();
     };
-  }, [open, onClose]);
+  }, [open, onClose, showWho, createAccount]);
 
   if (!open) return null;
 
@@ -100,12 +156,12 @@ export function SignInPanel({
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid="sign-in-panel"
-        className="relative flex max-h-[88vh] w-full flex-col gap-4 overflow-y-auto rounded-t-[18px] bg-paper px-5 pb-6 pt-4 shadow-popover min-[760px]:max-h-[calc(100vh-48px)] min-[760px]:max-w-[420px] min-[760px]:rounded-[14px] min-[760px]:px-6 min-[760px]:py-6"
+        className="relative flex max-h-[88vh] w-full flex-col gap-4 overflow-y-auto rounded-t-[18px] bg-paper px-5 pb-6 pt-4 shadow-popover min-[760px]:max-h-[calc(100vh-48px)] min-[760px]:max-w-[480px] min-[760px]:rounded-[14px] min-[760px]:px-6 min-[760px]:py-6"
       >
         <div className="flex items-start justify-between gap-3">
-          <p id={titleId} className="m-0 font-brand text-[22px] font-semibold text-ink">
-            Sign in
-          </p>
+          <h2 id={titleId} className="m-0 font-brand text-[23px] font-semibold text-ink">
+            {showWho ? "Who is this for?" : createAccount ? "Create your account" : "Sign in"}
+          </h2>
           <button
             type="button"
             aria-label="Close"
@@ -117,22 +173,80 @@ export function SignInPanel({
             </span>
           </button>
         </div>
-        {echo ? (
-          <p className="m-0 truncate text-[13.5px] text-ink-2" data-testid="sign-in-draft-echo">
-            {echo}
-          </p>
-        ) : null}
-        <SignInFlow
-          nextPath={nextPath}
-          startClients={startClients}
-          createAccount={createAccount}
-          linkError={linkError}
-          initialEmail={initialEmail}
-          lockEmail={lockEmail}
-          prefillEmail={prefillEmail}
-          initialStep={initialStep}
-          shell={false}
-        />
+        {showWho ? (
+          <>
+            {quote ? (
+              <p className="m-0 rounded-[12px] bg-mist px-3 py-2.5 text-[14px] text-ink-2" data-testid="who-quote">
+                {quote}
+              </p>
+            ) : null}
+            <div className="flex flex-col gap-2.5">
+              {WHO_OPTIONS.map((option) => {
+                const pressed = choice === option.choice;
+                return (
+                  <button
+                    key={option.choice}
+                    type="button"
+                    aria-pressed={pressed}
+                    className={`flex min-h-11 items-start gap-3.5 rounded-[14px] border px-4 py-3.5 text-left ${
+                      pressed ? "border-blue-deep bg-blue-wash" : "border-line-strong bg-paper"
+                    }`}
+                    onClick={() => {
+                      setChoice(option.choice);
+                      setReason(null);
+                    }}
+                  >
+                    <WhoMark choice={option.choice} />
+                    <span>
+                      <span className="block text-[16px] font-semibold text-ink">{option.title}</span>
+                      <span className="mt-0.5 block text-[13.5px] text-ink-3">{option.text}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {reason ? (
+              <p className="m-0 text-[13px] text-blue-deep" data-testid="who-reason">
+                {reason}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              className={`${PRIMARY_BUTTON_CLASS} w-full`}
+              disabled={choice == null}
+              onClick={() => {
+                if (choice) onContinueWho?.(choice);
+              }}
+            >
+              Continue
+            </button>
+          </>
+        ) : (
+          <>
+            {createAccount ? (
+              <p className="m-0 text-[14.5px] text-ink-2">
+                {startClients ? "For your practice. Free to start." : "For you and your family. Free to start."}
+              </p>
+            ) : echo ? (
+              <p className="m-0 truncate text-[13.5px] text-ink-2" data-testid="sign-in-draft-echo">
+                {echo}
+              </p>
+            ) : null}
+            <SignInFlow
+              nextPath={nextPath}
+              startClients={startClients}
+              createAccount={createAccount}
+              linkError={linkError}
+              initialEmail={initialEmail}
+              lockEmail={lockEmail}
+              prefillEmail={prefillEmail}
+              initialStep={initialStep}
+              hideLede={createAccount}
+              onSignInInstead={createAccount ? onSignInInstead : undefined}
+              shell={false}
+            />
+          </>
+        )}
       </div>
     </div>
   );

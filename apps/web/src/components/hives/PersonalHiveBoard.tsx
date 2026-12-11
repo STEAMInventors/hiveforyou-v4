@@ -11,12 +11,13 @@ import {
   type StudyViewSources,
 } from "@hiveforyou/contracts";
 import Link from "next/link";
-import { useCallback, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 
 import { ReadingProgress, useRefreshWhileReading, type ReadingDocument } from "@/components/hives/reading-progress";
 import { TabEmptyState } from "@/components/tab-empty-state";
 
-import { WORKSPACE_SECONDARY } from "@/components/button-classes";
+import { QUIET_LINK_CLASS, WORKSPACE_SECONDARY } from "@/components/button-classes";
 import { SectionAskButton } from "@/components/hives/AskDrawer";
 import { HiveBoardMessaging } from "@/components/hives/HiveBoardMessaging";
 import { HiveBoardPeople } from "@/components/hives/HiveBoardPeople";
@@ -57,6 +58,8 @@ import {
   type ParentOverviewSummary,
   type ParentPackDocument,
 } from "@/lib/parent-overview";
+import { uploadSourceDocument } from "@/lib/source-documents-client";
+import type { PersonalHiveStarter } from "@/lib/personal-hive-starter";
 import { checkedLine, professionalName } from "@/lib/ui-words";
 import type { StudyLoadError } from "@/server/hives/hive-summary";
 
@@ -148,6 +151,8 @@ export type PersonalHiveBoardProps = {
   /** Customer report, used only for the opening sentences. */
   customerReport?: StudyView | null;
   customerReportSources?: StudyViewSources | null;
+  /** Owner, personal hive, before the first study. Display only. */
+  starter?: PersonalHiveStarter | null;
 };
 
 export function PersonalHiveBoard({
@@ -176,6 +181,7 @@ export function PersonalHiveBoard({
   paperCatalog = [],
   customerReport = null,
   customerReportSources = null,
+  starter = null,
 }: PersonalHiveBoardProps) {
   const [roster, setRoster] = useState(initialRoster);
   const [peopleList, setPeopleList] = useState<PeopleList | null>(null);
@@ -231,6 +237,7 @@ export function PersonalHiveBoard({
         paperCatalog={paperCatalog}
         customerReport={customerReport}
         customerReportSources={customerReportSources}
+        starter={summary?.hasStudy ? null : starter}
       />
     );
   }
@@ -696,6 +703,7 @@ function ParentOverview({
   paperCatalog = [],
   customerReport = null,
   customerReportSources = null,
+  starter = null,
 }: {
   hive: Hive;
   summary: PersonalCaseSummary | null;
@@ -719,6 +727,7 @@ function ParentOverview({
   paperCatalog?: readonly ParentPackDocument[];
   customerReport?: StudyView | null;
   customerReportSources?: StudyViewSources | null;
+  starter?: PersonalHiveStarter | null;
 }) {
   const gaps = parentGaps(
     missingItems.map((item) => ({
@@ -749,6 +758,7 @@ function ParentOverview({
   const like = homeLikeLabel(homeRows);
   const showLead = !counts.reading && counts.paperCount > 0;
   const empty = !counts.reading && counts.paperCount <= 0 && !documentsLoadError && !loadError;
+  const showStarter = starter != null && !summary?.hasStudy;
   useRefreshWhileReading(counts.reading);
   const primary = parentOverviewPrimary(counts);
   const primaryHref =
@@ -765,7 +775,7 @@ function ParentOverview({
     .filter((item) => openRequests.some((row) => row.id === item.id))
     .map((item) => ({ title: item.title, packRowKey: item.packRowKey }));
   const documentsHref = hiveRequestedItemsPath(hive.id);
-  const showColumns = !counts.reading && !empty;
+  const showColumns = !counts.reading && !empty && !showStarter;
   const homeCount = homeRows.length;
   const homeNoun = homeCount === 1 ? "paper" : "papers";
   const inHiveHead = useHiveHeaderSlots() != null;
@@ -839,6 +849,7 @@ function ParentOverview({
           retryable={studyLoadError.retryable}
         />
       ) : null}
+      {showStarter && starter ? <FirstHiveIntro hiveId={hive.id} starter={starter} /> : null}
       {readingSentence ? (
         <section className={`${OVERVIEW_SENTENCE} mt-[22px]`} data-testid="personal-case-summary">
           <p className="m-0 font-brand text-[22px] font-medium leading-[1.35] tracking-[-0.02em] text-ink min-[760px]:text-[24px]">
@@ -896,7 +907,7 @@ function ParentOverview({
             )}
           </div>
         </section>
-      ) : empty ? (
+      ) : empty && !showStarter ? (
         <TabEmptyState kind="overview" audience="parent" hiveId={hive.id} testId="overview-empty" />
       ) : null}
       {inviteCard}
@@ -983,6 +994,102 @@ function ParentOverview({
         </div>
       ) : null}
     </main>
+  );
+}
+
+const LOOKS_LIKE_KEY = "hiveforyou.looks-like.";
+
+function FirstHiveIntro({ hiveId, starter }: { hiveId: string; starter: PersonalHiveStarter }) {
+  const storageKey = `${LOOKS_LIKE_KEY}${hiveId}`;
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    try {
+      setHidden(window.localStorage.getItem(storageKey) === "1");
+    } catch {
+      setHidden(false);
+    }
+  }, [storageKey]);
+
+  return (
+    <div className="mt-[22px]">
+      {hidden ? null : (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line bg-mist px-4 py-3"
+          data-testid="looks-like"
+        >
+          <p className="m-0 min-w-[220px] flex-1 text-[15px] text-ink">
+            <b className="font-semibold">Looks like</b>
+            {` a ${starter.label} question. We'll check once your papers are read.`}
+          </p>
+          <button
+            type="button"
+            className={QUIET_LINK_CLASS}
+            onClick={() => {
+              try {
+                window.localStorage.setItem(storageKey, "1");
+              } catch {
+                // The line still closes for this visit when storage is blocked.
+              }
+              setHidden(true);
+            }}
+          >
+            Got it
+          </button>
+        </div>
+      )}
+      {starter.papers.length > 0 ? (
+        <section className="mt-6" aria-labelledby="usual-papers" data-testid="usual-papers">
+          <h2 id="usual-papers" className="m-0 font-brand text-[19px] font-semibold text-ink">
+            Papers that usually help
+          </h2>
+          <ul className="m-0 mt-2.5 list-none overflow-hidden rounded-[14px] border border-line p-0">
+            {starter.papers.map((paper) => (
+              <li key={paper.id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 text-[15px] font-medium text-ink">{paper.label}</p>
+                  {paper.why ? <p className="m-0 mt-0.5 text-[13px] text-ink-2">{paper.why}</p> : null}
+                </div>
+                <FirstHiveAdd hiveId={hiveId} title={paper.label} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function FirstHiveAdd({ hiveId, title }: { hiveId: string; title: string }) {
+  const inputId = useId();
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="shrink-0">
+      <input
+        id={inputId}
+        type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.docx"
+        className="sr-only"
+        aria-label={`Add ${title}`}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file) return;
+          setError(null);
+          void uploadSourceDocument(hiveId, { file, clientRequestId: crypto.randomUUID() })
+            .then(() => router.refresh())
+            .catch(() => setError("That file didn't upload. Try again."));
+        }}
+      />
+      <button type="button" className={WORKSPACE_SECONDARY} onClick={() => document.getElementById(inputId)?.click()}>
+        Add
+      </button>
+      {error ? (
+        <p role="alert" className="m-0 mt-1 text-[13px] text-coral-deep">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

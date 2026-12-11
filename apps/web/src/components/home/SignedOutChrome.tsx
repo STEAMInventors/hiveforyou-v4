@@ -1,9 +1,13 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+"use client";
 
-import { SIGNED_OUT_SIGN_IN_CLASS } from "@/components/button-classes";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { SIGNED_OUT_SIGN_IN_CLASS, signedOutSignUpClass } from "@/components/button-classes";
 import { SignedOutBar } from "@/components/SignedOutBar";
 import { FRONT_PAGE_COPY } from "@/content/front-page";
+
+import { useFrontSignIn } from "./FrontSignInProvider";
 
 export const HOME_WRAP = "mx-auto w-full max-w-[1200px] px-4 min-[1024px]:px-8";
 
@@ -38,17 +42,33 @@ export function SignedOutHeader({ children }: { children: ReactNode }) {
 }
 
 export function HomeHeaderNav() {
+  const { openSignIn, openSignUp, openProfessional } = useFrontSignIn();
+  const [heroStartVisible, setHeroStartVisible] = useState(true);
+
+  useEffect(() => {
+    const target = document.querySelector("[data-hero-start]");
+    if (!target || typeof IntersectionObserver !== "function") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setHeroStartVisible(entry?.isIntersecting ?? true);
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <>
       <a href="#domains" className={NAV_LINK}>
         {FRONT_PAGE_COPY.navDomains}
       </a>
-      <a href="#pros" className={NAV_LINK}>
+      <button type="button" className={NAV_LINK} onClick={openProfessional}>
         {FRONT_PAGE_COPY.navPros}
-      </a>
-      <Link href="/sign-in" className={SIGNED_OUT_SIGN_IN_CLASS}>
+      </button>
+      <button type="button" className={SIGNED_OUT_SIGN_IN_CLASS} onClick={openSignIn}>
         {FRONT_PAGE_COPY.signIn}
-      </Link>
+      </button>
+      <button type="button" className={signedOutSignUpClass(heroStartVisible)} onClick={openSignUp}>
+        {FRONT_PAGE_COPY.signUp}
+      </button>
     </>
   );
 }

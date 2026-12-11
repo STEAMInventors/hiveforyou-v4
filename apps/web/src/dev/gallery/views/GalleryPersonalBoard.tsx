@@ -104,3 +104,72 @@ export function GalleryPersonalBoard() {
     </GalleryHiveChrome>
   );
 }
+
+/** A person's hive before the first study: the looks-like line and the usual papers. */
+export function GalleryFirstHive() {
+  return (
+    <GalleryHiveChrome
+      titleSlug="first-hive"
+      firmless
+      hiveName="Arjun"
+      hiveDescription="Getting ready"
+      workspaceWidth="board"
+      documentCount={0}
+      assistantPage={GALLERY_ASK_CLIENT_PAGE}
+      peoplePage={GALLERY_PEOPLE_CLIENT_PAGE}
+      people={{
+        people: [{ userId: GALLERY_CLIENT_ID, role: "owner", displayName: "Priya Raman", state: "active", joined: true }],
+        pendingInvitations: [],
+      }}
+      account={{ initials: "PR", displayName: "Priya Raman", email: "priya@example.test", startingView: "own" }}
+    >
+      <PersonalHiveBoard
+        hive={{
+          ...GALLERY_HIVE,
+          name: "Arjun",
+          description: "Getting ready",
+          kind: "own",
+          firmId: null,
+          isOwner: true,
+          membershipRole: "owner",
+        }}
+        assistantName="HiveForYou"
+        summary={{
+          hasStudy: false,
+          documentsIn: 0,
+          paperCount: 0,
+          checklistSize: null,
+          toReview: 0,
+          stillToCome: 0,
+          study: null,
+        }}
+        starter={{
+          label: "records",
+          papers: [
+            { id: "notice", label: "The written notice", why: "It explains the decision in writing." },
+            { id: "plan", label: "The current plan", why: "It says what happens next." },
+          ],
+        }}
+        requests={[]}
+        uploadedDocuments={[]}
+        initialPeople={{ ok: true, page: GALLERY_PEOPLE_CLIENT_PAGE }}
+        initialAsk={{ ok: true, page: GALLERY_ASK_CLIENT_PAGE }}
+        currentUserId={GALLERY_CLIENT_ID}
+        roster={{
+          professionalJoined: false,
+          professionalName: null,
+          ownerName: "Priya Raman",
+          pendingEmail: null,
+          viewerRole: "owner",
+          viewerJoined: true,
+        }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+      />
+    </GalleryHiveChrome>
+  );
+}

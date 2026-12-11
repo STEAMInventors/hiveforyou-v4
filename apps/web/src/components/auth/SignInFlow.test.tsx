@@ -68,6 +68,16 @@ describe("SignInFlow", () => {
     expect(screen.getByRole("link", { name: "Terms" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Help" })).toBeTruthy();
     expect(screen.queryByText(/No password to remember/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Who is this for?" })).toBeNull();
+  });
+
+  it("hides the lede and switches back when the create-account step offers sign-in", () => {
+    const onSignInInstead = vi.fn();
+    render(<SignInFlow {...defaultFlowProps} shell={false} createAccount hideLede onSignInInstead={onSignInInstead} />);
+    expect(screen.queryByText(EMAIL_STEP_LEDE)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Who is this for?" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(onSignInInstead).toHaveBeenCalledTimes(1);
   });
 
   it("fills the email from a front-page prefill and leaves it editable", () => {

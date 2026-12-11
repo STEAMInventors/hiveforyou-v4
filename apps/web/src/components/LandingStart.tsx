@@ -1,28 +1,37 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { HiveComposer } from "@/components/HiveComposer";
 import { useHiveComposer } from "@/components/hives/useCreateHive";
-import { TryPrompts } from "@/components/home/TryPrompts";
+import { HomeDomainCards } from "@/components/home/HomeDomainCards";
 import { useFrontSignIn } from "@/components/home/FrontSignInProvider";
-import { FRONT_PAGE_COPY } from "@/content/front-page";
+import { FRONT_PAGE_COPY, type ResolvedHomeDomain } from "@/content/front-page";
 
 /**
  * The front-page composer for everyone. `?for=self` still opens this page.
- * Continue and the clients line open sign-in over this page. The draft stays.
+ * Start opens the sign-up question over this page. The draft stays.
  */
-export function LandingStart() {
-  const { openFromDraft, openProfessional } = useFrontSignIn();
+export function LandingStart({ domains }: { domains: readonly ResolvedHomeDomain[] }) {
+  const { openFromDraft, openProfessional, setLiveDraft } = useFrontSignIn();
   const guestComposer = useHiveComposer(openFromDraft);
   const { composerProps } = guestComposer;
 
+  useEffect(() => {
+    setLiveDraft({ intentText: composerProps.intentText, fileCount: composerProps.files.length });
+  }, [composerProps.files.length, composerProps.intentText, setLiveDraft]);
+
   return (
-    <div className="mt-6 flex w-full flex-col items-stretch">
-      <HiveComposer
-        {...composerProps}
-        presentation="landing"
-        clientsLink={{ label: FRONT_PAGE_COPY.clientsPrompt, onClick: openProfessional }}
-      />
-      <TryPrompts
+    <div className="mt-6 flex w-full flex-col items-stretch text-left">
+      <div className="mx-auto w-full max-w-[760px]">
+        <HiveComposer
+          {...composerProps}
+          presentation="landing"
+          clientsLink={{ label: FRONT_PAGE_COPY.clientsPrompt, onClick: openProfessional }}
+        />
+      </div>
+      <HomeDomainCards
+        domains={domains}
         onPick={(text) => {
           composerProps.onIntentTextChange(text);
           document.querySelector<HTMLTextAreaElement>("[data-front-start] textarea")?.focus();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { RequestItem } from "@hiveforyou/contracts";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PersonalHiveBoard } from "./PersonalHiveBoard";
@@ -545,5 +545,127 @@ describe("PersonalHiveBoard", () => {
     expect(line.textContent).toMatch(/Invite sent to dr\.lee@clinic\.org/);
     expect(line.textContent).toMatch(/See people/);
     expect(screen.getByTestId("overview-invite")).toBeTruthy();
+  });
+
+  it("shows the looks-like line and usual papers before the first study, for the owner only", () => {
+    window.localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    const starter = {
+      label: "records",
+      papers: [{ id: "notice", label: "The written notice", why: "It explains the decision." }],
+    };
+    render(
+      <PersonalHiveBoard
+        hive={hive}
+        assistantName="HiveForYou"
+        summary={{
+          hasStudy: false,
+          documentsIn: 0,
+          paperCount: 0,
+          checklistSize: null,
+          toReview: 0,
+          stillToCome: 0,
+          study: null,
+        }}
+        starter={starter}
+        requests={[]}
+        uploadedDocuments={[]}
+        initialPeople={emptyThread}
+        initialAsk={emptyThread}
+        currentUserId={OWNER}
+        roster={{ ...EMPTY_PERSONAL_ROSTER, ownerName: "Maya", viewerRole: "owner", viewerJoined: true }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+      />,
+    );
+    expect(screen.getByTestId("looks-like").textContent).toMatch(/Looks like a records question/);
+    const papers = screen.getByTestId("usual-papers");
+    expect(papers.textContent).toContain("The written notice");
+    expect(papers.textContent).toContain("It explains the decision.");
+    expect(papers.textContent).not.toMatch(/In|Missing/);
+    expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Got it" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByTestId("looks-like")).toBeNull();
+    expect(screen.getByTestId("usual-papers")).toBeTruthy();
+    expect(window.localStorage.getItem(`hiveforyou.looks-like.${HIVE_ID}`)).toBe("1");
+  });
+
+  it("hides the first-hive line once a study exists, and for someone who is not the owner", () => {
+    window.localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ people: [], pendingInvitations: [] })));
+    const starter = {
+      label: "records",
+      papers: [{ id: "notice", label: "The written notice", why: "It explains the decision." }],
+    };
+    const { unmount } = render(
+      <PersonalHiveBoard
+        {...{
+          hive,
+          assistantName: "HiveForYou",
+          summary: {
+            hasStudy: true,
+            documentsIn: 1,
+            paperCount: 1,
+            checklistSize: null,
+            toReview: 0,
+            stillToCome: 0,
+            study: { revisionNumber: 1, acceptedLabel: "Nov 2" },
+          },
+          starter,
+          requests: [],
+          uploadedDocuments: [],
+          initialPeople: emptyThread,
+          initialAsk: emptyThread,
+          currentUserId: OWNER,
+          roster: { ...EMPTY_PERSONAL_ROSTER, ownerName: "Maya", viewerRole: "owner" as const, viewerJoined: true },
+          loadError: null,
+          studyLoadError: null,
+          view: null,
+          sources: null,
+          canonicalStudy: null,
+          coverageGaps: [],
+        }}
+      />,
+    );
+    expect(screen.queryByTestId("looks-like")).toBeNull();
+    expect(screen.queryByTestId("usual-papers")).toBeNull();
+    unmount();
+
+    render(
+      <PersonalHiveBoard
+        hive={{ ...hive, isOwner: false, membershipRole: "member" }}
+        assistantName="HiveForYou"
+        summary={{
+          hasStudy: false,
+          documentsIn: 0,
+          paperCount: 0,
+          checklistSize: null,
+          toReview: 0,
+          stillToCome: 0,
+          study: null,
+        }}
+        starter={starter}
+        requests={[]}
+        uploadedDocuments={[]}
+        initialPeople={emptyThread}
+        initialAsk={emptyThread}
+        currentUserId={OWNER}
+        roster={{ ...EMPTY_PERSONAL_ROSTER, viewerRole: "member", viewerJoined: true }}
+        loadError={null}
+        studyLoadError={null}
+        view={null}
+        sources={null}
+        canonicalStudy={null}
+        coverageGaps={[]}
+      />,
+    );
+    expect(screen.queryByText("Looks like")).toBeNull();
+    expect(screen.queryByText("Papers that usually help")).toBeNull();
   });
 });
