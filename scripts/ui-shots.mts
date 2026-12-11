@@ -1,17 +1,22 @@
 /**
- * UI-5 screenshot check. Starts the built app, opens every dev gallery page at
+ * UI screenshot check. Starts the built app, opens every dev gallery page at
  * 390, 820 and 1440, plus hive pages at 1920. Fails when a page scrolls sideways,
  * a phone control a finger can tap is smaller than 44×44, hive page titles do not
  * share one left edge, or the 1920 column is off-centre in the panel.
+ * The home page, the who step, sign-in, and the Create, Delete and Share dialogs
+ * are also shot at phone 390×844 scale 3 and tablet 820×1180 and 1180×820 scale 2.
+ * Those device shots emulate a coarse pointer. Popup controls must be 44×44.
+ * Non-touch desktop shots at 1440 and 1920 keep a 36px floor.
  *
  * PNGs go in eval/ui-shots/<width>/ (git-ignored).
  * Requires a production build: npm run build
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { access, mkdir } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 
 import { chromium, type Page } from "playwright";
 
@@ -27,6 +32,7 @@ const pages = [
   "front",
   "front-who-family",
   "front-who-clients",
+  "front-panel",
   "sign-in-email",
   "hives-firm",
   "hives-own",
@@ -91,7 +97,9 @@ const pageTab: Record<string, string> = {
 const yourHivesPages = new Set(["hives-firm", "hives-own", "hives-mixed", "my-hives"]);
 
 /** Gallery pages that render the staff/parent hive frame, including the phone bars. */
-const homeWide = new Set(["front", "front-who-family", "front-who-clients"]);
+const homeWide = new Set(["front", "front-who-family", "front-who-clients", "front-panel"]);
+
+const homeDialogs = new Set(["front-who-family", "front-who-clients", "front-panel"]);
 
 const hivePhonePages = new Set([
   "personal-board",
@@ -436,27 +444,442 @@ async function pdfButtonCount(page: Page, width: number): Promise<number> {
   return count;
 }
 
+const deviceShots = ["front", "front-who-family", "front-panel", "create-hive", "delete-hive", "share-hive"] as const;
+
+const deviceGallery: Record<string, string> = {
+  front: "front",
+  "front-who-family": "front-who-family",
+  "front-panel": "front-panel",
+  "create-hive": "my-hives",
+  "delete-hive": "my-hives",
+  "share-hive": "share-hive",
+};
+
+type Rgba = { r: number; g: number; b: number; a: number };
+
+function paeth(left: number, up: number, upLeft: number): number {
+  const estimate = left + up - upLeft;
+  const leftDistance = Math.abs(estimate - left);
+  const upDistance = Math.abs(estimate - up);
+  const upLeftDistance = Math.abs(estimate - upLeft);
+  if (leftDistance <= upDistance && leftDistance <= upLeftDistance) return left;
+  if (upDistance <= upLeftDistance) return up;
+  return upLeft;
+}
+
+function decodePng(buffer: Buffer): { width: number; height: number; pixel: (x: number, y: number) => Rgba } {
+  if (buffer.length < 8 || buffer.readUInt32BE(0) !== 0x89504e47) throw new Error("screenshot is not a png");
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let colorType = 6;
+  let interlace = 0;
+  const idat: Buffer[] = [];
+  while (offset + 12 <= buffer.length) {
+    const length = buffer.readUInt32BE(offset);
+    const type = buffer.toString("ascii", offset + 4, offset + 8);
+    const data = buffer.subarray(offset + 8, offset + 8 + length);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9] ?? 6;
+      interlace = data[12] ?? 0;
+    } else if (type === "IDAT") {
+      idat.push(Buffer.from(data));
+    } else if (type === "IEND") {
+      break;
+    }
+    offset += 12 + length;
+  }
+  if (interlace !== 0) throw new Error("interlaced screenshot");
+  const channels = colorType === 6 ? 4 : colorType === 2 ? 3 : 0;
+  if (!channels || width < 1 || height < 1) throw new Error(`png colour type ${colorType}`);
+  const inflated = inflateSync(Buffer.concat(idat));
+  const stride = width * channels;
+  const rows: Buffer[] = [];
+  let src = 0;
+  let previous = Buffer.alloc(stride);
+  for (let y = 0; y < height; y += 1) {
+    const filter = inflated[src] ?? 0;
+    src += 1;
+    const row = Buffer.alloc(stride);
+    for (let index = 0; index < stride; index += 1) {
+      const raw = inflated[src] ?? 0;
+      src += 1;
+      const left = index >= channels ? (row[index - channels] ?? 0) : 0;
+      const up = previous[index] ?? 0;
+      const upLeft = index >= channels ? (previous[index - channels] ?? 0) : 0;
+      let value = raw;
+      if (filter === 1) value = raw + left;
+      else if (filter === 2) value = raw + up;
+      else if (filter === 3) value = raw + Math.floor((left + up) / 2);
+      else if (filter === 4) value = raw + paeth(left, up, upLeft);
+      else if (filter !== 0) throw new Error(`png filter ${filter}`);
+      row[index] = value & 255;
+    }
+    rows.push(row);
+    previous = row;
+  }
+  return {
+    width,
+    height,
+    pixel(x, y) {
+      const row = rows[Math.min(height - 1, Math.max(0, y))];
+      const index = Math.min(width - 1, Math.max(0, x)) * channels;
+      return {
+        r: row?.[index] ?? 0,
+        g: row?.[index + 1] ?? 0,
+        b: row?.[index + 2] ?? 0,
+        a: channels === 4 ? (row?.[index + 3] ?? 255) : 255,
+      };
+    },
+  };
+}
+
+function parseCssColor(value: string): Rgba | null {
+  const rgba = value.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+%?))?\s*\)/i);
+  if (rgba) {
+    const alpha = rgba[4] == null ? 1 : rgba[4].endsWith("%") ? Number(rgba[4].slice(0, -1)) / 100 : Number(rgba[4]);
+    return { r: Number(rgba[1]), g: Number(rgba[2]), b: Number(rgba[3]), a: alpha };
+  }
+  const srgb = value.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)/i);
+  if (!srgb) return null;
+  const alpha = srgb[4] == null ? 1 : srgb[4].endsWith("%") ? Number(srgb[4].slice(0, -1)) / 100 : Number(srgb[4]);
+  const channels = [Number(srgb[1]), Number(srgb[2]), Number(srgb[3])];
+  const scale = channels.every((channel) => channel <= 1) ? 255 : 1;
+  return { r: channels[0] * scale, g: channels[1] * scale, b: channels[2] * scale, a: alpha };
+}
+
+function isPaper(pixel: Rgba): boolean {
+  return pixel.r >= 246 && pixel.g >= 246 && pixel.b >= 246;
+}
+
+/** color-mix at full strength serializes as color(srgb …), the same paint as rgb(). */
+function samePaint(actual: string, expected: string): boolean {
+  if (actual === expected) return true;
+  const left = parseCssColor(actual);
+  const right = parseCssColor(expected);
+  if (!left || !right) return false;
+  return (
+    Math.abs(left.r - right.r) < 1.5 &&
+    Math.abs(left.g - right.g) < 1.5 &&
+    Math.abs(left.b - right.b) < 1.5 &&
+    Math.abs(left.a - right.a) < 0.02
+  );
+}
+
+type DeviceSample = { name: string; x: number; y: number; onDialog: boolean };
+
+type DeviceMeasure = {
+  overflow: boolean;
+  textarea: number | null;
+  header: string | null;
+  cards: { columns: number[]; heights: number[][] } | null;
+  popup: {
+    align: string;
+    width: number;
+    bottom: number;
+    left: number;
+    rightGap: number;
+    overflowY: string;
+    pageScrolls: boolean;
+    viewportWidth: number;
+    viewportHeight: number;
+    shellCovers: boolean;
+    offenders: string[];
+    controls: string[];
+    samples: DeviceSample[];
+  } | null;
+};
+
+async function openDevicePopup(page: Page, name: string): Promise<void> {
+  if (name === "front-who-family" || name === "front-panel") {
+    await page.waitForSelector("[data-testid='sign-in-panel']", { timeout: 15_000 });
+    return;
+  }
+  if (name === "share-hive") {
+    await page.waitForSelector("[data-testid='share-hive-dialog']", { timeout: 15_000 });
+    return;
+  }
+  if (name === "create-hive") {
+    await page.getByTestId("new-hive").click();
+    await page.waitForSelector("[data-testid='create-hive-modal']", { timeout: 15_000 });
+    return;
+  }
+  if (name === "delete-hive") {
+    await page.getByRole("button", { name: "Options for Personal records review" }).click();
+    await page.getByRole("menuitem", { name: "Delete hive" }).click();
+    await page.getByRole("heading", { name: "Delete this Hive?" }).waitFor({ timeout: 15_000 });
+  }
+}
+
+function popupMinHit(width: number, touch: boolean): number {
+  if (touch) return 44;
+  if (width === 1440 || width === 1920) return 36;
+  return 44;
+}
+
+async function measureDevice(page: Page, minHit: number): Promise<DeviceMeasure> {
+  return page.evaluate((floor) => {
+    const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+
+    function hidden(el: Element): boolean {
+      let node: Element | null = el;
+      while (node) {
+        if (node.hasAttribute("hidden") || node.hasAttribute("inert")) return true;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden") return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    let textarea: number | null = null;
+    for (const area of document.querySelectorAll("textarea")) {
+      if (hidden(area)) continue;
+      const box = area.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) continue;
+      const size = Number.parseFloat(getComputedStyle(area).fontSize);
+      if (textarea == null || size < textarea) textarea = size;
+    }
+
+    const bar = document.querySelector("[data-testid='signed-out-bar']");
+    const header = bar ? getComputedStyle(bar).backgroundColor : null;
+
+    const cardBoxes = [...document.querySelectorAll("#domains > button")].map((el) => el.getBoundingClientRect());
+    let cards: { columns: number[]; heights: number[][] } | null = null;
+    if (cardBoxes.length > 0) {
+      const rows: { top: number; heights: number[] }[] = [];
+      for (const box of cardBoxes) {
+        const row = rows.find((entry) => Math.abs(entry.top - box.top) < 2);
+        if (row) row.heights.push(box.height);
+        else rows.push({ top: box.top, heights: [box.height] });
+      }
+      cards = { columns: rows.map((row) => row.heights.length), heights: rows.map((row) => row.heights) };
+    }
+
+    const dialog = document.querySelector("[role='dialog']");
+    if (!dialog || !dialog.parentElement) {
+      return { overflow, textarea, header, cards, popup: null };
+    }
+    const shell = dialog.parentElement;
+    const box = dialog.getBoundingClientRect();
+    const shellBox = shell.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const bodyOverflow = getComputedStyle(document.body).overflowY;
+    const locked = bodyOverflow === "hidden" || bodyOverflow === "clip";
+    const root = document.scrollingElement;
+    const pageScrolls = !locked && !!root && root.scrollHeight > root.clientHeight + 1;
+    function hitSize(el: Element): { width: number; height: number } {
+      const box = el.getBoundingClientRect();
+      if (el.getAttribute("data-hit") !== "44") return { width: box.width, height: box.height };
+      const before = getComputedStyle(el, "::before");
+      const width = Number.parseFloat(before.width);
+      const height = Number.parseFloat(before.height);
+      if (before.content === "none" || before.content === "normal" || !Number.isFinite(width) || !Number.isFinite(height)) {
+        return { width: box.width, height: box.height };
+      }
+      return { width: Math.max(box.width, width), height: Math.max(box.height, height) };
+    }
+
+    const offenders: string[] = [];
+    const measuredControls: string[] = [];
+    const seen = new Set<Element>();
+    const controls = [...dialog.querySelectorAll("button, [role='option']")];
+    const scrim = shell.querySelector(":scope > button");
+    if (scrim) controls.push(scrim);
+    for (const control of controls) {
+      if (seen.has(control) || hidden(control)) continue;
+      seen.add(control);
+      const hit = hitSize(control);
+      if (hit.width < 1 || hit.height < 1) continue;
+      const label = (control.getAttribute("aria-label") || control.textContent || control.tagName)
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 40);
+      measuredControls.push(`${label} ${Math.round(hit.width)}x${Math.round(hit.height)}`);
+      if (hit.width >= floor && hit.height >= floor) continue;
+      offenders.push(`${label} ${Math.round(hit.width)}x${Math.round(hit.height)}`);
+    }
+
+    function onDialog(x: number, y: number): boolean {
+      const el = document.elementFromPoint(x, y);
+      return !!el && (el === dialog || dialog.contains(el));
+    }
+
+    const bottomX = Math.max(2, shellBox.right - 8);
+    const bottomY = viewportHeight - 3;
+    const samples = [
+      { name: "top-left", x: 2, y: 2, onDialog: onDialog(2, 2) },
+      { name: "bottom-right", x: bottomX, y: bottomY, onDialog: onDialog(bottomX, bottomY) },
+    ];
+    if (samples[1]?.onDialog) {
+      let found = false;
+      for (let y = 2; y < viewportHeight - 2 && !found; y += 12) {
+        for (const x of [2, bottomX]) {
+          if (!onDialog(x, y)) {
+            samples.push({ name: "scrim", x, y, onDialog: false });
+            found = true;
+            break;
+          }
+        }
+      }
+    }
+
+    return {
+      overflow,
+      textarea,
+      header,
+      cards,
+      popup: {
+        align: getComputedStyle(shell).alignItems,
+        width: box.width,
+        bottom: box.bottom,
+        left: box.left - shellBox.left,
+        rightGap: shellBox.right - box.right,
+        overflowY: getComputedStyle(dialog).overflowY,
+        pageScrolls,
+        viewportWidth,
+        viewportHeight,
+        shellCovers:
+          shellBox.left <= 1 &&
+          shellBox.top <= 1 &&
+          shellBox.right >= viewportWidth - 24 &&
+          shellBox.bottom >= viewportHeight - 1,
+        offenders,
+        controls: measuredControls,
+        samples,
+      },
+    };
+  }, minHit);
+}
+
+function deviceShotProblems(name: string, width: number, scale: number, image: Buffer, data: DeviceMeasure, minHit: number): string[] {
+  const problems: string[] = [];
+  const tag = `${name} @ ${width}`;
+  if (data.overflow) problems.push(`${tag}: page scrolls sideways`);
+  if (data.textarea != null && data.textarea < 16) problems.push(`${tag}: composer font ${data.textarea}px`);
+  if (name === "front" || name === "front-who-family" || name === "front-panel") {
+    if (!data.cards) problems.push(`${tag}: home cards missing`);
+    else {
+      const expected = width < 600 ? 1 : width < 1100 ? 2 : 4;
+      data.cards.columns.forEach((count, index) => {
+        const last = index === data.cards!.columns.length - 1;
+        if (count !== expected && !(last && count > 0 && count < expected)) {
+          problems.push(`${tag}: card row ${index + 1} has ${count}, expected ${expected}`);
+        }
+      });
+      data.cards.heights.forEach((row, index) => {
+        const shortest = Math.min(...row);
+        const tallest = Math.max(...row);
+        if (tallest - shortest > 1) problems.push(`${tag}: card row ${index + 1} heights differ by ${(tallest - shortest).toFixed(1)}px`);
+      });
+    }
+    const header = data.header ? parseCssColor(data.header) : null;
+    if (!header || header.a < 0.85 || header.a > 0.95 || header.r < 250 || header.g < 250 || header.b < 250) {
+      problems.push(`${tag}: signed-out header ${data.header || "missing"}`);
+    }
+  }
+  if (!data.popup) {
+    if (name !== "front") problems.push(`${tag}: popup missing`);
+    return problems;
+  }
+  const popup = data.popup;
+  if (!popup.shellCovers) problems.push(`${tag}: dim layer does not cover the viewport`);
+  if (width < 760) {
+    if (Math.abs(popup.bottom - popup.viewportHeight) > 2) {
+      problems.push(`${tag}: sheet bottom ${popup.bottom.toFixed(1)} vs ${popup.viewportHeight}`);
+    }
+    if (popup.overflowY !== "auto" && popup.overflowY !== "scroll") problems.push(`${tag}: popup overflow ${popup.overflowY}`);
+    if (popup.pageScrolls) problems.push(`${tag}: page scrolls behind the popup`);
+  } else {
+    if (popup.align !== "center") problems.push(`${tag}: popup align ${popup.align}`);
+    if (popup.width > 480.5) problems.push(`${tag}: popup width ${popup.width.toFixed(1)}`);
+    if (Math.abs(popup.left - popup.rightGap) > 16) {
+      problems.push(`${tag}: popup gaps ${popup.left.toFixed(1)}px and ${popup.rightGap.toFixed(1)}px`);
+    }
+  }
+  if (popup.offenders.length > 0) {
+    problems.push(`${tag}: popup control under ${minHit}px — ${popup.offenders.slice(0, 8).join("; ")}`);
+  }
+  const decoded = decodePng(image);
+  const scaled = Math.abs(decoded.width - width * scale) <= 2;
+  const factor = scaled ? scale : decoded.width / width;
+  const pixelAt = (x: number, y: number) => {
+    const sx = Math.min(decoded.width - 1, Math.max(0, Math.round((x + 0.5) * factor - 0.5)));
+    const sy = Math.min(decoded.height - 1, Math.max(0, Math.round((y + 0.5) * factor - 0.5)));
+    return decoded.pixel(sx, sy);
+  };
+  const topLeft = popup.samples.find((sample) => sample.name === "top-left");
+  if (!topLeft || topLeft.onDialog || isPaper(pixelAt(topLeft.x, topLeft.y))) {
+    problems.push(`${tag}: dim layer misses the header`);
+  }
+  const bottomRight = popup.samples.find((sample) => sample.name === "bottom-right");
+  if (!bottomRight) problems.push(`${tag}: bottom-right sample missing`);
+  else if (!bottomRight.onDialog && isPaper(pixelAt(bottomRight.x, bottomRight.y))) {
+    problems.push(`${tag}: bottom-right is paper`);
+  } else if (bottomRight.onDialog) {
+    const scrim = popup.samples.find((sample) => sample.name === "scrim");
+    if (!scrim || isPaper(pixelAt(scrim.x, scrim.y))) problems.push(`${tag}: dim layer is not visible above the sheet`);
+  }
+  return problems;
+}
+
 async function main() {
   const child = await ensureServer();
   const browser = await chromium.launch();
   const failures: string[] = [];
   let shots = 0;
-  const passes: { width: number; names: readonly string[] }[] = [
-    ...widths.map((width) => ({ width, names: pages })),
+  const passes: {
+    width: number;
+    height?: number;
+    names: readonly string[];
+    scale: number;
+    folder: string;
+    checks: boolean;
+    device?: boolean;
+  }[] = [
+    { width: 390, height: 844, names: deviceShots, scale: 3, folder: "390-scale-3", checks: true, device: true },
+    { width: 820, height: 1180, names: deviceShots, scale: 2, folder: "820-scale-2", checks: true, device: true },
+    { width: 1180, height: 820, names: deviceShots, scale: 2, folder: "1180-scale-2", checks: true, device: true },
+    ...widths.map((width) => ({ width, names: pages, scale: 1, folder: String(width), checks: true })),
     {
       width: hiveWide,
       names: pages.filter((name) => hivePhonePages.has(name) || yourHivesPages.has(name) || homeWide.has(name)),
+      scale: 1,
+      folder: String(hiveWide),
+      checks: true,
+    },
+    {
+      width: hiveWide,
+      names: [...homeWide],
+      scale: 1.25,
+      folder: "1920-scale-1.25",
+      checks: false,
+    },
+    {
+      width: 390,
+      names: [...homeWide],
+      scale: 2,
+      folder: "390-scale-2",
+      checks: false,
     },
   ];
   try {
-    for (const { width, names } of passes) {
-      const dir = path.join(outRoot, String(width));
+    for (const { width, names, scale, folder, checks, height: passHeight, device } of passes) {
+      const dir = path.join(outRoot, folder);
       await mkdir(dir, { recursive: true });
-      const height = shotHeight(width);
+      const height = passHeight ?? shotHeight(width);
       const h1Left: { name: string; x: number }[] = [];
       for (const name of names) {
-        const page = await browser.newPage({ viewport: { width, height } });
-        const url = `${baseUrl}/dev/gallery/${name}`;
+        const page = await browser.newPage({
+          viewport: { width, height },
+          deviceScaleFactor: scale,
+          ...(device ? { hasTouch: true, isMobile: width < 760 } : {}),
+        });
+        const gallery = device ? (deviceGallery[name] ?? name) : name;
+        const url = `${baseUrl}/dev/gallery/${gallery}`;
         const pageProblems: string[] = [];
         page.on("pageerror", (error) => {
           pageProblems.push(error.message.split("\n")[0] ?? "pageerror");
@@ -487,8 +910,51 @@ async function main() {
           }
           const finalPath = new URL(page.url()).pathname;
           if (name === "loader") await page.waitForSelector(".hive-loader", { timeout: 5_000 });
-          await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
+          if (homeDialogs.has(name)) {
+            await page.waitForSelector("[data-testid='sign-in-panel']", { timeout: 15_000 });
+          }
+          if (device) await openDevicePopup(page, name);
+          const shotPath = path.join(dir, `${name}.png`);
+          const image = device ? await page.screenshot({ type: "png" }) : null;
+          if (image) await writeFile(shotPath, image);
+          else await page.screenshot({ path: shotPath, fullPage: false });
           shots += 1;
+          if (device) {
+            if (finalPath !== `/dev/gallery/${gallery}`) {
+              failures.push(`${name} @ ${width}: redirected to ${finalPath}`);
+            } else if (image) {
+              const minHit = popupMinHit(width, true);
+              const measured = await measureDevice(page, minHit);
+              const found = deviceShotProblems(name, width, scale, image, measured, minHit);
+              if (found.length === 0) console.log(`${name} @ ${width} ok`);
+              if (measured.popup && (name === "front-who-family" || name === "delete-hive" || name === "create-hive")) {
+                console.log(`${name} @ ${width} controls: ${measured.popup.controls.join(" | ")}`);
+              }
+              for (const problem of found) console.log(`  ${problem}`);
+              failures.push(...found);
+            }
+            noteProblems();
+            continue;
+          }
+          if (width === 1440 && name === "front-who-family") {
+            const desktopControls = await page.evaluate(() => {
+              const dialog = document.querySelector("[role='dialog']");
+              if (!dialog) return [] as string[];
+              return [...dialog.querySelectorAll("button")].map((el) => {
+                const box = el.getBoundingClientRect();
+                const label = (el.getAttribute("aria-label") || el.textContent || el.tagName)
+                  .trim()
+                  .replace(/\s+/g, " ")
+                  .slice(0, 40);
+                return `${label} ${Math.round(box.width)}x${Math.round(box.height)}`;
+              });
+            });
+            console.log(`${name} @ 1440 controls: ${desktopControls.join(" | ")}`);
+          }
+          if (!checks) {
+            noteProblems();
+            continue;
+          }
           if (name === "report" || name === "report-parent" || name === "report-pro") {
             const pdfButtons = await pdfButtonCount(page, width);
             if (pdfButtons !== 1) failures.push(`${name} @ ${width}: ${pdfButtons} Print or save as PDF buttons`);
@@ -582,11 +1048,11 @@ async function main() {
             });
             const white = "rgb(255, 255, 255)";
             const cellBlue = "rgb(26, 86, 196)";
-            if (frame.header !== white) failures.push(`${name} @ ${width}: top bar ${frame.header || "missing"}`);
-            if (frame.side && frame.side !== white) failures.push(`${name} @ ${width}: sidebar ${frame.side}`);
-            if (frame.rail && frame.rail !== white) failures.push(`${name} @ ${width}: menu rail ${frame.rail}`);
+            if (!samePaint(frame.header, white)) failures.push(`${name} @ ${width}: top bar ${frame.header || "missing"}`);
+            if (frame.side && !samePaint(frame.side, white)) failures.push(`${name} @ ${width}: sidebar ${frame.side}`);
+            if (frame.rail && !samePaint(frame.rail, white)) failures.push(`${name} @ ${width}: menu rail ${frame.rail}`);
             const currentPaint = width === 390 ? frame.currentColor : frame.currentBg;
-            if (currentPaint !== cellBlue) {
+            if (!samePaint(currentPaint, cellBlue)) {
               failures.push(`${name} @ ${width}: current menu item ${currentPaint || "missing"}`);
             }
           }
@@ -596,7 +1062,7 @@ async function main() {
               return current ? getComputedStyle(current).backgroundColor : "";
             });
             const expectsMenu = name === "hives-firm" || name === "hives-mixed";
-            if (expectsMenu && currentBg !== "rgb(26, 86, 196)") {
+            if (expectsMenu && !samePaint(currentBg, "rgb(26, 86, 196)")) {
               failures.push(`${name} @ ${width}: current menu item ${currentBg || "missing"}`);
             }
           }
@@ -678,6 +1144,26 @@ async function main() {
         }
       }
     }
+    try {
+      const desktop = await browser.newPage({ viewport: { width: 1440, height: shotHeight(1440) }, deviceScaleFactor: 1 });
+      await desktop.goto(`${baseUrl}/dev/gallery/my-hives`, { waitUntil: "networkidle", timeout: 60_000 });
+      await desktop.getByTestId("new-hive").click();
+      await desktop.waitForSelector("[data-testid='create-hive-modal']", { timeout: 15_000 });
+      const sizes = await desktop.evaluate(() => {
+        const dialog = document.querySelector("[data-testid='create-hive-modal'] [role='dialog']");
+        if (!dialog) return [] as string[];
+        return [...dialog.querySelectorAll("button")].map((el) => {
+          const box = el.getBoundingClientRect();
+          if (box.width < 1 || box.height < 1) return "";
+          const label = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
+          return `${label} ${Math.round(box.width)}x${Math.round(box.height)}`;
+        }).filter((line) => line.length > 0);
+      });
+      console.log(`create-hive @ 1440 controls: ${sizes.join(" | ")}`);
+      await desktop.close();
+    } catch (error) {
+      console.log(`create-hive @ 1440 controls: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+    }
   } finally {
     await browser.close();
     if (child?.pid) {
@@ -690,7 +1176,7 @@ async function main() {
   }
   const wideCount = pages.filter((name) => hivePhonePages.has(name) || yourHivesPages.has(name) || homeWide.has(name)).length;
   console.log(
-    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${wideCount} pages at ${hiveWide}). Failures: ${failures.length}.`,
+    `ui:shots ${shots} shots (${pages.length} pages × ${widths.join(", ")}, plus ${wideCount} pages at ${hiveWide} scale 1, home pages at 1920 scale 1.25 and 390 scale 2, plus phone 390×844 scale 3, tablet 820×1180 scale 2 and 1180×820 scale 2). Failures: ${failures.length}.`,
   );
   for (const failure of failures) console.log(`  ${failure}`);
   if (failures.length > 0) process.exit(1);

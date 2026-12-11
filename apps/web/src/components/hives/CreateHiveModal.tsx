@@ -109,7 +109,7 @@ export function CreateHiveModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:px-6 sm:py-8"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 min-[760px]:items-center min-[760px]:p-5"
       data-testid="create-hive-modal"
     >
       <button
@@ -125,7 +125,7 @@ export function CreateHiveModal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="relative z-10 flex max-h-[calc(100dvh-16px)] w-full max-w-[680px] flex-col gap-5 overflow-y-auto rounded-t-card border border-line bg-paper px-[clamp(20px,4vw,32px)] pb-[clamp(20px,4vw,28px)] pt-[clamp(24px,4vw,32px)] shadow-pop sm:max-h-[min(92dvh,760px)] sm:rounded-input"
+        className="relative z-10 flex max-h-[88vh] w-full max-w-[480px] flex-col gap-5 overflow-y-auto rounded-t-[20px] border border-line bg-paper px-[clamp(20px,4vw,32px)] pb-[clamp(20px,4vw,28px)] pt-[clamp(24px,4vw,32px)] shadow-pop min-[760px]:max-h-[calc(100vh-48px)] min-[760px]:rounded-[20px]"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -144,7 +144,7 @@ export function CreateHiveModal({
             type="button"
             disabled={busy}
             aria-label={hiveCreated ? "Close and open your Hive" : "Close"}
-            className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent text-ink-3 transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 min-[760px]:h-10 min-[760px]:w-10"
+            className="-mr-2 -mt-1 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent text-ink-3 transition-colors hover:bg-mist hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 max-[759px]:h-11 max-[759px]:w-11 touch:h-[44px] touch:w-[44px] touch:min-h-[44px] touch:min-w-[44px]"
             onClick={onClose}
           >
             <CloseIcon />

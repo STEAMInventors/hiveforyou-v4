@@ -178,7 +178,7 @@ export function HiveComposer({
         }}
       >
         <div
-          className={`ring-brand ring-brand-focus w-full ${invalid ? "ring-2 ring-coral-deep ring-offset-0" : ""}`}
+          className={`ring-brand w-full ${invalid ? "ring-brand-invalid" : ""}`}
           data-front-start
           onDragOver={(event) => {
             if (!canAddFiles) return;
@@ -199,9 +199,7 @@ export function HiveComposer({
             }
           }}
         >
-          <div
-            className={`flex flex-col gap-2 rounded-[14px] py-3 ${dragActive ? "bg-blue-wash" : "bg-paper"}`}
-          >
+          <div className={`flex flex-col gap-2 py-3 ${dragActive ? "bg-blue-wash" : ""}`}>
             <div className="relative px-[18px]">
               <label htmlFor={inputId} className="sr-only">
                 Describe your situation
@@ -412,7 +410,7 @@ export function HiveComposer({
           <button
             type="submit"
             disabled={busy}
-            className="ml-auto inline-flex h-11 min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-button border-0 bg-blue-deep px-4 text-[14px] font-medium text-paper transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45 max-sm:w-full max-sm:justify-center min-[760px]:h-10 min-[760px]:min-h-10"
+            className="ml-auto inline-flex h-10 min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-button border-0 bg-blue-deep px-4 text-[14px] font-medium text-paper transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45 max-sm:w-full max-sm:justify-center max-[759px]:h-11 max-[759px]:min-h-11 touch:h-[44px] touch:min-h-[44px] touch:min-w-[44px]"
           >
             {busy ? "Creating Hive…" : "Create Hive"}
           </button>

@@ -1,14 +1,17 @@
+/** Coarse pointers only. min-h-11 is 2.75rem, about 40px at the 14.5px root, so the target is 44px. */
+const TOUCH_MIN_H = "touch:min-h-[44px]";
+
 export const PRIMARY_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border-0 bg-blue-deep px-[18px] py-2 text-[15px] font-semibold text-paper no-underline transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45";
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border-0 bg-blue-deep px-[18px] py-2 text-[15px] font-semibold text-paper no-underline transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45 ${TOUCH_MIN_H}`;
 
 export const SECONDARY_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-line bg-paper px-4 py-2 text-[15px] font-medium text-ink no-underline transition-colors hover:border-line-strong hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45";
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-line bg-paper px-4 py-2 text-[15px] font-medium text-ink no-underline transition-colors hover:border-line-strong hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45 ${TOUCH_MIN_H}`;
 
 export const COMPACT_PRIMARY_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border-0 bg-blue-deep px-4 py-2 text-[15px] font-semibold text-paper no-underline transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45";
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border-0 bg-blue-deep px-4 py-2 text-[15px] font-semibold text-paper no-underline transition-colors hover:bg-blue-press disabled:cursor-not-allowed disabled:opacity-45 ${TOUCH_MIN_H}`;
 
 export const COMPACT_SECONDARY_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-line bg-paper px-4 py-2 text-[14px] font-medium text-ink no-underline transition-colors hover:border-line-strong hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45";
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-line bg-paper px-4 py-2 text-[14px] font-medium text-ink no-underline transition-colors hover:border-line-strong hover:bg-mist disabled:cursor-not-allowed disabled:opacity-45 ${TOUCH_MIN_H}`;
 
 export const TEXT_LINK_CLASS =
   "font-medium text-blue-deep underline underline-offset-2 hover:text-blue";

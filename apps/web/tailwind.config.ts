@@ -1,4 +1,8 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
+
+/** Alpha 1 is 100%, so a class with no slash stays the same colour. */
+const tone = (v: string) => `color-mix(in srgb, var(${v}) calc(<alpha-value> * 100%), transparent)`;
 
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
@@ -6,50 +10,50 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          DEFAULT: "var(--color-ink)",
-          "2": "var(--color-ink-2)",
-          "3": "var(--color-ink-3)",
+          DEFAULT: tone("--color-ink"),
+          "2": tone("--color-ink-2"),
+          "3": tone("--color-ink-3"),
         },
         line: {
-          DEFAULT: "var(--color-line)",
-          strong: "var(--color-line-strong)",
+          DEFAULT: tone("--color-line"),
+          strong: tone("--color-line-strong"),
         },
-        paper: "var(--color-paper)",
-        hover: "var(--color-hover)",
-        "page-warm": "var(--color-page-warm)",
+        paper: tone("--color-paper"),
+        hover: tone("--color-hover"),
+        "page-warm": tone("--color-page-warm"),
         cite: {
-          DEFAULT: "var(--color-cite)",
-          ring: "var(--color-cite-ring)",
+          DEFAULT: tone("--color-cite"),
+          ring: tone("--color-cite-ring"),
         },
         blue: {
-          DEFAULT: "var(--color-blue)",
-          deep: "var(--color-blue-deep)",
-          "deep-muted": "var(--color-blue-deep-muted)",
-          wash: "var(--color-blue-wash)",
-          press: "var(--color-blue-press)",
+          DEFAULT: tone("--color-blue"),
+          deep: tone("--color-blue-deep"),
+          "deep-muted": tone("--color-blue-deep-muted"),
+          wash: tone("--color-blue-wash"),
+          press: tone("--color-blue-press"),
         },
         coral: {
-          DEFAULT: "var(--color-coral)",
-          deep: "var(--color-coral-deep)",
-          wash: "var(--color-coral-wash)",
-          border: "var(--color-coral-border)",
+          DEFAULT: tone("--color-coral"),
+          deep: tone("--color-coral-deep"),
+          wash: tone("--color-coral-wash"),
+          border: tone("--color-coral-border"),
         },
         honey: {
-          DEFAULT: "var(--color-honey)",
-          deep: "var(--color-honey-deep)",
-          wash: "var(--color-honey-wash)",
-          chip: "var(--color-honey-chip)",
-          "chip-border": "var(--color-honey-chip-border)",
-          "chip-hover": "var(--color-honey-chip-hover)",
+          DEFAULT: tone("--color-honey"),
+          deep: tone("--color-honey-deep"),
+          wash: tone("--color-honey-wash"),
+          chip: tone("--color-honey-chip"),
+          "chip-border": tone("--color-honey-chip-border"),
+          "chip-hover": tone("--color-honey-chip-hover"),
         },
         leaf: {
-          DEFAULT: "var(--color-leaf)",
-          deep: "var(--color-leaf-deep)",
-          wash: "var(--color-leaf-wash)",
+          DEFAULT: tone("--color-leaf"),
+          deep: tone("--color-leaf-deep"),
+          wash: tone("--color-leaf-wash"),
         },
-        mist: "var(--color-mist)",
-        field: "var(--color-field)",
-        canvas: "var(--color-canvas)",
+        mist: tone("--color-mist"),
+        field: tone("--color-field"),
+        canvas: tone("--color-canvas"),
         review: { bg: "var(--review-bg)", fg: "var(--review-fg)", dot: "var(--review-dot)" },
         todo: { bg: "var(--todo-bg)", fg: "var(--todo-fg)" },
         error: { bg: "var(--error-bg)", fg: "var(--error-fg)" },
@@ -96,6 +100,7 @@ const config: Config = {
       boxShadow: {
         lift: "var(--shadow-lift)",
         pop: "var(--shadow-pop)",
+        popover: "var(--shadow-pop)",
         focus: "var(--shadow-focus)",
         rest: "var(--shadow-rest)",
         paper: "var(--shadow-paper)",
@@ -116,7 +121,12 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  // A screen value that is an object turns off Tailwind's min-* and max-* variants.
+  plugins: [
+    plugin(({ addVariant }) => {
+      addVariant("touch", "@media (pointer: coarse)");
+    }),
+  ],
 };
 
 export default config;

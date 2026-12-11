@@ -183,7 +183,8 @@
 
 /* Phone controls are 44px. Root type is 14.5px, so h-11 (2.75rem) is only 40px.
    Inline links are left alone: min-height does not apply to a non-replaced inline box.
-   A chip keeps its drawn size and opts into the ::before target with data-hit. */
+   A chip keeps its drawn size and opts into the ::before target with data-hit.
+   That hit area also applies on a coarse pointer at any width, so a tablet can tap it. */
 @media (max-width: 759px) {
   button:not([data-hit="44"]),
   a:not([data-hit="44"]) {
@@ -199,7 +200,9 @@
     min-height: 44px;
     min-width: 44px;
   }
+}
 
+@media (max-width: 759px), (pointer: coarse) {
   [data-hit="44"] {
     position: relative;
   }
@@ -381,58 +384,31 @@
     }
   }
 
-  /* Front page hero input: line-strong at rest; four-colour ring + lift on hover and focus-within. */
+  /* Front page composer: one box. Paper on the padding box, the line on the border box. No mask. */
   .ring-brand {
-    position: relative;
+    border: 2px solid transparent;
     border-radius: 20px;
-    border: 1px solid var(--line-strong);
-    background: var(--paper);
-    transition: box-shadow 0.2s ease, border-color 0.2s ease;
-  }
-
-  /* Cover the 1px border (inset -1px). A -2px ring is wider than the box, and its side strokes start below the top, so the corners do not meet. */
-  .ring-brand::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 2px;
-    background: conic-gradient(
-      from 200deg,
-      var(--color-blue),
-      var(--color-coral),
-      var(--color-honey),
-      var(--color-leaf),
-      var(--color-blue)
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    pointer-events: none;
+    background:
+      linear-gradient(var(--paper), var(--paper)) padding-box,
+      linear-gradient(var(--line-strong), var(--line-strong)) border-box;
+    transition: box-shadow 0.2s ease;
   }
 
   .ring-brand:hover,
   .ring-brand:focus-within {
-    border-color: transparent;
+    background:
+      linear-gradient(var(--paper), var(--paper)) padding-box,
+      conic-gradient(from 200deg, var(--blue), var(--coral), var(--honey), var(--leaf), var(--blue)) border-box;
     box-shadow: var(--shadow-lift);
   }
 
-  .ring-brand:hover::before,
-  .ring-brand:focus-within::before {
-    opacity: 1;
-  }
-
-  /* Landing composer only: the four-colour ring stays visible, and the grey border does not. */
-  .ring-brand.ring-brand-on {
-    border-color: transparent;
-  }
-
-  .ring-brand.ring-brand-on::before {
-    opacity: 1;
+  .ring-brand.ring-brand-invalid,
+  .ring-brand.ring-brand-invalid:hover,
+  .ring-brand.ring-brand-invalid:focus-within {
+    background:
+      linear-gradient(var(--paper), var(--paper)) padding-box,
+      linear-gradient(var(--coral-deep), var(--coral-deep)) border-box;
+    box-shadow: none;
   }
 
   .example-fade {
@@ -441,10 +417,41 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ring-brand,
-    .ring-brand::before,
     .example-fade {
       transition: none;
     }
+  }
+
+  /* Hero only. Four brand washes at 8–10%, behind the type. */
+  .home-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .home-hero::before {
+    content: "";
+    position: absolute;
+    inset: -40% -10% auto -10%;
+    height: 520px;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(40% 60% at 18% 40%, color-mix(in srgb, var(--blue) 10%, transparent), transparent 70%),
+      radial-gradient(35% 55% at 82% 35%, color-mix(in srgb, var(--coral) 8%, transparent), transparent 70%),
+      radial-gradient(35% 50% at 60% 75%, color-mix(in srgb, var(--honey) 10%, transparent), transparent 70%),
+      radial-gradient(30% 45% at 35% 80%, color-mix(in srgb, var(--leaf) 8%, transparent), transparent 70%);
+  }
+
+  .home-hero > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .hive-it-mark {
+    color: var(--ink);
+    background: linear-gradient(90deg, var(--blue), var(--coral), var(--honey), var(--leaf)) left bottom / 100% 3px no-repeat;
+    padding-bottom: 3px;
   }
 
   /* Front page mark (DESIGN §2 motion): cells arrive top, right, bottom, left, once per page load. */

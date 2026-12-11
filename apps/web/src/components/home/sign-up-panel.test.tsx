@@ -58,6 +58,28 @@ describe("signedOutSignUpClass", () => {
 });
 
 describe("sign-up panel", () => {
+  it("renders the who step and the sign-in step into document.body", () => {
+    renderFront();
+    fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
+    const who = screen.getByTestId("sign-in-panel");
+    const whoScrim = screen.getByRole("button", { name: "Close sign-in" });
+    expect(who.parentElement?.parentElement).toBe(document.body);
+    expect(whoScrim.parentElement).toBe(who.parentElement);
+    expect(who.className).toContain("shadow-popover");
+    expect(whoScrim.className).toContain("bg-ink/40");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    const signIn = screen.getByTestId("sign-in-panel");
+    const signInScrim = screen.getByRole("button", { name: "Close sign-in" });
+    expect(signIn.parentElement?.parentElement).toBe(document.body);
+    expect(signInScrim.parentElement).toBe(signIn.parentElement);
+    expect(signIn.className).toContain("shadow-popover");
+    expect(signInScrim.className).toContain("bg-ink/40");
+    expect(signIn.className).toBe(who.className);
+    expect(signInScrim.className).toBe(whoScrim.className);
+  });
+
   it("opens the question from Start, Sign up, For professionals, and the clients link, and skips it for Sign in", async () => {
     renderFront();
     const box = screen.getByLabelText("Describe your situation");

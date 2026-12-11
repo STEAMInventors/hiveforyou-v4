@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiveForYou - home page colour pass (prototype)</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1f2328;--ink-2:#4a525c;--ink-3:#6b737d;--line:#e3e6ea;--line-strong:#d3d8de;--mist:#f4f6f8;--paper:#fff;
+--blue:#3b7cf6;--blue-deep:#1a56c4;--blue-wash:#e8f0fe;--coral:#ef5143;--coral-deep:#b33a2e;--coral-wash:#fdedeb;
+--honey:#f6b826;--honey-deep:#7a5200;--honey-wash:#fff6dc;--leaf:#2fa35a;--leaf-deep:#197040;--leaf-wash:#e6f4ea;
+--display:"Outfit",system-ui,sans-serif;--body:"DM Sans",system-ui,sans-serif;
+--ring:conic-gradient(from 200deg,var(--blue),var(--coral),var(--honey),var(--leaf),var(--blue));
+--lift:0 1px 2px rgba(16,24,40,.05),0 12px 32px -16px rgba(16,24,40,.18);--pop:0 2px 6px rgba(16,24,40,.08),0 24px 56px -20px rgba(16,24,40,.32)}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 var(--body);color:var(--ink);background:var(--paper)}
+button,textarea{font:inherit;color:inherit}
+.bar{height:60px;display:flex;align-items:center;gap:22px;padding:0 24px;border-bottom:1px solid var(--line)}
+.mark{display:flex;align-items:center;gap:8px;font:600 19px var(--display)}.mark .fy{font-weight:400;color:var(--ink-2)}
+.nav{margin-left:auto;display:flex;align-items:center;gap:22px;font-size:15px;color:var(--ink-2)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line-strong);background:var(--paper);font-weight:500;cursor:pointer}
+.btn.fill{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff}
+.btn.out{border-color:var(--blue-deep);color:var(--blue-deep)}
+/* colour 1: a soft four-colour wash behind the hero, very light */
+.hero{position:relative;overflow:hidden;padding:64px 20px 26px;text-align:center}
+.hero::before{content:"";position:absolute;inset:-40% -10% auto -10%;height:520px;z-index:-1;
+ background:radial-gradient(40% 60% at 18% 40%,rgba(59,124,246,.10),transparent 70%),radial-gradient(35% 55% at 82% 35%,rgba(239,81,67,.08),transparent 70%),
+ radial-gradient(35% 50% at 60% 75%,rgba(246,184,38,.10),transparent 70%),radial-gradient(30% 45% at 35% 80%,rgba(47,163,90,.08),transparent 70%)}
+.eyebrow{font:600 15px var(--display);color:var(--ink-2)}
+/* colour 2: "Hive it." underlined with the four-colour line */
+.eyebrow b{color:var(--ink);background:linear-gradient(90deg,var(--blue),var(--coral),var(--honey),var(--leaf)) left bottom/100% 3px no-repeat;padding-bottom:3px}
+h1{margin:10px 0 8px;font:600 64px/1.05 var(--display);letter-spacing:-.025em}
+.one{margin:0 auto;max-width:720px;font-size:18px;color:var(--ink-2)}
+/* the one line for both audiences */
+.two{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0 26px}
+.two span{font-size:14.5px;padding:5px 12px;border-radius:999px}
+.two .p{background:var(--blue-wash);color:var(--blue-deep)}.two .q{background:var(--leaf-wash);color:var(--leaf-deep)}
+/* composer: one rounded box; ring without masks (padding-box / border-box backgrounds) */
+.composer{max-width:760px;margin:0 auto;text-align:left;border:2px solid transparent;border-radius:20px;
+ background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(var(--line-strong),var(--line-strong)) border-box;padding:14px 14px 12px;transition:box-shadow .2s}
+.composer:hover,.composer:focus-within{background:linear-gradient(var(--paper),var(--paper)) padding-box,var(--ring) border-box;box-shadow:var(--lift)}
+.composer textarea{width:100%;border:0;outline:0;resize:none;min-height:96px;font-size:16.5px;padding:4px 6px}
+.row{display:flex;align-items:center;gap:12px}.row .sp{flex:1}
+.plus{width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);background:var(--paper);font-size:22px}
+.link{color:var(--ink-2);font-size:14px}
+/* colour 3: each card gets its brand colour as a small square and a top edge */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1060px;margin:22px auto 8px;padding:0 20px}
+.card{position:relative;text-align:left;border:1px solid var(--line);border-radius:20px;padding:18px;background:var(--paper);cursor:pointer;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.card:hover{box-shadow:var(--lift)}
+.sq{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--w);color:var(--d);font:600 16px var(--display);margin-bottom:10px}
+.badge{position:absolute;top:22px;right:18px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px}
+.ready{background:var(--leaf-wash);color:var(--leaf-deep)}.soon{background:var(--mist);color:var(--ink-3)}.any{background:var(--blue-wash);color:var(--blue-deep)}
+.card b{display:block;font:600 17px var(--display);margin-bottom:4px}.card p{margin:0;font-size:14px;color:var(--ink-3)}
+.trust{text-align:center;color:var(--ink-2);font-size:14px;margin:14px 0 60px}
+@media (max-width:900px){.cards{grid-template-columns:1fr 1fr}h1{font-size:40px}}
+/* the who step: same modal as sign-in (portal, dimmed scrim, solid card, shadow) */
+.scrim[hidden]{display:none}
+.scrim{position:fixed;inset:0;background:rgba(31,35,40,.40);display:grid;place-items:center;padding:20px;z-index:50}
+.modal{width:min(480px,100%);background:var(--paper);border-radius:20px;box-shadow:var(--pop);padding:22px 22px 24px}
+.modal h2{margin:0;font:600 23px var(--display);display:flex;justify-content:space-between}
+.quote{margin:12px 0;background:var(--mist);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink-2)}
+.opt{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line-strong);border-radius:14px;padding:14px 16px;background:var(--paper);margin-top:10px;cursor:pointer}
+.opt[aria-pressed=true]{border-color:var(--blue-deep);background:var(--blue-wash)}
+.opt .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.opt b{display:block;font-size:16px}.opt span span{font-size:13.5px;color:var(--ink-3)}
+.why{font-size:13px;color:var(--blue-deep);margin:10px 2px 14px}
+.full{width:100%}
+.toggle{position:fixed;bottom:14px;right:14px;z-index:60}
+</style>
+</head>
+<body>
+<header class="bar">
+ <div class="mark"><svg width="22" height="24" viewBox="0 0 44 48" aria-hidden="true"><path fill="#3b7cf6" d="M22 1l9 5.2v10.4L22 21.8l-9-5.2V6.2z"/><path fill="#ef5143" d="M32 13.4l9 5.2V29l-9 5.2-9-5.2V18.6z"/><path fill="#f6b826" d="M22 25.8l9 5.2v10.4L22 46.6l-9-5.2V31z"/><path fill="#2fa35a" d="M12 13.4l9 5.2V29l-9 5.2L3 29V18.6z"/></svg><span>Hive<span class="fy">ForYou</span></span></div>
+ <nav class="nav"><span>What you can hive</span><span>For professionals</span><span>Sign in</span><button class="btn out">Sign up</button></nav>
+</header>
+<section class="hero">
+ <div class="eyebrow">Got paperwork? <b>Hive it.</b></div>
+ <h1>What are you working on?</h1>
+ <p class="one">We read your papers, find what's missing, and tell you what to ask.</p>
+ <div class="two"><span class="p">For you: understand your own papers</span><span class="q">For professionals: get every client's papers in and checked</span></div>
+ <div class="composer"><textarea placeholder="e.g. We're thinking about filing Chapter 7 bankruptcy. Here are my pay stubs and bank statements. What's missing before we see a lawyer?"></textarea>
+  <div class="row"><button class="plus" aria-label="Add documents">+</button><span class="sp"></span><span class="link">Setting this up for clients?</span><button class="btn fill" id="start">Start</button></div></div>
+</section>
+<div class="cards">
+ <button class="card" style="--c:var(--blue);--w:var(--blue-wash);--d:var(--blue-deep)"><span class="badge ready">Ready now</span><div class="sq">I</div><b>IEP reviews</b><p>Your child's special-education plan, checked before you sign.</p></button>
+ <button class="card" style="--c:var(--coral);--w:var(--coral-wash);--d:var(--coral-deep)"><span class="badge ready">Ready now</span><div class="sq">B</div><b>Bankruptcy</b><p>See what your filing needs and what is still missing.</p></button>
+ <button class="card" style="--c:var(--honey);--w:var(--honey-wash);--d:var(--honey-deep)"><span class="badge soon">Coming soon</span><div class="sq">M</div><b>Medicaid for an aging parent</b><p>Long-term care applications and letters.</p></button>
+ <button class="card" style="--c:var(--leaf);--w:var(--leaf-wash);--d:var(--leaf-deep)"><span class="badge any">Any document</span><div class="sq">+</div><b>Everything else</b><p>Leases, insurance letters, medical bills, school notices.</p></button>
+</div>
+<p class="trust">🔒 Private by default · Every answer shows where it came from</p>
+
+<div class="scrim" id="scrim" hidden>
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wh">
+  <h2 id="wh">Who is this for? <button class="btn" style="min-height:36px;border:0" id="x" aria-label="Close">&times;</button></h2>
+  <div class="quote">"We're thinking about filing Chapter 7 bankruptcy. Here are my pay…" · 2 documents</div>
+  <button class="opt" aria-pressed="true"><span class="ic" style="background:var(--blue-wash);color:var(--blue-deep)">⌂</span><span><b>Me or my family</b><span>Understand my own papers and get ready for what's next.</span></span></button>
+  <button class="opt" aria-pressed="false"><span class="ic" style="background:var(--leaf-wash);color:var(--leaf-deep)">▣</span><span><b>My clients</b><span>I'm a professional: a lawyer, advocate or case manager.</span></span></button>
+  <p class="why">Chosen from what you wrote.</p>
+  <button class="btn fill full">Continue</button>
+ </div>
+</div>
+<button class="btn toggle" id="toggle">Show the "Who is this for?" step</button>
+<script>
+const s=document.getElementById("scrim");
+document.getElementById("toggle").onclick=document.getElementById("start").onclick=()=>s.hidden=false;
+document.getElementById("x").onclick=()=>s.hidden=true;s.onclick=e=>{if(e.target===s)s.hidden=true;};
+document.querySelectorAll(".opt").forEach(o=>o.onclick=()=>document.querySelectorAll(".opt").forEach(p=>p.setAttribute("aria-pressed",p===o)));
+</script>
+</body>
+</html>

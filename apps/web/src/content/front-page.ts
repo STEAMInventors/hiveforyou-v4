@@ -5,6 +5,9 @@
 
 export type HomeDomainFallback = "coming" | "any";
 
+/** Brand colour of a home card. The word for the area stays in this file. */
+export type HomeCardTone = "blue" | "coral" | "honey" | "leaf";
+
 export type HomeDomain = {
   id: string;
   title: string;
@@ -13,6 +16,9 @@ export type HomeDomain = {
   prompt: string;
   packIds: readonly string[];
   fallbackStatus: HomeDomainFallback;
+  tone: HomeCardTone;
+  /** Letter in the coloured square. */
+  mark: string;
 };
 
 export type HomeDomainStatus = "ready" | "coming" | "any";
@@ -56,6 +62,8 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
     prompt: "I want to review my child's IEP before the meeting.",
     packIds: [EXAMPLE_CASE_PACK_ID],
     fallbackStatus: "coming",
+    tone: "blue",
+    mark: "I",
   },
   {
     id: "bankruptcy",
@@ -64,6 +72,8 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
     prompt: "I'm getting my papers ready to file for bankruptcy.",
     packIds: ["bankruptcy-us-federal"],
     fallbackStatus: "coming",
+    tone: "coral",
+    mark: "B",
   },
   {
     id: "medicaid",
@@ -72,6 +82,8 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
     prompt: "I'm applying for Medicaid long-term care for my mom.",
     packIds: [],
     fallbackStatus: "coming",
+    tone: "honey",
+    mark: "M",
   },
   {
     id: "everything",
@@ -80,6 +92,8 @@ export const HOME_DOMAINS: readonly HomeDomain[] = [
     prompt: "I got a letter and I want to know what it means and what to do.",
     packIds: [],
     fallbackStatus: "any",
+    tone: "leaf",
+    mark: "+",
   },
 ];
 
@@ -250,7 +264,9 @@ export const FRONT_PAGE_COPY = {
   eyebrowLead: "Got paperwork? ",
   eyebrowMark: "Hive it.",
   heroTitle: "What are you working on?",
-  heroLede: "Add your paperwork. Get plain answers, what's missing, and what to ask.",
+  heroLede: "We read your papers, find what's missing, and tell you what to ask.",
+  forYouLine: "For you: understand your own papers",
+  forProsLine: "For professionals: get every client's papers in and checked",
   returnTitle: "What you get back",
   addDocuments: "Add documents",
   clientsPrompt: "Setting this up for clients?",

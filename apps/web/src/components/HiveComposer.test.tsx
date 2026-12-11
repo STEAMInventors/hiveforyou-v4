@@ -102,11 +102,12 @@ describe("landing composer", () => {
 
   it("keeps the four-colour ring on, and uses coral when the intent is refused", () => {
     const { rerender } = render(<Harness />);
-    expect(document.querySelector(".ring-brand.ring-brand-focus")).toBeTruthy();
+    expect(document.querySelector(".ring-brand")).toBeTruthy();
+    expect(document.querySelector(".ring-brand-focus")).toBeNull();
     expect(document.querySelector(".ring-brand-on")).toBeNull();
     rerender(<Harness intentError="Describe what you're trying to get done." />);
     expect(document.querySelector(".ring-brand-on")).toBeNull();
-    expect(document.querySelector(".ring-coral-deep")).toBeTruthy();
+    expect(document.querySelector(".ring-brand-invalid")).toBeTruthy();
   });
 
   it("disables add when the batch is full or the composer is busy", () => {
