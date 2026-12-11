@@ -16,6 +16,7 @@ export type ListedInvite = {
   email: string | null;
   role: string;
   note: string | null;
+  invitedName?: string | null;
   invitedAt: string | null;
   expiresAt: string | null;
 };
@@ -65,6 +66,7 @@ export function parsePeopleList(data: unknown): PeopleList {
           email: text(invite.email),
           role: text(invite.role) ?? "professional",
           note: text(invite.note),
+          invitedName: text(invite.invitedName),
           invitedAt: text(invite.invitedAt) ?? text(invite.createdAt),
           expiresAt: text(invite.expiresAt),
         },
@@ -155,7 +157,7 @@ export function inviteMeta(invite: ListedInvite, now = new Date()): string {
 }
 
 export function inviteLabel(invite: ListedInvite): string {
-  return invite.email ?? "Invited person";
+  return invite.invitedName ?? invite.email ?? "Invited person";
 }
 
 export function keepFirstName(name: string): string {

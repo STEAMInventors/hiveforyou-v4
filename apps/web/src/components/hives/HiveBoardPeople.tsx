@@ -18,6 +18,7 @@ type PersonRow = {
   invitationId?: string;
   email?: string;
   note?: string | null;
+  invitedName?: string | null;
   removeUserId?: string;
 };
 
@@ -215,6 +216,7 @@ export function HiveBoardPeople({
     invitedEmail: string,
     invitedRole: string | undefined,
     invitedNote?: string | null,
+    invitedName?: string | null,
   ) => {
     const role =
       invitedRole === "client" || invitedRole === "professional" || invitedRole === "member" ? invitedRole : inviteRole;
@@ -237,6 +239,7 @@ export function HiveBoardPeople({
           hiveName: hive.name,
           inviterName: inviterDisplayName(),
           note: invitedNote ?? undefined,
+          inviteeName: invitedName ?? undefined,
         }),
       });
       if (!res.ok) {
@@ -271,6 +274,7 @@ export function HiveBoardPeople({
     email?: string;
     role?: string;
     note?: string | null;
+    invitedName?: string | null;
     removeUserId?: string;
     removeLabel: string;
     avatarName: string;
@@ -298,16 +302,18 @@ export function HiveBoardPeople({
     }),
     ...pending.map((p) => {
       const inviteEmail = p.email?.trim() || "";
-      const inviteLabel = inviteEmail || "Invited person";
+      const inviteName = p.invitedName?.trim() || "";
+      const inviteLabel = inviteName || inviteEmail || "Invited person";
       return {
-        key: p.invitationId ?? (inviteEmail || "pending"),
+        key: p.invitationId ?? (inviteEmail || inviteName || "pending"),
         line: `${inviteLabel} · invited, not joined yet`,
         invitationId: p.invitationId,
         email: inviteEmail ? inviteEmail.toLowerCase() : undefined,
         role: p.role,
         note: p.note,
+        invitedName: inviteName || null,
         removeLabel: inviteLabel,
-        avatarName: inviteEmail ? personAvatarName(p) : inviteLabel,
+        avatarName: inviteName || (inviteEmail ? personAvatarName(p) : inviteLabel),
       };
     }),
   ];
@@ -363,7 +369,7 @@ export function HiveBoardPeople({
                       type="button"
                       className="min-h-11 text-small text-blue-deep underline"
                       disabled={busy}
-                      onClick={() => void sendAgain(row.invitationId!, row.email!, row.role, row.note)}
+                      onClick={() => void sendAgain(row.invitationId!, row.email!, row.role, row.note, row.invitedName)}
                     >
                       Send again
                     </button>

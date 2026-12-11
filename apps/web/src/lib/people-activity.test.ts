@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { activeWhen, activityLead, hiveSubjectPossessive, personActivity, type PersonActivityItem } from "./people-activity";
-import { joinedProfessionals, parsePeopleList, pendingInviteLine, peopleMenuCount, professionalCards, rolePill } from "./people-list";
+import { inviteLabel, joinedProfessionals, parsePeopleList, pendingInviteLine, peopleMenuCount, professionalCards, rolePill } from "./people-list";
 
 const PAT = "33333333-3333-4333-8333-333333333333";
 const MAYA = "22222222-2222-4222-8222-222222222222";
@@ -77,7 +77,13 @@ describe("people list shaping", () => {
       { userId: "55555555-5555-4555-8555-555555555555", role: "professional", displayName: "Lee", joined: true, joinedAt: "2026-12-07T00:00:00.000Z" },
     ],
     pendingInvitations: [
-      { invitationId: "66666666-6666-4666-8666-666666666666", email: "dr.lee@clinic.org", role: "professional", invitedAt: "2026-12-06T00:00:00.000Z" },
+      {
+        invitationId: "66666666-6666-4666-8666-666666666666",
+        email: "dr.lee@clinic.org",
+        role: "professional",
+        invitedName: "Dana Chen",
+        invitedAt: "2026-12-06T00:00:00.000Z",
+      },
     ],
   });
 
@@ -92,6 +98,10 @@ describe("people list shaping", () => {
   it("counts other joined people and open invites, and keeps the pending email line", () => {
     expect(peopleMenuCount(list, MAYA)).toBe(4);
     expect(pendingInviteLine(list)).toEqual({ email: "dr.lee@clinic.org", invitedAt: "2026-12-06T00:00:00.000Z" });
+    const pending = list.pendingInvitations[0];
+    expect(pending?.invitedName).toBe("Dana Chen");
+    expect(inviteLabel(pending!)).toBe("Dana Chen");
+    expect(inviteLabel({ ...pending!, invitedName: null })).toBe("dr.lee@clinic.org");
     expect(rolePill("professional")).toBe("Professional");
     expect(rolePill("advocate")).toBe("Advocate");
     expect(rolePill("lawyer")).toBe("Lawyer");

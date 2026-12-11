@@ -164,6 +164,8 @@ describe("HiveBoardPeople", () => {
                 invitationId: "44444444-4444-4444-8444-444444444444",
                 email: "pending@example.com",
                 role: "client",
+                note: "Bring the lease",
+                invitedName: "Dana Chen",
               },
             ],
           });
@@ -188,6 +190,8 @@ describe("HiveBoardPeople", () => {
       role: "client",
       hiveName: "Widget batch",
       inviterName: "Sam Rivera",
+      note: "Bring the lease",
+      inviteeName: "Dana Chen",
     });
   });
 });

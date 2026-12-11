@@ -13,6 +13,7 @@ export type ProfessionalInviteTemplateInput = {
   hiveName: string;
   inviteUrl: string;
   note?: string;
+  invitedName?: string;
 };
 
 export type MemberInviteTemplateInput = {
@@ -20,6 +21,7 @@ export type MemberInviteTemplateInput = {
   hiveName: string;
   inviteUrl: string;
   note?: string;
+  invitedName?: string;
 };
 
 export function clientInviteSubject(professionalName: string, requestedItemCount: number): string {
@@ -78,12 +80,27 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function inviteeFirstName(name: string | undefined): string {
+  return name?.trim().split(/\s+/)[0] ?? "";
+}
+
+function greeting(name: string | undefined): { text: string[]; html: string } {
+  const first = inviteeFirstName(name);
+  if (!first) return { text: [], html: "" };
+  return {
+    text: [`Hi ${first},`, ""],
+    html: `<p style="font-size:16px;line-height:1.5">Hi ${escapeHtml(first)},</p>`,
+  };
+}
+
 export function renderProfessionalInviteEmail(input: ProfessionalInviteTemplateInput): {
   text: string;
   html: string;
 } {
   const quote = quoteBlock(input.note);
+  const hello = greeting(input.invitedName);
   const text = [
+    ...hello.text,
     `${input.ownerName} shared a hive with you`,
     "",
     `Hive name: ${input.hiveName}${quote.text}`,
@@ -92,6 +109,7 @@ export function renderProfessionalInviteEmail(input: ProfessionalInviteTemplateI
   ].join("\n");
   const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#1a1a1a">
 <img src="${LOGO_URL}" alt="HiveForYou" width="40" height="40" />
+${hello.html}
 <p style="font-size:16px;line-height:1.5">${escapeHtml(input.ownerName)} shared a hive with you</p>
 <p style="font-size:15px;line-height:1.55"><strong>${escapeHtml(input.hiveName)}</strong></p>
 ${quote.html}
@@ -108,7 +126,9 @@ export function memberInviteSubject(inviterName: string, hiveName: string): stri
 export function renderMemberInviteEmail(input: MemberInviteTemplateInput): { text: string; html: string } {
   const line = `${input.inviterName} shared ${input.hiveName} with you on HiveForYou. You can see and add everything.`;
   const quote = quoteBlock(input.note);
+  const hello = greeting(input.invitedName);
   const text = [
+    ...hello.text,
     `${line}${quote.text}`,
     "",
     input.inviteUrl,
@@ -117,6 +137,7 @@ export function renderMemberInviteEmail(input: MemberInviteTemplateInput): { tex
   ].join("\n");
   const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#1a1a1a">
 <img src="${LOGO_URL}" alt="HiveForYou" width="40" height="40" />
+${hello.html}
 <p style="font-size:16px;line-height:1.5">${escapeHtml(line)}</p>
 ${quote.html}
 <p><a href="${input.inviteUrl}" style="color:#1A56C4">Open the hive</a></p>

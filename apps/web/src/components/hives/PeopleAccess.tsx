@@ -393,6 +393,7 @@ export function PeoplePageView({ hive, currentUserId }: { hive: Hive; currentUse
               ? invite.role
               : "professional",
           note: invite.note ?? undefined,
+          inviteeName: invite.invitedName ?? undefined,
           hiveName: hive.name,
           inviterName: inviter,
         }),

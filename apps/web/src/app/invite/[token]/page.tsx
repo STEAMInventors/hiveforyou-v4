@@ -2,6 +2,7 @@ import { normalizeInvitationLookup } from "@hiveforyou/contracts";
 import { redirect } from "next/navigation";
 
 import { InviteAcceptPanel } from "@/components/invitations/InviteAcceptPanel";
+import { usedInviteOpensHive } from "./used-invite";
 import { hashInviteToken } from "@/server/hives/invite-token";
 import { acceptHiveInvitation, InvitationJoinFailed, invitationLandingPath } from "@/server/hives/accept-hive-invitation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -44,7 +45,7 @@ export default async function InvitePage({ params }: PageProps) {
   }
 
   if (lookup.status === "used") {
-    if (lookup.acceptedBy && lookup.acceptedBy === auth.userId.toLowerCase()) {
+    if (usedInviteOpensHive(lookup)) {
       redirect(invitationLandingPath(lookup.role, lookup.hiveId));
     }
     return <InviteAcceptPanel mode="used" />;

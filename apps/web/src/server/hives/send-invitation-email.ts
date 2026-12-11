@@ -19,6 +19,7 @@ export type SendInvitationEmailInput = {
   hiveName: string;
   requestedItemCount?: number;
   note?: string;
+  invitedName?: string;
 };
 
 export async function sendInvitationEmail(input: SendInvitationEmailInput): Promise<void> {
@@ -46,6 +47,7 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput): Prom
       hiveName: input.hiveName,
       inviteUrl: input.inviteUrl,
       note: input.note,
+      invitedName: input.invitedName,
     });
     await sender.send({
       to: input.toEmail,
@@ -62,6 +64,7 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput): Prom
     hiveName: input.hiveName,
     inviteUrl: input.inviteUrl,
     note: input.note,
+    invitedName: input.invitedName,
   });
   await sender.send({
     to: input.toEmail,

@@ -83,6 +83,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     const inviterName = typeof record?.inviterName === "string" ? record.inviterName.trim() : "";
     const hiveName = typeof record?.hiveName === "string" ? record.hiveName.trim() : "";
     const note = typeof record?.note === "string" ? record.note.trim() : "";
+    const invitedName = typeof record?.inviteeName === "string" ? record.inviteeName.trim() : "";
     const requestedItemCount =
       typeof record?.requestedItemCount === "number" && record.requestedItemCount >= 0
         ? Math.floor(record.requestedItemCount)
@@ -122,6 +123,17 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
         diagnosticReason: "invalid_note",
       });
     }
+    if (invitedName.length > 80) {
+      throw createHiveError({
+        errorCode: "INVALID_REQUEST",
+        category: "VALIDATION",
+        stage: "SHELL",
+        retryable: false,
+        safeMessage: "A name can be 80 characters at most.",
+        correlationId,
+        diagnosticReason: "invalid_invited_name",
+      });
+    }
 
     const role = roleRaw as HiveInvitationRole;
     await entitlement({ id: auth.userId }, role === "client" ? "client_invite" : "team_seat");
@@ -133,6 +145,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       p_role: role,
       p_token_hash: tokenHash,
       p_note: note || null,
+      p_invited_name: invitedName || null,
     });
 
     if (error) {
@@ -185,6 +198,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
         hiveName: hiveName || "Hive",
         requestedItemCount: role === "client" ? requestedItemCount : undefined,
         note: note || undefined,
+        invitedName: invitedName || undefined,
       });
     } catch (sendError) {
       const invitationId = createdInvitationId(data);

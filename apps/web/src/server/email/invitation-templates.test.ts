@@ -50,7 +50,29 @@ describe("invitation email templates", () => {
     expect(email.text).toContain("Priya Raman shared Arjun's hive with you on HiveForYou. You can see and add everything.");
     expect(email.text).toContain(`"${note}"`);
     expect(email.html).toContain("Open the hive");
+    expect(email.text.startsWith("Hi ")).toBe(false);
     expect(readingGrade(email.text)).toBeLessThanOrEqual(8);
+
+    const named = renderMemberInviteEmail({
+      inviterName: "Priya Raman",
+      hiveName: "Arjun's hive",
+      inviteUrl: "https://example.com/invite/member",
+      note,
+      invitedName: "Arjun Mehta",
+    });
+    expect(named.text.startsWith("Hi Arjun,")).toBe(true);
+    expect(named.html).toContain("Hi Arjun,");
+    expect(readingGrade(named.text)).toBeLessThanOrEqual(8);
+
+    const namedPro = renderProfessionalInviteEmail({
+      ownerName: "Priya Raman",
+      hiveName: "Arjun's hive",
+      inviteUrl: "https://example.com/invite/pro",
+      note,
+      invitedName: "Arjun Mehta",
+    });
+    expect(namedPro.text.startsWith("Hi Arjun,")).toBe(true);
+    expect(namedPro.html).toContain("Hi Arjun,");
 
     const pro = renderProfessionalInviteEmail({
       ownerName: "Priya Raman",

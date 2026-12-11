@@ -19,6 +19,17 @@ ALTER TABLE hive.hive_invitations
     note IS NULL OR (note = btrim(note) AND char_length(note) BETWEEN 1 AND 280)
   );
 
+ALTER TABLE hive.hive_invitations
+  ADD COLUMN IF NOT EXISTS invited_name text;
+
+ALTER TABLE hive.hive_invitations DROP CONSTRAINT IF EXISTS ck_hive_invitations__invited_name;
+ALTER TABLE hive.hive_invitations
+  ADD CONSTRAINT ck_hive_invitations__invited_name CHECK (
+    invited_name IS NULL OR (
+      invited_name = btrim(invited_name) AND char_length(invited_name) BETWEEN 1 AND 80
+    )
+  );
+
 -- Active trusted member on a live hive. Not an owner, not firm staff.
 CREATE OR REPLACE FUNCTION hive.is_trusted_member(p_hive_id uuid)
 RETURNS boolean
@@ -109,37 +120,6 @@ BEGIN
 END;
 $$;
 
--- Storage: a trusted member may add and replace files in the owner's prefix. Delete stays with the owner.
-DROP POLICY IF EXISTS hive_source_documents_insert_owner ON storage.objects;
-CREATE POLICY hive_source_documents_insert_owner ON storage.objects
-  FOR INSERT TO authenticated
-  WITH CHECK (
-    bucket_id = 'hive-source-documents'
-    AND (
-      hive.is_hive_owner(hive.storage_path_hive_id(name))
-      OR hive.is_trusted_member(hive.storage_path_hive_id(name))
-    )
-    AND split_part(name, '/', 1) = (SELECT h.owner_user_id::text FROM hive.hives h WHERE h.id = hive.storage_path_hive_id(name))
-  );
-
-DROP POLICY IF EXISTS hive_source_documents_update_owner ON storage.objects;
-CREATE POLICY hive_source_documents_update_owner ON storage.objects
-  FOR UPDATE TO authenticated
-  USING (
-    bucket_id = 'hive-source-documents'
-    AND (
-      hive.is_hive_owner(hive.storage_path_hive_id(name))
-      OR hive.is_trusted_member(hive.storage_path_hive_id(name))
-    )
-  )
-  WITH CHECK (
-    bucket_id = 'hive-source-documents'
-    AND (
-      hive.is_hive_owner(hive.storage_path_hive_id(name))
-      OR hive.is_trusted_member(hive.storage_path_hive_id(name))
-    )
-  );
-
 -- Message author role: a trusted member is not a professional.
 CREATE OR REPLACE FUNCTION hive.hive_participant_role(p_hive_id uuid, p_user_id uuid)
 RETURNS TABLE (role_kind text, role_label text)
@@ -188,13 +168,15 @@ AS $$
 $$;
 
 DROP FUNCTION IF EXISTS public.create_invitation(uuid, text, text, text);
+DROP FUNCTION IF EXISTS public.create_invitation(uuid, text, text, text, text);
 
 CREATE OR REPLACE FUNCTION public.create_invitation(
   p_hive_id uuid,
   p_email text,
   p_role text,
   p_token_hash text,
-  p_note text DEFAULT NULL
+  p_note text DEFAULT NULL,
+  p_invited_name text DEFAULT NULL
 )
 RETURNS json
 LANGUAGE plpgsql
@@ -208,6 +190,7 @@ DECLARE
   v_role text := lower(btrim(coalesce(p_role, '')));
   v_hash text := lower(btrim(coalesce(p_token_hash, '')));
   v_note text := nullif(btrim(coalesce(p_note, '')), '');
+  v_invited_name text := nullif(btrim(coalesce(p_invited_name, '')), '');
   v_firm uuid;
   v_row hive.hive_invitations%ROWTYPE;
 BEGIN
@@ -226,6 +209,9 @@ BEGIN
   END IF;
   IF v_note IS NOT NULL AND char_length(v_note) > 280 THEN
     RAISE EXCEPTION 'invalid_request:note' USING ERRCODE = '22023';
+  END IF;
+  IF v_invited_name IS NOT NULL AND char_length(v_invited_name) > 80 THEN
+    RAISE EXCEPTION 'invalid_request:invited_name' USING ERRCODE = '22023';
   END IF;
   IF v_role = 'member' AND (v_firm IS NOT NULL OR NOT hive.is_hive_owner(p_hive_id)) THEN
     RAISE EXCEPTION 'invalid_request:role' USING ERRCODE = '22023';
@@ -253,9 +239,9 @@ BEGIN
     RAISE EXCEPTION 'invitation_already_open' USING ERRCODE = '23505';
   END IF;
   INSERT INTO hive.hive_invitations (
-    hive_id, email, role, invited_by, token_hash, expires_at, note
+    hive_id, email, role, invited_by, token_hash, expires_at, note, invited_name
   ) VALUES (
-    p_hive_id, v_email, v_role, v_uid, v_hash, now() + interval '7 days', v_note
+    p_hive_id, v_email, v_role, v_uid, v_hash, now() + interval '7 days', v_note, v_invited_name
   )
   RETURNING * INTO v_row;
 
@@ -274,8 +260,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_invitation(uuid, text, text, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_invitation(uuid, text, text, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_invitation(uuid, text, text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_invitation(uuid, text, text, text, text, text) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.lookup_invitation(p_token_hash text)
 RETURNS json
@@ -314,7 +300,7 @@ BEGIN
     'hiveName', v_hive_name,
     'email', v_row.email,
     'role', v_row.role,
-    'acceptedBy', v_row.accepted_by
+    'acceptedByViewer', (auth.uid() IS NOT NULL AND v_row.accepted_by = auth.uid())
   );
 END;
 $$;
@@ -610,7 +596,7 @@ $$;
 REVOKE ALL ON FUNCTION public.list_hives() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.list_hives() TO authenticated;
 
--- People list: include the invitation note so Send again can repeat it. Owners count joined members.
+-- People list: include the invitation note and name so Send again can repeat them. Owners count joined members.
 CREATE OR REPLACE FUNCTION public.list_hive_people(p_hive_id uuid)
 RETURNS json
 LANGUAGE plpgsql
@@ -689,7 +675,7 @@ BEGIN
     'email', CASE WHEN auth.uid() = v_owner THEN i.email ELSE NULL END,
     'role', i.role,
     'note', CASE WHEN auth.uid() = v_owner THEN i.note ELSE NULL END,
-    'invitedName', NULL,
+    'invitedName', CASE WHEN auth.uid() = v_owner THEN i.invited_name ELSE NULL END,
     'joined', false,
     'expiresAt', i.expires_at,
     'invitedAt', i.created_at

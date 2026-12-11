@@ -56,7 +56,7 @@ export function arrivalBannerCopy(facts: ArrivalBannerFacts | null | undefined):
     const title = clean(facts.title) || "a teammate";
     return {
       title: `You joined ${firm} as ${title}.`,
-      body: "Take a hive from Unassigned to start.",
+      body: "Take a hive from Unassigned to start. Hand it over with a note when you're done.",
       askName,
     };
   }

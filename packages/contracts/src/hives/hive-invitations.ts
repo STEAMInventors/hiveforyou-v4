@@ -26,7 +26,8 @@ export type InvitationLookup = {
   hiveName?: string;
   email?: string;
   role?: HiveInvitationRole;
-  acceptedBy?: string;
+  /** True only when the signed-in viewer is the person who accepted the link. */
+  acceptedByViewer?: boolean;
 };
 
 export function normalizeInvitationLookup(raw: unknown): InvitationLookup | null {
@@ -45,10 +46,6 @@ export function normalizeInvitationLookup(raw: unknown): InvitationLookup | null
   const email = typeof record.email === "string" ? record.email.trim().toLowerCase() : undefined;
   const roleRaw = typeof record.role === "string" ? record.role.trim().toLowerCase() : "";
   const role = roleRaw === "client" || roleRaw === "professional" || roleRaw === "member" ? roleRaw : undefined;
-  const acceptedBy =
-    typeof record.acceptedBy === "string" && isValidUuid(record.acceptedBy.trim())
-      ? record.acceptedBy.trim().toLowerCase()
-      : undefined;
   return {
     status: status as InvitationLookupStatus,
     invitationId: typeof record.invitationId === "string" ? record.invitationId : undefined,
@@ -56,6 +53,6 @@ export function normalizeInvitationLookup(raw: unknown): InvitationLookup | null
     hiveName: typeof record.hiveName === "string" ? record.hiveName : undefined,
     email,
     role,
-    acceptedBy,
+    acceptedByViewer: record.acceptedByViewer === true,
   };
 }

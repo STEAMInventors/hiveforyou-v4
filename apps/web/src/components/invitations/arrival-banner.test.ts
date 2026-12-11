@@ -43,7 +43,7 @@ describe("arrivalBannerCopy", () => {
     expect(pro?.askName).toBe(false);
   });
 
-  it("builds the firm banner without the hand-over sentence", () => {
+  it("builds the firm banner with the hand-over sentence", () => {
     const copy = arrivalBannerCopy({
       show: true,
       kind: "joined",
@@ -52,7 +52,6 @@ describe("arrivalBannerCopy", () => {
       viewerHasDisplayName: true,
     });
     expect(copy?.title).toBe("You joined Brightwater Law Group as Paralegal.");
-    expect(copy?.body).toBe("Take a hive from Unassigned to start.");
-    expect(copy?.body).not.toMatch(/Hand it over/);
+    expect(copy?.body).toBe("Take a hive from Unassigned to start. Hand it over with a note when you're done.");
   });
 });

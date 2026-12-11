@@ -80,18 +80,28 @@ BEGIN
       RAISE;
     END IF;
   END;
-  v_json := public.create_invitation(v_hive, 'on1-member@example.test', 'member', v_token, 'Can you look at this before Thursday?');
+  BEGIN
+    PERFORM public.create_invitation(v_hive, 'on1-member@example.test', 'member', v_token, NULL, repeat('x', 81));
+    RAISE EXCEPTION 'long name should fail';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT ILIKE '%invalid_request:invited_name%' THEN
+      RAISE;
+    END IF;
+  END;
+  v_json := public.create_invitation(v_hive, 'on1-member@example.test', 'member', v_token, 'Can you look at this before Thursday?', 'Arjun Mehta');
   IF (v_json->>'role') <> 'member' THEN
     RAISE EXCEPTION 'member invite role wrong: %', v_json;
   END IF;
   PERFORM public.create_invitation(v_hive, 'on1-pro@example.test', 'professional', v_token_pro, 'Please read this.');
+  PERFORM public.create_invitation(v_hive, 'on1-wait@example.test', 'member', repeat('e', 64), 'Please hold this', 'Sam Lee');
   RESET ROLE;
 
   SELECT count(*)::integer INTO v_count
     FROM hive.hive_invitations
-   WHERE hive_id = v_hive AND role = 'member' AND note = 'Can you look at this before Thursday?';
+   WHERE hive_id = v_hive AND role = 'member' AND email = 'on1-member@example.test'
+     AND note = 'Can you look at this before Thursday?' AND invited_name = 'Arjun Mehta';
   IF v_count <> 1 THEN
-    RAISE EXCEPTION 'member note was not stored';
+    RAISE EXCEPTION 'member note or name was not stored';
   END IF;
 
   INSERT INTO hive.source_documents (
@@ -161,6 +171,35 @@ BEGIN
   IF v_view IS DISTINCT FROM 'own' THEN
     RAISE EXCEPTION 'existing profile starting_view changed: %', v_view;
   END IF;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_member::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_json := public.lookup_invitation(v_token);
+  IF (v_json->>'acceptedByViewer') IS DISTINCT FROM 'true'
+     OR (v_json::jsonb ? 'acceptedBy')
+     OR position(v_member::text IN v_json::text) > 0 THEN
+    RAISE EXCEPTION 'accepter lookup wrong: %', v_json;
+  END IF;
+  RESET ROLE;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_pro::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_json := public.lookup_invitation(v_token);
+  IF (v_json->>'acceptedByViewer') IS DISTINCT FROM 'false'
+     OR position(v_member::text IN v_json::text) > 0 THEN
+    RAISE EXCEPTION 'other user lookup leaked the accepter: %', v_json;
+  END IF;
+  RESET ROLE;
+
+  PERFORM set_config('request.jwt.claims', '{}', true);
+  SET LOCAL ROLE anon;
+  v_json := public.lookup_invitation(v_token);
+  IF (v_json->>'acceptedByViewer') IS DISTINCT FROM 'false'
+     OR (v_json::jsonb ? 'acceptedBy')
+     OR position(v_member::text IN v_json::text) > 0 THEN
+    RAISE EXCEPTION 'anon lookup leaked the accepter: %', v_json;
+  END IF;
+  RESET ROLE;
 
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_member::text, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
@@ -235,6 +274,35 @@ BEGIN
   END;
 
   RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_json := public.list_hive_people(v_hive);
+  IF NOT EXISTS (
+    SELECT 1
+      FROM json_array_elements(v_json->'pendingInvitations') elem
+     WHERE elem->>'email' = 'on1-wait@example.test'
+       AND elem->>'invitedName' = 'Sam Lee'
+       AND elem->>'note' = 'Please hold this'
+       AND elem->>'role' = 'member'
+  ) THEN
+    RAISE EXCEPTION 'owner pending name missing: %', v_json;
+  END IF;
+  RESET ROLE;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_member::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_json := public.list_hive_people(v_hive);
+  IF EXISTS (
+    SELECT 1
+      FROM json_array_elements(v_json->'pendingInvitations') elem
+     WHERE elem->>'invitedName' IS NOT NULL
+        OR elem->>'email' IS NOT NULL
+        OR elem->>'note' IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'member saw invite details: %', v_json;
+  END IF;
+  RESET ROLE;
+
   IF EXISTS (SELECT 1 FROM hive.hives WHERE id = v_hive AND (archived_at IS NOT NULL OR name <> 'Arjun hive')) THEN
     RAISE EXCEPTION 'hive life changed';
   END IF;
